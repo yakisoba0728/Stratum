@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { expectSlowSpin, reduceMotion } from "./motion.js";
 
@@ -43,7 +43,7 @@ const samples = (page: Page) =>
 
 const settle = (page: Page) => page.waitForTimeout(700);
 
-test("opens with cancel focused, Escape closes and focus returns to the opener", async ({ page }) => {
+test("opens with cancel focused, Escape closes and focus returns to the opener @cross", async ({ page }) => {
   const opener = page.getByTestId("open-confirm");
   await opener.click();
   const d = page.getByRole("alertdialog", { name: "일정 변경을 참석자에게 알릴까요?" });
@@ -67,7 +67,7 @@ test("confirm runs the action and closes", async ({ page }) => {
   await expect(page.getByTestId("log")).toHaveText("참석자 8명에게 일정 변경 알림을 보냈습니다.");
 });
 
-test("closing keeps the panel's size and column layout mid-exit", async ({ page }) => {
+test("closing keeps the panel's size and column layout mid-exit @cross", async ({ page }) => {
   await page.getByTestId("open-danger").click();
   await settle(page);
   const before = await dlg(page).evaluate((el: HTMLElement) => ({ width: el.offsetWidth, height: el.offsetHeight, dir: getComputedStyle(el).flexDirection }));
@@ -86,7 +86,7 @@ test("closing keeps the panel's size and column layout mid-exit", async ({ page 
   }
 });
 
-test("closing fades the panel and then the backdrop through mid values in every engine; the page answers at once", async ({ page }) => {
+test("closing fades the panel and then the backdrop through mid values in every engine; the page answers at once @cross", async ({ page }) => {
   const opener = page.getByTestId("open-confirm");
   await opener.click();
   await settle(page);
@@ -108,7 +108,7 @@ test("closing fades the panel and then the backdrop through mid values in every 
   expect(f.filter((x) => x.backdrop > 0.05 && x.backdrop < 0.95).length, JSON.stringify(f.map((x) => x.backdrop.toFixed(2)))).toBeGreaterThan(3);
 });
 
-test("reopening mid-close turns around without a blink", async ({ page }) => {
+test("reopening mid-close turns around without a blink @cross", async ({ page }) => {
   const opener = page.getByTestId("open-confirm");
   await opener.click();
   await settle(page);
@@ -132,7 +132,7 @@ test("reopening mid-close turns around without a blink", async ({ page }) => {
   await expect.poll(() => dlg(page).evaluate((el) => +getComputedStyle(el).opacity)).toBe(1);
 });
 
-test("backdrop click closes; a drag that starts inside does not", async ({ page }) => {
+test("backdrop click closes; a drag that starts inside does not @cross", async ({ page }) => {
   await page.getByTestId("open-danger").click();
   await settle(page);
   const text = (await page.getByText("내보낸 팀원은").boundingBox())!;
@@ -146,7 +146,7 @@ test("backdrop click closes; a drag that starts inside does not", async ({ page 
   await expect(dlg(page)).toHaveCount(0);
 });
 
-test("while busy, Escape and the backdrop are refused with a nudge, then the content swaps to success", async ({ page }) => {
+test("while busy, Escape and the backdrop are refused with a nudge, then the content swaps to success @cross", async ({ page }) => {
   await page.getByTestId("open-busy").click();
   await settle(page);
   await dlg(page).getByRole("button", { name: "내보내기" }).click();

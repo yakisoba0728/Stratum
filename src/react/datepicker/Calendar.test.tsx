@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef, useState } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { Calendar, type DateRange } from "./Calendar.js";
 
 beforeEach(() => void (document.documentElement.dataset.motion = "reduce"));
@@ -149,5 +151,119 @@ describe("Calendar", () => {
     render(<Calendar ref={ref} className="mine" aria-label="일정" data-x="1" />);
     expect(ref.current).toHaveClass("calendar", "mine");
     expect(screen.getByRole("group", { name: "일정" })).toBe(ref.current);
+  });
+});
+
+describe("Calendar months={2}", () => {
+  const titles = () => [...document.querySelectorAll(".calendar-title")].map((t) => t.textContent);
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("two grids, each named by its own month, one tab stop; arrows cross between them without paging", async () => {
+    render(<Calendar months={2} defaultValue="2026-11-27" />);
+    expect(screen.getByRole("grid", { name: "2026년 11월" })).toBeInTheDocument();
+    expect(screen.getByRole("grid", { name: "2026년 12월" })).toBeInTheDocument();
+    expect(document.querySelectorAll(".calendar-day[tabindex='0']")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "이전 달" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "다음 달" })).toHaveLength(1);
+    const user = userEvent.setup();
+    await user.click(day("2026년 11월 27일 금요일"));
+    await user.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}");
+    expect(focusedDay()).toBe("2026-12-01");
+    expect(titles()).toEqual(["2026년 11월", "2026년 12월"]); // still the same two months
+    await user.keyboard("{ArrowLeft}");
+    expect(focusedDay()).toBe("2026-11-30");
+    await user.keyboard("{PageDown}{PageDown}"); // Dec 30, then Jan 30: one month past the view pages it once
+    expect(focusedDay()).toBe("2027-01-30");
+    expect(titles()).toEqual(["2026년 12월", "2027년 1월"]);
+    await user.keyboard("{PageUp}");
+    expect(titles()).toEqual(["2026년 12월", "2027년 1월"]);
+    await user.keyboard("{PageUp}");
+    expect(focusedDay()).toBe("2026-11-30");
+    expect(titles()).toEqual(["2026년 11월", "2026년 12월"]);
+    expect(document.querySelectorAll(".calendar-day[tabindex='0']")).toHaveLength(1);
+  });
+
+  it("the arrow buttons page the whole view; min/max disable them at the view's outer edges", async () => {
+    render(<Calendar months={2} defaultValue="2026-11-10" min="2026-10-15" max="2027-01-20" />);
+    const user = userEvent.setup();
+    const prev = screen.getByRole("button", { name: "이전 달" });
+    const next = screen.getByRole("button", { name: "다음 달" });
+    expect(prev).not.toHaveAttribute("aria-disabled");
+    await user.click(next);
+    expect(titles()).toEqual(["2026년 12월", "2027년 1월"]);
+    expect(document.querySelector(".calendar-day[tabindex='0']")).toHaveAttribute("data-day", "2026-12-10");
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    await user.click(next);
+    expect(titles()).toEqual(["2026년 12월", "2027년 1월"]);
+    await user.click(prev);
+    await user.click(prev);
+    expect(titles()).toEqual(["2026년 10월", "2026년 11월"]);
+    expect(document.querySelector(".calendar-day[tabindex='0']")).toHaveAttribute("data-day", "2026-10-15"); // clamped to min
+    expect(prev).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("keeps the view inside min/max: a max in the first month shows the month before it instead", () => {
+    const { unmount } = render(<Calendar months={2} defaultValue="2026-11-10" max="2026-11-24" />);
+    expect(titles()).toEqual(["2026년 10월", "2026년 11월"]);
+    expect(screen.getByRole("button", { name: "다음 달" })).toHaveAttribute("aria-disabled", "true");
+    unmount();
+    render(<Calendar months={3} defaultMonth="2026-10-01" min="2026-11-03" />);
+    expect(titles()).toEqual(["2026년 11월", "2026년 12월", "2027년 1월"]);
+    expect(screen.getByRole("button", { name: "이전 달" })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("a range opens on its start's month, so both ends show; the band crosses the months", async () => {
+    const change = vi.fn();
+    render(<Calendar mode="range" months={2} defaultValue={{ start: "2026-11-28", end: "2026-12-03" }} onValueChange={change} />);
+    expect(titles()).toEqual(["2026년 11월", "2026년 12월"]);
+    expect(document.querySelectorAll('td[aria-selected="true"]')).toHaveLength(6);
+    const user = userEvent.setup();
+    await user.click(day("2026년 11월 24일 화요일"));
+    await user.hover(day("2026년 12월 2일 수요일"));
+    expect(document.querySelectorAll("td[data-preview]")).toHaveLength(9);
+    await user.click(day("2026년 12월 2일 수요일"));
+    expect(change).toHaveBeenLastCalledWith({ start: "2026-11-24", end: "2026-12-02" });
+    expect(titles()).toEqual(["2026년 11월", "2026년 12월"]);
+  });
+
+  it("a phone shows one month", () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("520"), addEventListener() {}, removeEventListener() {} }));
+    render(<Calendar months={2} defaultValue="2026-11-27" />);
+    expect(screen.getAllByRole("grid")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /달$/ })).toHaveLength(2);
+  });
+
+  it("hydrates on a different day than the server, and on a phone, without a mismatch", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    for (const el of [<Calendar months={2} aria-label="일정" />, <Calendar mode="range" months={2} aria-label="일정" defaultValue={{ start: "2026-11-28", end: "" }} />]) {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(2026, 10, 30, 23));
+      vi.stubGlobal("window", undefined);
+      vi.stubGlobal("document", undefined);
+      let html: string;
+      try {
+        html = renderToString(el);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+      vi.setSystemTime(new Date(2026, 11, 1, 1));
+      vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+      const box = document.createElement("div");
+      box.innerHTML = html;
+      document.body.append(box);
+      const problems: string[] = [];
+      const error = vi.spyOn(console, "error").mockImplementation((...a) => void problems.push(a.map(String).join(" ")));
+      const root = await act(async () => hydrateRoot(box, el, { onRecoverableError: (e) => void problems.push(String(e)) }));
+      error.mockRestore();
+      expect(problems).toEqual([]);
+      expect(box.querySelectorAll(".calendar-grid")).toHaveLength(1); // the phone, after hydration
+      await act(async () => root.unmount());
+      box.remove();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 });

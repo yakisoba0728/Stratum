@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // WebKit follows the macOS default: Tab skips buttons, Option+Tab reaches them.
@@ -40,7 +40,7 @@ test("a start-aligned popover lines up with its trigger's left edge and focuses 
   expect(Math.abs(p.x - t.x)).toBeLessThan(2);
 });
 
-test("light dismiss and Escape close it and hand focus back to the trigger, without popping its tooltip", async ({ page }) => {
+test("light dismiss and Escape close it and hand focus back to the trigger, without popping its tooltip @cross", async ({ page }) => {
   const trigger = page.getByTestId("view");
   await trigger.click();
   await expect.poll(() => isOpen(page, "view-popover")).toBe(true);
@@ -58,7 +58,7 @@ test("light dismiss and Escape close it and hand focus back to the trigger, with
   expect(await tipShown(page)).toBe(false);
 });
 
-test("Escape closes a tooltip inside the popover first, and only then the popover", async ({ page }) => {
+test("Escape closes a tooltip inside the popover first, and only then the popover @cross", async ({ page }) => {
   const trigger = page.getByTestId("view");
   await trigger.focus();
   await page.keyboard.press("Enter");
@@ -130,7 +130,7 @@ test("clicking the open popover's trigger closes it; another trigger switches", 
   expect(await isOpen(page, "view-popover")).toBe(false);
 });
 
-test("on a phone it is a bottom sheet over a backdrop", async ({ page }) => {
+test("on a phone it is a bottom sheet over a backdrop @cross", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await page.getByTestId("view").click();
   await page.waitForTimeout(500);
@@ -177,7 +177,7 @@ test("closing fades the panel out through mid values in every engine", async ({ 
   await expect(page.getByTestId("view")).toBeFocused();
 });
 
-test("on a phone the sheet slides down and its backdrop lifts gradually in every engine", async ({ page }) => {
+test("on a phone the sheet slides down and its backdrop lifts gradually in every engine @cross", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await page.getByTestId("view").click();
   await page.waitForTimeout(600);
@@ -190,15 +190,19 @@ test("on a phone the sheet slides down and its backdrop lifts gradually in every
   expect(f.filter((x) => x.dim > 0.02 && x.dim < 0.18).length, JSON.stringify(f.map((x) => x.dim))).toBeGreaterThan(3);
 });
 
-test("on a phone a sheet reopened mid-exit turns around: it never drops back down, its backdrop never dips", async ({ page }) => {
+test("on a phone a sheet reopened mid-exit turns around: it never drops back down, its backdrop never dips @cross", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   const trigger = page.getByTestId("view");
   await trigger.click();
   await page.waitForTimeout(600);
   await slow(page);
+  const sheet = page.getByTestId("view-popover");
+  const y0 = await sheet.evaluate((el) => el.getBoundingClientRect().y);
   const frames = sampleExit(page, "view-popover", 2600);
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(700); // the sheet has started down (ease-in); the backdrop (ease-out) is mostly gone
+  // Reopen once the sheet has really started down (ease-in), while the backdrop (ease-out) is still fading: waiting on
+  // the motion, not a fixed time, keeps a slow host from finishing the fade first.
+  await expect.poll(() => sheet.evaluate((el) => el.getBoundingClientRect().y), { intervals: [16] }).toBeGreaterThan(y0 + 6);
   await trigger.click(); // the leaving sheet lets the click through
   const f = await frames;
   const back = f.findIndex((x, i) => i > 0 && x.open && !f[i - 1].open);
@@ -232,7 +236,7 @@ test("no axe violations with a popover open", async ({ page }) => {
   expect(r.violations.map((v) => v.id)).toEqual([]);
 });
 
-test("a hover-only tooltip doesn't take the Escape: one press closes the popover under it", async ({ page }) => {
+test("a hover-only tooltip doesn't take the Escape: one press closes the popover under it @cross", async ({ page }) => {
   await page.getByTestId("view").click();
   await expect.poll(() => isOpen(page, "view-popover")).toBe(true);
   const close = page.getByTestId("view-popover").getByRole("button", { name: "닫기" });

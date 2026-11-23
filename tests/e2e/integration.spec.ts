@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // Cross-component rules on one composite screen (playground/pages/integration.tsx): overlays stacked on each other,
@@ -36,25 +36,29 @@ const slow = (page: Page) =>
     for (const [k, v] of [["--dur-fast", 120], ["--dur", 180], ["--dur-slow", 320]] as const) s.setProperty(k, `${v * 10}ms`);
   });
 
-/** Evaluates `read` (an expression of `el`) on the first match of `selector` every frame for `ms`, while `act` runs. */
+/** Evaluates `read` (an expression of `el`) on the first match of `selector` every frame while `act` runs and for `ms` after it. */
 async function frames<T>(page: Page, selector: string, read: string, ms: number, act: () => Promise<unknown>) {
+  const key = Math.random().toString(36).slice(2);
   const done = page.evaluate(
-    ([sel, src, dur]) =>
+    ([sel, src, key]) =>
       new Promise<unknown[]>((resolve) => {
         const fn = new Function("el", `return ${src}`) as (el: Element) => unknown;
         const out: unknown[] = [];
-        const start = performance.now();
+        // Runs until `ms` after `act` has finished (set below): a busy machine can take long to deliver the input.
+        const w = window as unknown as { __rec?: Record<string, number> };
+        (w.__rec ??= {})[key as string] ??= Infinity;
         const tick = () => {
           const el = document.querySelector(sel as string);
           if (el) out.push(fn(el));
-          if (performance.now() - start < (dur as number)) requestAnimationFrame(tick);
+          if (performance.now() < w.__rec![key as string]) requestAnimationFrame(tick);
           else resolve(out);
         };
         tick();
       }),
-    [selector, read, ms] as const,
+    [selector, read, key] as const,
   );
   await act();
+  await page.evaluate(([k, ms]) => void ((window as unknown as { __rec: Record<string, number> }).__rec[k] = performance.now() + ms), [key, ms] as const);
   return (await done) as T[];
 }
 
@@ -229,7 +233,7 @@ test("a Menu item that opens a Dialog: focus lands inside, and returns to the me
 
 // ---- Escape order ---------------------------------------------------------------------------------------------------
 
-test("Escape closes one layer per press: tooltip, then popover or menu, then the dialog", async ({ page }) => {
+test("Escape closes one layer per press: tooltip, then popover or menu, then the dialog @cross", async ({ page }) => {
   // Popover with a tooltip inside.
   await page.getByTestId("open-settings").focus();
   await page.keyboard.press(TAB);
@@ -283,7 +287,7 @@ test("Escape closes one layer per press: tooltip, then popover or menu, then the
   expect(await tipShown(page)).toBe(false);
 });
 
-test("a tooltip shown only by hover lets Escape through: one press closes the dialog under it", async ({ page }) => {
+test("a tooltip shown only by hover lets Escape through: one press closes the dialog under it @cross", async ({ page }) => {
   await press(page, "open-settings");
   await expect.poll(() => dialogOpen(page, "settings-dialog")).toBe(true);
   await settle(page);
@@ -463,10 +467,10 @@ test("reduced motion: across the page, overlays, toasts, tabs and the selection 
   await page.mouse.move(5, 5);
   still(await frames(page, "[data-testid=view-popover]", RECT, 400, () => page.getByTestId("view").click()), "popover");
   still(await frames(page, "[data-testid=project-menu]", RECT, 400, () => page.getByTestId("project-more").click()), "menu");
-  const dialog = frames<number[] | null>(page, "[data-testid=remove-dialog]", RECT, 500, () => page.getByRole("menuitem", { name: "프로젝트 삭제" }).click());
-  const title = frames<number[] | null>(page, "[data-testid=remove-dialog] .dialog-title", RECT, 500, async () => {});
-  still(await dialog, "dialog");
-  still(await title, "dialog title");
+  // The dialog and its title in the same frames (one recorder, so both cover the whole of the click).
+  const opening = await frames<[number[] | null, number[] | null]>(page, "[data-testid=remove-dialog]", `[${RECT}, ((el) => el ? ${RECT} : null)(el.querySelector(".dialog-title"))]`, 500, () => page.getByRole("menuitem", { name: "프로젝트 삭제" }).click());
+  still(opening.map(([d]) => d), "dialog");
+  still(opening.map(([, t]) => t), "dialog title");
   still(await frames(page, ".toast", RECT, 600, () => press(page, "remove-toast")), "toast");
   still(await frames(page, ".toast", RECT, 500, () => page.locator(".toast-close").click()), "leaving toast");
   still(await frames(page, "[data-testid=remove-dialog]", RECT, 500, () => page.keyboard.press("Escape")), "closing dialog");
@@ -484,7 +488,9 @@ test("reduced motion: across the page, overlays, toasts, tabs and the selection 
 
 test("keyboard only: Tab walks the page in reading order with no trap, the popover lets focus out, the modal keeps it", async ({ page }) => {
   await press(page, "refresh"); // a toast, so the stack is part of the walk
-  await page.mouse.move(5, 5);
+  // The pointer rests on the toast: that pauses it (as it would a reader's), so a slow walk can't outlast its 5 s.
+  const t = (await page.locator(".toaster .toast").first().boundingBox())!;
+  await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   // Start from the top of the document.
   await page.getByRole("link").first().focus();
@@ -592,7 +598,7 @@ test("regression: a dialog opened from a menu keeps its size and column layout w
   await expect(page.getByTestId("project-more")).toBeFocused();
 });
 
-test("regression: the open menu's trigger closes it, and reopening mid-fade doesn't blink its rows", async ({ page, browserName }) => {
+test("regression: the open menu's trigger closes it, and reopening mid-fade doesn't blink its rows @cross", async ({ page, browserName }) => {
   const trigger = page.getByTestId("project-more");
   await trigger.click();
   await expect.poll(() => isOpen(page, "project-menu")).toBe(true);
@@ -605,6 +611,8 @@ test("regression: the open menu's trigger closes it, and reopening mid-fade does
   await page.waitForTimeout(500);
   const row = "[data-testid=project-menu] .menu-item:nth-of-type(2)";
   const before = await page.locator(row).evaluate((el) => Number(getComputedStyle(el).opacity));
+  // Slowed down, so "30ms into the fade" stays inside it even when a busy machine delays the second click.
+  await slow(page);
   const read = "[getComputedStyle(el).display, Number(getComputedStyle(el.querySelector('.menu-item:nth-of-type(2)')).opacity)]";
   const samples = await frames<[string, number]>(page, "[data-testid=project-menu]", read, 500, async () => {
     await trigger.click();
@@ -855,7 +863,7 @@ test("the project page lives in the shell's main area; the nav switches pages an
   expect(await page.evaluate(() => (window as unknown as { __ctx: { prevented: boolean }[] }).__ctx.at(-1)?.prevented)).toBe(false);
 });
 
-test("a touch long-press on an expanded nav item is not taken by its (disabled) rail tooltip", async ({ page }) => {
+test("a touch long-press on an expanded nav item is not taken by its (disabled) rail tooltip @cross", async ({ page }) => {
   // No engine gives Playwright a real long-press, so the touch pointer sequence is dispatched; it reaches the same listeners.
   const el = page.getByTestId("nav-inbox");
   const ctx = await el.evaluate(async (n) => {
@@ -873,7 +881,7 @@ test("a touch long-press on an expanded nav item is not taken by its (disabled) 
   expect(ctx).toEqual({ menuPrevented: false, tip: false, went: true });
 });
 
-test("a Select inside a Dialog: Escape closes only the listbox, the next one the dialog; focus returns each time", async ({ page }) => {
+test("a Select inside a Dialog: Escape closes only the listbox, the next one the dialog; focus returns each time @cross", async ({ page }) => {
   await go(page, "settings");
   await page.getByTestId("open-rules").click();
   const dialog = page.getByTestId("rules-dialog");
@@ -968,7 +976,7 @@ test("an open SplitView pane footer and the toast stack: the stack sits above th
   await expect.poll(async () => (await rect(page, ".toaster")).b, { timeout: 5000 }).toBeGreaterThan(foot.t);
 });
 
-test("phone drawer: a toast fired from it is visible and clickable over the backdrop; Escape closes the drawer, not the toast", async ({ page }) => {
+test("phone drawer: a toast fired from it is visible and clickable over the backdrop; Escape closes the drawer, not the toast @cross", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await settle(page);
   const shell = page.getByTestId("app-shell");
@@ -1016,7 +1024,7 @@ test("phone drawer: a toast fired from it is visible and clickable over the back
   await expect(live(page)).toHaveCount(n);
 });
 
-test("phone: the drawer opened (⌘K / Ctrl+K) over an open sheet lies above it, with focus in it; Escape closes only the drawer", async ({ page }) => {
+test("phone: the drawer opened (⌘K / Ctrl+K) over an open sheet lies above it, with focus in it; Escape closes only the drawer @cross", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await go(page, "inbox");
   await page.getByTestId("request-r1").click();
@@ -1049,7 +1057,7 @@ test("phone: the drawer opened (⌘K / Ctrl+K) over an open sheet lies above it,
   expect(await hitAt(page, "[data-testid=pane-save]")).toBe(true);
 });
 
-test("phone sheet: a toast fired from the SplitView sheet is visible, clickable and reachable; Escape closes the sheet, not the toast", async ({ page }) => {
+test("phone sheet: a toast fired from the SplitView sheet is visible, clickable and reachable; Escape closes the sheet, not the toast @cross", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await go(page, "inbox");
   await page.getByTestId("request-r1").click();
@@ -1180,19 +1188,20 @@ test("reduced motion on the composite app: drawer, sheet, SaveBar, toast lift an
   const TRANSFORM = "[getComputedStyle(el).translate, getComputedStyle(el).scale, getComputedStyle(el).transform].join(' ')";
 
   // Page switch: the title cross-fades in place; the nav highlight jumps.
-  const titles = frames<string>(page, ".page-header-text", TRANSFORM, 600, async () => {});
-  const ind = frames<number>(page, ".nav-ind", "Math.round(el.getBoundingClientRect().top)", 600, () => page.getByTestId("nav-settings").click());
-  for (const t of await titles) expect(t).toBe("none none none");
-  jumps(await ind, "nav highlight");
+  // The highlight and the title in the same frames (one recorder, so both cover the whole of the click).
+  const sw = await frames<[number, string | null]>(page, ".nav-ind", `[Math.round(el.getBoundingClientRect().top), ((el) => el ? ${TRANSFORM} : null)(document.querySelector(".page-header-text"))]`, 600, () => page.getByTestId("nav-settings").click());
+  for (const [, t] of sw) if (t !== null) expect(t).toBe("none none none");
+  jumps(sw.map(([y]) => y), "nav highlight");
   await settle(page);
 
   // SaveBar: rises and leaves in place; the toast stack above it jumps to its new place.
   await press(page, "settings-toast");
   await settle(page);
   await page.getByTestId("workspace").click();
-  const lift = frames<number>(page, ".toaster", "Math.round(el.getBoundingClientRect().bottom)", 600, async () => {});
-  still(await frames(page, "[data-testid=savebar]", RECT, 600, () => page.keyboard.type("!")), "rising SaveBar");
-  jumps(await lift, "toast lift");
+  // The bar and the stack above it in the same frames (one recorder, so both cover the whole of the keypress).
+  const rise = await frames<[number[] | null, number]>(page, "[data-testid=savebar]", `[${RECT}, Math.round(document.querySelector(".toaster").getBoundingClientRect().bottom)]`, 600, () => page.keyboard.type("!"));
+  still(rise.map(([r]) => r), "rising SaveBar");
+  jumps(rise.map(([, b]) => b), "toast lift");
   still(await frames(page, "[data-testid=savebar]", RECT, 800, () => page.getByTestId("savebar").getByRole("button", { name: "되돌리기" }).click()), "leaving SaveBar");
 
   // Phone: the drawer and the sheet only fade.

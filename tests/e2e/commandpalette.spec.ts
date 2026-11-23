@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
@@ -6,25 +6,29 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
 });
 
-/** Records an expression of the first match every frame for `ms` while `act` runs, to sample mid-animation. */
+/** Records an expression of the first match every frame while `act` runs and for `ms` after it, to sample mid-animation. */
 async function record<T>(page: Page, selector: string, read: string, ms: number, act: () => Promise<unknown>) {
+  const key = Math.random().toString(36).slice(2);
   const done = page.evaluate(
-    ([sel, src, dur]) =>
+    ([sel, src, key]) =>
       new Promise<unknown[]>((resolve) => {
         const fn = new Function("el", `return ${src}`) as (el: Element) => unknown;
         const out: unknown[] = [];
-        const start = performance.now();
+        // Runs until `ms` after `act` has finished (set below): a busy machine can take long to deliver the input.
+        const w = window as unknown as { __rec?: Record<string, number> };
+        (w.__rec ??= {})[key as string] ??= Infinity;
         const tick = () => {
           const el = document.querySelector(sel as string);
           out.push(el ? fn(el) : null);
-          if (performance.now() - start < (dur as number)) requestAnimationFrame(tick);
+          if (performance.now() < w.__rec![key as string]) requestAnimationFrame(tick);
           else resolve(out);
         };
         tick();
       }),
-    [selector, read, ms] as const,
+    [selector, read, key] as const,
   );
   await act();
+  await page.evaluate(([k, ms]) => void ((window as unknown as { __rec: Record<string, number> }).__rec[k] = performance.now() + ms), [key, ms] as const);
   return (await done) as T[];
 }
 const settle = (page: Page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
@@ -56,7 +60,7 @@ test("⌘K / Ctrl+K opens with the search focused; typing filters; Enter runs, c
   await expect(dialog(page)).toBeHidden();
 });
 
-test("the run item comes first under 최근 next time; Escape clears the search, then closes", async ({ page }) => {
+test("the run item comes first under 최근 next time; Escape clears the search, then closes @cross", async ({ page }) => {
   await page.getByTestId("open").click();
   await expect(dialog(page)).toBeVisible();
   await page.keyboard.type("결제");

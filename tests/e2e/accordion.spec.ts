@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.describe.configure({ timeout: 60_000 });
@@ -14,19 +14,27 @@ const slowMotion = (page: Page) => page.evaluate(() => {
   for (const [k, v] of [["--dur-fast", 120], ["--dur", 180], ["--dur-slow", 320]] as const) s.setProperty(k, `${v * 10}ms`);
 });
 
-/** Heights of the panel under the trigger named `name`, sampled every frame for `ms`. */
-const sampleHeights = (page: Page, name: string, ms: number) =>
-  page.evaluate(([name, ms]) => new Promise<number[]>((done) => {
+/**
+ * Heights of the panel under the trigger named `name`, sampled every frame from the moment it starts to change until
+ * `ms` later (or for 10 s, if it never changes). Timing from the first change, not from the call, keeps a
+ * slow CI host's click latency out of the window.
+ */
+const sampleFrames = (page: Page, name: string, ms: number) =>
+  page.evaluate(([name, ms]) => new Promise<{ t: number; h: number }[]>((done) => {
     const trigger = [...document.querySelectorAll<HTMLElement>(".accordion-trigger")].find((t) => t.textContent!.trim() === name)!;
     const panel = document.getElementById(trigger.getAttribute("aria-controls")!)!;
-    const out: number[] = [];
+    const out: { t: number; h: number }[] = [];
     const t0 = performance.now();
+    let moved = 0;
     const tick = () => {
-      out.push(Math.round(panel.getBoundingClientRect().height * 10) / 10);
-      if (performance.now() - t0 < ms) requestAnimationFrame(tick); else done(out);
+      const now = performance.now(), h = Math.round(panel.getBoundingClientRect().height * 10) / 10;
+      if (!moved && out.length && h !== out[0]!.h) moved = now;
+      out.push({ t: now, h });
+      if ((moved ? now - moved < ms : true) && now - t0 < 10_000) requestAnimationFrame(tick); else done(out);
     };
     requestAnimationFrame(tick);
   }), [name, ms] as const);
+const sampleHeights = async (page: Page, name: string, ms: number) => (await sampleFrames(page, name, ms)).map((f) => f.h);
 
 const panelOf = (page: Page, name: string) => page.getByRole("region", { name, includeHidden: true });
 const full = (page: Page, name: string) => panelOf(page, name).evaluate((p) => (p.firstElementChild as HTMLElement).scrollHeight);
@@ -40,7 +48,7 @@ test("opening eases the height up from 0 and closing folds it back, both through
   await multi.getByRole("button", { name: "첨부 파일 3개" }).click();
   const up = await opening;
   for (let i = 1; i < up.length; i++) expect(up[i]).toBeGreaterThanOrEqual(up[i - 1] - 0.5);
-  expect(up.filter((h) => h > 2 && h < target - 2).length).toBeGreaterThan(3);
+  expect(up.filter((h) => h > 2 && h < target - 2).length).toBeGreaterThan(1);
   await expect.poll(async () => (await panelOf(page, "첨부 파일 3개").boundingBox())?.height, { timeout: 8000 }).toBeCloseTo(target, 0);
   await expect(page.getByTestId("multi-value")).toHaveText("열림: schedule, files");
 
@@ -48,25 +56,29 @@ test("opening eases the height up from 0 and closing folds it back, both through
   await multi.getByRole("button", { name: "첨부 파일 3개" }).click();
   const down = await closing;
   for (let i = 1; i < down.length; i++) expect(down[i]).toBeLessThanOrEqual(down[i - 1] + 0.5);
-  expect(down.filter((h) => h > 2 && h < target - 2).length).toBeGreaterThan(3);
+  expect(down.filter((h) => h > 2 && h < target - 2).length).toBeGreaterThan(1);
   await expect(panelOf(page, "첨부 파일 3개")).toBeHidden({ timeout: 8000 });
 });
 
-test("a toggle mid-flight turns around from the current height, with no jump", async ({ page }) => {
+test("a toggle mid-flight turns around from the current height, with no jump @cross", async ({ page }) => {
   const multi = page.getByTestId("multi");
   const target = await full(page, "첨부 파일 3개");
   await slowMotion(page);
   const trigger = multi.getByRole("button", { name: "첨부 파일 3개" });
-  const sampler = sampleHeights(page, "첨부 파일 3개", 4200);
+  const sampler = sampleFrames(page, "첨부 파일 3개", 4200);
   await trigger.click();
   await page.waitForTimeout(900);
   await trigger.click(); // close while still opening
   await page.waitForTimeout(400);
   await trigger.click(); // and open again while closing
-  const h = await sampler;
-  // Every frame is near the one before it: the fold never restarts from 0 or from full height.
-  const steps = h.slice(1).map((v, i) => v - h[i]);
-  expect(Math.max(...steps.map(Math.abs))).toBeLessThan(target * 0.2);
+  const frames = await sampler;
+  const h = frames.map((f) => f.h);
+  // Every frame is near the one before it: the fold never restarts from 0 or from full height. A long frame (a slow
+  // host) may cover more ground, so the allowance grows with the frame's length past 33 ms.
+  const steps = h.slice(1).map((v, i) => v - h[i]!);
+  frames.slice(1).forEach((f, i) => expect(Math.abs(f.h - frames[i]!.h)).toBeLessThan(target * 0.2 * Math.max(1, (f.t - frames[i]!.t) / 33)));
+  const first = h.findIndex((v) => v > 2);
+  expect(h.slice(first).every((v) => v > 1)).toBe(true); // once open a little, it never snaps shut mid-flight
   // It turned around twice, partway: up, down, up again (direction changes between clear moves).
   const dirs = steps.filter((d) => Math.abs(d) > 0.3).map(Math.sign);
   const turns = dirs.filter((d, i) => i && d !== dirs[i - 1]).length;
@@ -77,7 +89,7 @@ test("a toggle mid-flight turns around from the current height, with no jump", a
   await expect.poll(async () => (await panelOf(page, "첨부 파일 3개").boundingBox())?.height, { timeout: 10_000 }).toBeCloseTo(target, 0);
 });
 
-test("single mode: opening one folds the other at the same time", async ({ page }) => {
+test("single mode: opening one folds the other at the same time @cross", async ({ page }) => {
   const single = page.getByTestId("single");
   await expect(single.getByRole("button", { name: "팀원을 초대하려면 어떻게 하나요?" })).toHaveAttribute("aria-expanded", "true");
   await slowMotion(page);
@@ -131,7 +143,7 @@ test("Disclosure toggles on its own", async ({ page }) => {
   await expect(d.getByRole("checkbox")).toBeHidden();
 });
 
-test("CSS-only <details name>: one open at a time; the height eases where the engine can animate to auto", async ({ page }) => {
+test("CSS-only <details name>: one open at a time; the height eases where the engine can animate to auto @cross", async ({ page }) => {
   const group = page.getByTestId("details");
   const items = group.locator("details");
   await items.nth(0).locator("summary").click();

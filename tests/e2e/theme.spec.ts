@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.describe.configure({ timeout: 60_000 });
@@ -32,7 +32,7 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 
-test("presets, the HEX field and the picker recolour the real components", async ({ page }) => {
+test("presets, the HEX field and the picker recolour the real components @cross", async ({ page }) => {
   await go(page);
   await scheme(page, "라이트");
   await expect.poll(() => accents(page)).toEqual(all("rgb(51, 103, 145)"));
@@ -77,7 +77,8 @@ test("leaving the page takes the accent off the document root", async ({ page })
   expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--color-accent"))).not.toBe("");
   await page.locator('.pg-nav-link[href="#button"]').click();
   await expect(page.locator("main")).toHaveAttribute("data-page", "button");
-  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--color-accent"))).toBe("");
+  // The theme page's cleanup runs in its unmount effect, a moment after the new page commits.
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue("--color-accent"))).toBe("");
 });
 
 test("colours resolve from tokens in light and dark: the preview's own scheme and the app-wide data-theme", async ({ page }) => {

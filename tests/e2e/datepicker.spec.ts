@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // Not page.clock: faking time makes WebKit report stale WAAPI values. Days that depend on today are computed in the page.
@@ -131,7 +131,7 @@ test("Calendar: days outside min/max and disabled days can't be chosen but can b
   await expect(limited.getByRole("button", { name: "다음 달" })).toHaveAttribute("aria-disabled", "true");
 });
 
-test("DatePicker: opens on the day, picks with the keyboard, closes and returns focus", async ({ page }) => {
+test("DatePicker: opens on the day, picks with the keyboard, closes and returns focus @cross", async ({ page }) => {
   const form = page.getByTestId("form");
   const button = form.getByRole("button", { name: "달력 열기" }).first();
   await button.click();
@@ -156,7 +156,7 @@ test("DatePicker: opens on the day, picks with the keyboard, closes and returns 
   await expect.poll(() => isOpen(panel(page))).toBe(false);
 });
 
-test("DatePicker: a browsed month stays put while the panel leaves, and the next open starts on the value", async ({ page }) => {
+test("DatePicker: a browsed month stays put while the panel leaves, and the next open starts on the value @cross", async ({ page }) => {
   const small = page.getByTestId("form").getByRole("button", { name: "달력 열기" }).nth(2); // value 2026-12-01
   const p = page.locator(".datepicker-panel").nth(2);
   await small.click();
@@ -164,33 +164,51 @@ test("DatePicker: a browsed month stays put while the panel leaves, and the next
   await page.keyboard.press("PageDown");
   await page.keyboard.press("PageDown");
   await expect(title(p)).toHaveText("2027년 2월");
-  const rec = p.evaluate((el) => new Promise<string[]>((done) => {
-    const out: string[] = [];
-    const tick = () => {
-      if (getComputedStyle(el).display === "none" || out.length > 40) return done(out);
-      out.push(el.querySelector(".calendar-title")!.textContent!);
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }));
+  // Motion tokens ×4 for the exit: in software-painted WebKit a 120 ms fade can fit between two frames.
+  await page.evaluate(() => {
+    const st = document.documentElement.style;
+    st.setProperty("--dur-fast", "480ms");
+    st.setProperty("--dur", "720ms");
+    st.setProperty("--dur-slow", "1280ms");
+  });
+  // The recorder is running (one sample taken) before Escape is pressed: started in the same evaluate as the key, it
+  // could begin after a busy engine had already hidden the panel and record nothing.
+  await p.evaluate((el) => {
+    const out: { title: string; open: boolean }[] = [];
+    (window as { leaving?: Promise<typeof out> }).leaving = new Promise((done) => {
+      const tick = () => {
+        if (getComputedStyle(el).display === "none" || out.length > 60) return done(out);
+        out.push({ title: el.querySelector(".calendar-title")!.textContent!, open: el.matches(":popover-open") });
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
+  });
   await page.keyboard.press("Escape");
-  const titles = await rec;
-  expect(new Set(titles), JSON.stringify(titles)).toEqual(new Set(["2027년 2월"]));
+  const frames = await page.evaluate(() => (window as { leaving?: Promise<{ title: string; open: boolean }[]> }).leaving!);
+  expect(frames.some((f) => !f.open), JSON.stringify(frames)).toBe(true); // frames from the exit itself
+  expect(new Set(frames.map((f) => f.title)), JSON.stringify(frames)).toEqual(new Set(["2027년 2월"]));
   await expect.poll(() => isOpen(p)).toBe(false);
-  await page.waitForTimeout(400);
-  await small.click();
+  await small.click(); // at once: the next open starts on the value however soon it comes
   await expect.poll(() => isOpen(p)).toBe(true);
   await expect(title(p)).toHaveText("2026년 12월");
   await expect.poll(() => focusedDay(page)).toBe("2026-12-01"); // focus lands once the panel is shown, a frame later
 });
 
-test("DatePicker: the panel fades in (sampled mid-way), never back", async ({ page }) => {
+test("DatePicker: the panel fades in (sampled mid-way), never back @cross", async ({ page }) => {
+  // Motion tokens ×4: a loaded engine can drop a 180ms fade into a single frame gap.
+  await page.evaluate(() => {
+    const s = document.documentElement.style;
+    s.setProperty("--dur-fast", "480ms");
+    s.setProperty("--dur", "720ms");
+    s.setProperty("--dur-slow", "1280ms");
+  });
   const button = page.getByTestId("form").getByRole("button", { name: "달력 열기" }).first();
   const rec = panel(page).evaluate((el) => new Promise<number[]>((done) => {
     const out: number[] = [];
     const tick = () => {
       out.push(parseFloat(getComputedStyle(el).opacity));
-      if (out.length < 30) requestAnimationFrame(tick);
+      if (out.length < 30 || (out.at(-1)! < 1 && out.length < 200)) requestAnimationFrame(tick);
       else done(out);
     };
     requestAnimationFrame(tick);
@@ -202,7 +220,7 @@ test("DatePicker: the panel fades in (sampled mid-way), never back", async ({ pa
   for (let i = 1; i < opacity.length; i++) expect(opacity[i]!).toBeGreaterThanOrEqual(opacity[i - 1]! - 0.01);
 });
 
-test("DatePicker: typed text is checked, the Field shows the error, a valid form submits", async ({ page }) => {
+test("DatePicker: typed text is checked, the Field shows the error, a valid form submits @cross", async ({ page }) => {
   const form = page.getByTestId("form");
   const due = form.getByRole("textbox", { name: "결제 마감일" });
   // The Field around an input (its error row is the alert).
@@ -237,7 +255,7 @@ test("DatePicker: typed text is checked, the Field shows the error, a valid form
   await expect(page.getByTestId("sent")).toHaveText(`due=${later}&checkin=2030-12-24&checkout=2030-12-27`); // the stay has no min
 });
 
-test("DateRangePicker: two picks with the mouse fill both inputs and close", async ({ page }) => {
+test("DateRangePicker: two picks with the mouse fill both inputs and close @cross", async ({ page }) => {
   const form = page.getByTestId("form");
   await form.getByRole("button", { name: "달력 열기" }).nth(1).click();
   const p = page.locator(".datepicker-panel").nth(1);
@@ -254,9 +272,10 @@ test("DateRangePicker: two picks with the mouse fill both inputs and close", asy
   await expect(form.getByRole("textbox", { name: "숙소 예약 기간 체크아웃" })).toHaveValue(`${month}-13`);
 });
 
-test("DatePicker: on a phone the calendar is a bottom sheet with large days", async ({ page }) => {
+test("DatePicker: on a phone the calendar is a bottom sheet with large days @cross", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 });
-  await page.getByTestId("form").getByRole("button", { name: "달력 열기" }).first().click();
+  // A CSS locator: a name lookup (getByRole/getByLabel) before axe crashes Firefox (see CONVENTIONS.md).
+  await page.locator('[data-testid="form"] button[aria-label="달력 열기"]').first().click();
   await expect.poll(() => isOpen(panel(page))).toBe(true);
   await page.waitForTimeout(500);
   const box = (await panel(page).boundingBox())!;
@@ -274,3 +293,109 @@ test("axe: no violations, with a picker open and a range chosen", async ({ page 
   await page.waitForTimeout(500);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+/** Records every month body's translate-x each frame while `act` runs (real input). */
+async function sampleBodies(scope: Locator, act: () => Promise<void>, frames = 30) {
+  await scope.evaluate((el, n) => {
+    const out: number[][] = [];
+    (window as { bodies?: Promise<number[][]> }).bodies = new Promise((done) => {
+      const tick = () => {
+        out.push([...el.querySelectorAll("tbody")].map((b) => parseFloat(getComputedStyle(b).translate.split(" ")[0]!) || 0));
+        if (out.length < n) requestAnimationFrame(tick);
+        else done(out);
+      };
+      tick();
+    });
+  }, frames);
+  await act();
+  return page(scope).evaluate(() => (window as { bodies?: Promise<number[][]> }).bodies!);
+}
+const page = (l: Locator) => l.page();
+
+test("months={2}: the arrows cross between the two months without paging; leaving them slides both in", async ({ page: p }) => {
+  const two = card(p, "two");
+  await expect(two.locator(".calendar-title")).toHaveText(["2026년 12월", "2027년 1월"]);
+  await expect(two.getByRole("grid")).toHaveCount(2);
+  await two.locator('[data-day="2026-12-31"]').focus();
+  const still = await sampleBodies(two, async () => {
+    await p.keyboard.press("ArrowRight");
+    expect(await focusedDay(p)).toBe("2027-01-01");
+    await p.keyboard.press("ArrowLeft");
+    await p.keyboard.press("ArrowRight");
+  }, 20);
+  expect(still.flat().every((x) => x === 0), JSON.stringify(still)).toBe(true);
+  await expect(two.locator(".calendar-title")).toHaveText(["2026년 12월", "2027년 1월"]);
+  expect(await two.locator(".calendar-day[tabindex='0']").count()).toBe(1);
+  // Past the second month: the view pages once, both months coming in from the right.
+  const paging = await sampleBodies(two, async () => {
+    await p.keyboard.press("PageDown");
+  }, 36);
+  expect(await focusedDay(p)).toBe("2027-02-01");
+  await expect(two.locator(".calendar-title")).toHaveText(["2027년 1월", "2027년 2월"]);
+  const moving = paging.filter(([a, b]) => a !== 0 || b !== 0);
+  expect(moving.length, JSON.stringify(paging)).toBeGreaterThan(2);
+  expect(moving.every(([a, b]) => a! > 0 && b! > 0 && Math.abs(a! - b!) < 0.5), JSON.stringify(paging)).toBe(true);
+  await expect.poll(() => two.locator("tbody").evaluateAll((els) => els.map((e) => getComputedStyle(e).translate))).toEqual(["none", "none"]);
+  // The buttons page the whole view.
+  await two.getByRole("button", { name: "이전 달" }).click();
+  await expect(two.locator(".calendar-title")).toHaveText(["2026년 12월", "2027년 1월"]);
+  // A range across the two months: pick, preview, pick.
+  await two.locator('[data-day="2026-12-30"]').click();
+  await two.locator('[data-day="2027-01-02"]').hover();
+  await expect(two.locator("td[data-preview]")).toHaveCount(4);
+  await two.locator('[data-day="2027-01-02"]').click();
+  await expect(two).toContainText("2026-12-30 → 2027-01-02");
+});
+
+test("DateRangePicker presets: reached with the keyboard, pick a whole range, close and return focus @cross", async ({ page, browserName }) => {
+  const report = page.getByTestId("report");
+  const button = report.getByRole("button", { name: "달력 열기" });
+  const p = page.locator(".datepicker-panel").nth(3);
+  await report.scrollIntoViewIfNeeded();
+  await button.click();
+  await expect.poll(() => isOpen(p)).toBe(true);
+  await expect(p.locator(".calendar-grid")).toHaveCount(2);
+  const today = await fromToday(page);
+  await expect.poll(() => focusedDay(page)).toBe(today); // max is today: it shows in the second month, nothing after it
+  await expect(p.locator(".calendar-title").last()).toHaveText(new RegExp(`${Number(today.slice(5, 7))}월$`));
+  await expect(p.locator(".datepicker-preset").last()).toBeDisabled(); // before min
+  for (let i = 0; i < 12; i++) {
+    if ((await page.evaluate(() => document.activeElement?.textContent)) === "최근 7일") break;
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab"); // WebKit tabs to buttons with Option
+  }
+  expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("최근 7일");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => isOpen(p)).toBe(false);
+  const week = await fromToday(page, -6);
+  await expect(page.getByTestId("report-value")).toHaveText(`${week} ~ ${today}`);
+  await expect(report.getByRole("textbox", { name: "보고서 기간 시작" })).toHaveValue(week);
+  await expect(button).toBeFocused();
+  // Reopened at once: on the chosen range.
+  await button.click();
+  await expect.poll(() => focusedDay(page)).toBe(today);
+});
+
+test("months={2} on a phone: one month, presets in a row above it; no axe violations", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const report = page.getByTestId("report");
+  await report.scrollIntoViewIfNeeded();
+  await report.getByRole("button", { name: "달력 열기" }).click();
+  const p = page.locator(".datepicker-panel").nth(3);
+  await expect.poll(() => isOpen(p)).toBe(true);
+  await page.waitForTimeout(500);
+  await expect(p.locator(".calendar-grid")).toHaveCount(1);
+  await expect(card(page, "two").locator(".calendar-grid")).toHaveCount(1);
+  const list = (await p.locator(".datepicker-presets").boundingBox())!, grid = (await p.locator(".calendar-grid").boundingBox())!;
+  expect(list.y + list.height).toBeLessThanOrEqual(grid.y);
+  expect((await p.boundingBox())!.width).toBe(390);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("axe: no violations with two months and the presets open", async ({ page }) => {
+  await page.getByTestId("report").scrollIntoViewIfNeeded();
+  await page.locator('[data-testid="report"] .datepicker .icon-btn').click();
+  await expect.poll(() => isOpen(page.locator(".datepicker-panel").nth(3))).toBe(true);
+  await page.waitForTimeout(500);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+

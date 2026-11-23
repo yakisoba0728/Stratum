@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // Other suites share the machine; frames can be sparse, so motion-shape tests run the motion tokens 10× slower
@@ -313,7 +313,7 @@ test.describe("drawer (≤900px)", () => {
   const menu = (page: Page) => page.getByRole("button", { name: "메뉴 열기" });
   const sidebarX = (page: Page) => page.locator(".shell-sidebar").evaluate((el) => el.getBoundingClientRect().left);
 
-  test("opens over a backdrop, traps focus, Escape closes and focus returns to the menu button", async ({ page }) => {
+  test("opens over a backdrop, traps focus, Escape closes and focus returns to the menu button @cross", async ({ page }) => {
     // Off-canvas and inert while closed.
     expect(await page.locator(".shell-sidebar").evaluate((el: HTMLElement) => el.inert)).toBe(true);
     await menu(page).click();
@@ -342,7 +342,7 @@ test.describe("drawer (≤900px)", () => {
     await expect(menu(page)).toBeFocused();
   });
 
-  test("swipe left: the drawer follows the pointer, a short drag springs back, a long one closes", async ({ page }) => {
+  test("swipe left: the drawer follows the pointer, a short drag springs back, a long one closes @cross", async ({ page }) => {
     await menu(page).click();
     await expect.poll(() => sidebarX(page)).toBe(0);
     const w = await page.locator(".shell-sidebar").evaluate((el) => el.getBoundingClientRect().width);
@@ -377,7 +377,7 @@ test.describe("drawer (≤900px)", () => {
     await expect(barTitle).toHaveText("웹사이트 개편");
   });
 
-  test("the drawer is a named modal dialog; Escape goes first to a popover open inside it, then closes it", async ({ page }) => {
+  test("the drawer is a named modal dialog; Escape goes first to a popover open inside it, then closes it @cross", async ({ page }) => {
     await menu(page).click();
     const drawer = page.getByRole("dialog", { name: "메뉴" });
     await expect(drawer).toHaveAttribute("aria-modal", "true");

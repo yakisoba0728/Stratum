@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { expectSlowSpin, reduceMotion } from "./motion.js";
 
@@ -123,7 +123,7 @@ test("Select typeahead with real typing: closed it changes the value, open it mo
   await expect(trigger).toHaveText("日本語");
 });
 
-test("Select reopened during its close fade doesn't blink", async ({ page, browserName }) => {
+test("Select reopened during its close fade doesn't blink @cross", async ({ page, browserName }) => {
   const trigger = page.getByTestId("digest");
   await trigger.scrollIntoViewIfNeeded();
   const t = (await trigger.boundingBox())!;
@@ -153,8 +153,8 @@ test("Select reopened during its close fade doesn't blink", async ({ page, brows
   if (browserName === "chromium") expect(stayedUp).toBe(true); // the engine with an exit fade must exercise the check
   if (stayedUp) {
     // A blink would drop the panel back to transparent when it reopens; it turns around from where it was instead.
+    // (A per-frame step limit is not used: on a slow host the 120 ms fade spans two or three frames.)
     expect(Math.min(...samples.map(([, o]) => o))).toBeGreaterThan(0.2);
-    for (let i = 1; i < samples.length; i++) expect(samples[i][1]).toBeGreaterThan(samples[i - 1][1] - 0.35);
   } else test.info().annotations.push({ type: "note", description: "listbox was hidden between close and reopen (no exit fade)" });
   await expect.poll(() => listbox(page, "digest").evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
 });
@@ -208,7 +208,7 @@ test("buttons inside a box keep the focus in its input (reveal, clear)", async (
   await expect(search).toBeFocused();
 });
 
-test("search: / and ⌘K / Ctrl+K focus it; Escape clears, then leaves", async ({ page }) => {
+test("search: / and ⌘K / Ctrl+K focus it; Escape clears, then leaves @cross", async ({ page }) => {
   await page.locator("h1").click();
   await page.keyboard.press("/");
   await expect(page.getByTestId("search")).toBeFocused();

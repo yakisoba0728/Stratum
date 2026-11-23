@@ -91,6 +91,43 @@ describe("HoverCard", () => {
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 
+  it("while open, Tab bridges the trigger and the card's controls; Escape from inside brings focus back", () => {
+    // jsdom lays nothing out; the focusable query skips elements without boxes.
+    const rects = vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    render(<Profile />);
+    const link = screen.getByRole("link", { name: "@haneul" });
+    act(() => link.focus());
+    wait(550);
+    expect(shown()).toBe(true);
+    expect(link).toHaveAttribute("aria-details", card().id);
+    const inner = screen.getByRole("link", { name: "팀 보기" });
+    const tab = (shiftKey = false) => fireEvent.keyDown(document.activeElement!, { key: "Tab", shiftKey });
+    expect(tab()).toBe(false);
+    expect(inner).toHaveFocus();
+    expect(tab(true)).toBe(false);
+    expect(link).toHaveFocus();
+    tab();
+    // Past the card's last control: focus is handed to the trigger and the key is left to the browser, which goes on from there.
+    expect(tab()).toBe(true);
+    expect(link).toHaveFocus();
+    tab();
+    expect(inner).toHaveFocus();
+    fireEvent.keyDown(inner, { key: "Escape" });
+    expect(shown()).toBe(false);
+    expect(link).toHaveFocus();
+    rects.mockRestore();
+  });
+
+  it("a card with nothing to focus leaves Tab alone", () => {
+    const rects = vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    render(<HoverCard content="목요일 오후 2시 · 회의실 B" defaultOpen><a href="#e">주간 회의</a></HoverCard>);
+    const link = screen.getByRole("link");
+    act(() => link.focus());
+    expect(fireEvent.keyDown(link, { key: "Tab" })).toBe(true);
+    expect(link).toHaveFocus();
+    rects.mockRestore();
+  });
+
   it("follows a controlled open prop and keeps the trigger's own handlers", () => {
     const onPointerEnter = vi.fn();
     const { rerender } = render(<Profile open={false} />);

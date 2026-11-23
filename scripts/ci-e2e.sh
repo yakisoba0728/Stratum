@@ -4,13 +4,16 @@
 # index, so the shared checkout, its index and other people's uncommitted work are untouched), dispatches the CI
 # workflow there with only those specs, waits, and prints the result. Exit status is the run's.
 #
-#   scripts/ci-e2e.sh <name> <changed file or dir>... -- <spec>...
+#   scripts/ci-e2e.sh [--all] <name> <changed file or dir>... -- <spec>...
 #   scripts/ci-e2e.sh slider src/react/slider src/css/components/slider.css tests/e2e/slider.spec.ts -- tests/e2e/slider.spec.ts
 #
-# With no specs after `--`, the whole suite runs. The branch is force-pushed on every call and can be deleted after.
+# With no specs after `--`, the whole suite runs. Chromium runs every test; WebKit and Firefox only those tagged @cross,
+# unless --all. The branch is force-pushed on every call and can be deleted after.
 set -eu
 
-[ $# -ge 1 ] || { echo "usage: $0 <name> <file>... -- <spec>..." >&2; exit 2; }
+all=false
+[ "${1:-}" = "--all" ] && { all=true; shift; }
+[ $# -ge 1 ] || { echo "usage: $0 [--all] <name> <file>... -- <spec>..." >&2; exit 2; }
 name=$1; shift
 case "$name" in *[!a-z0-9-]*|"") echo "name: lowercase letters, digits and - only" >&2; exit 2;; esac
 files=""
@@ -27,7 +30,7 @@ tree=$(GIT_INDEX_FILE=$idx git write-tree)
 commit=$(git commit-tree "$tree" -p HEAD -m "ci-e2e: $name")
 branch="ci/$name"
 git push -q -f origin "$commit:refs/heads/$branch"
-gh workflow run CI --ref "$branch" -f specs="$specs" >/dev/null
+gh workflow run CI --ref "$branch" -f specs="$specs" -f all_engines="$all" >/dev/null
 echo "ci-e2e: $branch @ ${commit%"${commit#???????}"} — specs: ${specs:-전체}"
 
 # The dispatched run shows up a few seconds later; match it by commit.

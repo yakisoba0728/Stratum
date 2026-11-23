@@ -21,7 +21,8 @@ export async function expectSlowSpin(page: Page, selector: string, act: () => Pr
             angles.push(getComputedStyle(el).rotate);
             if (performance.now() - start > 300) {
               const t = spin.effect!.getTiming();
-              const slow = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dur-slow"));
+              const raw = getComputedStyle(document.documentElement).getPropertyValue("--dur-slow").trim(); // "320ms", or ".32s" once minified
+              const slow = parseFloat(raw) * (/\ds$/.test(raw) ? 1000 : 1);
               return resolve({ angles, iterations: Number(t.iterations), duration: Number(t.duration), slow });
             }
           } else if (performance.now() - t0 > 8000) return reject(new Error(`${sel}: no running st-spin`));

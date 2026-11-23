@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "../../src/react/button";
 import { Field } from "../../src/react/form";
-import { Calendar, DatePicker, DateRangePicker, toISODate, type DateRange } from "../../src/react/datepicker";
+import { Calendar, DatePicker, DateRangePicker, toISODate, type DateRange, type DateRangePreset } from "../../src/react/datepicker";
 
 export const title = "DatePicker";
 
@@ -17,12 +17,30 @@ const Card = ({ heading, note, children, testId }: { heading: string; note?: str
 
 const weekend = (d: string) => [0, 6].includes(new Date(`${d}T12:00`).getDay());
 
+/** Today moved by days or months, as YYYY-MM-DD (the playground renders only in the browser, so "today" is safe here). */
+const day = (days = 0, months = 0, date?: number) => {
+  const d = new Date();
+  d.setHours(12);
+  d.setMonth(d.getMonth() + months, date ?? d.getDate() + days);
+  return toISODate(d);
+};
+const presets = (): DateRangePreset[] => [
+  { label: "오늘", range: { start: day(), end: day() } },
+  { label: "최근 7일", range: { start: day(-6), end: day() } },
+  { label: "최근 30일", range: { start: day(-29), end: day() } },
+  { label: "이번 달", range: { start: day(0, 0, 1), end: day() } },
+  { label: "지난달", range: { start: day(0, -1, 1), end: day(0, 0, 0) } },
+  { label: "최근 2년", range: { start: day(0, -24), end: day() } }, // before min: disabled
+];
+
 export default function DatePickerPage() {
   const [meeting, setMeeting] = useState("2026-11-23");
   const [trip, setTrip] = useState<DateRange>({ start: "2026-12-21", end: "2026-12-26" });
   const [due, setDue] = useState("");
   const [stay, setStay] = useState<DateRange>({ start: "", end: "" });
   const [sent, setSent] = useState("");
+  const [vacation, setVacation] = useState<DateRange>({ start: "2026-12-28", end: "2027-01-04" });
+  const [report, setReport] = useState<DateRange>({ start: "", end: "" });
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -66,6 +84,24 @@ export default function DatePickerPage() {
           <output className="font-mono text-xs text-text-hint" data-testid="sent">{sent}</output>
         </div>
       </form>
+
+      <section className="grid gap-4" aria-labelledby="two-h">
+        <div>
+          <h2 id="two-h" className="m-0 text-base font-semibold">두 달 보기 · 빠른 선택</h2>
+          <p className="m-0 text-sm text-text-hint">
+            <code>months=&#123;2&#125;</code>: 두 달을 나란히 보여 주고, 화살표로 두 달 사이를 오가도 화면이 넘어가지 않습니다. 폰 폭에서는 한 달만 보입니다. 프리셋은 범위를 한 번에 고릅니다.
+          </p>
+        </div>
+        <Card heading="휴가 기간" note={vacation.start ? `${vacation.start} → ${vacation.end || "끝 날짜를 고르세요"}` : "시작 날짜를 고르세요"} testId="two">
+          <Calendar mode="range" months={2} value={vacation} onValueChange={setVacation} aria-label="휴가 기간" />
+        </Card>
+        <div className="grid max-w-md gap-2 rounded-lg bg-surface p-5 shadow-1" data-testid="report">
+          <Field label="보고서 기간" description="최근 1년 안에서">
+            <DateRangePicker months={2} presets={presets()} min={day(-365)} max={day()} value={report} onValueChange={setReport} startLabel="시작" endLabel="끝" />
+          </Field>
+          <output className="font-mono text-xs text-text-hint" data-testid="report-value">{report.start && `${report.start} ~ ${report.end}`}</output>
+        </div>
+      </section>
     </div>
   );
 }

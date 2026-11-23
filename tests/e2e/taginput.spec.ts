@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
@@ -142,6 +142,73 @@ test("on a phone the box wraps its chips without pushing the page sideways", asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
+const invite = '.field:has([data-testid="invite"])';
+const inviteChips = (page: Page) => page.locator(`${invite} .tag-input-list .tag-label`);
+const moved = (t: string) => t !== "none" && t !== "matrix(1, 0, 0, 1, 0, 0)";
+/** A paste of plain text with the events a real paste fires (Playwright has no clipboard in WebKit and Firefox). */
+const paste = (page: Page, selector: string, text: string) =>
+  page.locator(selector).evaluate((el, t) => {
+    const dt = new DataTransfer();
+    dt.setData("text/plain", t);
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, text);
+
+test("validate: a refused value shakes the box, shows its reason as an error and stays to be fixed", async ({ page }) => {
+  const input = page.getByTestId("invite");
+  await input.click();
+  await page.keyboard.type("jisu");
+  const xs = await record<string>(page, `${invite} .tag-input`, "getComputedStyle(el).transform", 400, () => page.keyboard.press("Enter"));
+  expect(xs.some(moved)).toBe(true);
+  await expect(inviteChips(page)).toHaveText(["minji@example.com"]);
+  await expect(input).toHaveValue("jisu");
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  const error = page.locator(`${invite} .field-reveal[data-open] [role=alert]`);
+  await expect(error).toHaveText("jisu: 이메일 주소 형식이 아닙니다.");
+  expect((await input.getAttribute("aria-describedby"))!.split(" ")).toContain(await error.getAttribute("id"));
+  // Fixing the text clears the error; Enter adds it.
+  await page.keyboard.type("@example.com");
+  await expect(input).not.toHaveAttribute("aria-invalid");
+  await expect(page.locator(`${invite} .field-reveal[data-open] [role=alert]`)).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(inviteChips(page)).toHaveText(["minji@example.com", "jisu@example.com"]);
+});
+
+test("max: a pasted list fills up to the limit, the input locks with a note, Backspace opens it again", async ({ page }) => {
+  const input = page.getByTestId("invite");
+  await input.click();
+  await paste(page, '[data-testid="invite"]', "a@team.io, 오타, b@team.io, c@team.io, d@team.io");
+  // Valid ones go in up to four; the refused and the extra wait in the input.
+  await expect(inviteChips(page)).toHaveText(["minji@example.com", "a@team.io", "b@team.io", "c@team.io"]);
+  await expect(input).toHaveValue("오타, d@team.io");
+  await expect(page.locator(`${invite} .field-reveal[data-open] [role=alert]`)).toHaveText("오타: 이메일 주소 형식이 아닙니다.");
+  const note = page.locator(`${invite} .field-reveal[data-open] .field-hint`).filter({ hasText: "최대 4개" });
+  await expect(note).toBeVisible();
+  // Clearing the waiting text locks the full box: typing shakes it and types nothing.
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Delete");
+  await expect(input).toHaveValue("");
+  await expect(input).toHaveAttribute("readonly");
+  expect((await input.getAttribute("aria-describedby"))!.split(" ")).toContain(await note.getAttribute("id"));
+  const xs = await record<string>(page, `${invite} .tag-input`, "getComputedStyle(el).transform", 400, () => page.keyboard.type("e"));
+  expect(xs.some(moved)).toBe(true);
+  await expect(input).toHaveValue("");
+  await page.keyboard.press("Backspace");
+  await expect(inviteChips(page)).toHaveCount(3);
+  await expect(input).not.toHaveAttribute("readonly");
+  await expect(note).toHaveCount(0);
+  await page.keyboard.type("e@team.io,");
+  await expect(inviteChips(page)).toHaveText(["minji@example.com", "a@team.io", "b@team.io", "e@team.io"]);
+});
+
+test("reduced motion: a refusal does not shake", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByTestId("invite").click();
+  await page.keyboard.type("x");
+  const xs = await record<string>(page, `${invite} .tag-input`, "getComputedStyle(el).transform", 300, () => page.keyboard.press("Enter"));
+  expect(xs.some(moved)).toBe(false);
+  await expect(page.locator(`${invite} .field-reveal[data-open] [role=alert]`)).toHaveCount(1);
+});
+
 test("no axe violations, with chips focused and suggestions open", async ({ page }) => {
   await settle(page);
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
@@ -150,6 +217,15 @@ test("no axe violations, with chips focused and suggestions open", async ({ page
   await page.getByTestId("skills").click();
   await page.keyboard.type("디");
   await expect(page.locator(".combobox-list:popover-open")).toHaveCount(1);
+  await settle(page);
+  expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
+});
+
+test("no axe violations with a refusal and the limit note showing", async ({ page }) => {
+  await page.getByTestId("invite").click();
+  await paste(page, '[data-testid="invite"]', "a@b.co, c@d.co, e@f.co, 틀림");
+  await expect(page.locator(`${invite} .field-reveal[data-open] [role=alert]`)).toHaveText("틀림: 이메일 주소 형식이 아닙니다.");
+  await expect(page.locator(`${invite} .field-reveal[data-open] .field-hint`).filter({ hasText: "최대 4개" })).toBeVisible();
   await settle(page);
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
 });

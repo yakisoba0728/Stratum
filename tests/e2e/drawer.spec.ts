@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 const open = (page: Page) => page.locator("dialog.drawer[open]");
@@ -19,18 +19,23 @@ const slow = (page: Page) =>
 const fast = (page: Page) => page.evaluate(() => ["--dur-fast", "--dur", "--dur-slow"].forEach((p) => document.documentElement.style.removeProperty(p)));
 
 type S = { t: number; open: number; opacity: number; x: number; y: number; w: number; h: number; display: string };
-// Records the visible drawer's box and opacity every frame, until read back.
+// Records the visible drawer's box and opacity every frame, and at each click (before the page handles it: a busy machine
+// can leave many milliseconds of motion between the last frame and the click), until read back.
 const sample = (page: Page) =>
   page.evaluate(() => {
     const w = window as unknown as { __s: unknown[]; __stop: boolean };
     w.__s = [];
     w.__stop = false;
-    const tick = () => {
+    const record = () => {
       const el = [...document.querySelectorAll<HTMLDialogElement>("dialog.drawer")].find((d) => getComputedStyle(d).display !== "none");
       if (el) {
         const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
         w.__s.push({ t: performance.now(), open: el.open ? 1 : 0, opacity: +cs.opacity, x: r.x, y: r.y, w: el.offsetWidth, h: el.offsetHeight, display: cs.display });
       }
+    };
+    addEventListener("click", () => !w.__stop && record(), true);
+    const tick = () => {
+      record();
       if (!w.__stop) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -45,7 +50,7 @@ const settle = (page: Page) => page.waitForTimeout(700);
 // After tokens are restored mid-flight, the running transition keeps its slow duration: wait it out.
 const still = (page: Page) => page.waitForFunction(() => [...document.querySelectorAll("dialog.drawer")].every((d) => d.getAnimations().length === 0));
 
-test("slides in from the end edge; Escape closes and focus returns to the opener", async ({ page }) => {
+test("slides in from the end edge; Escape closes and focus returns to the opener @cross", async ({ page }) => {
   const opener = page.getByTestId("open-end");
   await slow(page);
   await sample(page);
@@ -68,7 +73,7 @@ test("slides in from the end edge; Escape closes and focus returns to the opener
     expect(x.opacity).toBe(1);
     expect(x.w).toBe(Math.round(box.width));
   }
-  for (let i = 1; i < s.length; i++) expect(s[i].x).toBeLessThanOrEqual(s[i - 1].x + 0.5); // only moves left
+  for (let i = 1; i < s.length; i++) expect(s[i].x, JSON.stringify(s.slice(Math.max(0, i - 4), i + 3))).toBeLessThanOrEqual(s[i - 1].x + 0.5); // only moves left
   await expect(d.getByRole("button", { name: "닫기" }).first()).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(open(page)).toHaveCount(0);
@@ -103,17 +108,24 @@ test("closing slides back out at full size, without a blink or a jump", async ({
 test("at real speed the exit runs out to the edge before it is gone", async ({ page }) => {
   await page.getByTestId("open-end").click();
   await settle(page);
-  const vw = page.viewportSize()!.width;
+  // How the exit slide ends: run out (transitionend) or cut off when the panel is hidden (transitioncancel). Read from the
+  // transition itself rather than the last painted frame, which a busy machine can leave mid-slide by skipping frames.
+  await open(page).evaluate((d) => {
+    const w = window as unknown as { __end: string[] };
+    w.__end = [];
+    for (const type of ["transitionend", "transitioncancel"])
+      d.addEventListener(type, (e) => (e as TransitionEvent).propertyName === "translate" && w.__end.push(type));
+  });
   await sample(page);
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(500);
+  await expect(open(page)).toHaveCount(0);
+  await page.waitForFunction(() => ![...document.querySelectorAll("dialog.drawer")].some((d) => getComputedStyle(d).display !== "none"));
   const leaving = (await samples(page)).filter((x) => !x.open);
   expect(leaving.length).toBeGreaterThan(0);
-  // The last frame it is still drawn, at most a sliver of it is on screen (no cut-off mid-slide).
-  expect(vw - leaving.at(-1)!.x).toBeLessThan(leaving[0].w * 0.25);
+  expect(await page.evaluate(() => (window as unknown as { __end: string[] }).__end)).toEqual(["transitionend"]);
 });
 
-test("reopening mid-close turns around from where it is", async ({ page }) => {
+test("reopening mid-close turns around from where it is @cross", async ({ page }) => {
   const opener = page.getByTestId("open-end");
   await opener.click();
   await settle(page);
@@ -127,7 +139,7 @@ test("reopening mid-close turns around from where it is", async ({ page }) => {
   await fast(page);
   const turn = s.findIndex((x, i) => x.open && i > 0 && !s[i - 1].open);
   expect(turn).toBeGreaterThan(0);
-  const leaving = s[turn - 1], back = s.slice(turn);
+  const leaving = s[turn - 1], back = s.slice(turn); // leaving: where it was at the click
   expect(leaving.x).toBeGreaterThan(s[0].x + 2); // it really was on its way out
   // It picks up from where the exit left it and only moves back in: no jump off-screen and slide again.
   expect(back[0].x).toBeLessThanOrEqual(leaving.x + 2);
@@ -166,7 +178,7 @@ test("each side attaches to its edge; size sets the width", async ({ page }) => 
   expect(Math.round(b.width)).toBe(560);
 });
 
-test("a backdrop click closes; Tab stays inside", async ({ page }) => {
+test("a backdrop click closes; Tab stays inside @cross", async ({ page }) => {
   await page.getByTestId("open-end").click();
   await settle(page);
   for (let i = 0; i < 6; i++) {
@@ -181,7 +193,7 @@ test("a backdrop click closes; Tab stays inside", async ({ page }) => {
   await expect(open(page)).toHaveCount(0);
 });
 
-test("a dialog on top takes Escape first; closing both together lets the page scroll again", async ({ page }) => {
+test("a dialog on top takes Escape first; closing both together lets the page scroll again @cross", async ({ page }) => {
   await page.getByTestId("open-form").click();
   await settle(page);
   await expect(page.getByRole("textbox", { name: "제목" })).toBeFocused();

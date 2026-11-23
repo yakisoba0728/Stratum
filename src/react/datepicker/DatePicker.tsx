@@ -3,7 +3,7 @@ import { IconButton } from "../button/index.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
-import { ms } from "../internal/motion.js";
+import { flushSync } from "react-dom";
 import { mergeRefs } from "../internal/refs.js";
 import { Popover } from "../popover/index.js";
 import { Calendar, type DateRange } from "./Calendar.js";
@@ -32,6 +32,8 @@ interface PickerBase {
   openLabel?: string;
   /** Accessible name of the calendar panel. */
   dialogLabel?: string;
+  /** Months shown side by side in the panel (one on a phone). */
+  months?: number;
 }
 
 /** Text → day: "" for empty, null when it isn't an allowed day. */
@@ -64,18 +66,28 @@ interface ShellProps extends PickerBase {
 
 /** The field box (inputs + calendar button) and the Popover with the calendar. */
 function Shell({ open, setOpen, disabled, size = "md", className, style, inputs, calendar, openLabel = "달력 열기", dialogLabel = "날짜 선택" }: ShellProps) {
-  // Each close starts the next open fresh, on the chosen month, whatever month was browsed to: once the exit is over,
-  // so nothing changes while the panel fades out.
+  // Each open after a close starts fresh, on the chosen month, whatever month was browsed to. Remounted as it opens,
+  // not after a close (nothing changes while the panel fades out), and before the toggle event focuses a day in it: the
+  // native click opens the panel before React hears of it, so a microtask after beforetoggle, flushed at once.
   const [gen, setGen] = useState(0);
-  const opened = useRef(false);
-  if (open) opened.current = true;
+  const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (open || !opened.current) return;
-    const t = setTimeout(() => setGen((g) => g + 1), ms("--dur-slow"));
-    return () => clearTimeout(t);
-  }, [open]);
+    const el = panel.current;
+    if (!el) return;
+    let stale = false;
+    const before = (e: Event) => {
+      if ((e as ToggleEvent).newState !== "open") stale = true;
+      else if (stale) {
+        stale = false;
+        queueMicrotask(() => flushSync(() => setGen((g) => g + 1)));
+      }
+    };
+    el.addEventListener("beforetoggle", before);
+    return () => el.removeEventListener("beforetoggle", before);
+  }, []);
   return (
     <Popover
+      ref={panel}
       open={open}
       onOpenChange={setOpen}
       align="end"
@@ -152,7 +164,7 @@ export interface DatePickerProps extends InputBase, PickerBase {
  * constraint error (setCustomValidity), so a Field shows it after blur or submit. The input carries `name`.
  */
 export function DatePicker({
-  value: valueProp, defaultValue = "", onValueChange, min, max, isDateDisabled, locale, weekStartsOn, size, invalidMessage, unavailableMessage, openLabel, dialogLabel,
+  value: valueProp, defaultValue = "", onValueChange, min, max, isDateDisabled, locale, weekStartsOn, months, size, invalidMessage, unavailableMessage, openLabel, dialogLabel,
   className, style, placeholder = "YYYY-MM-DD", onChange, onBlur, onKeyDown, ref, ...rest
 }: DatePickerProps) {
   const ctx = useFieldContext();
@@ -216,10 +228,13 @@ export function DatePicker({
           }}
         />
       }
-      calendar={<Calendar value={value} onValueChange={pick} {...{ min, max, isDateDisabled, locale, weekStartsOn }} />}
+      calendar={<Calendar value={value} onValueChange={pick} {...{ min, max, isDateDisabled, locale, weekStartsOn, months }} />}
     />
   );
 }
+
+/** A ready-made range offered beside the calendar ("최근 7일"). */
+export interface DateRangePreset { label: ReactNode; range: DateRange }
 
 export interface DateRangePickerProps extends Omit<InputBase, "name" | "placeholder" | "onChange">, PickerBase {
   value?: DateRange;
@@ -233,6 +248,10 @@ export interface DateRangePickerProps extends Omit<InputBase, "name" | "placehol
   endLabel?: string;
   /** The message when the end is before the start. */
   orderMessage?: string;
+  /** Ranges picked in one go from a list beside the calendar; one outside min/max or with a disabled end is disabled. */
+  presets?: DateRangePreset[];
+  /** Accessible name of the preset list. */
+  presetsLabel?: string;
   ref?: Ref<HTMLInputElement>;
 }
 
@@ -241,8 +260,8 @@ export interface DateRangePickerProps extends Omit<InputBase, "name" | "placehol
  * closes). Each input is checked like DatePicker's; an end before the start is an error on the end input.
  */
 export function DateRangePicker({
-  value: valueProp, defaultValue = { start: "", end: "" }, onValueChange, min, max, isDateDisabled, locale, weekStartsOn, size, invalidMessage, unavailableMessage, openLabel, dialogLabel,
-  startName, endName, startLabel = "시작 날짜", endLabel = "끝 날짜", orderMessage = "끝 날짜가 시작 날짜보다 빠릅니다.", className, style, onBlur, onKeyDown, ref, ...rest
+  value: valueProp, defaultValue = { start: "", end: "" }, onValueChange, min, max, isDateDisabled, locale, weekStartsOn, months, size, invalidMessage, unavailableMessage, openLabel, dialogLabel,
+  startName, endName, startLabel = "시작 날짜", endLabel = "끝 날짜", orderMessage = "끝 날짜가 시작 날짜보다 빠릅니다.", presets, presetsLabel = "빠른 선택", className, style, onBlur, onKeyDown, ref, ...rest
 }: DateRangePickerProps) {
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
@@ -324,7 +343,22 @@ export function DateRangePicker({
           <input {...shared(1, endLabel, endMessage)} ref={endInput} id={endId} name={endName} />
         </>
       }
-      calendar={<Calendar mode="range" value={value} onValueChange={pick} {...{ min, max, isDateDisabled, locale, weekStartsOn }} />}
+      calendar={
+        <div className="datepicker-body">
+          {!!presets?.length && (
+            <ul className="datepicker-presets" aria-label={presetsLabel}>
+              {presets.map(({ label, range: r }, i) => (
+                <li key={i}>
+                  <button type="button" className="datepicker-preset" disabled={!r.start || !r.end || r.end < r.start || !day(r.start) || !day(r.end)} onClick={() => pick(r)}>
+                    {label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Calendar mode="range" value={value} onValueChange={pick} {...{ min, max, isDateDisabled, locale, weekStartsOn, months }} />
+        </div>
+      }
     />
   );
 }

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 const shown = (page: Page, id: string) => page.getByTestId(id).evaluate((el) => el.matches(":popover-open"));
@@ -110,12 +110,14 @@ test("a pointer that passes over without resting never opens it", async ({ page 
   expect(await shown(page, "card-doyun")).toBe(false);
 });
 
-test("keyboard focus opens it; focus moving on closes it; Escape hides it", async ({ page, browserName }) => {
-  // Safari's Tab skips links unless Option is held.
-  const tab = browserName === "webkit" ? "Alt+Tab" : "Tab", back = browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab";
-  await page.getByTestId("link-event").focus(); // programmatic, so not a keyboard visit yet
+// Safari's Tab skips links unless Option is held.
+const keys = (browserName: string) => (browserName === "webkit" ? { tab: "Alt+Tab", back: "Alt+Shift+Tab" } : { tab: "Tab", back: "Shift+Tab" });
+
+test("keyboard focus opens it; focus moving on closes it; Escape hides it @cross", async ({ page, browserName }) => {
+  const { tab, back } = keys(browserName);
+  // Shift+Tab from the button after it: a keyboard visit (programmatic focus is not one).
+  await page.getByTestId("after").focus();
   await page.keyboard.press(back);
-  await page.keyboard.press(tab);
   await expect(page.getByTestId("link-event")).toBeFocused();
   await expect.poll(() => shown(page, "card-event")).toBe(true);
   await page.keyboard.press("Escape");
@@ -123,9 +125,49 @@ test("keyboard focus opens it; focus moving on closes it; Escape hides it", asyn
   await expect(page.getByTestId("link-event")).toBeFocused();
 
   await page.keyboard.press(back);
+  await expect(page.getByTestId("link-doyun")).toBeFocused();
   await expect.poll(() => shown(page, "card-doyun")).toBe(true);
-  await page.keyboard.press(tab); // focus moves on past the link: the card goes at once
+  await page.keyboard.press("Escape");
   await expect.poll(() => shown(page, "card-doyun")).toBe(false);
+  await page.keyboard.press(tab);
+  await expect(page.getByTestId("link-event")).toBeFocused();
+  await expect.poll(() => shown(page, "card-event")).toBe(true);
+  // The event card has nothing to focus: Tab goes straight on, and the card goes at once.
+  await page.keyboard.press(tab);
+  await expect(page.getByTestId("after")).toBeFocused();
+  await expect.poll(() => shown(page, "card-event")).toBe(false);
+});
+
+test("Tab goes into an open card's controls and on to what follows the trigger; Shift+Tab comes back", async ({ page, browserName }) => {
+  const { tab, back } = keys(browserName);
+  await page.getByTestId("link-doyun").focus();
+  await page.keyboard.press(back);
+  await expect(page.getByTestId("link-haneul")).toBeFocused();
+  await expect.poll(() => shown(page, "card-haneul")).toBe(true);
+  await page.keyboard.press(tab);
+  await expect(page.getByTestId("message-haneul")).toBeFocused();
+  await page.keyboard.press(back);
+  await expect(page.getByTestId("link-haneul")).toBeFocused();
+  expect(await shown(page, "card-haneul")).toBe(true);
+  await page.keyboard.press(tab);
+  await page.keyboard.press(tab);
+  await expect(page.getByTestId("profile-haneul")).toBeFocused();
+  await page.waitForTimeout(400); // well past the close delay: focus in the card keeps it
+  expect(await shown(page, "card-haneul")).toBe(true);
+  // Past the last control: the link after the trigger, as if the card were inline; the card goes.
+  await page.keyboard.press(tab);
+  await expect(page.getByTestId("link-doyun")).toBeFocused();
+  await expect.poll(() => shown(page, "card-haneul")).toBe(false);
+
+  // Escape from inside the card brings focus back to the trigger.
+  await page.keyboard.press(back);
+  await expect.poll(() => shown(page, "card-haneul")).toBe(true);
+  await page.keyboard.press(tab);
+  await expect(page.getByTestId("message-haneul")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => shown(page, "card-haneul")).toBe(false);
+  await expect(page.getByTestId("link-haneul")).toBeFocused();
+  expect(await page.getByTestId("link-haneul").getAttribute("aria-details")).toBe(await page.getByTestId("card-haneul").getAttribute("id"));
 });
 
 test("align end lines the card up with the link's end", async ({ page }) => {
@@ -146,17 +188,24 @@ test("reduced motion: a fade with no travel", async ({ page }) => {
   expect(["none", "0px", "0px 0px"]).toContain(cs.translate);
 });
 
-test("no axe violations with a card open", async ({ page }) => {
+test("no axe violations with a card open, and with focus inside it", async ({ page, browserName }) => {
   const link = (await page.getByTestId("link-haneul").boundingBox())!;
   await page.mouse.move(link.x + 10, link.y + 5);
   await expect.poll(() => shown(page, "card-haneul")).toBe(true);
   await page.waitForTimeout(500);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const { tab, back } = keys(browserName);
+  await page.getByTestId("link-doyun").focus();
+  await page.keyboard.press(back);
+  await page.keyboard.press(tab);
+  await expect(page.getByTestId("message-haneul")).toBeFocused();
+  await page.waitForTimeout(500);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test.describe("touch", () => {
+test.describe("touch @cross", () => {
   test.use({ hasTouch: true });
-  test("a tap never opens it", async ({ page }) => {
+  test("a tap never opens it @cross", async ({ page }) => {
     const link = (await page.getByTestId("link-haneul").boundingBox())!;
     await page.touchscreen.tap(link.x + 10, link.y + 5);
     await page.waitForTimeout(900);

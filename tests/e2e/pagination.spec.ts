@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
@@ -53,5 +53,51 @@ test("phone width: only the arrows and “page / count” remain", async ({ page
 test("no axe violations", async ({ page }) => {
   await expect(page.getByTestId("controlled").locator(".pagination-status")).toBeHidden();
   const r = await new AxeBuilder({ page }).include("main").analyze();
+  expect(r.violations.map((v) => v.id)).toEqual([]);
+});
+
+test("link mode: real links that load the page, the current one marked, a disabled end focusable", async ({ page }) => {
+  const nav = page.getByTestId("links");
+  await expect(nav.getByRole("button")).toHaveCount(0);
+  const prev = nav.locator(".pagination-prev");
+  await expect(prev).toHaveAttribute("role", "link");
+  await expect(prev).toHaveAttribute("aria-disabled", "true");
+  expect(await prev.getAttribute("href")).toBeNull();
+  await prev.focus();
+  await expect(prev).toBeFocused();
+  await expect(nav.locator('a[aria-current="page"]')).toHaveText("1");
+  await nav.locator(".pagination-next").click();
+  await page.waitForURL(/notice=2#pagination$/);
+  await expect(page.getByTestId("links-page")).toHaveText("공지 2쪽");
+  await expect(nav.locator('a[aria-current="page"]')).toHaveText("2");
+  expect(await nav.locator(".pagination-prev").getAttribute("href")).toBe("?notice=1#pagination");
+  // The current page's link doesn't reload.
+  await page.evaluate(() => ((window as { mark?: number }).mark = 1));
+  await nav.locator('a[aria-current="page"]').click();
+  expect(await page.evaluate(() => (window as { mark?: number }).mark)).toBe(1);
+});
+
+test("link mode with a router Link: Enter walks the pages without a load, focus stays, back works", async ({ page }) => {
+  const nav = page.getByTestId("router");
+  await page.evaluate(() => ((window as { mark?: number }).mark = 1));
+  const next = nav.locator(".pagination-next");
+  await expect(next).toHaveAttribute("data-router-link", "");
+  await next.focus();
+  for (let i = 0; i < 6; i++) await page.keyboard.press("Enter");
+  await expect(page.getByTestId("router-page")).toHaveText("파일 7쪽");
+  await expect(nav.locator('a[aria-current="page"]')).toHaveText("7");
+  await expect(next).toBeFocused();
+  expect(page.url()).toMatch(/files=7#pagination$/);
+  const x0 = (await next.boundingBox())!.x;
+  await page.keyboard.press("Enter");
+  expect((await next.boundingBox())!.x).toBeCloseTo(x0, 0);
+  await page.goBack();
+  await expect(page.getByTestId("router-page")).toHaveText("파일 7쪽");
+  expect(await page.evaluate(() => (window as { mark?: number }).mark)).toBe(1); // never reloaded
+});
+
+test("link mode: no axe violations", async ({ page }) => {
+  await page.locator('[data-testid="router"] .pagination-next').focus();
+  const r = await new AxeBuilder({ page }).include('[aria-labelledby="links-h"]').analyze();
   expect(r.violations.map((v) => v.id)).toEqual([]);
 });

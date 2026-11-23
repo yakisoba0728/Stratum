@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { expectSlowSpin, reduceMotion } from "./motion.js";
 
@@ -173,7 +173,7 @@ test("hover fans out every card at its own height; widths and line counts never 
   expect(new Set(end.map((c) => Math.round(c.bottom - c.top))).size).toBeGreaterThan(1);
 });
 
-test("hovering pauses; leaving resumes from the time left, not a fresh 5s", async ({ page }) => {
+test("hovering pauses; leaving resumes from the time left, not a fresh 5s @cross", async ({ page }) => {
   await press(page, "saved");
   await page.waitForTimeout(1500);
   const box = (await card(page, "저장했습니다.").boundingBox())!;
@@ -257,7 +257,7 @@ test("a toast is visible and clickable over an open modal, and an earlier one ke
   expect(ran).toBeLessThan(5600);
 });
 
-test("swipe: a short slow drag springs back, a far drag dismisses", async ({ page }) => {
+test("swipe: a short slow drag springs back, a far drag dismisses @cross", async ({ page }) => {
   await press(page, "saved");
   await page.waitForTimeout(800);
   const c = card(page, "저장했습니다.");
@@ -316,7 +316,7 @@ test("no axe violations with toasts showing", async ({ page }) => {
   expect(r.violations.map((v) => v.id)).toEqual([]);
 });
 
-test("the message can be selected with a double-click, and a drag still swipes", async ({ page }) => {
+test("the message can be selected with a double-click, and a drag still swipes @cross", async ({ page }) => {
   await press(page, "long");
   await page.waitForTimeout(800);
   const msg = card(page, "다음 주 일정이").locator(".toast-message");

@@ -23,7 +23,8 @@
 @starting-style { .tooltip:popover-open { opacity: 0; translate: var(--from); scale: var(--scale-from); } }
 
 .tooltip-inner { display: flex; align-items: center; gap: 8px; }
-.tooltip kbd { padding: 0 5px; border-radius: var(--radius-xs); background: var(--color-tooltip-kbd); color: var(--color-tooltip-hint); font: 500 var(--text-xs) / 16px var(--font-mono); }
+/* Dark: --color-tooltip-hint on --color-tooltip-kbd is 4.07:1, so the key takes the bubble's own text colour there. */
+.tooltip kbd { padding: 0 5px; border-radius: var(--radius-xs); background: var(--color-tooltip-kbd); color: light-dark(var(--color-tooltip-hint), var(--color-tooltip-text)); font: 500 var(--text-xs) / 16px var(--font-mono); }
 .tooltip kbd:empty { display: none; }
 
 /* The arrow points at the anchor's centre (JS sets left/top), clamped inside the rounded corners. */

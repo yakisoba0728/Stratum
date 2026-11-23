@@ -1,8 +1,12 @@
 /* Calendar: a month table (role=grid) under a title row. The incoming month slides in from the side it came from
    (WAAPI on the tbody, cancelled by the next change); the clip box keeps the slide inside without cutting focus rings.
-   Range: the ends are solid, the days between sit on a soft band; while the end is being chosen the band previews it. */
-.calendar { --calendar-cell: 36px; display: grid; gap: 8px; width: max-content; max-width: 100%; user-select: none; -webkit-user-select: none; }
-.calendar-head { display: flex; align-items: center; gap: 4px; }
+   `data-months`: months side by side, one title row each. Range: the ends are solid, the days between sit on a soft band; while the end is being chosen the band previews it. */
+.calendar { --calendar-cell: 36px; display: flex; gap: 24px; width: max-content; max-width: 100%; user-select: none; -webkit-user-select: none; }
+/* One month: its title row (the outer months carry the arrows; the columns keep every title centred) and its grid. */
+.calendar-month { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.calendar-head { display: grid; grid-template-columns: var(--control-xs) 1fr var(--control-xs); align-items: center; gap: 4px; }
+.calendar-head > .calendar-title { grid-column: 2; }
+.calendar-head > .calendar-title ~ .icon-btn { grid-column: 3; }
 .calendar-head > .icon-btn[aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; background: transparent; scale: 1; }
 .calendar-title { flex: 1; min-width: 0; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .calendar-clip { overflow: hidden; margin: -4px; padding: 4px; }
@@ -34,12 +38,28 @@
 .calendar-grid td[data-range="start"] { --to: right; }
 .calendar-grid td[data-range="end"] { --to: left; }
 
-/* DatePicker: the text input(s) and the calendar button in one field box; the panel is a Popover (a sheet on phones). */
+/* DatePicker: the text input(s) and the calendar button in one field box; the panel is a Popover (a sheet on phones).
+   With presets, a list of ranges stands beside the calendar (above it when the panel is narrow). */
 .datepicker > .field-input { font-variant-numeric: tabular-nums; }
 .datepicker-dash { flex: none; color: var(--color-text-hint); }
 .datepicker:has(.datepicker-dash) > .field-input { flex: 1 1 0; }
 .popover.datepicker-panel { --popover-w: auto; }
 .popover.datepicker-panel .calendar { margin-inline: auto; }
+.datepicker-body { display: flex; gap: 16px; }
+.datepicker-presets { display: grid; align-content: start; gap: 2px; min-width: 112px; margin: 0; padding: 0 16px 0 0; border-right: 1px solid var(--color-line); list-style: none; }
+.datepicker-preset {
+  display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: var(--radius-md); background: transparent;
+  color: var(--color-text); font: inherit; font-size: var(--text-sm); line-height: var(--text-sm--line-height); text-align: start; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
+}
+.datepicker-preset:hover:not(:disabled) { background: var(--color-hover); }
+.datepicker-preset:active:not(:disabled) { scale: var(--press); transition-duration: var(--dur-fast); }
+.datepicker-preset:disabled { color: var(--color-text-disabled); cursor: default; }
+@media (max-width: 760px) {
+  .datepicker-body { flex-direction: column; gap: 12px; }
+  .datepicker-presets { display: flex; gap: 4px; min-width: 0; padding: 0 0 12px; border-right: 0; border-bottom: 1px solid var(--color-line); overflow-x: auto; }
+  .datepicker-preset { width: auto; padding: 4px 10px; background: var(--color-surface-2); border-radius: 999px; }
+}
 
 @media (max-width: 520px) {
   .calendar { --calendar-cell: min(44px, calc((100vw - 48px) / 7)); }

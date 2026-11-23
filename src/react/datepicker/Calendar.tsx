@@ -1,11 +1,11 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type KeyboardEvent } from "react";
 import { IconButton } from "../button/index.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
 import { useHydrated } from "../internal/platform.js";
 import { mergeRefs } from "../internal/refs.js";
-import { addDays, addMonths, clamp, firstOfMonth, fromISODate, monthGrid, monthOf, today, weekday, weekStart } from "./dates.js";
+import { addDays, addMonths, clamp, fromISODate, monthGrid, monthOf, today, weekday, weekStart } from "./dates.js";
 
 /** A range of days as "YYYY-MM-DD" strings; "" is an open end. */
 export interface DateRange { start: string; end: string }
@@ -25,6 +25,8 @@ interface CalendarBaseProps extends Omit<ComponentProps<"div">, "defaultValue" |
   defaultMonth?: string;
   prevLabel?: string;
   nextLabel?: string;
+  /** Months side by side (a phone shows one). The arrows move between them; the view pages when the focus leaves it. */
+  months?: number;
 }
 export interface CalendarSingleProps extends CalendarBaseProps {
   mode?: "single";
@@ -49,16 +51,30 @@ const chevron = (d: string) => (
 const PREV = chevron("m15 18-6-6 6-6");
 const NEXT = chevron("m9 18 6-6-6-6");
 const STEP: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+/** "2026-11" moved by `n` months. */
+const shift = (month: string, n: number) => monthOf(addMonths(`${month}-01`, n));
+
+// Where the panel turns into a phone sheet (datepicker.css, popover.css): one month there. Never read on the server or in
+// the hydrating render, so server HTML always has `months` grids.
+const PHONE = "(max-width: 520px)";
+const watchPhone = (on: () => void) => {
+  if (typeof matchMedia === "undefined") return () => {};
+  const q = matchMedia(PHONE);
+  q.addEventListener("change", on);
+  return () => q.removeEventListener("change", on);
+};
+const isPhone = () => typeof matchMedia !== "undefined" && matchMedia(PHONE).matches;
 
 /**
  * A month grid (WAI-ARIA date grid): one roving tab stop, arrows move by day and week, Home/End to the week's ends,
  * PageUp/PageDown by month (with Shift, by year). Single or range selection, min/max and disabled days. Names, digits and
- * the week start come from `Intl` for `locale`. The new month slides in from the side it came from.
+ * the week start come from `Intl` for `locale`. The new month slides in from the side it came from. `months={2}` shows
+ * two side by side (one on a phone), with one tab stop across both.
  */
 export function Calendar(props: CalendarProps) {
   const {
     mode = "single", value: valueProp, defaultValue, onValueChange, min, max, isDateDisabled, locale = "ko-KR", weekStartsOn, defaultMonth,
-    prevLabel = "이전 달", nextLabel = "다음 달", className, ref, ...rest
+    prevLabel = "이전 달", nextLabel = "다음 달", months = 1, className, ref, ...rest
   } = props as CalendarBaseProps & { mode?: "single" | "range"; value?: string | DateRange; defaultValue?: string | DateRange; onValueChange?: (v: string | DateRange) => void };
   const range = mode === "range";
   const [value, setValue] = useControllable<string | DateRange>(valueProp, defaultValue ?? (range ? EMPTY : ""), onValueChange);
@@ -74,11 +90,21 @@ export function Calendar(props: CalendarProps) {
   const [hover, setHover] = useState("");
   const refocus = useRef(false);
   const root = useRef<HTMLDivElement>(null);
-  const body = useRef<HTMLTableSectionElement>(null);
-  const title = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  const month = monthOf(focused);
   const first = weekStartsOn ?? weekStart(locale);
+  const phone = useSyncExternalStore(months > 1 ? watchPhone : (_: () => void) => () => {}, isPhone, () => false);
+  const count = phone ? 1 : Math.max(1, Math.floor(months));
+
+  // The first month shown. It moves only when the focused day leaves the months on screen, so moving between them
+  // doesn't page. A range starts on its start's month, so both ends show when they fit.
+  const [view, setView] = useState(() => (range && sel.start ? monthOf(clamp(sel.start, min, max)) : ""));
+  const fm = monthOf(focused);
+  let lead = !fm ? view : !view || fm < view ? fm : fm > shift(view, count - 1) ? shift(fm, 1 - count) : view;
+  // Kept inside min/max where it can be, so no shown month is all out of reach (the focused day stays in view).
+  if (lead && max && shift(lead, count - 1) > monthOf(max)) lead = shift(monthOf(max), 1 - count);
+  if (lead && min && lead < monthOf(min)) lead = monthOf(min);
+  if (lead !== view) setView(lead);
+  const shown = lead ? Array.from({ length: count }, (_, k) => shift(lead, k)) : Array.from({ length: count }, () => "");
 
   const fmt = useMemo(() => ({
     title: new Intl.DateTimeFormat(locale, { year: "numeric", month: "long" }),
@@ -96,29 +122,37 @@ export function Calendar(props: CalendarProps) {
   const [seen, setSeen] = useState(anchor);
   if (seen !== anchor) {
     setSeen(anchor);
-    if (anchor && monthOf(anchor) !== month) setFocused(clamp(anchor, min, max));
+    if (anchor && !shown.includes(monthOf(anchor))) setFocused(clamp(anchor, min, max));
   }
 
-  const lastMonth = useRef(month);
+  const lastLead = useRef(lead);
   useLayoutEffect(() => {
-    const from = lastMonth.current;
-    lastMonth.current = month;
+    const from = lastLead.current;
+    lastLead.current = lead;
     if (refocus.current) {
       refocus.current = false;
       root.current?.querySelector<HTMLElement>(`[data-day="${focused}"]`)?.focus();
     }
-    if (from === month || !from || !body.current) return; // !from: the month first resolving after hydration
-    // Only the incoming month moves, and a new change cancels the running one: rapid paging never stacks.
-    const dir = month > from ? 1 : -1;
-    const dist = parseFloat(getComputedStyle(body.current).getPropertyValue("--slide")) || 0;
+    const bodies = root.current?.querySelectorAll<HTMLElement>(".calendar-grid > tbody");
+    if (from === lead || !from || !bodies?.length) return; // !from: the month first resolving after hydration
+    // Only the incoming months move, and a new change cancels the running one: rapid paging never stacks.
+    const dir = lead > from ? 1 : -1;
+    const dist = parseFloat(getComputedStyle(bodies[0]!).getPropertyValue("--slide")) || 0;
     const opts = { duration: duration("--dur-slow"), easing: easing("--ease-out") };
-    animateOnce(body.current, "month", [{ translate: `${dir * dist}px 0`, opacity: 0 }, { translate: "0 0", opacity: 1 }], opts);
-    if (title.current) animateOnce(title.current, "month", [{ translate: `${(dir * dist) / 2}px 0`, opacity: 0 }, { translate: "0 0", opacity: 1 }], opts);
+    for (const b of bodies) animateOnce(b, "month", [{ translate: `${dir * dist}px 0`, opacity: 0 }, { translate: "0 0", opacity: 1 }], opts);
+    for (const t of root.current!.querySelectorAll<HTMLElement>(".calendar-title")) {
+      animateOnce(t, "month", [{ translate: `${(dir * dist) / 2}px 0`, opacity: 0 }, { translate: "0 0", opacity: 1 }], opts);
+    }
   });
 
   const go = (day: string, focus = true) => {
     setFocused(clamp(day, min, max));
     refocus.current = focus;
+  };
+  /** The arrow buttons page the whole view by a month, and the focused day with it (same place, next view). */
+  const page = (n: number) => {
+    setView(shift(lead, n));
+    go(addMonths(focused, n), false);
   };
   const pick = (day: string) => {
     if (off(day)) return;
@@ -142,65 +176,71 @@ export function Calendar(props: CalendarProps) {
     go(next);
   };
 
-  const start1 = firstOfMonth(focused);
-  const prevOff = !focused || (!!min && addDays(start1, -1) < min);
-  const nextOff = !focused || (!!max && addMonths(start1, 1) > max);
+  const prevOff = !focused || (!!min && addDays(`${lead}-01`, -1) < min);
+  const nextOff = !focused || (!!max && `${shift(lead, count)}-01` > max);
   const pending = range && !!sel.start && !sel.end;
   const reach = pending ? hover || focused : "";
   const [lo, hi] = pending ? [sel.start, reach].sort() : [sel.start, sel.end];
 
+  const prev = <IconButton size="xs" label={prevLabel} icon={PREV} aria-disabled={prevOff || undefined} onClick={() => !prevOff && page(-1)} />;
+  const next = <IconButton size="xs" label={nextLabel} icon={NEXT} aria-disabled={nextOff || undefined} onClick={() => !nextOff && page(1)} />;
+
   return (
-    <div ref={mergeRefs(root, ref)} role="group" className={cx("calendar", className)} {...rest}>
-      <div className="calendar-head">
-        {/* aria-disabled, not disabled: paging into the limit must not drop focus from the button. */}
-        <IconButton size="xs" label={prevLabel} icon={PREV} aria-disabled={prevOff || undefined} onClick={() => !prevOff && go(addMonths(focused, -1), false)} />
-        <div ref={title} id={titleId} className="calendar-title" aria-live="polite">{focused && fmt.title.format(fromISODate(focused))}</div>
-        <IconButton size="xs" label={nextLabel} icon={NEXT} aria-disabled={nextOff || undefined} onClick={() => !nextOff && go(addMonths(focused, 1), false)} />
-      </div>
-      <div className="calendar-clip">
-        <table role="grid" aria-labelledby={titleId} aria-multiselectable={range || undefined} className="calendar-grid">
-          <thead>
-            <tr>{columns.map((d) => <th key={d.getDay()} scope="col" abbr={fmt.long.format(d)}>{fmt.short.format(d)}</th>)}</tr>
-          </thead>
-          <tbody ref={body} onKeyDown={keyDown} onPointerLeave={() => pending && setHover("")}>
-            {(focused ? monthGrid(month, first) : []).map((week, r) => (
-              <tr key={r}>
-                {week.map((day, c) => {
-                  if (!day) return <td key={c} />;
-                  const chosen = !!lo && !!hi && day >= lo && day <= hi;
-                  const ends = range && chosen ? (lo === hi ? "both" : day === lo ? "start" : day === hi ? "end" : "middle") : undefined;
-                  return (
-                    <td
-                      key={c}
-                      aria-selected={range ? (!!sel.start && day >= sel.start && day <= (sel.end || sel.start)) : day === sel.start}
-                      data-range={ends}
-                      data-preview={pending && chosen ? "" : undefined}
-                    >
-                      <button
-                        type="button"
-                        className="calendar-day"
-                        data-day={day}
-                        tabIndex={day === focused ? 0 : -1}
-                        data-autofocus={day === focused ? "" : undefined}
-                        // Named by its number (what is said to pick it by voice), described by the full date.
-                        aria-describedby={`${titleId}-${day}`}
-                        aria-current={day === now ? "date" : undefined}
-                        aria-disabled={off(day) || undefined}
-                        onClick={() => pick(day)}
-                        onFocus={() => day !== focused && setFocused(day)}
-                        onPointerEnter={() => pending && setHover(day)}
-                      >
-                        {fmt.num.format(Number(day.slice(8)))}
-                      </button>
-                      <span id={`${titleId}-${day}`} hidden>{fmt.full.format(fromISODate(day))}</span>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <div ref={mergeRefs(root, ref)} role="group" className={cx("calendar", className)} data-months={count > 1 ? count : undefined} {...rest}>
+      {shown.map((month, k) => (
+        <div key={k} className="calendar-month">
+          <div className="calendar-head">
+            {/* aria-disabled, not disabled: paging into the limit must not drop focus from the button. */}
+            {k === 0 && prev}
+            <div id={`${titleId}m${k}`} className="calendar-title" aria-live="polite">{month && fmt.title.format(fromISODate(`${month}-01`))}</div>
+            {k === count - 1 && next}
+          </div>
+          <div className="calendar-clip">
+            <table role="grid" aria-labelledby={`${titleId}m${k}`} aria-multiselectable={range || undefined} className="calendar-grid">
+              <thead>
+                <tr>{columns.map((d) => <th key={d.getDay()} scope="col" abbr={fmt.long.format(d)}>{fmt.short.format(d)}</th>)}</tr>
+              </thead>
+              <tbody onKeyDown={keyDown} onPointerLeave={() => pending && setHover("")}>
+                {(month ? monthGrid(month, first) : []).map((week, r) => (
+                  <tr key={r}>
+                    {week.map((day, c) => {
+                      if (!day) return <td key={c} />;
+                      const chosen = !!lo && !!hi && day >= lo && day <= hi;
+                      const ends = range && chosen ? (lo === hi ? "both" : day === lo ? "start" : day === hi ? "end" : "middle") : undefined;
+                      return (
+                        <td
+                          key={c}
+                          aria-selected={range ? (!!sel.start && day >= sel.start && day <= (sel.end || sel.start)) : day === sel.start}
+                          data-range={ends}
+                          data-preview={pending && chosen ? "" : undefined}
+                        >
+                          <button
+                            type="button"
+                            className="calendar-day"
+                            data-day={day}
+                            tabIndex={day === focused ? 0 : -1}
+                            data-autofocus={day === focused ? "" : undefined}
+                            // Named by its number (what is said to pick it by voice), described by the full date.
+                            aria-describedby={`${titleId}-${day}`}
+                            aria-current={day === now ? "date" : undefined}
+                            aria-disabled={off(day) || undefined}
+                            onClick={() => pick(day)}
+                            onFocus={() => day !== focused && setFocused(day)}
+                            onPointerEnter={() => pending && setHover(day)}
+                          >
+                            {fmt.num.format(Number(day.slice(8)))}
+                          </button>
+                          <span id={`${titleId}-${day}`} hidden>{fmt.full.format(fromISODate(day))}</span>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

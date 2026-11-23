@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 const fileMenu = (page: Page) => page.getByTestId("file-menu");
@@ -86,7 +86,7 @@ test("a second right-click while open moves it; a click outside closes it", asyn
   expect(await isOpen(page, "board-menu")).toBe(false);
 });
 
-test("Shift+F10 opens it under the focused element with the keyboard ring; Escape returns focus", async ({ page }) => {
+test("Shift+F10 opens it under the focused element with the keyboard ring; Escape returns focus @cross", async ({ page }) => {
   await page.getByTestId("files").locator("li").first().focus();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByTestId("file-1")).toBeFocused();
@@ -124,7 +124,7 @@ test("radio items in a context menu", async ({ page }) => {
   await expect(page.getByRole("menuitemradio", { name: "격자" })).toBeFocused(); // opens on the checked one
 });
 
-test("the entrance fades and grows in, never blinking on a quick reopen", async ({ page }) => {
+test("the entrance fades and grows in, never blinking on a quick reopen @cross", async ({ page }) => {
   const board = (await page.getByTestId("board").boundingBox())!;
   await slow(page);
   await page.evaluate(() => {
@@ -165,7 +165,7 @@ test("reduced motion: a fade with no growth", async ({ page }) => {
   expect(["none", "0px", "0px 0px"]).toContain(cs.translate);
 });
 
-test("a touch long press opens it and the release leaves it open (Chromium touch)", async ({ page, browserName }) => {
+test("a touch long press opens it and the release leaves it open (Chromium touch) @cross", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "touch input via CDP is Chromium-only");
   const cdp = await page.context().newCDPSession(page);
   const row = (await page.getByTestId("file-2").boundingBox())!;

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
@@ -7,25 +7,29 @@ test.beforeEach(async ({ page }) => {
 });
 
 const isOpen = (page: Page, testId: string) => page.getByTestId(testId).evaluate((el) => el.matches(":popover-open"));
-/** Records a computed style of the first match every frame for `ms`, while `act` runs: samples mid-animation without timing races. */
+/** Records a computed style of the first match every frame while `act` runs and for `ms` after it: samples mid-animation without timing races. */
 async function record<T = number>(page: Page, selector: string, read: string, ms: number, act: () => Promise<unknown>) {
+  const key = Math.random().toString(36).slice(2);
   const done = page.evaluate(
-    ([sel, src, dur]) =>
+    ([sel, src, key]) =>
       new Promise<unknown[]>((resolve) => {
         const fn = new Function("el", `return ${src}`) as (el: Element) => unknown;
         const out: unknown[] = [];
-        const start = performance.now();
+        // Runs until `ms` after `act` has finished (set below): a busy machine can take long to deliver the input.
+        const w = window as unknown as { __rec?: Record<string, number> };
+        (w.__rec ??= {})[key as string] ??= Infinity;
         const tick = () => {
           const el = document.querySelector(sel as string);
           if (el) out.push(fn(el));
-          if (performance.now() - start < (dur as number)) requestAnimationFrame(tick);
+          if (performance.now() < w.__rec![key as string]) requestAnimationFrame(tick);
           else resolve(out);
         };
         tick();
       }),
-    [selector, read, ms] as const,
+    [selector, read, key] as const,
   );
   await act();
+  await page.evaluate(([k, ms]) => void ((window as unknown as { __rec: Record<string, number> }).__rec[k] = performance.now() + ms), [key, ms] as const);
   return (await done) as T[];
 }
 const opacity = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => Number(getComputedStyle(el).opacity));
@@ -51,22 +55,29 @@ test("a real click opens the menu below, and clicking its trigger again closes i
 
 // A frame's opacity, and whether an opacity transition is running then (a busy machine may skip the middle frames).
 const fading = "[Number(getComputedStyle(el).opacity), el.getAnimations().some((a) => a.transitionProperty === 'opacity' && a.playState === 'running')]";
-const entered = (frames: [number, boolean][]) => frames.some(([o, running]) => (o > 0.02 && o < 0.98) || (running && o < 0.98)) && frames.at(-1)![0] === 1;
+const midway = (frames: [number, boolean][]) => frames.some(([o, running]) => (o > 0.02 && o < 0.98) || (running && o < 0.98));
+// The fade's end is read once it is over, not on the last recorded frame: a busy machine can start it late in the window.
+const settle = (page: Page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
 
 test("the panel grows in mid-flight and rows stagger in", async ({ page }) => {
-  const panel = await record<[number, boolean]>(page, "[data-testid=row-menu-0]", fading, 600, () => page.getByTestId("row-0").click());
-  expect(entered(panel)).toBe(true);
+  const panelSel = "[data-testid=row-menu-0]", rowSel = "[data-testid=row-menu-0] [role=menuitem]:last-of-type";
+  expect(midway(await record<[number, boolean]>(page, panelSel, fading, 600, () => page.getByTestId("row-0").click()))).toBe(true);
+  await settle(page);
+  expect(await opacity(page, panelSel)).toBe(1);
   await page.getByTestId("row-0").click();
   await expect.poll(() => isOpen(page, "row-menu-0")).toBe(false);
   await page.waitForTimeout(300);
-  const lastRow = await record<[number, boolean]>(page, "[data-testid=row-menu-0] [role=menuitem]:last-of-type", fading, 600, () => page.getByTestId("row-0").click());
-  expect(entered(lastRow)).toBe(true);
+  expect(midway(await record<[number, boolean]>(page, rowSel, fading, 600, () => page.getByTestId("row-0").click()))).toBe(true);
+  await settle(page);
+  expect(await opacity(page, rowSel)).toBe(1);
 });
 
-test("reopening during the close fade doesn't blink the rows", async ({ page }) => {
+test("reopening during the close fade doesn't blink the rows @cross", async ({ page }) => {
   const trigger = page.getByTestId("row-1");
   await trigger.click();
   await page.waitForTimeout(500);
+  // Slowed down, so "30ms into the fade" stays early in it even when a busy machine delays the second click.
+  await slow(page);
   const before = await opacity(page, "[data-testid=row-menu-1] .menu-item:nth-of-type(3)");
   // Every frame: is the panel still on screen, and how opaque are it and a row? Close, then reopen mid-fade, with real clicks.
   const read = "[getComputedStyle(el).display, Number(getComputedStyle(el.querySelector('.menu-item:nth-of-type(3)')).opacity), Number(getComputedStyle(el).opacity)]";
@@ -146,7 +157,7 @@ test("a menu near the bottom edge opens upward from its bottom corner", async ({
   expect(await menu.evaluate((el) => parseFloat(el.style.maxHeight))).toBeLessThanOrEqual(vh);
 });
 
-test("keyboard: arrows open and move, wrap, skip disabled, Escape returns focus", async ({ page }) => {
+test("keyboard: arrows open and move, wrap, skip disabled, Escape returns focus @cross", async ({ page }) => {
   const trigger = page.getByTestId("row-2");
   await trigger.focus();
   await page.keyboard.press("ArrowDown");

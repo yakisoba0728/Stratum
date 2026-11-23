@@ -1,5 +1,6 @@
 /* Pagination: nav.pagination > ul.pagination-list > li > button.pagination-item (.pagination-prev/.pagination-next,
    page numbers with aria-current="page"), li.pagination-ellipsis, li.pagination-status ("3 / 12", phone only).
+   Link mode (getHref) uses a.pagination-item; a disabled end is a role="link" without href.
    Ends are aria-disabled, not disabled, so focus stays on them. On a phone only the arrows and the status remain. */
 .pagination-list { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .pagination-item {
@@ -8,6 +9,7 @@
   font-size: var(--text-sm); font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
 }
+a.pagination-item { text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .pagination-item > svg { width: var(--icon-sm); height: var(--icon-sm); }
 .pagination-item:hover:not([aria-disabled="true"], [aria-current="page"]) { background: var(--color-hover); color: var(--color-text); }
 .pagination-item:active:not([aria-disabled="true"], [aria-current="page"]) { scale: var(--press); transition-duration: var(--dur-fast); }

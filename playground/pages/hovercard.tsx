@@ -23,7 +23,7 @@ function Person({ id }: { id: keyof typeof people }) {
       <p className="text-sm text-text-hint">{p.note}</p>
       <div className="flex gap-2">
         <Button size="sm" variant="secondary" data-testid={`message-${id}`}>메시지 보내기</Button>
-        <a href={`#hovercard`} className="self-center text-sm text-accent no-underline">프로필 보기</a>
+        <a href={`#hovercard`} className="self-center text-sm text-accent no-underline" data-testid={`profile-${id}`}>프로필 보기</a>
       </div>
     </div>
   );
@@ -34,7 +34,7 @@ export default function HoverCardPage() {
     <div className="grid gap-8">
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">HoverCard</h1>
-        <p className="text-text-hint">링크에 마우스를 잠시 올리거나 키보드로 포커스하면 미리보기 카드가 뜹니다. 카드로 포인터를 옮겨도 유지되고, Esc로 닫힙니다. 터치에서는 뜨지 않습니다.</p>
+        <p className="text-text-hint">링크에 마우스를 잠시 올리거나 키보드로 포커스하면 미리보기 카드가 뜹니다. 카드로 포인터를 옮겨도 유지되고, Esc로 닫힙니다. 카드가 열려 있을 때 Tab을 누르면 카드 안의 버튼·링크로 들어가고, 마지막 항목에서 Tab을 누르면 링크 다음으로 이어집니다. 터치에서는 뜨지 않습니다.</p>
       </header>
 
       <section className="grid gap-4 rounded-lg bg-surface p-5 ring" style={{ lineHeight: "28px" }} aria-label="활동">

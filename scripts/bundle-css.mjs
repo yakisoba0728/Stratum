@@ -1,8 +1,10 @@
 // Flattens src/css/stratum.css into one file, dist/stratum.css: every `@import` is inlined, and `@import "x" layer(l)`
 // becomes `@layer l { … }`. Some bundlers mangle `@import … layer()` (webpack's CSS pipeline turns it into
 // `@media layer(...)`, which matches nothing), so the shipped file has no `@import` at all.
-// Also copies tokens.css and utilities.css (no imports) so every CSS export lives in dist. Run after the library build.
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// Also writes tokens.css and utilities.css (no imports) so every CSS export lives in dist. All three are minified (no
+// targets, so nothing is lowered: light-dark(), color-mix(), @starting-style ship as written). Run after the library build.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { transform } from "lightningcss";
 import { dirname, join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
@@ -23,7 +25,13 @@ let depth = 0;
 for (const c of css.replace(/\/\*[\s\S]*?\*\/|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, "")) if ((depth += c === "{" ? 1 : c === "}" ? -1 : 0) < 0) break;
 if (depth !== 0) throw new Error("dist/stratum.css의 중괄호가 맞지 않습니다.");
 
+const minify = (name, code) => transform({ filename: name, code: Buffer.from(code), minify: true }).code;
 mkdirSync(out, { recursive: true });
-writeFileSync(join(out, "stratum.css"), css);
-for (const f of ["tokens.css", "utilities.css"]) copyFileSync(join(src, f), join(out, f));
-console.log(`css: dist/stratum.css ${(Buffer.byteLength(css) / 1024).toFixed(1)} kB (@import 0개), tokens.css, utilities.css`);
+// The minifier drops the layer-order statement (the blocks already come in that order) and moves the unlayered tokens
+// last; put the statement back first, so the order holds even when an app declares these layer names before us.
+const order = /^@layer\s+[\w.]+(?:\s*,\s*[\w.]+)*\s*;/m.exec(css)?.[0].replace(/\s+/g, "").replace("@layer", "@layer ");
+if (!order) throw new Error("stratum.css에 레이어 순서 선언이 없습니다.");
+const flat = order + minify("stratum.css", css);
+writeFileSync(join(out, "stratum.css"), flat);
+for (const f of ["tokens.css", "utilities.css"]) writeFileSync(join(out, f), minify(f, readFileSync(join(src, f), "utf8")));
+console.log(`css: dist/stratum.css ${(flat.length / 1024).toFixed(1)} kB 압축 (@import 0개), tokens.css, utilities.css`);

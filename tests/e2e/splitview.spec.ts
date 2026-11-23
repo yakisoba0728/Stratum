@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 const INBOX = "[data-testid=inbox]";
@@ -97,7 +97,7 @@ test("opens from the right edge while the list narrows on every frame; closing i
   await expect(row(page, 2)).toBeFocused();
 });
 
-test("rapid open / close / open turns around from the current width, with no jump", async ({ page }) => {
+test("rapid open / close / open turns around from the current width, with no jump @cross", async ({ page }) => {
   await slow(page);
   const full = await width(page, `${INBOX} .splitview-list`);
   // The mouse, not locator.click: that waits for the row to stop moving, i.e. for the animation to end.
@@ -280,7 +280,7 @@ test.describe("phone (390×800)", () => {
     await page.mouse.up();
   };
 
-  test("the pane is a full-screen sheet with a back button; swipe right closes, a short one settles back", async ({ page }) => {
+  test("the pane is a full-screen sheet with a back button; swipe right closes, a short one settles back @cross", async ({ page }) => {
     await row(page, 0).click();
     await page.waitForTimeout(600);
     expect(await sheet(page).boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 800 });
@@ -317,7 +317,7 @@ test.describe("phone (390×800)", () => {
     expect(await state(page)).toBe("closed");
   });
 
-  test("with unsaved changes a swipe settles back and asks", async ({ page }) => {
+  test("with unsaved changes a swipe settles back and asks @cross", async ({ page }) => {
     await row(page, 0).click();
     await page.waitForTimeout(500);
     await page.locator(INBOX).getByLabel("제목").fill("바뀐 제목");
@@ -328,7 +328,7 @@ test.describe("phone (390×800)", () => {
     await expect(page.locator(INBOX).getByRole("alert")).toHaveText(/버리고 닫을까요/);
   });
 
-  test("reduced motion: the swipe still closes; the sheet doesn't follow the finger", async ({ page }) => {
+  test("reduced motion: the swipe still closes; the sheet doesn't follow the finger @cross", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await row(page, 0).click();
     await page.waitForTimeout(300);
@@ -378,7 +378,7 @@ test("no axe violations: closed, open, asking, phone sheet", async ({ page }) =>
   await check();
 });
 
-test("Escape with a Select's listbox open in the pane closes only the listbox; the next one closes the pane", async ({ page }) => {
+test("Escape with a Select's listbox open in the pane closes only the listbox; the next one closes the pane @cross", async ({ page }) => {
   await row(page, 0, TEAM).click();
   await expect(pane(page, TEAM)).toBeFocused();
   const trigger = page.locator(TEAM).getByRole("combobox", { name: "팀" });

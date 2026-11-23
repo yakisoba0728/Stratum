@@ -1,12 +1,23 @@
-import { StrictMode, useEffect, useState, type ComponentType } from "react";
+import { lazy, StrictMode, Suspense, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 
 // Every file in ./pages is a page: `export const title = "…"` and a default component. No shared registry to edit.
-type Page = { title: string; default: ComponentType };
-const pages = Object.entries(import.meta.glob<Page>("./pages/*.tsx", { eager: true }))
-  .map(([path, mod]) => ({ id: path.slice(8, -4), title: mod.title, Component: mod.default }))
+// Only the open page's code loads: the list reads each title from the file's source text, not by running the page.
+const sources = import.meta.glob<string>("./pages/*.tsx", { query: "?raw", import: "default", eager: true });
+const loaders = import.meta.glob<{ default: ComponentType }>("./pages/*.tsx");
+const pages = Object.entries(sources)
+  .map(([path, src]) => ({ id: path.slice(8, -4), title: /export const title = "([^"]+)"/.exec(src)?.[1] ?? path.slice(8, -4), Component: lazy(loaders[path]!) }))
   .sort((a, b) => a.title.localeCompare(b.title, "ko"));
+
+/** Marks <html data-page> once the page has rendered: tests (tests/e2e/fixtures.ts) wait for it after each navigation. */
+function Ready({ id, children }: { id: string; children: ReactNode }) {
+  useEffect(() => {
+    document.documentElement.dataset.page = id;
+    return () => void delete document.documentElement.dataset.page;
+  }, [id]);
+  return children;
+}
 
 const current = () => location.hash.slice(1) || pages[0]?.id;
 
@@ -42,7 +53,7 @@ function App() {
         </label>
       </nav>
       <main className="min-w-0 p-8 max-md:p-4" data-page={page?.id}>
-        {page ? <page.Component /> : <p>페이지가 없습니다.</p>}
+        {page ? <Suspense fallback={null}><Ready key={page.id} id={page.id}><page.Component /></Ready></Suspense> : <p>페이지가 없습니다.</p>}
       </main>
     </div>
   );

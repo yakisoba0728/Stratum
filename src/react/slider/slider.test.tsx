@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef } from "react";
+import { act, createRef, useState } from "react";
 import { Field } from "../form/index.js";
 import { Slider } from "./index.js";
 
@@ -98,6 +98,80 @@ describe("Slider", () => {
     fireEvent.pointerMove(root, { clientX: 140, pointerId: 1 });
     expect(change).toHaveBeenLastCalledWith([50, 70]);
     expect(screen.getByRole("slider", { name: "기간 최댓값" })).toHaveFocus();
+  });
+
+  it("onValueCommit: once per pointer release (if it moved) and per keyboard step", async () => {
+    const commit = vi.fn();
+    const change = vi.fn();
+    const { container } = render(<Slider aria-label="음량" defaultValue={40} onValueChange={change} onValueCommit={commit} />);
+    const root = container.querySelector<HTMLElement>(".slider")!;
+    layout(root);
+    fireEvent.pointerDown(root, { button: 0, clientX: 100, pointerId: 1 });
+    fireEvent.pointerMove(root, { clientX: 120, pointerId: 1 });
+    fireEvent.pointerMove(root, { clientX: 140, pointerId: 1 });
+    expect(commit).not.toHaveBeenCalled();
+    fireEvent.pointerUp(root, { pointerId: 1 });
+    fireEvent(root, new Event("lostpointercapture", { bubbles: true })); // follows pointerup in browsers
+    expect(commit.mock.calls).toEqual([[70]]);
+    expect(change).toHaveBeenLastCalledWith(70);
+    // Pressing a thumb and letting go without moving changes nothing: no commit.
+    const thumb = root.querySelector<HTMLElement>(".slider-thumb")!;
+    thumb.getBoundingClientRect = () => ({ left: 132, width: 16 }) as DOMRect;
+    fireEvent.pointerDown(thumb, { button: 0, clientX: 140, pointerId: 1 });
+    fireEvent.pointerUp(root, { pointerId: 1 });
+    expect(commit).toHaveBeenCalledTimes(1);
+    const s = screen.getByRole("slider");
+    s.focus();
+    await userEvent.setup().keyboard("{ArrowRight}{ArrowRight}{End}{End}");
+    expect(commit.mock.calls.map((c) => c[0])).toEqual([70, 71, 72, 100]); // End at the max changes nothing
+    fireEvent.change(s, { target: { value: "30" } }); // assistive technology sets the value
+    expect(commit).toHaveBeenLastCalledWith(30);
+  });
+
+  it("vertical: aria-orientation, ↑/↓, and the pointer measured up from the bottom", async () => {
+    const commit = vi.fn();
+    const { container } = render(<Slider aria-label="높이" orientation="vertical" defaultValue={[20, 60]} onValueCommit={commit} />);
+    const root = container.querySelector<HTMLElement>(".slider")!;
+    expect(root).toHaveAttribute("data-orientation", "vertical");
+    const [lo, hi] = screen.getAllByRole("slider");
+    expect(lo).toHaveAttribute("aria-orientation", "vertical");
+    hi!.focus();
+    await userEvent.setup().keyboard("{ArrowUp}{ArrowUp}{ArrowDown}");
+    expect(hi).toHaveValue("61");
+    root.getBoundingClientRect = () => ({ left: 0, top: 0, width: 28, height: 200, right: 28, bottom: 200, x: 0, y: 0, toJSON() {} });
+    fireEvent.pointerDown(root, { button: 0, clientX: 14, clientY: 180, pointerId: 1 }); // 10%: nearer the low thumb
+    fireEvent.pointerMove(root, { clientX: 14, clientY: 150, pointerId: 1 });
+    fireEvent.pointerUp(root, { pointerId: 1 });
+    expect(lo).toHaveValue("25");
+    expect(commit).toHaveBeenLastCalledWith([25, 61]);
+  });
+
+  it("a form reset brings back the first value (uncontrolled and controlled)", async () => {
+    const change = vi.fn();
+    const Controlled = () => {
+      const [v, setV] = useState(30);
+      return <Slider aria-label="밝기" name="b" value={v} onValueChange={(n) => { change(n); setV(n); }} />;
+    };
+    const { container } = render(<form><Slider aria-label="음량" name="a" defaultValue={[10, 40]} /><Controlled /></form>);
+    const form = container.querySelector("form")!;
+    const [a0, , b] = screen.getAllByRole("slider");
+    a0!.focus();
+    await userEvent.setup().keyboard("{End}");
+    b!.focus();
+    await userEvent.setup().keyboard("{Home}");
+    expect(new FormData(form).getAll("a")).toEqual(["40", "40"]);
+    act(() => form.reset());
+    await act(() => new Promise((r) => setTimeout(r)));
+    expect(new FormData(form).getAll("a")).toEqual(["10", "40"]);
+    expect(b).toHaveValue("30");
+    expect(change).toHaveBeenLastCalledWith(30);
+    // A prevented reset keeps the values.
+    form.addEventListener("reset", (e) => e.preventDefault(), { once: true });
+    a0!.focus();
+    await userEvent.setup().keyboard("{ArrowRight}");
+    act(() => form.reset());
+    await act(() => new Promise((r) => setTimeout(r)));
+    expect(a0).toHaveValue("11");
   });
 
   it("marks, disabled from its Field, ref on the root", () => {

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { expectSlowSpin, reduceMotion } from "./motion.js";
 
@@ -27,11 +27,12 @@ test("pressing shrinks the button mid-press and it springs back", async ({ page 
 
 test("loading keeps the width and shows a spinner", async ({ page }) => {
   const b = page.getByTestId("busy");
-  const before = (await b.boundingBox())!.height;
+  // The layout box (the bounding box also carries the press scale, still springing back after the click), read in the
+  // same frame as the busy state: loading only lasts 1.5s, which a busy machine can spend between two separate checks.
+  const read = () => b.evaluate((el: HTMLElement) => ({ busy: el.getAttribute("aria-busy"), spinner: !!el.querySelector(".btn-spinner")?.getClientRects().length, h: el.offsetHeight }));
+  const before = (await read()).h;
   await b.click();
-  await expect(b).toHaveAttribute("aria-busy", "true");
-  await expect(b.locator(".btn-spinner")).toBeVisible();
-  expect((await b.boundingBox())!.height).toBe(before);
+  await expect.poll(read).toEqual({ busy: "true", spinner: true, h: before });
 });
 
 test("tokens resolve in both themes and Stratum utilities apply token values", async ({ page }) => {
@@ -92,9 +93,8 @@ test("loading keeps keyboard focus on the button (aria-disabled, not disabled)",
   const b = page.getByTestId("busy");
   await b.focus();
   await page.keyboard.press("Enter");
-  await expect(b).toHaveAttribute("aria-busy", "true");
-  await expect(b).toHaveAttribute("aria-disabled", "true");
-  await expect(b).toBeFocused();
+  // Read together: loading only lasts 1.5s, which a busy machine can spend between two separate checks.
+  await expect.poll(() => b.evaluate((el) => [el.getAttribute("aria-busy"), el.getAttribute("aria-disabled"), el === document.activeElement])).toEqual(["true", "true", true]);
   await expect(b).not.toHaveAttribute("aria-busy", { timeout: 3000 });
   await expect(b).toBeFocused();
 });

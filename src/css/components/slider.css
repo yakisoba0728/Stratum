@@ -3,7 +3,7 @@
    keys, assistive-technology adjusting and form data stay native; the drawn thumb follows its input through
    `.slider-input + .slider-thumb`. A press on the track glides the thumb there on --ease-out; while dragging it follows the
    pointer exactly (--move: 0s). The value bubble rises in over the thumb on hover, drag and keyboard focus.
-   Reduced motion: the thumb jumps, the bubble only fades. */
+   Vertical (`data-orientation`): min at the bottom, the bubble to the side. Reduced motion: the thumb jumps, the bubble only fades. */
 .slider {
   --thumb: 16px; --track: 4px; --move: var(--dur);
   position: relative; display: block; min-width: 120px; height: var(--control-xs);
@@ -60,6 +60,26 @@
 }
 .slider-mark[data-edge="start"] > .slider-mark-label { translate: -2px 0; }
 .slider-mark[data-edge="end"] > .slider-mark-label { left: auto; right: -2px; translate: 0 0; }
+
+/* Vertical: the same parts turned up (min at the bottom); the bubble and mark labels sit to the inline end. */
+.slider[data-orientation="vertical"] { width: var(--control-xs); min-width: 0; height: 160px; min-height: 80px; touch-action: pan-x; }
+.slider[data-orientation="vertical"][data-marks] { margin-bottom: 0; }
+.slider[data-orientation="vertical"] .slider-track { left: 50%; right: auto; top: 0; bottom: 0; width: var(--track); height: auto; margin: 0 0 0 calc(var(--track) / -2); }
+.slider[data-orientation="vertical"] .slider-fill {
+  left: 0; right: 0; bottom: var(--lo); top: calc(100% - var(--hi));
+  transition: bottom var(--move) var(--ease-out), top var(--move) var(--ease-out), background var(--dur) var(--ease-out);
+}
+.slider[data-orientation="vertical"] .slider-thumb {
+  top: auto; left: 50%; bottom: var(--p); translate: -50% 50%;
+  transition: bottom var(--move) var(--ease-out), border-color var(--dur) var(--ease-out),
+    outline-offset var(--dur) var(--ease-out), outline-color var(--dur-fast) var(--ease-out);
+}
+.slider[data-orientation="vertical"] .slider-bubble { bottom: auto; top: 50%; left: calc(100% + 8px); translate: calc(-1 * var(--rise)) -50%; transform-origin: 0 50%; }
+.slider[data-orientation="vertical"] :is(.slider-thumb[data-active], .slider-thumb:hover, .slider-input:focus-visible + .slider-thumb) > .slider-bubble { translate: 0 -50%; }
+.slider[data-orientation="vertical"] .slider-mark { top: auto; left: 50%; bottom: var(--p); translate: -50% 50%; }
+.slider[data-orientation="vertical"] .slider-mark-label { top: 50%; left: calc(var(--thumb) / 2 + 8px); translate: 0 -50%; }
+.slider[data-orientation="vertical"] .slider-mark[data-edge="start"] > .slider-mark-label { top: auto; bottom: -2px; translate: 0 0; }
+.slider[data-orientation="vertical"] .slider-mark[data-edge="end"] > .slider-mark-label { left: calc(var(--thumb) / 2 + 8px); right: auto; top: -2px; translate: 0 0; }
 
 /* Reduced motion: the thumb jumps; the bubble's travel and scale are already zero (--rise, --scale-from), so it only fades. */
 :root[data-motion="reduce"] .slider { --move: 0s; }

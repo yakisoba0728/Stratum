@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef, useState } from "react";
 import { Field } from "../form/index.js";
@@ -91,6 +91,12 @@ describe("DatePicker", () => {
     expect(document.querySelector(".calendar-title")).toHaveTextContent("2027년 1월");
     await act(() => panel().hidePopover());
     await settle();
+    // Nothing changes while it is closed (or still fading out); the next open starts on the value.
+    expect(document.querySelector(".calendar-title")).toHaveTextContent("2027년 1월");
+    screen.getByRole("textbox").focus();
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    await settle();
+    expect(isOpen()).toBe(true);
     expect(document.querySelector(".calendar-title")).toHaveTextContent("2026년 11월");
   });
 
@@ -153,4 +159,33 @@ describe("DateRangePicker", () => {
     expect(end!.value > start!.value).toBe(true);
     expect(start).toHaveAttribute("name", "from");
   });
+
+  it("presets: a list beside the calendar picks a whole range and closes; one out of bounds is disabled", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <DateRangePicker
+        aria-label="기간"
+        min="2026-11-01"
+        months={2}
+        onValueChange={onValueChange}
+        presets={[
+          { label: "이번 주", range: { start: "2026-11-22", end: "2026-11-28" } },
+          { label: "지난달", range: { start: "2026-10-01", end: "2026-10-31" } },
+        ]}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "달력 열기" }));
+    await settle();
+    const list = screen.getByRole("list", { name: "빠른 선택" });
+    expect(within(list).getByRole("button", { name: "지난달" })).toBeDisabled();
+    expect(screen.getAllByRole("grid")).toHaveLength(2);
+    await userEvent.click(within(list).getByRole("button", { name: "이번 주" }));
+    await settle();
+    expect(onValueChange).toHaveBeenLastCalledWith({ start: "2026-11-22", end: "2026-11-28" });
+    expect(isOpen()).toBe(false);
+    const [start, end] = screen.getAllByRole("textbox");
+    expect(start).toHaveValue("2026-11-22");
+    expect(end).toHaveValue("2026-11-28");
+  });
 });
+

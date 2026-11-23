@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // Motion is sampled frame by frame; one test after another per engine keeps a busy machine from starving the browsers.
@@ -183,9 +183,113 @@ test("reduced motion: the thumb jumps to the press", async ({ page }) => {
   expect(xs).toHaveLength(2); // from, to: nothing in between
 });
 
-test.describe("touch", () => {
+test("onValueCommit: once when a drag is released, once per key step", async ({ page }) => {
+  const t = await track(page, "volume");
+  const box = (await page.locator(thumb("volume")).boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  for (const f of [0.5, 0.6, 0.7]) await page.mouse.move(t.x + t.width * f, y, { steps: 3 });
+  await expect(page.getByTestId("volume-value")).toHaveText("음량 70%");
+  await expect(page.getByTestId("volume-saved")).toHaveText("저장 0번"); // nothing while dragging
+  await page.mouse.up();
+  await expect(page.getByTestId("volume-saved")).toHaveText("저장 1번 · 마지막 70%");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByTestId("volume-saved")).toHaveText("저장 3번 · 마지막 72%");
+  await page.keyboard.press("End");
+  await page.keyboard.press("End"); // already at the max: no commit
+  await expect(page.getByTestId("volume-saved")).toHaveText("저장 4번 · 마지막 100%");
+});
+
+test.describe("vertical", () => {
+  /** Thumb centre y measured up from the track's bottom. */
+  const thumbUp = (page: Page, id: string, i = 0) =>
+    page.locator(thumb(id, i)).evaluate((el) => {
+      const b = el.getBoundingClientRect();
+      return el.parentElement!.getBoundingClientRect().bottom - (b.top + b.height / 2);
+    });
+
+  test("pressing the track glides the thumb up, caught mid-flight; dragging follows exactly", async ({ page }) => {
+    await slow(page);
+    await page.getByTestId("eq-0").scrollIntoViewIfNeeded(); // below the fold; page.mouse does not scroll
+    const t = await track(page, "eq-0"); // -12…12, at 0
+    expect(t.height).toBeGreaterThan(t.width * 3);
+    const samples = sample(page, thumb("eq-0"), "bottom");
+    await page.mouse.click(t.x + t.width / 2, t.y + t.height * 0.25); // 75% up: +6
+    const ys = (await samples).map(parseFloat);
+    expect(ys.some((y) => y > t.height * 0.5 + 10 && y < t.height * 0.75 - 10), JSON.stringify(ys)).toBe(true);
+    expect(ys.at(-1)).toBeCloseTo(t.height * 0.75, 0);
+    await expect(page.getByTestId("eq-value")).toHaveText("저음 6dB");
+    // Drag down from a little off the thumb's centre: no jump, then it is under the pointer on the next frame.
+    const box = (await page.locator(thumb("eq-0")).boundingBox())!;
+    const x = box.x + box.width / 2;
+    await page.mouse.move(x, box.y + box.height / 2 + 3);
+    await page.mouse.down();
+    for (const f of [0.6, 0.45, 0.25]) {
+      await page.mouse.move(x, t.y + t.height * (1 - f) + 3);
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      expect(Math.abs((await thumbUp(page, "eq-0")) - t.height * f)).toBeLessThan(t.height / 24 + 1);
+    }
+    // The bubble sits beside the thumb, not over it.
+    const bubble = page.locator(`${thumb("eq-0")} .slider-bubble`);
+    await expect.poll(() => bubble.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    const bb = (await bubble.boundingBox())!, tb = (await page.locator(thumb("eq-0")).boundingBox())!;
+    expect(bb.x).toBeGreaterThan(tb.x + tb.width);
+    expect(Math.abs(bb.y + bb.height / 2 - (tb.y + tb.height / 2))).toBeLessThan(2);
+    await page.mouse.up();
+    await expect(page.getByTestId("eq-value")).toHaveText("저음 -6dB");
+  });
+
+  test("↑/↓ step the focused thumb; a range's thumbs never cross; aria-orientation", async ({ page }) => {
+    const input = page.locator('[data-testid="eq-1"] .slider-input');
+    await expect(input).toHaveAttribute("aria-orientation", "vertical");
+    await input.focus();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowDown");
+    await expect(input).toHaveValue("5");
+    await expect(page.getByTestId("eq-value")).toHaveText("중음 5dB");
+    await page.keyboard.press("PageUp");
+    await expect(input).toHaveValue("7");
+    const [lo, hi] = [page.locator('[data-testid="eq-range"] .slider-input').first(), page.locator('[data-testid="eq-range"] .slider-input').last()];
+    await lo.focus();
+    for (let i = 0; i < 6; i++) await page.keyboard.press("PageUp");
+    await expect(lo).toHaveValue("70");
+    await expect(hi).toHaveValue("70");
+    const t = await track(page, "eq-range");
+    await expect.poll(() => thumbUp(page, "eq-range", 0)).toBeCloseTo(t.height * 0.7, 0);
+  });
+
+  test("reduced motion: the thumb jumps", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await slow(page);
+    await page.getByTestId("eq-2").scrollIntoViewIfNeeded(); // below the fold; page.mouse does not scroll
+    const t = await track(page, "eq-2");
+    const samples = sample(page, thumb("eq-2"), "bottom", 1000);
+    await page.mouse.click(t.x + t.width / 2, t.y + t.height * 0.1);
+    expect([...new Set((await samples).map(parseFloat))]).toHaveLength(2);
+  });
+});
+
+test("a form reset puts every slider back to its default", async ({ page }) => {
+  await page.getByRole("slider", { name: "화면 밝기" }).focus();
+  await page.keyboard.press("Home");
+  const t = await track(page, "hours");
+  await page.mouse.click(t.x + t.width * 0.25, t.y + t.height / 2); // start → 6
+  await page.getByRole("button", { name: "저장" }).click();
+  await expect(page.getByTestId("sent")).toHaveText("밝기=0 · 시간=6~24");
+  await page.getByRole("button", { name: "되돌리기" }).click();
+  await expect(page.getByRole("slider", { name: "화면 밝기" })).toHaveValue("70");
+  await expect(page.getByRole("slider", { name: "방해 금지 시간 시작" })).toHaveValue("22");
+  await expect.poll(() => thumbX(page, "brightness")).toBeCloseTo(t.width * 0.7, 0);
+  await page.getByRole("button", { name: "저장" }).click();
+  await expect(page.getByTestId("sent")).toHaveText("밝기=70 · 시간=22~24");
+});
+
+test.describe("touch @cross", () => {
   test.use({ hasTouch: true });
-  test("a tap on the track moves the thumb", async ({ page, browserName }) => {
+  test("a tap on the track moves the thumb @cross", async ({ page, browserName }) => {
     test.skip(browserName === "firefox", "Playwright has no touch emulation in Firefox");
     const t = await track(page, "volume");
     await page.touchscreen.tap(t.x + t.width * 0.2, t.y + t.height / 2);
@@ -198,6 +302,8 @@ test("no axe violations (with a keyboard-focused thumb showing its bubble)", asy
   // ariaLabelledByElements crashes the content process (a Playwright/Gecko bug, see splitview.spec.ts).
   await page.locator(`[data-testid="volume"] .slider-input`).first().focus();
   await expect.poll(() => page.locator(`${thumb("volume")} .slider-bubble`).evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  await page.locator(`[data-testid="eq-range"] .slider-input`).first().focus();
+  await expect.poll(() => page.locator(`${thumb("eq-range")} .slider-bubble`).evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
   const { violations } = await new AxeBuilder({ page }).include("main").analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual([]);
 });

@@ -1,4 +1,4 @@
-import type { ComponentProps, MouseEvent } from "react";
+import type { ComponentProps, MouseEvent, ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { useControllable } from "../internal/controllable.js";
 import { pageItems } from "./items.js";
@@ -6,6 +6,9 @@ import { pageItems } from "./items.js";
 const Arrow = ({ d }: { d: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
 );
+
+/** What a link-mode item is rendered with: spread them all on an `<a>` or a router's Link. `href` is absent on a disabled end. */
+export type PaginationLinkProps = ComponentProps<"a">;
 
 export interface PaginationProps extends Omit<ComponentProps<"nav">, "onChange"> {
   /** Number of pages. */
@@ -22,44 +25,50 @@ export interface PaginationProps extends Omit<ComponentProps<"nav">, "onChange">
   nextLabel?: string;
   /** Accessible name of a page button; by default its number (the nav's label gives the context). */
   pageLabel?: (page: number) => string;
+  /** Link mode: each page (and arrow) is a link to this URL instead of a button. */
+  getHref?: (page: number) => string;
+  /** Link mode: renders an item yourself, e.g. `(props) => <Link {...props} />` for a router (default: `<a {...props} />`). */
+  renderItem?: (props: PaginationLinkProps, page: number) => ReactNode;
 }
 
 /**
  * Page numbers between previous/next, with ellipses for long ranges. On a phone it narrows to "3 / 12" between the
- * arrows. The arrows stay focusable at the ends (aria-disabled), so holding a key never drops focus.
+ * arrows. The arrows stay focusable at the ends (aria-disabled), so holding a key never drops focus. With `getHref` the
+ * items are links (a plain click still calls `onPageChange`; modified and middle clicks are left to the browser).
  */
 export function Pagination({
   count, page: pageProp, defaultPage = 1, onPageChange, siblings = 1, boundaries = 1,
-  previousLabel = "이전 페이지", nextLabel = "다음 페이지", pageLabel,
+  previousLabel = "이전 페이지", nextLabel = "다음 페이지", pageLabel, getHref, renderItem = (props) => <a {...props} />,
   className, "aria-label": ariaLabel = "페이지 이동", ...rest
 }: PaginationProps) {
   const [raw, setPage] = useControllable(pageProp, defaultPage, onPageChange);
   const page = Math.min(Math.max(1, raw), Math.max(1, count));
   const go = (p: number) => (e: MouseEvent) => {
     if (p < 1 || p > count || p === page) return e.preventDefault();
+    if (getHref && (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return; // a new tab or window
     setPage(p);
   };
+  const item = (p: number, props: { className: string; children: ReactNode; "aria-label"?: string; "aria-current"?: "page"; "aria-disabled"?: true }) => {
+    if (!getHref) return <button type="button" {...props} onClick={go(p)} />;
+    // A disabled end keeps its place in the tab order without an href (so it can't be opened in a new tab either).
+    const off = p < 1 || p > count;
+    return renderItem({ ...props, ...(off ? { role: "link", tabIndex: 0 } : { href: getHref(p) }), onClick: go(p) }, p);
+  };
   const arrow = (to: number, label: string, d: string, kind: string) => (
-    <li>
-      <button type="button" className={cx("pagination-item", kind)} aria-label={label} aria-disabled={to < 1 || to > count || undefined} onClick={go(to)}>
-        <Arrow d={d} />
-      </button>
-    </li>
+    <li>{item(to, { className: cx("pagination-item", kind), "aria-label": label, "aria-disabled": to < 1 || to > count || undefined, children: <Arrow d={d} /> })}</li>
   );
   return (
     <nav className={cx("pagination", className)} aria-label={ariaLabel} {...rest}>
       <ul className="pagination-list">
         {arrow(page - 1, previousLabel, "m15 18-6-6 6-6", "pagination-prev")}
-        {pageItems(page, count, siblings, boundaries).map((item) =>
-          typeof item === "number" ? (
-            // Keyed by page number: the focused button stays the same element when the window slides.
-            <li key={item} className="pagination-page">
-              <button type="button" className="pagination-item" aria-label={pageLabel?.(item)} aria-current={item === page ? "page" : undefined} onClick={go(item)}>
-                {item}
-              </button>
+        {pageItems(page, count, siblings, boundaries).map((p) =>
+          typeof p === "number" ? (
+            // Keyed by page number: the focused item stays the same element when the window slides.
+            <li key={p} className="pagination-page">
+              {item(p, { className: "pagination-item", "aria-label": pageLabel?.(p), "aria-current": p === page ? "page" : undefined, children: p })}
             </li>
           ) : (
-            <li key={item} className="pagination-ellipsis" aria-hidden>…</li>
+            <li key={p} className="pagination-ellipsis" aria-hidden>…</li>
           ),
         )}
         <li className="pagination-status">{count < 1 ? 0 : page} / {count}</li>

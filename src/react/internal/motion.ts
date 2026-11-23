@@ -8,15 +8,16 @@ export function reducedMotion(): boolean {
 
 const cssVar = (name: string) => (typeof window === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue(name).trim());
 
+/** A CSS time in ms: "320ms" and ".32s" (what a CSS minifier writes) are both 320; a bare number counts as ms. */
+export const toMs = (v: string) => (parseFloat(v) || 0) * (/\ds$/.test(v.trim()) ? 1000 : 1);
+
 /** A duration token in ms ("--dur-slow" → 320). Reduced motion → 0. */
 export function duration(token: "--dur-fast" | "--dur" | "--dur-slow" | (string & {})): number {
-  if (reducedMotion()) return 0;
-  const v = cssVar(token);
-  return v.endsWith("ms") ? parseFloat(v) : v.endsWith("s") ? parseFloat(v) * 1000 : parseFloat(v) || 0;
+  return reducedMotion() ? 0 : toMs(cssVar(token));
 }
 
 /** A duration token in ms, read raw: not zeroed under reduced motion (for fades that still take their time there). */
-export const ms = (token: string) => parseFloat(cssVar(token)) || 0;
+export const ms = (token: string) => toMs(cssVar(token));
 
 /** A curve token ("--ease-out" → its cubic-bezier). */
 export function easing(token: "--ease-out" | "--ease-in" | "--ease-emph" | "--ease-spring"): string {

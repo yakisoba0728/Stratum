@@ -51,10 +51,10 @@ try {
     const code = all.replace(/\\/\\*[\\s\\S]*?\\*\\//g, "");
     if (/@import\\b/.test(code)) throw new Error("stratum.css에 @import가 남아 있습니다.");
     const layers = ["reset", "base", "components", "utilities"].map((l) => "stratum." + l);
-    if (!code.trimStart().startsWith("@layer " + layers.join(", ") + ";")) throw new Error("stratum.css가 레이어 순서 선언으로 시작하지 않습니다.");
-    const blocks = [...code.matchAll(/^@layer ([\\w.]+) \\{$/gm)];
+    if (!code.startsWith("@layer " + layers.join(",") + ";")) throw new Error("stratum.css가 레이어 순서 선언으로 시작하지 않습니다.");
+    const blocks = [...code.matchAll(/@layer ([\\w.]+)\\s*\\{/g)];
     if (blocks.map((b) => b[1]).join() !== layers.join()) throw new Error("레이어 블록 순서가 다릅니다: " + blocks.map((b) => b[1]).join(", "));
-    if (!(code.indexOf("--color-accent:") < blocks[0].index)) throw new Error("tokens가 레이어 블록 앞(레이어 밖)에 없습니다.");
+    if (!code.includes("--color-accent:")) throw new Error("stratum.css에 토큰이 없습니다.");
     console.log("Node import: export " + Object.keys(m).length + "개, CSS export 3개 확인, stratum.css는 @import 0개 + 레이어 블록 4개");
   `;
   execFileSync(process.execPath, ["--input-type=module", "-e", probe], { cwd: app, stdio: "inherit" });

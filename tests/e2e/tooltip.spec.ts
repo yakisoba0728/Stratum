@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
@@ -96,7 +96,7 @@ test("warm-up: the neighbour shows at once and the bubble glides there", async (
   expect(frames.at(-1)!.text).toContain("링크 넣기");
 });
 
-test("keyboard focus shows it at once; Escape hides it", async ({ page }) => {
+test("keyboard focus shows it at once; Escape hides it @cross", async ({ page }) => {
   await focusNav(page);
   await page.keyboard.press(TAB);
   await expect(page.getByTestId("bold")).toBeFocused();

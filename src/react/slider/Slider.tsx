@@ -1,4 +1,4 @@
-import { Fragment, useId, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { mergeRefs } from "../internal/refs.js";
 import { useControllable } from "../internal/controllable.js";
@@ -12,6 +12,8 @@ export interface SliderProps<T extends SliderValue = number> extends Omit<Compon
   value?: T;
   defaultValue?: T;
   onValueChange?: (value: T) => void;
+  /** The value once a gesture ends: on pointer release (if it moved) and on each keyboard or assistive-technology step. */
+  onValueCommit?: (value: T) => void;
   min?: number;
   max?: number;
   step?: number;
@@ -28,6 +30,8 @@ export interface SliderProps<T extends SliderValue = number> extends Omit<Compon
   marks?: boolean | (number | SliderMark)[];
   /** Accessible names of a range's two thumbs, added to the slider's own label. */
   thumbLabels?: [string, string];
+  /** Vertical: min at the bottom, the bubble beside the thumb. Give it a height (default 160px). */
+  orientation?: "horizontal" | "vertical";
 }
 
 const decimals = (n: number) => (String(n).split(".")[1] ?? "").length;
@@ -35,10 +39,11 @@ const decimals = (n: number) => (String(n).split(".")[1] ?? "").length;
 /**
  * A slider on native `<input type="range">`s (one, or two for a range): they keep the role, keyboard, assistive-technology
  * adjusting and form data native, while the track, fill and thumbs are drawn. Pointer and touch are handled on the whole
- * control: pressing the track glides the nearest thumb there, then it follows the pointer exactly.
+ * control: pressing the track glides the nearest thumb there, then it follows the pointer exactly. A form reset puts back
+ * the first value (`defaultValue`, or the value it mounted with); a controlled slider gets it through `onValueChange`.
  */
 export function Slider<T extends SliderValue = number>({
-  value: valueProp, defaultValue, onValueChange, min = 0, max = 100, step = 1, pageStep, name, disabled, format, bubble = true, marks,
+  value: valueProp, defaultValue, onValueChange, onValueCommit, orientation = "horizontal", min = 0, max = 100, step = 1, pageStep, name, disabled, format, bubble = true, marks,
   thumbLabels = ["최솟값", "최댓값"], id, "aria-label": ariaLabel, "aria-labelledby": labelledBy, "aria-describedby": describedBy,
   "aria-invalid": ariaInvalid, className, style, ref, onPointerDown, ...rest
 }: SliderProps<T>) {
@@ -47,10 +52,15 @@ export function Slider<T extends SliderValue = number>({
   const labelId = labelledBy ?? fieldLabel;
   const uid = useId();
   const [value, setValue] = useControllable<T>(valueProp, defaultValue ?? (min as T), onValueChange);
+  const [initial] = useState(() => defaultValue ?? valueProp ?? (min as T));
+  // The last value sent: what a commit reports, even before (or without) the re-render that shows it.
+  const sent = useRef(value);
+  sent.current = value;
+  const vertical = orientation === "vertical";
   const range = Array.isArray(value);
   const vals: number[] = range ? value : [value as number];
   const root = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ i: number; offset: number; undecided: boolean } | null>(null);
+  const drag = useRef<{ i: number; offset: number; undecided: boolean; from: string } | null>(null);
   const [active, setActive] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   // Focus moved by a press reads as :focus-visible in every engine; this keeps the ring and bubble for the keyboard.
@@ -68,18 +78,27 @@ export function Slider<T extends SliderValue = number>({
     const lo = range && i === 1 ? vals[0] : min;
     const hi = range && i === 0 ? vals[1] : max;
     const n = Math.min(hi, Math.max(lo, snap(v)));
-    if (n === vals[i]) return;
+    if (n === vals[i]) return false;
     const next = [...vals];
     next[i] = n;
-    setValue((range ? [next[0], next[1]] : n) as T);
+    sent.current = (range ? [next[0], next[1]] : n) as T;
+    setValue(sent.current);
+    return true;
   };
+  const commit = () => onValueCommit?.(sent.current);
   const inputs = () => root.current?.querySelectorAll<HTMLInputElement>(".slider-input");
-  const valueAt = (x: number) => {
+  /** The value under a pointer: x across, or y up from the bottom. */
+  const valueAt = (e: { clientX: number; clientY: number }, offset = 0) => {
     const r = root.current!.getBoundingClientRect();
-    return min + ((x - r.left) / (r.width || 1)) * (max - min);
+    const f = vertical ? (r.bottom - (e.clientY - offset)) / (r.height || 1) : (e.clientX - offset - r.left) / (r.width || 1);
+    return min + f * (max - min);
   };
+  // Runs for pointerup and again for the lostpointercapture after it: only the first ends the drag.
   const end = () => {
+    const d = drag.current;
+    if (!d) return;
     drag.current = null;
+    if (String(sent.current) !== d.from) commit();
     setDragging(false);
     setActive(null);
   };
@@ -88,6 +107,15 @@ export function Slider<T extends SliderValue = number>({
   const markList = (marks === true ? Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, k) => snap(min + k * step)) : marks || [])
     .map((m) => (typeof m === "number" ? { value: m } : m));
   const [lo, hi] = range ? vals : [min, vals[0]];
+
+  // Form reset: the native inputs would go back to their value attribute, which React keeps equal to the current value.
+  useEffect(() => {
+    const form = inputs()?.[0]?.form;
+    if (!form) return;
+    const reset = (e: Event) => setTimeout(() => !e.defaultPrevented && String(sent.current) !== String(initial) && setValue(initial));
+    form.addEventListener("reset", reset);
+    return () => form.removeEventListener("reset", reset);
+  });
 
   return (
     <div
@@ -98,6 +126,7 @@ export function Slider<T extends SliderValue = number>({
       data-disabled={off || undefined}
       data-dragging={dragging || undefined}
       data-pointer={pointer || undefined}
+      data-orientation={vertical ? "vertical" : undefined}
       data-marks={markList.some((m) => m.label != null) ? "labels" : markList.length ? "" : undefined}
       {...rest}
       onPointerDown={(e) => {
@@ -110,9 +139,9 @@ export function Slider<T extends SliderValue = number>({
           // Grabbing a thumb keeps it where it is under the pointer instead of jumping its centre there.
           i = Number(thumb.dataset.index);
           const b = thumb.getBoundingClientRect();
-          offset = e.clientX - (b.left + b.width / 2);
+          offset = vertical ? e.clientY - (b.top + b.height / 2) : e.clientX - (b.left + b.width / 2);
         } else {
-          const v = valueAt(e.clientX);
+          const v = valueAt(e);
           if (range) {
             const d0 = Math.abs(v - vals[0]);
             const d1 = Math.abs(v - vals[1]);
@@ -124,14 +153,14 @@ export function Slider<T extends SliderValue = number>({
         inputs()?.[i]?.focus({ preventScroll: true });
         e.currentTarget.setPointerCapture?.(e.pointerId);
         // Two thumbs on one value: the first move decides which one comes along.
-        drag.current = { i, offset, undecided: !!thumb && range && vals[0] === vals[1] };
+        drag.current = { i, offset, undecided: !!thumb && range && vals[0] === vals[1], from: String(value) };
         setActive(i);
         setPointer(true);
       }}
       onPointerMove={(e) => {
         const d = drag.current;
         if (!d) return;
-        const v = valueAt(e.clientX - d.offset);
+        const v = valueAt(e, d.offset);
         if (d.undecided) {
           if (Math.abs(v - vals[0]) < step / 2) return;
           d.undecided = false;
@@ -177,7 +206,8 @@ export function Slider<T extends SliderValue = number>({
             aria-describedby={field["aria-describedby"]}
             aria-invalid={field["aria-invalid"]}
             aria-valuetext={format?.(v)}
-            onChange={(e) => set(i, Number(e.target.value))}
+            aria-orientation={vertical ? "vertical" : undefined}
+            onChange={(e) => set(i, Number(e.target.value)) && commit()}
             onBlur={() => setPointer(false)}
             onKeyDown={(e) => {
               setPointer(false);
@@ -185,7 +215,7 @@ export function Slider<T extends SliderValue = number>({
               const dir = k === "ArrowRight" || k === "ArrowUp" || k === "PageUp" ? 1 : k === "ArrowLeft" || k === "ArrowDown" || k === "PageDown" ? -1 : 0;
               if (!dir && k !== "Home" && k !== "End") return;
               e.preventDefault(); // the same steps in every engine (they disagree on PageUp/PageDown)
-              set(i, k === "Home" ? min : k === "End" ? max : v + dir * (k.startsWith("Page") || e.shiftKey ? bigStep : step));
+              if (set(i, k === "Home" ? min : k === "End" ? max : v + dir * (k.startsWith("Page") || e.shiftKey ? bigStep : step))) commit();
             }}
           />
           <span className="slider-thumb" data-index={i} data-active={active === i || undefined} style={{ "--p": `${pct(v)}%` } as CSSProperties} aria-hidden>

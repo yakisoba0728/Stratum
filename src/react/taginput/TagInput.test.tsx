@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { installPopoverShim } from "../popover/test-popover.js";
 import { Field } from "../form/index.js";
 import { TagInput } from "./index.js";
@@ -91,5 +92,69 @@ describe("TagInput", () => {
     expect(form.checkValidity()).toBe(true);
     rerender(<form><TagInput aria-label="t" name="tags" value={[]} required /></form>);
     expect(form.checkValidity()).toBe(false);
+  });
+
+  it("max: at the limit the input is read-only and described by a note; removing a chip lifts it; a paste stops at the limit", async () => {
+    const onValueChange = vi.fn();
+    render(<Field label="라벨"><TagInput max={3} defaultValue={["회의"]} onValueChange={onValueChange} /></Field>);
+    const input = screen.getByRole("textbox", { name: "라벨" });
+    await userEvent.type(input, "출장{Enter}");
+    expect(input).not.toHaveAttribute("readonly");
+    expect(input).not.toHaveAccessibleDescription(/최대/);
+    await userEvent.type(input, "교육{Enter}");
+    expect(chips()).toEqual(["회의", "출장", "교육"]);
+    expect(input).toHaveAttribute("readonly");
+    expect(input).toHaveAccessibleDescription("최대 3개까지 입력할 수 있습니다.");
+    expect(screen.getByRole("status")).toHaveTextContent("교육 추가함. 최대 3개까지 입력할 수 있습니다.");
+    await userEvent.type(input, "휴가");
+    expect(input).toHaveValue("");
+    // Backspace still removes, and the input opens again.
+    await userEvent.keyboard("{Backspace}");
+    expect(chips()).toEqual(["회의", "출장"]);
+    expect(input).not.toHaveAttribute("readonly");
+    // A pasted list fills the last place; the rest waits in the input (editable), nothing is lost.
+    fireEvent.paste(input, { clipboardData: { getData: () => "휴가, 세미나, 워크숍" } });
+    expect(chips()).toEqual(["회의", "출장", "휴가"]);
+    expect(onValueChange).toHaveBeenLastCalledWith(["회의", "출장", "휴가"]);
+    expect(input).toHaveValue("세미나, 워크숍");
+    expect(input).not.toHaveAttribute("readonly");
+    expect(input).toHaveAccessibleDescription("최대 3개까지 입력할 수 있습니다.");
+  });
+
+  it("validate: a refused value stays in the input with its reason as an error; editing clears it; pasted items are checked one by one", async () => {
+    const email = (v: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) || "이메일 주소 형식이 아닙니다.";
+    const onValueChange = vi.fn();
+    function Controlled() {
+      const [v, setV] = useState<string[]>([]);
+      return <TagInput aria-label="받는 사람" value={v} onValueChange={(t) => (onValueChange(t), setV(t))} validate={email} />;
+    }
+    render(<Controlled />);
+    const input = screen.getByRole("textbox");
+    await userEvent.type(input, "minji{Enter}");
+    expect(chips()).toEqual([]);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue("minji");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription("이메일 주소 형식이 아닙니다.");
+    expect(screen.getByRole("alert")).toHaveTextContent("이메일 주소 형식이 아닙니다.");
+    await userEvent.type(input, "@example.com");
+    expect(input).not.toHaveAttribute("aria-invalid");
+    await userEvent.keyboard("{Enter}");
+    expect(chips()).toEqual(["minji@example.com"]);
+    // A comma refuses the same way: the text stays.
+    await userEvent.type(input, "없는주소,");
+    expect(input).toHaveValue("없는주소");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    await userEvent.clear(input);
+    fireEvent.paste(input, { clipboardData: { getData: () => "a@b.co, 틀림, c@d.co" } });
+    expect(chips()).toEqual(["minji@example.com", "a@b.co", "c@d.co"]);
+    expect(onValueChange).toHaveBeenLastCalledWith(["minji@example.com", "a@b.co", "c@d.co"]);
+    expect(input).toHaveValue("틀림");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("without max or validate no extra rows are drawn", () => {
+    const { container } = render(<TagInput aria-label="t" />);
+    expect(container.querySelector(".field-reveal")).toBeNull();
   });
 });

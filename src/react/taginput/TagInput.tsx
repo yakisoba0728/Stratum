@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
 import { useListbox } from "../combobox/listbox.js";
 import { matchQuery } from "../combobox/match.js";
-import { shake, useFieldContext, useFieldControl } from "../form/Field.js";
+import { Reveal, shake, useFieldContext, useFieldControl } from "../form/Field.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
@@ -24,6 +24,12 @@ export interface TagInputProps extends Omit<ComponentProps<"input">, "value" | "
   duplicateMessage?: (tag: string) => string;
   /** Name of the chip list. */
   listLabel?: string;
+  /** Most chips. At the limit the input turns read-only (Backspace and the chips still work) and a note under it says why. */
+  max?: number;
+  maxMessage?: (max: number) => string;
+  /** Checks each new value: a string is why it is refused. The reason shows under the box like a Field error, the box
+      shakes and the text stays in the input to be fixed. Typed, pasted and picked values are all checked. */
+  validate?: (value: string) => string | true;
   size?: "md" | "sm";
 }
 
@@ -43,12 +49,19 @@ export function TagInput({
   value: valueProp, defaultValue = [], onValueChange, suggestions, required, requiredMessage = "하나 이상 입력하세요.",
   removeLabel = (t) => `${t} 삭제`, addedMessage = (t) => `${t.join(", ")} 추가함`, removedMessage = (t) => `${t} 삭제함`,
   duplicateMessage = (t) => `${t}은(는) 이미 있습니다`, listLabel = "입력한 항목", size = "md",
+  max, maxMessage = (n) => `최대 ${n}개까지 입력할 수 있습니다.`, validate,
   name, form, className, style, onKeyDown, onPaste, onBlur, ref, ...rest
 }: TagInputProps) {
   const ctx = useFieldContext();
   const field = useFieldControl({ ...rest, required });
   const [tags, setTags] = useControllable(valueProp, defaultValue, onValueChange);
   const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const full = max != null && tags.length >= max;
+  // Read-only at the limit, unless refused text waits in the input: that can still be edited or cleared.
+  const locked = full && !text;
+  const uid = useId();
+  const errorId = `${uid}e`, maxId = `${uid}m`;
   // Each announcement is a new node (keyed), so the same message twice is read twice.
   const [said, setSaid] = useState({ text: "", n: 0 });
   const say = (text: string) => setSaid((s) => ({ text, n: s.n + 1 }));
@@ -74,29 +87,34 @@ export function TagInput({
     setTags(next);
   };
 
-  /** Adds the non-empty, new ones; true when the input should be emptied. */
+  /** Adds the non-empty, new, valid ones up to `max`; returns the refused ones (invalid or over the limit), which stay in the input. */
   const add = (raw: string[]) => {
     const next = [...tags];
     const added: string[] = [];
-    let dup: string | undefined;
+    const kept: string[] = [];
+    let dup: string | undefined, reason: string | undefined, over = false;
     for (const r of raw) {
       const t = r.trim();
       if (!t) continue;
       const hit = next.find((x) => same(x, t));
+      const verdict = hit ? true : (validate?.(t) ?? true);
       if (hit) dup = hit;
+      else if (verdict !== true) (kept.push(t), (reason ??= verdict));
+      else if (max != null && next.length >= max) (kept.push(t), (over = true));
       else {
         next.push(t);
         added.push(t);
       }
     }
-    if (added.length) {
-      update(next);
-      say(addedMessage(added));
-    } else if (dup !== undefined) {
-      shake(chip(dup));
-      say(duplicateMessage(dup));
-    }
-    return added.length > 0 || dup !== undefined;
+    setError(reason ?? "");
+    if (added.length) update(next);
+    if (reason !== undefined || over) shake(box.current);
+    else if (dup !== undefined && !added.length) shake(chip(dup));
+    // The reason is read out by its own alert row; the rest goes through the status line.
+    const nowFull = max != null && next.length >= max && (over || added.length > 0);
+    const note = [added.length ? addedMessage(added) : !reason && dup !== undefined ? duplicateMessage(dup) : "", nowFull ? maxMessage(max!) : ""].filter(Boolean).join(". ");
+    if (note) say(note);
+    return kept;
   };
 
   const remove = (i: number, then: number | "input") => {
@@ -145,7 +163,7 @@ export function TagInput({
     options: shown,
     selected: () => false,
     onPick: (o) => {
-      if (add([o.value])) setText("");
+      if (!add([o.value]).length) setText("");
       lb.hide();
     },
     autoActivate: false,
@@ -166,7 +184,10 @@ export function TagInput({
     const atStart = el.selectionStart === 0 && el.selectionEnd === 0;
     if (e.key === "Enter" && text.trim()) {
       e.preventDefault();
-      if (add([text])) setText("");
+      // Split too: refused items from a pasted list wait here, comma-joined.
+      setText(add(text.split(SPLIT)).join(", "));
+    } else if (locked && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      shake(box.current); // read-only at the limit: a typed character says so
     } else if (e.key === "Backspace" && !text && tags.length) {
       e.preventDefault();
       remove(tags.length - 1, "input");
@@ -243,15 +264,18 @@ export function TagInput({
           required={undefined}
           aria-required={field.required || undefined}
           ref={mergeRefs(input, ref)}
+          readOnly={locked || rest.readOnly}
+          aria-invalid={error ? true : field["aria-invalid"]}
+          aria-describedby={cx(field["aria-describedby"], error && errorId, full && maxId) || undefined}
           value={text}
           onChange={(e) => {
             const v = e.target.value;
-            // A comma ends a tag (typed, or the last key of an IME syllable); what follows stays in the input.
+            setError("");
+            // A comma ends a tag (typed, or the last key of an IME syllable); what follows stays in the input, after any refused part.
             if (SPLIT.test(v)) {
               const parts = v.split(SPLIT);
-              const tail = parts.pop()!;
-              add(parts);
-              setText(tail.trimStart());
+              const tail = parts.pop()!.trimStart();
+              setText([...add(parts), tail].filter(Boolean).join(", "));
             } else setText(v);
             if (suggestions) {
               lb.reset();
@@ -264,8 +288,7 @@ export function TagInput({
             if (e.defaultPrevented || !SPLIT.test(pasted)) return;
             e.preventDefault();
             // shortcut: the paste goes after the text already typed, not at the caret; fine for lists pasted into an empty box.
-            add((text + pasted).split(SPLIT));
-            setText("");
+            setText(add((text + pasted).split(SPLIT)).join(", "));
           }}
           onKeyDown={inputKey}
           onBlur={(e) => {
@@ -275,6 +298,8 @@ export function TagInput({
         />
         <ul ref={ghosts} className="tag-ghosts" aria-hidden />
       </div>
+      {validate && <Reveal open={!!error} tone="danger" id={errorId} role="alert">{error}</Reveal>}
+      {max != null && <Reveal open={full} id={maxId}>{maxMessage(max)}</Reveal>}
       {name && tags.map((t) => <input key={t} type="hidden" name={name} form={form} value={t} disabled={field.disabled} />)}
       {suggestions && lb.panel}
       <span role="status" className="combobox-status"><span key={said.n}>{said.text}</span> {lb.status}</span>

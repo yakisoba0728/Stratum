@@ -1,10 +1,11 @@
-import { Children, cloneElement, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type FocusEvent, type PointerEvent, type ReactElement, type ReactNode, type Ref } from "react";
+import { Children, cloneElement, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type FocusEvent, type PointerEvent, type ReactElement, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "../internal/cx.js";
 import { useControllable } from "../internal/controllable.js";
-import { focusIsQuiet } from "../internal/focus.js";
+import { focusIsQuiet, returnFocus } from "../internal/focus.js";
 import { mergeRefs } from "../internal/refs.js";
 import { place, type Align, type OpenProps } from "../popover/place.js";
+import { focusables } from "../shell/AppShell.js";
 
 export interface HoverCardProps extends Omit<ComponentProps<"div">, "content" | "children">, OpenProps {
   /** One element that takes a ref (a link, a button). It keeps its own handlers. */
@@ -25,14 +26,17 @@ type Handlers = {
   onFocus?: (e: FocusEvent<HTMLElement>) => void;
   onBlur?: (e: FocusEvent<HTMLElement>) => void;
   ref?: Ref<HTMLElement>;
+  "aria-details"?: string;
 };
 
 /**
  * A preview card for a link or trigger: shows after the pointer rests on it (or keyboard focus lands on it), stays while
  * the pointer moves into the card (or focus is in it), and leaves a beat after both are left. Non-modal: focus never
  * moves on its own. The card is rendered into the dialog, popover or main around the trigger (else the body), so a trigger inside running
- * text stays valid HTML; its controls are for the pointer, so keep what matters reachable from the trigger's target.
- * Touch never opens it (a tap is the link's). Escape hides it without closing a dialog around it.
+ * text stays valid HTML. While it is open, Tab from the trigger goes into the card's links and buttons, Tab past the last one
+ * goes on to what follows the trigger and Shift+Tab from the first comes back to it (a card with nothing to focus is skipped,
+ * as before). The trigger points at the card with `aria-details`. Touch never opens it (a tap is the link's). Escape hides
+ * it without closing a dialog around it, and brings focus back to the trigger if it was in the card.
  */
 export function HoverCard({ children, content, align = "start", openDelay = 500, closeDelay = 300, open: openProp, defaultOpen = false, onOpenChange, className, ref, onPointerEnter, onPointerLeave, onFocus, onBlur, ...rest }: HoverCardProps) {
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
@@ -40,6 +44,8 @@ export function HoverCard({ children, content, align = "start", openDelay = 500,
   const card = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   const hovering = useRef(false);
+  const autoId = useId();
+  const cardId = rest.id ?? autoId;
   // Client-only host, found from where the trigger landed: the dialog or popover around it (outside a modal it would be
   // inert; outside a popover it would light-dismiss it), else the main landmark, else the body.
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -80,7 +86,11 @@ export function HoverCard({ children, content, align = "start", openDelay = 500,
     if (open && !showing) {
       el.showPopover();
       place(el, t, align, true);
-    } else if (!open && showing) el.hidePopover();
+    } else if (!open && showing) {
+      // Focus in a card that goes would fall to the body (WebKit and Firefox drop it at once): it goes back to the trigger.
+      if (el.contains(document.activeElement)) returnFocus(t);
+      el.hidePopover();
+    }
   }, [open, align, host]);
 
   useEffect(() => {
@@ -88,6 +98,19 @@ export function HoverCard({ children, content, align = "start", openDelay = 500,
     const el = card.current, t = trigger.current;
     // Escape hides it and goes no further: a dialog around it reads defaultPrevented and stays.
     const key = (e: KeyboardEvent) => {
+      // The card sits elsewhere in the DOM (the end of main), so Tab is bridged by hand between it and the trigger.
+      if (e.key === "Tab" && el && t) {
+        const inner = focusables(el), at = document.activeElement;
+        if (!inner.length) return;
+        if (at === t && !e.shiftKey) {
+          e.preventDefault();
+          inner[0].focus();
+        } else if (at === inner[0] && e.shiftKey) {
+          e.preventDefault();
+          t.focus();
+        } else if (at === inner.at(-1) && !e.shiftKey) t.focus(); // not prevented: Tab goes on from the trigger
+        return;
+      }
       if (e.key !== "Escape" || e.isComposing) return;
       e.preventDefault();
       clearTimeout(timer.current);
@@ -118,11 +141,13 @@ export function HoverCard({ children, content, align = "start", openDelay = 500,
         onPointerLeave: both(own.onPointerLeave, leave),
         onFocus: both(own.onFocus, focusIn),
         onBlur: both(own.onBlur, focusOut),
+        "aria-details": own["aria-details"] ?? (host ? cardId : undefined),
       })}
       {host &&
         createPortal(
           <div
             ref={mergeRefs(card, ref)}
+            id={cardId}
             popover="manual"
             className={cx("hovercard", className)}
             onPointerEnter={both(onPointerEnter, enter)}

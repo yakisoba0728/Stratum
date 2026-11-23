@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 
@@ -32,14 +32,14 @@ test("every rule in utilities.css is listed once", async ({ page }) => {
   await expect(flex.locator("td").nth(2)).toHaveText("sm md lg max-sm max-md");
 });
 
-test("the prefix table comes from the file's media queries", async ({ page }) => {
+test("the prefix table comes from the file's media queries @cross", async ({ page }) => {
   await go(page);
   const rows = page.getByTestId("media").locator("tbody tr");
   expect(await rows.locator("td:first-child").allTextContents()).toEqual(["sm:", "md:", "lg:", "max-sm:", "max-md:"]);
   await expect(rows.first().locator("td").nth(1)).toHaveText("@media (min-width: 640px)");
 });
 
-test("search filters by class name or declaration, and Escape clears it", async ({ page }) => {
+test("search filters by class name or declaration, and Escape clears it @cross", async ({ page }) => {
   await go(page);
   await page.getByTestId("search").click();
   await page.keyboard.type("gap-x");

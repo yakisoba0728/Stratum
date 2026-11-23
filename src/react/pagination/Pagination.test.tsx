@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { ComponentProps } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Pagination, pageItems } from "./index.js";
@@ -64,5 +65,48 @@ describe("Pagination", () => {
     await userEvent.click(screen.getByRole("button", { name: "11쪽" }));
     expect(onPageChange).toHaveBeenCalledWith(11);
     expect(screen.getByRole("button", { name: "10쪽" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("link mode: links with hrefs, the current one aria-current, disabled ends focusable without href", async () => {
+    const onPageChange = vi.fn();
+    render(<Pagination count={5} defaultPage={1} getHref={(p) => `#page=${p}`} onPageChange={onPageChange} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    const current = screen.getByRole("link", { name: "1" });
+    expect(current).toHaveAttribute("href", "#page=1");
+    expect(current).toHaveAttribute("aria-current", "page");
+    const prev = screen.getByRole("link", { name: "이전 페이지" });
+    expect(prev).not.toHaveAttribute("href");
+    expect(prev).toHaveAttribute("aria-disabled", "true");
+    expect(prev).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("link", { name: "다음 페이지" })).toHaveAttribute("href", "#page=2");
+    // jsdom doesn't navigate: a plain click reports the page; the current page and modified clicks don't.
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("link", { name: "3" }));
+    expect(onPageChange).toHaveBeenLastCalledWith(3);
+    expect(screen.getByRole("link", { name: "3" })).toHaveAttribute("aria-current", "page");
+    await user.click(screen.getByRole("link", { name: "3" }));
+    await user.keyboard("{Control>}");
+    await user.click(screen.getByRole("link", { name: "4" }));
+    await user.keyboard("{/Control}");
+    expect(onPageChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("renderItem puts a router's Link in, with every prop it needs", async () => {
+    const go = vi.fn();
+    const Link = ({ to, onClick, ...props }: { to: string } & ComponentProps<"a">) => (
+      <a {...props} href={to} data-router="" onClick={(e) => { onClick?.(e); if (!e.defaultPrevented) { e.preventDefault(); go(to); } }} />
+    );
+    render(
+      <Pagination count={20} page={10} getHref={(p) => `/notices/${p}`} renderItem={({ href, ...props }, p) => <Link to={href ?? ""} {...props} data-page={p} />} />,
+    );
+    const link = screen.getByRole("link", { name: "11" });
+    expect(link).toHaveAttribute("data-router");
+    expect(link).toHaveAttribute("data-page", "11");
+    expect(link).toHaveClass("pagination-item");
+    await userEvent.click(link);
+    expect(go).toHaveBeenCalledWith("/notices/11");
+    await userEvent.click(screen.getByRole("link", { name: "10" })); // the current page: the click is prevented, the router never runs
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("link", { name: "다음 페이지" })).toHaveAttribute("href", "/notices/11");
   });
 });

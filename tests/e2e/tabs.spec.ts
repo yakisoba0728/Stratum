@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator } from "@playwright/test";
+import { test, expect, type Page, type Locator } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // Other suites share the machine; frames can be sparse, so motion-shape tests run the motion tokens 10× slower

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { Field } from "../form/index.js";
 import { FileUpload, acceptsFile, formatBytes } from "./index.js";
@@ -106,6 +107,52 @@ describe("FileUpload", () => {
     await user.click(screen.getByRole("button", { name: "b.png 삭제" }));
     expect(screen.queryByRole("list")).toBeNull();
     expect(document.activeElement).toHaveAttribute("type", "file");
+  });
+
+  it("with motion, a removed row stays inert in its place until its fold finishes; one put back stands again", async () => {
+    delete document.documentElement.dataset.motion;
+    // jsdom has no WAAPI: each animation finishes when the test says so.
+    const runs: { finish: () => void; cancel: () => void }[] = [];
+    const animate = vi.fn(function () {
+      let finish!: () => void, fail!: (e: Error) => void;
+      const finished = new Promise<void>((res, rej) => ((finish = res), (fail = rej)));
+      const run = { finished, finish, cancel: () => fail(new Error("cancel")) };
+      runs.push(run);
+      return run as unknown as Animation;
+    });
+    Element.prototype.animate = animate;
+    const a = file("a.png"), b = file("b.png"), c = file("c.png");
+    let put: (f: File[]) => void = () => {};
+    function Controlled() {
+      const [files, setFiles] = useState([a, b, c]);
+      put = setFiles;
+      return <FileUpload multiple files={files} onFilesChange={setFiles} />;
+    }
+    render(<Controlled />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "b.png 삭제" }));
+    const items = () => [...document.querySelectorAll(".upload-item")];
+    expect(items().map((li) => [li.querySelector(".upload-item-name")!.textContent, li.hasAttribute("data-leaving"), li.hasAttribute("inert")])).toEqual([
+      ["a.png", false, false], ["b.png", true, true], ["c.png", false, false],
+    ]);
+    expect(animate).toHaveBeenCalledTimes(1);
+    // Focus skips the leaving row's button.
+    expect(screen.getByRole("button", { name: "c.png 삭제" })).toHaveFocus();
+    await act(async () => runs[0].finish());
+    expect(names()).toEqual(["a.png", "c.png"]);
+    // Removed and put back from outside before the fold ends: the fold is cancelled and the row stands.
+    act(() => put([a]));
+    expect(items()[1]).toHaveAttribute("data-leaving");
+    act(() => put([a, c]));
+    await act(async () => {});
+    expect(items().some((li) => li.hasAttribute("data-leaving"))).toBe(false);
+    expect(names()).toEqual(["a.png", "c.png"]);
+    // The last row folds too (the list stays until it has gone).
+    act(() => put([]));
+    expect(names()).toEqual(["a.png", "c.png"]);
+    await act(async () => runs.slice(-2).forEach((r) => r.finish()));
+    expect(screen.queryByRole("list")).toBeNull();
+    delete (Element.prototype as { animate?: unknown }).animate;
   });
 
   it("disabled: no picking, no dropping, no removing", () => {

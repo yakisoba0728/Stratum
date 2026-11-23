@@ -3,6 +3,7 @@ import { cx } from "../internal/cx.js";
 import { mergeRefs } from "../internal/refs.js";
 import { useControllable } from "../internal/controllable.js";
 import { hasContent } from "../internal/content.js";
+import { duration, easing, reducedMotion } from "../internal/motion.js";
 import { IconButton } from "../button/Button.js";
 import { Progress } from "../progress/Progress.js";
 import { Reveal, shake, useFieldContext, useFieldControl } from "../form/Field.js";
@@ -103,6 +104,52 @@ export function FileUpload({
   const focusAt = useRef<number | null>(null);
   const off = !!field.disabled;
 
+  // A removed row stays in its place, inert, while it folds away (height, spacing and opacity), so the rows below rise
+  // into its room instead of jumping. `rows` is the list as drawn: the files, with leaving ones kept where they stood.
+  const drawn = useRef<File[]>([]);
+  const leaving = useRef(new Map<File, Animation>());
+  const [, redraw] = useState(0);
+  const live = new Set(files);
+  const rows: File[] = [];
+  let next = 0;
+  for (const f of drawn.current) {
+    if (live.has(f)) {
+      const j = files.indexOf(f, next);
+      if (j >= next) (rows.push(...files.slice(next, j + 1)), (next = j + 1));
+    } else if (leaving.current.has(f) || (!reducedMotion() && typeof Element.prototype.animate === "function")) rows.push(f);
+  }
+  rows.push(...files.slice(next));
+  const firstLive = rows.find((f) => live.has(f));
+  useLayoutEffect(() => {
+    drawn.current = rows;
+    const els = list.current?.children;
+    rows.forEach((f, i) => {
+      const el = els?.[i] as HTMLElement | undefined;
+      const run = leaving.current.get(f);
+      if (live.has(f)) {
+        // Back before it finished leaving (a controlled list put it back): it stands again.
+        if (run) (run.cancel(), leaving.current.delete(f));
+        return;
+      }
+      if (run || !el) return;
+      const cs = getComputedStyle(el);
+      // Height folding is the one exit on a short ease-out (CONVENTIONS): ease-in would seem to stall at the start.
+      const a = el.animate(
+        [
+          { height: `${el.offsetHeight}px`, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, marginTop: cs.marginTop, opacity: cs.opacity },
+          { height: "0px", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", opacity: 0 },
+        ],
+        { duration: duration("--dur"), easing: easing("--ease-out"), fill: "forwards" },
+      );
+      leaving.current.set(f, a);
+      a.finished.then(() => {
+        leaving.current.delete(f);
+        drawn.current = drawn.current.filter((g) => g !== f);
+        redraw((n) => n + 1);
+      }, () => {});
+    });
+  });
+
   // The input holds what the list holds (after a pick, a drop or a removal), so form data and `required` follow it.
   useLayoutEffect(() => {
     const node = el.current;
@@ -116,7 +163,7 @@ export function FileUpload({
   // After a removal, focus goes to the next row's remove button (or the previous one, or back to the input).
   useLayoutEffect(() => {
     if (focusAt.current == null) return;
-    const buttons = list.current?.querySelectorAll<HTMLButtonElement>(".upload-remove");
+    const buttons = list.current?.querySelectorAll<HTMLButtonElement>(".upload-item:not([data-leaving]) .upload-remove");
     (buttons?.[Math.min(focusAt.current, buttons.length - 1)] ?? el.current)?.focus();
     focusAt.current = null;
   });
@@ -197,14 +244,22 @@ export function FileUpload({
         {hasContent(hint) && <span id={hintId} className="dropzone-hint">{hint}</span>}
       </label>
       <Reveal open={errors.length > 0} tone="danger" id={errorId} role="alert">{errors.join("\n")}</Reveal>
-      {files.length > 0 && (
+      {rows.length > 0 && (
         <ul ref={list} className="upload-list">
-          {files.map((f) => {
+          {rows.map((f) => {
+            const gone = !live.has(f);
             const st = fileStatus?.(f);
             const p = st?.progress == null ? null : Math.min(100, Math.max(0, st.progress));
             const bad = hasContent(st?.error);
             return (
-              <li key={keyOf(f)} className="upload-item" data-state={bad ? "error" : p === 100 ? "done" : p != null ? "progress" : undefined}>
+              <li
+                key={keyOf(f)}
+                className="upload-item"
+                data-state={bad ? "error" : p === 100 ? "done" : p != null ? "progress" : undefined}
+                data-first={f === firstLive || undefined}
+                data-leaving={gone || undefined}
+                inert={gone}
+              >
                 {fileIcon}
                 <div className="upload-item-main">
                   <div className="upload-item-row">
