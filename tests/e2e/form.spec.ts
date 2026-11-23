@@ -137,7 +137,10 @@ test("Select reopened during its close fade doesn't blink @cross", async ({ page
     await page.mouse.click(t.x + 20, t.y + t.height / 2);
     await expect.poll(() => isOpen(page, "digest")).toBe(true);
     await page.waitForTimeout(450);
-    samples = await record<[string, number]>(page, sel, read, 500, async () => {
+    // The close fade ×4 (480 ms): a slow, software-painted engine could otherwise finish the 120 ms fade before the
+    // reopen click lands, and a fresh open from 0 is not the blink this test looks for.
+    await page.evaluate(() => document.documentElement.style.setProperty("--dur-fast", "480ms"));
+    samples = await record<[string, number]>(page, sel, read, 900, async () => {
       await page.mouse.click(t.x + 20, t.y + t.height / 2);
       await page.waitForTimeout(30);
       await page.mouse.click(t.x + 20, t.y + t.height / 2);
@@ -145,6 +148,7 @@ test("Select reopened during its close fade doesn't blink @cross", async ({ page
     expect(await isOpen(page, "digest")).toBe(true);
     stayedUp = samples.every(([d]) => d !== "none");
     if (browserName !== "chromium") break;
+    await page.evaluate(() => document.documentElement.style.removeProperty("--dur-fast"));
     if (!stayedUp) {
       await page.keyboard.press("Escape");
       await page.waitForTimeout(300);

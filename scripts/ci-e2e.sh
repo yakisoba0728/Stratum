@@ -30,15 +30,15 @@ tree=$(GIT_INDEX_FILE=$idx git write-tree)
 commit=$(git commit-tree "$tree" -p HEAD -m "ci-e2e: $name")
 branch="ci/$name"
 git push -q -f origin "$commit:refs/heads/$branch"
-gh workflow run CI --ref "$branch" -f specs="$specs" -f all_engines="$all" >/dev/null
+out=$(gh workflow run CI --ref "$branch" -f specs="$specs" -f all_engines="$all" 2>&1) || { echo "$out" >&2; exit 1; }
 echo "ci-e2e: $branch @ ${commit%"${commit#???????}"} — specs: ${specs:-전체}"
 
-# The dispatched run shows up a few seconds later; match it by commit.
-id=""
+# gh prints the new run's URL; older versions don't, so fall back to matching the run by commit.
+id=$(printf '%s' "$out" | sed -n 's|.*/actions/runs/\([0-9]*\).*|\1|p' | head -1)
 for _ in $(seq 1 30); do
-  id=$(gh run list --branch "$branch" --workflow CI --limit 5 --json databaseId,headSha -q ".[] | select(.headSha == \"$commit\") | .databaseId" | head -1)
   [ -n "$id" ] && break
   sleep 4
+  id=$(gh run list --branch "$branch" --workflow CI --limit 5 --json databaseId,headSha -q ".[] | select(.headSha == \"$commit\") | .databaseId" | head -1)
 done
 [ -n "$id" ] || { echo "ci-e2e: run not found" >&2; exit 1; }
 echo "ci-e2e: https://github.com/$(gh repo view --json nameWithOwner -q .nameWithOwner)/actions/runs/$id"
