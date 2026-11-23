@@ -50,11 +50,7 @@ jobs:
     if: github.event_name != 'push'
     runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__e2e-{2}', github.run_id, github.run_attempt, strategy.job-index) }}
     timeout-minutes: 30
-    # The Playwright image already has the browsers and their system libraries: no download, no apt, every run.
-    # Its tag must match @playwright/test in package-lock.json (bump both together).
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
-      options: --user 1001
+    # (The Playwright image was tried: every ephemeral runner pulls it again, 2–2.5 min, slower than install + cache.)
     # Each Runquill job container gets 2 CPUs and 3.5 GB (the host has many more), so the suite is split into shards that
     # run side by side, two Playwright workers each. Chromium runs every test; WebKit and Firefox only the @cross ones (top-layer exits, touch, native inputs).
     strategy:
@@ -65,7 +61,17 @@ jobs:
         include: ${{ fromJSON(inputs.all_engines && '[{"browser":"chromium","shard":"1/4"},{"browser":"chromium","shard":"2/4"},{"browser":"chromium","shard":"3/4"},{"browser":"chromium","shard":"4/4"},{"browser":"webkit","shard":"1/6","workers":1},{"browser":"webkit","shard":"2/6","workers":1},{"browser":"webkit","shard":"3/6","workers":1},{"browser":"webkit","shard":"4/6","workers":1},{"browser":"webkit","shard":"5/6","workers":1},{"browser":"webkit","shard":"6/6","workers":1},{"browser":"firefox","shard":"1/4"},{"browser":"firefox","shard":"2/4"},{"browser":"firefox","shard":"3/4"},{"browser":"firefox","shard":"4/4"}]' || '[{"browser":"chromium","shard":"1/4"},{"browser":"chromium","shard":"2/4"},{"browser":"chromium","shard":"3/4"},{"browser":"chromium","shard":"4/4"},{"browser":"webkit","shard":"1/2","workers":1},{"browser":"webkit","shard":"2/2","workers":1},{"browser":"firefox","shard":"1/1"}]') }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24 # lts/* resolved to Node 26, whose binary does not start on the runner image (exit 127)
+          cache: npm
       - run: npm ci
+      # Browsers are cached per engine and Playwright version; the system libraries still come from apt each run.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('package-lock.json') }}
+      - run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
       - name: 러너 사양
         run: |
           echo "nproc: $(nproc)"; free -m | head -2
