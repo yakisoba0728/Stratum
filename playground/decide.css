@@ -1,0 +1,28 @@
+/* /decide.html only: the open decisions, each shown as A (Stratum now) next to B (the alternative). */
+.dc-page { max-width: 1280px; margin: 0 auto; padding: 32px 24px 96px; }
+.dc-section { margin-top: 32px; padding: 24px; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); }
+.dc-ab { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.dc-ab[data-stack] { grid-template-columns: 1fr; }
+@media (max-width: 900px) { .dc-ab { grid-template-columns: 1fr; } }
+.dc-option { display: grid; align-content: start; gap: 12px; padding: 16px; border-radius: var(--radius-md); background: var(--color-surface-1); box-shadow: 0 0 0 1px var(--color-line); transition: box-shadow var(--dur) var(--ease-out); }
+.dc-option[data-picked] { box-shadow: 0 0 0 2px var(--color-accent); }
+.dc-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--color-surface-3); font-size: var(--text-xs); color: var(--color-text-hint); }
+.dc-option[data-picked] .dc-tag { background: var(--color-accent-soft); color: var(--color-text); }
+
+/* A toast card drawn in place (not in the live stack) so both widths sit side by side. */
+.dc-toasts { display: grid; justify-items: center; gap: 8px; padding: 16px 0; overflow: hidden; }
+.dc-toast { position: relative !important; inset: auto !important; height: auto !important; translate: none !important; }
+.dc-toast .toast-body { position: relative; }
+.dc-toast[data-w="fixed"] { width: min(420px, 100%); }
+.dc-toast[data-w="fit"] { width: fit-content; min-width: min(280px, 100%); max-width: min(600px, 100%); }
+.dc-ruler { height: 1px; background: repeating-linear-gradient(90deg, var(--color-text-hint) 0 4px, transparent 4px 8px); opacity: 0.5; }
+
+.dc-phone { width: 390px; max-width: 100%; height: 700px; border: 0; border-radius: 24px; background: var(--color-bg); box-shadow: 0 0 0 8px var(--color-surface-3), var(--shadow-2); justify-self: center; }
+.dc-wide { width: 100%; height: 620px; border: 0; border-radius: var(--radius-md); background: var(--color-bg); box-shadow: 0 0 0 1px var(--color-line); }
+
+.dc-rows { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.dc-rows li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 4px 0 12px; border-bottom: 1px solid var(--color-line); }
+.dc-rows li:last-child { border-bottom: 0; }
+
+.dc-summary { margin-top: 32px; padding: 16px 20px; border-radius: var(--radius-lg); background: var(--color-surface-raised); box-shadow: var(--shadow-2); }
+.dc-summary pre { margin: 8px 0 0; white-space: pre-wrap; font-family: var(--font-mono); font-size: var(--text-sm); }

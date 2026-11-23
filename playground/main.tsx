@@ -48,4 +48,8 @@ function App() {
   );
 }
 
+// Dev hook for /decide.html's side-by-side previews: ?style=<css> adds unlayered CSS before the first render.
+const extra = new URLSearchParams(location.search).get("style");
+if (extra) document.head.append(Object.assign(document.createElement("style"), { textContent: extra }));
+
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
