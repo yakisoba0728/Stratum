@@ -1,8 +1,9 @@
-import { test, expect, seek, release } from "./fixtures";
+import { test, expect, seek, release, stretch } from "./fixtures";
 
-// The seek helper itself (Chromium for now: in CI's WebKit it found no running animation to freeze — to investigate): a dialog's entrance frozen half-way shows a mid opacity, released it ends at 1.
-test("seek freezes a transition mid-way and release lets it finish", async ({ page }) => {
+// The seek helper itself, in every engine (stretched tokens: a slow WebKit had finished the 180 ms entrance before seek looked): a dialog's entrance frozen half-way shows a mid opacity, released it ends at 1.
+test("seek freezes a transition mid-way and release lets it finish @cross", async ({ page }) => {
   await page.goto("/#dialog");
+  await stretch(page);
   await page.getByTestId("open-confirm").click();
   const dialog = page.locator("dialog.dialog[open]");
   const opacity = () => dialog.evaluate((el) => Number(getComputedStyle(el).opacity));
@@ -15,4 +16,5 @@ test("seek freezes a transition mid-way and release lets it finish", async ({ pa
   expect(await opacity()).toBeGreaterThan(mid);
   await release(page);
   await expect.poll(opacity).toBe(1);
+  await page.evaluate(() => document.documentElement.removeAttribute("style"));
 });

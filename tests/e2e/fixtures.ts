@@ -43,8 +43,8 @@ export async function settled(page: Page, timeout = 5000) {
 /**
  * Motion without the clock: pauses the animations now running under `selector` (CSS transitions, CSS animations and
  * WAAPI, the element and its subtree; the whole document when omitted) and seeks each to `at` of its own run (0 = start,
- * 1 = end, after its delay). Computed styles then show that moment, on any host speed. Long ones (over 1.5 s: a toast's
- * countdown, spinners) are left alone. Returns how many it froze; 0 means nothing was moving yet or any more.
+ * 1 = end, after its delay). Computed styles then show that moment, on any host speed. Without a selector, long ones
+ * (over 1.5 s: a toast's countdown) are left alone. Returns how many it froze; 0 means nothing was moving yet or any more.
  * Call `release(page)` to let them finish.
  */
 export async function seek(page: Page, at: number, selector?: string) {
@@ -60,7 +60,8 @@ export async function seek(page: Page, at: number, selector?: string) {
       const t = a.effect?.getComputedTiming();
       if (!t || t.iterations === Infinity) continue;
       const active = Number(t.activeDuration);
-      if (active > 1500 || (a.playState !== "running" && !w.__frozen.includes(a))) continue;
+      // Without a selector, long ones (a toast countdown) are left alone; with one, everything under it is fair game.
+      if ((!selector && active > 1500) || (a.playState !== "running" && !w.__frozen.includes(a))) continue;
       a.pause();
       a.currentTime = Number(t.delay ?? 0) + Math.min(1, Math.max(0, at)) * active;
       if (!w.__frozen.includes(a)) w.__frozen.push(a);
@@ -72,6 +73,16 @@ export async function seek(page: Page, at: number, selector?: string) {
     return n;
   }, [at, selector] as const);
 }
+
+/**
+ * Stretches the motion tokens ×20 before an action, so its animations are surely still running when `seek` looks for
+ * them, even on a slow host. Costs no time: `seek` sets the moment, the clock never has to reach it.
+ */
+export const stretch = (page: Page) =>
+  page.evaluate(() => {
+    const st = document.documentElement.style;
+    for (const [k, v] of [["--dur-fast", 120], ["--dur", 180], ["--dur-slow", 320]] as const) st.setProperty(k, `${v * 20}ms`);
+  });
 
 /** Lets the animations `seek` froze run to their end. */
 export async function release(page: Page) {
