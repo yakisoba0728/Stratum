@@ -6,7 +6,7 @@ import { FileUpload, type FileStatus } from "../../src/react/fileupload";
 
 export const title = "FileUpload";
 
-const card = "grid gap-4 rounded-lg bg-surface p-5 shadow-[0_0_0_1px_var(--color-line)]";
+const card = "grid gap-4 rounded-lg bg-surface p-5 ring";
 const MB = 1024 * 1024;
 
 /** A pretend upload: progress climbs every 300ms; a file whose name contains "실패" fails at 60% (retry starts it again). */
@@ -49,7 +49,7 @@ export default function FileUploadPage() {
   };
 
   return (
-    <div className="grid max-w-[640px] gap-8">
+    <div className="grid gap-8" style={{ maxWidth: 640 }}>
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">FileUpload</h1>
         <p className="text-text-hint">
@@ -84,7 +84,7 @@ export default function FileUploadPage() {
           </Field>
           <div><Button type="submit" size="sm">청구하기</Button></div>
         </form>
-        <p className="min-h-[18px] font-mono text-sm text-text-hint" aria-live="polite" data-testid="sent">{sent}</p>
+        <p className="font-mono text-sm text-text-hint" style={{ minHeight: 18 }} aria-live="polite" data-testid="sent">{sent}</p>
       </section>
 
       <section className={card} aria-labelledby="locked-h">

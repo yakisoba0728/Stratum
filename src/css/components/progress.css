@@ -1,7 +1,8 @@
 /* Progress: .progress > .progress-bar (linear) and .progress-circle > svg > circle.progress-circle-track +
    circle.progress-circle-bar (ring). The fill comes from --progress (0–1) on the root; it eases to each new value.
    data-state="indeterminate": the bar sweeps across / the ring turns. Spinner: .spinner, a small turning arc.
-   Reduced motion: nothing travels; an indeterminate bar rests as a faint full track, the ring and spinner stand still. */
+   Reduced motion: nothing travels; an indeterminate bar is a full track that pulses in opacity, the ring and spinner keep
+   turning (the turn is the "still working" signal) at half speed. base.css exempts these three from its global rule. */
 .progress, .progress-circle { --progress-track: color-mix(in srgb, var(--color-text), transparent 88%); } /* shows on any surface */
 .progress {
   position: relative; display: block; width: 100%; height: 6px; overflow: hidden;
@@ -12,7 +13,6 @@
   translate: calc((var(--progress, 0) - 1) * 100%) 0;
   transition: translate var(--dur-slow) var(--ease-out);
 }
-/* The resting style is what reduced motion shows (its single 0.01ms iteration ends here). */
 .progress[data-state="indeterminate"] > .progress-bar {
   translate: none; opacity: 0.35; transition: none;
   animation: progress-sweep calc(var(--dur-slow) * 5) var(--ease-out) infinite;
@@ -43,7 +43,16 @@
 .spinner-sm { --spinner-size: var(--icon-sm); }
 .spinner-lg { --spinner-size: var(--icon-lg); border-width: 2.5px; }
 
+@keyframes progress-pulse { 50% { opacity: 0.7; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .progress[data-state="indeterminate"] > .progress-bar { animation-name: progress-pulse; animation-timing-function: ease-in-out; }
+  .progress-circle[data-state="indeterminate"] > svg { animation-duration: calc(var(--dur-slow) * 6); }
+  .spinner { animation-duration: calc(var(--dur-slow) * 5); }
+}
 :root[data-motion="reduce"] {
   .progress-bar, .progress-circle-bar { transition: none; }
-  .progress[data-state="indeterminate"] > .progress-bar, .progress-circle[data-state="indeterminate"] > svg, .spinner { animation: none; }
+  .progress[data-state="indeterminate"] > .progress-bar { animation-name: progress-pulse; animation-timing-function: ease-in-out; }
+  .progress-circle[data-state="indeterminate"] > svg { animation-duration: calc(var(--dur-slow) * 6); }
+  .spinner { animation-duration: calc(var(--dur-slow) * 5); }
 }

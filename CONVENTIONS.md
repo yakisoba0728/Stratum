@@ -8,17 +8,17 @@ Stratum은 **어떤 앱에나 쓰는 범용 컴포넌트 라이브러리**입니
 - 데모·테스트 문구는 여러 앱 상황을 섞는다(프로젝트, 팀원, 결제, 알림, 파일, 일정 등). DB 관리 화면만으로 채우지 않는다.
 
 ## 구성
-- `scripts/tokens.mjs` — 토큰의 유일한 원본. `npm run tokens`가 `src/css/tokens.css`, `src/css/theme.css`, `design/tokens.json`(Pen 변수)을 만든다. 생성된 파일은 직접 고치지 않는다.
-- `src/css/` — 프레임워크 없이 쓰는 CSS. `stratum.css`(Tailwind 없이), `tailwind.css`(Tailwind v4와 함께), `base.css`(공용 키프레임 `st-*`), `components/<이름>.css`.
+- `scripts/tokens.mjs` — 토큰과 유틸리티 클래스의 유일한 원본. `npm run tokens`가 `src/css/tokens.css`, `src/css/utilities.css`, `design/tokens.json`(Pen 변수)을 만든다. 생성된 파일은 직접 고치지 않는다. 유틸리티 클래스는 여기서만 추가한다(임의값·상태 변형은 만들지 않고, 반응형 접두사는 레이아웃 계열에만).
+- `src/css/` — 프레임워크 없이 쓰는 CSS. `stratum.css`(tokens + reset + base + components + utilities를 `stratum.*` 레이어로 묶음, 유틸리티가 컴포넌트를 이김), `reset.css`(컴포넌트가 기대는 최소 reset), `base.css`(공용 키프레임 `st-*`), `components/<이름>.css`. Tailwind에 의존하지 않는다.
 - `src/react/<이름>/` — React 19 컴포넌트와 단위 테스트(`*.test.tsx`), `index.ts`로 export.
 - `src/react/internal/` — 공용 헬퍼: `motion.ts`(`reducedMotion`, `duration`, `easing`, `ms`, `animateOnce`, `replayClass`, `dropsAtOnce`: `overlay` 전환이 없는 엔진 감지), `layers.ts`(열린 모달 스택), `focus.ts`(`quietly`, `returnFocus`), `refs.ts`(`setRef`, `mergeRefs`), `controllable.ts`(`useControllable`), `platform.ts`(`useIsMac`), `content.ts`(`hasContent`), `typeahead.ts`(`matchesTypeahead`, 한글 초성 포함), `cx.ts`. 오버레이 위치 잡기는 `popover/place.ts`.
 - 상대 import에는 확장자 `.js`를 붙인다(`./Button.js`, `./dialog/index.js`). 배포 d.ts가 `moduleResolution: nodenext`에서도 읽히게 하기 위해서다.
-- `playground/pages/<이름>.tsx` — 데모 페이지. `export const title`과 default 컴포넌트만 두면 자동으로 목록에 붙는다.
+- `playground/pages/<이름>.tsx` — 데모 페이지. `export const title`과 default 컴포넌트만 두면 자동으로 목록에 붙는다. 레이아웃은 Stratum 유틸리티 클래스로 쓰고, 유틸리티로 안 되는 것만 페이지 전용 CSS `playground/pages/<이름>.css`(클래스는 `pg-<이름>-` 접두사)에 두어 페이지에서 import한다. 페이지 사이에 CSS를 공유하지 않는다. `playground/styles.css`는 플레이그라운드 틀(목록) 전용이다.
 - `tests/e2e/<이름>.spec.ts` — Playwright 테스트(Chromium·WebKit·Firefox).
 - `design/prototypes/*.html` — 동작 사양. 컴포넌트는 이 프로토타입의 동작을 옮긴다(옵션 패널, `--slow`는 옮기지 않는다. "Stratum" 표시된 효과는 모두 기본 동작).
 
 ## 공용 파일
-`src/react/index.ts`, `src/css/components/index.css`, `package.json`, 설정 파일, `src/react/internal/*`, `scripts/tokens.mjs`는 리드만 고친다. 필요한 변경은 보고서에 적는다. 각 컴포넌트는 자기 폴더와 자기 CSS 파일, 자기 플레이그라운드 페이지, 자기 e2e 파일만 고친다.
+`src/react/index.ts`, `src/css/components/index.css`, `package.json`, 설정 파일, `src/react/internal/*`, `scripts/tokens.mjs`(생성되는 `tokens.css`·`utilities.css` 포함), `playground/main.tsx`·`playground/styles.css`는 리드만 고친다. 필요한 변경(없는 유틸리티 포함)은 보고서에 적는다. 각 컴포넌트는 자기 폴더와 자기 CSS 파일, 자기 플레이그라운드 페이지(와 그 페이지 CSS), 자기 e2e 파일만 고친다.
 
 ## CSS
 - 토큰만 쓴다: `var(--color-*)`, `--radius-*`, `--text-*`(+`--line-height`), `--ease-*`, `--dur-fast|dur|dur-slow`, `--control-*` 등. 하드코딩 색 금지(그림자 recipe는 `--shadow-1|2`).

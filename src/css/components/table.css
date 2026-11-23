@@ -3,7 +3,7 @@
    Header sticks to the top, pinned columns to the leading edge; each casts a soft shadow once content slides under it.
    Rows carry a translucent tint over an opaque surface, so pinned cells stay opaque in hover/selected/current states.
    Motion lives in JS (FLIP glide on sort, fold out/in on data changes); this file holds the resting states.
-   Class names avoid Tailwind's `table*` display utilities. */
+   Class names avoid generic `table*` names that utility CSS (Stratum's or another) may use for display. */
 @property --data-table-tint { syntax: "<color>"; inherits: true; initial-value: transparent; }
 
 /* Card: surface around a toolbar, the table and a footer; the positioned box a SelectionBar slides up inside. */

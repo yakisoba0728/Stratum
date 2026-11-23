@@ -33,7 +33,7 @@ test("loading keeps the width and shows a spinner", async ({ page }) => {
   expect((await b.boundingBox())!.height).toBe(before);
 });
 
-test("tokens resolve in both themes and Tailwind utilities exist", async ({ page }) => {
+test("tokens resolve in both themes and Stratum utilities apply token values", async ({ page }) => {
   // Colours transition (180ms), so wait for the switch to settle before reading.
   const bg = async (theme: string) => {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
@@ -44,8 +44,42 @@ test("tokens resolve in both themes and Tailwind utilities exist", async ({ page
   expect(await bg("dark")).toBe("rgb(141, 180, 220)");
   // The token is a live light-dark() expression, not a baked value.
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-accent-soft"))).toContain("color-mix");
-  // A Tailwind utility generated from a Stratum token, used by the playground nav.
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector("nav")!).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+
+  // Each utility is compared with an element that reads the token directly, so no engine-specific colour syntax is assumed.
+  await page.evaluate(() => {
+    document.querySelector("main")!.insertAdjacentHTML("beforeend", `<div id="probe">
+      <div id="u-soft" class="bg-accent-soft text-text-hint p-2.5"></div>
+      <div id="ref" style="background-color: var(--color-accent-soft); color: var(--color-text-hint)"></div>
+      <div id="u-grid" class="grid md:grid-cols-2"><span></span><span></span></div>
+      <button id="u-btn" class="btn bg-accent-soft p-2.5">x</button>
+    </div>`);
+  });
+  const read = () => page.evaluate(() => {
+    const cs = (id: string) => getComputedStyle(document.getElementById(id)!);
+    return {
+      soft: cs("u-soft").backgroundColor, hint: cs("u-soft").color, pad: cs("u-soft").padding,
+      refSoft: cs("ref").backgroundColor, refHint: cs("ref").color, body: getComputedStyle(document.body).color,
+      cols: cs("u-grid").gridTemplateColumns.split(" ").length,
+      btnBg: cs("u-btn").backgroundColor, btnPad: cs("u-btn").padding,
+    };
+  });
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+    await page.waitForTimeout(400);
+    const r = await read();
+    expect(r.soft).toBe(r.refSoft);
+    expect(r.hint).toBe(r.refHint);
+    expect(r.hint).not.toBe(r.body);
+    expect(r.pad).toBe("10px");
+    // A utility beats a component class (utilities sit in a later cascade layer than components).
+    expect(r.btnBg).toBe(r.refSoft);
+    expect(r.btnPad).toBe("10px");
+  }
+  // Responsive prefix follows the viewport: md: is ≥768px.
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect.poll(async () => (await read()).cols).toBe(2);
+  await page.setViewportSize({ width: 600, height: 800 });
+  await expect.poll(async () => (await read()).cols).toBe(1);
 });
 
 test("no axe violations on the page", async ({ page }) => {

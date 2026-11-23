@@ -1,6 +1,6 @@
-/* Minimal reset for use without Tailwind (Tailwind's Preflight replaces it). It covers only what the component CSS
-   relies on Preflight for, so a page looks the same with or without Tailwind; markup the components don't own keeps
-   its UA look (lists, fieldsets, plain inputs). tests/e2e/standalone.spec.ts compares the two. */
+/* Minimal reset. It covers only what the component CSS relies on, so markup the components don't own keeps its UA look
+   (lists, fieldsets, plain inputs) — a page's own styles or the utility classes decide those.
+   tests/e2e/theme.spec.ts ("reset: …") checks what the components rely on. */
 *, *::before, *::after, ::backdrop { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; tab-size: 4; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; }

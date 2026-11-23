@@ -1,5 +1,5 @@
 /* Base: body defaults, focus, selection and the shared keyframes every component uses. Kept small on purpose:
-   with Tailwind, Preflight does the reset; without it, stratum.css adds a minimal one (reset.css). */
+   the reset lives in reset.css. */
 body {
   background: var(--color-bg);
   color: var(--color-text);
@@ -15,9 +15,10 @@ code, kbd, samp, .mono { font-family: var(--font-mono); }
 table, .mono { font-variant-numeric: tabular-nums; }
 
 /* The one reduced-motion rule: everything changes at once (tokens also zero the travel distances).
-   `<html data-motion="reduce">` zeroes the same distance tokens (tokens.css); each component handles its own timing for it. */
+   `<html data-motion="reduce">` zeroes the same distance tokens (tokens.css); each component handles its own timing for it.
+   Exempt: busy indicators whose motion is the message (progress.css slows them down instead of stopping them). */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *:not(.spinner, .progress-circle > svg, .progress[data-state="indeterminate"] > .progress-bar), *::before, *::after {
     animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
   }

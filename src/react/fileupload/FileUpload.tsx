@@ -1,9 +1,10 @@
-import { useId, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type DragEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ComponentProps, type DragEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { mergeRefs } from "../internal/refs.js";
 import { useControllable } from "../internal/controllable.js";
 import { hasContent } from "../internal/content.js";
 import { IconButton } from "../button/Button.js";
+import { Progress } from "../progress/Progress.js";
 import { Reveal, shake, useFieldContext, useFieldControl } from "../form/Field.js";
 
 /** What the app knows about one file's upload; FileUpload never uploads by itself. */
@@ -231,11 +232,7 @@ export function FileUpload({
                     <span className="upload-item-name" title={f.name}>{f.name}</span>
                     <span className="upload-item-meta">{formatBytes(f.size)}{p != null && !bad ? ` · ${Math.round(p)}%` : ""}</span>
                   </div>
-                  {p != null && (
-                    <div className="upload-progress" role="progressbar" aria-label={msg.progress(f)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p)}>
-                      <span style={{ "--v": `${p}%` } as CSSProperties} />
-                    </div>
-                  )}
+                  {p != null && <Progress className="upload-progress" value={Math.round(p)} label={msg.progress(f)} />}
                   {bad && <p className="upload-item-error" role="alert">{st!.error}</p>}
                 </div>
                 {st?.action}

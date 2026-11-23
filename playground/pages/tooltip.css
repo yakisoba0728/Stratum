@@ -1,0 +1,4 @@
+/* Tooltip page only. */
+.pg-tooltip-statusbar { left: 200px; height: 48px; box-shadow: 0 -1px 0 var(--color-line); }
+/* Matches the playground shell, which drops its side nav at 720px. */
+@media (max-width: 720px) { .pg-tooltip-statusbar { left: 0; } }

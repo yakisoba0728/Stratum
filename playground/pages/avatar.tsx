@@ -77,7 +77,7 @@ export default function AvatarPage() {
                   <p className="text-sm text-text-hint">3분 전 · 디자인 팀</p>
                 </div>
               </div>
-              <div className="h-[120px] rounded-md bg-accent-soft" />
+              <div className="rounded-md bg-accent-soft" style={{ height: 120 }} />
               <p>다음 주 출시 일정을 정리했습니다. 확인 후 의견 남겨 주세요.</p>
               <p className="text-text-hint">첨부 파일 2개</p>
             </>

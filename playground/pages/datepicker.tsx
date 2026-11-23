@@ -6,7 +6,7 @@ import { Calendar, DatePicker, DateRangePicker, toISODate, type DateRange } from
 export const title = "DatePicker";
 
 const Card = ({ heading, note, children, testId }: { heading: string; note?: string; children: ReactNode; testId?: string }) => (
-  <section className="grid content-start gap-3 rounded-lg bg-surface p-4 shadow-1" data-testid={testId}>
+  <section className="grid gap-3 rounded-lg bg-surface p-4 shadow-1" style={{ alignContent: "start" }} data-testid={testId}>
     <div>
       <h2 className="m-0 text-base font-semibold">{heading}</h2>
       {note && <p className="m-0 text-sm text-text-hint">{note}</p>}
@@ -30,13 +30,13 @@ export default function DatePickerPage() {
   };
 
   return (
-    <div className="grid max-w-5xl gap-6">
+    <div className="grid gap-6" style={{ maxWidth: 1024 }}>
       <header>
         <h1 className="m-0 text-title font-semibold">DatePicker · Calendar</h1>
         <p className="m-0 text-sm text-text-hint">화살표로 하루·한 주, PageUp/PageDown으로 한 달(Shift는 한 해), Home/End로 주의 처음과 끝. 입력란에는 YYYY-MM-DD를 직접 써도 됩니다.</p>
       </header>
 
-      <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
+      <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
         <Card heading="회의 날짜" note={`선택: ${meeting || "없음"}`} testId="single">
           <Calendar value={meeting} onValueChange={setMeeting} aria-label="회의 날짜" />
         </Card>

@@ -1,0 +1,5 @@
+/* Tabs page only. */
+.pg-tabs-row:last-child { border-bottom: 0; }
+.pg-tabs-bar { border-radius: 3px 3px 0 0; transition: height var(--dur-slow) var(--ease-out); }
+.pg-tabs-split { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); }
+@media (max-width: 760px) { .pg-tabs-split { grid-template-columns: minmax(0, 1fr); } }

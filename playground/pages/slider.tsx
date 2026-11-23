@@ -6,7 +6,7 @@ import { Slider } from "../../src/react/slider";
 
 export const title = "Slider";
 
-const card = "grid gap-5 rounded-lg bg-surface p-5 shadow-[0_0_0_1px_var(--color-line)]";
+const card = "grid gap-5 rounded-lg bg-surface p-5 ring";
 const won = (v: number) => `₩${v.toLocaleString("ko-KR")}`;
 
 export default function SliderPage() {
@@ -21,7 +21,7 @@ export default function SliderPage() {
   };
 
   return (
-    <div className="grid max-w-[720px] gap-8">
+    <div className="grid gap-8" style={{ maxWidth: 720 }}>
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">Slider</h1>
         <p className="text-text-hint">
@@ -65,7 +65,7 @@ export default function SliderPage() {
           </Field>
           <div><Button type="submit" size="sm">저장</Button></div>
         </form>
-        <p className="min-h-[18px] font-mono text-sm text-text-hint" aria-live="polite" data-testid="sent">{sent}</p>
+        <p className="font-mono text-sm text-text-hint" style={{ minHeight: 18 }} aria-live="polite" data-testid="sent">{sent}</p>
       </section>
     </div>
   );

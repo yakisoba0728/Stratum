@@ -14,7 +14,7 @@ function Person({ id }: { id: keyof typeof people }) {
   return (
     <div className="grid gap-3">
       <div className="flex items-center gap-3">
-        <span aria-hidden className="grid size-10 place-items-center rounded-full bg-accent-soft font-semibold text-accent">{p.initials}</span>
+        <span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-accent-soft font-semibold text-accent">{p.initials}</span>
         <div className="grid">
           <strong className="font-semibold">{p.name}</strong>
           <span className="text-sm text-text-hint">{p.role} · {p.team}</span>
@@ -23,7 +23,7 @@ function Person({ id }: { id: keyof typeof people }) {
       <p className="text-sm text-text-hint">{p.note}</p>
       <div className="flex gap-2">
         <Button size="sm" variant="secondary" data-testid={`message-${id}`}>메시지 보내기</Button>
-        <a href={`#hovercard`} className="self-center text-sm text-accent">프로필 보기</a>
+        <a href={`#hovercard`} className="self-center text-sm text-accent no-underline">프로필 보기</a>
       </div>
     </div>
   );
@@ -37,14 +37,14 @@ export default function HoverCardPage() {
         <p className="text-text-hint">링크에 마우스를 잠시 올리거나 키보드로 포커스하면 미리보기 카드가 뜹니다. 카드로 포인터를 옮겨도 유지되고, Esc로 닫힙니다. 터치에서는 뜨지 않습니다.</p>
       </header>
 
-      <section className="grid gap-4 rounded-lg bg-surface p-5 leading-7 shadow-[0_0_0_1px_var(--color-line)]" aria-label="활동">
+      <section className="grid gap-4 rounded-lg bg-surface p-5 ring" style={{ lineHeight: "28px" }} aria-label="활동">
         <p>
           <HoverCard content={<Person id="haneul" />} data-testid="card-haneul">
-            <a href="#hovercard" className="font-medium text-accent" data-testid="link-haneul">@김하늘</a>
+            <a href="#hovercard" className="font-medium text-accent no-underline" data-testid="link-haneul">@김하늘</a>
           </HoverCard>
           님이 <strong>3분기 로드맵</strong> 문서에 댓글을 남겼고,{" "}
           <HoverCard content={<Person id="doyun" />} align="end" data-testid="card-doyun">
-            <a href="#hovercard" className="font-medium text-accent" data-testid="link-doyun">@이도윤</a>
+            <a href="#hovercard" className="font-medium text-accent no-underline" data-testid="link-doyun">@이도윤</a>
           </HoverCard>
           님이 결제 실패 알림 설정을 바꿨습니다.
         </p>
@@ -60,11 +60,11 @@ export default function HoverCardPage() {
               </div>
             }
           >
-            <a href="#hovercard" className="font-medium text-accent" data-testid="link-event">주간 회의</a>
+            <a href="#hovercard" className="font-medium text-accent no-underline" data-testid="link-event">주간 회의</a>
           </HoverCard>
           {" "}· 파일 첨부 2개
         </p>
-        <button className="justify-self-start text-sm text-text-hint underline" data-testid="after">다음 요소</button>
+        <button className="border-0 bg-transparent p-0 text-sm text-text-hint" style={{ justifySelf: "start", textDecoration: "underline" }} data-testid="after">다음 요소</button>
       </section>
     </div>
   );

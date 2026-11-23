@@ -96,7 +96,7 @@ test("indeterminate bar sweeps and spinner turns; reduced motion holds both stil
     if (mode === "media") await page.emulateMedia({ reducedMotion: "reduce" });
     else { await page.emulateMedia({ reducedMotion: "no-preference" }); await page.evaluate(() => (document.documentElement.dataset.motion = "reduce")); }
     expect(new Set(await sample<number>(page, '[data-testid="sync"]', 300, left)).size).toBe(1);
-    expect(new Set(await sample<string>(page, '[data-testid="spinner"]', 300, turn)).size).toBe(1);
+    // The spinner keeps turning (slower) under reduced motion: the test at the end of this file checks that.
     // Resting: a faint full track, not an empty one.
     const rest = await sync.evaluate((el) => {
       const b = el.firstElementChild as HTMLElement;
@@ -119,4 +119,28 @@ test("coming back to the page keeps the (cached) pictures", async ({ page }) => 
   await page.evaluate(() => (location.hash = "avatar"));
   for (const name of ["김민수", "Jane Doe"]) await expect(page.getByTestId("avatars").getByRole("img", { name }).locator("img")).not.toHaveAttribute("data-pending");
   await expect(page.getByTestId("broken").locator("img")).toHaveCount(0);
+});
+
+test("reduced motion: spinner and ring keep turning, slower; the indeterminate bar pulses in place", async ({ page }) => {
+  const ring = '.progress-circle[data-state="indeterminate"] > svg';
+  const dur = (sel: string) => page.locator(sel).first().evaluate((el) => parseFloat(getComputedStyle(el).animationDuration));
+  const normal = { spinner: await dur('[data-testid="spinner"]'), ring: await dur(ring) };
+  const turn = "(el) => getComputedStyle(el).rotate";
+  const bar = "(el) => { const b = el.firstElementChild, r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), +getComputedStyle(b).opacity].join(); }";
+  for (const mode of ["media", "attr"] as const) {
+    if (mode === "media") await page.emulateMedia({ reducedMotion: "reduce" });
+    else { await page.emulateMedia({ reducedMotion: "no-preference" }); await page.evaluate(() => (document.documentElement.dataset.motion = "reduce")); }
+    expect(await dur('[data-testid="spinner"]')).toBeGreaterThanOrEqual(normal.spinner * 1.5);
+    expect(await dur(ring)).toBeGreaterThanOrEqual(normal.ring * 1.5);
+    expect(new Set(await sample<string>(page, '[data-testid="spinner"]', 400, turn)).size).toBeGreaterThan(5);
+    expect(new Set(await sample<string>(page, ring, 400, turn)).size).toBeGreaterThan(5);
+    // The bar: same place and full width every frame; only its opacity moves (and never fades out).
+    const frames = (await sample<string>(page, '[data-testid="sync"]', 900, bar)).map((f) => f.split(",").map(Number));
+    expect(new Set(frames.map(([l, w]) => `${l},${w}`)).size).toBe(1);
+    const width = await page.getByTestId("sync").evaluate((el) => el.getBoundingClientRect().width);
+    expect(frames[0][1]).toBeCloseTo(width, 0);
+    const opacities = frames.map(([, , o]) => o);
+    expect(Math.max(...opacities) - Math.min(...opacities)).toBeGreaterThan(0.1);
+    expect(Math.min(...opacities)).toBeGreaterThan(0.2);
+  }
 });

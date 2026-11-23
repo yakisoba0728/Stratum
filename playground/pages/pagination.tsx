@@ -18,7 +18,7 @@ export default function PaginationPage() {
 
       <section className="grid gap-3" aria-labelledby="controlled-h">
         <h2 id="controlled-h" className="text-title font-semibold">알림 목록 (제어)</h2>
-        <ul className="grid divide-y divide-line rounded-lg border border-line bg-surface" data-testid="list">
+        <ul className="grid divide-y m-0 p-0 rounded-lg border bg-surface" style={{ listStyle: "none" }} data-testid="list">
           {notices.slice((page - 1) * per, page * per).map((n) => <li key={n} className="px-4 py-2.5">{n}</li>)}
         </ul>
         <Pagination data-testid="controlled" aria-label="알림 페이지" count={count} page={page} onPageChange={setPage} />

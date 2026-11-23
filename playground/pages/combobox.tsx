@@ -36,7 +36,7 @@ export default function ComboboxPage() {
   const search = useSearch(whoText);
 
   return (
-    <div className="grid max-w-[520px] gap-8 pb-[50vh]">
+    <div className="grid gap-8" style={{ maxWidth: 520, paddingBottom: "50vh" }}>
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">Combobox</h1>
         <p className="text-text-hint">

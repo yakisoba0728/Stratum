@@ -24,11 +24,11 @@ function App() {
   }, [theme]);
   const page = pages.find((p) => p.id === id) ?? pages[0];
   return (
-    <div className="grid min-h-dvh grid-cols-[200px_minmax(0,1fr)] max-[720px]:grid-cols-1">
-      <nav aria-label="컴포넌트" className="sticky top-0 h-dvh overflow-auto border-r border-line bg-surface p-3 max-[720px]:static max-[720px]:h-auto max-[720px]:border-r-0 max-[720px]:border-b">
+    <div className="pg-shell">
+      <nav aria-label="컴포넌트" className="pg-nav">
         <p className="px-2 pb-2 font-mono text-xs tracking-wider text-text-hint">STRATUM</p>
         {pages.map((p) => (
-          <a key={p.id} href={`#${p.id}`} aria-current={p.id === page?.id ? "page" : undefined} className="block rounded-sm px-2 py-1.5 text-sm text-text-hint no-underline hover:bg-hover hover:text-text aria-[current=page]:bg-accent-soft aria-[current=page]:text-text">
+          <a key={p.id} href={`#${p.id}`} aria-current={p.id === page?.id ? "page" : undefined} className="pg-nav-link">
             {p.title}
           </a>
         ))}
@@ -41,7 +41,7 @@ function App() {
           </select>
         </label>
       </nav>
-      <main className="min-w-0 p-8 max-[720px]:p-4" data-page={page?.id}>
+      <main className="min-w-0 p-8 max-md:p-4" data-page={page?.id}>
         {page ? <page.Component /> : <p>페이지가 없습니다.</p>}
       </main>
     </div>

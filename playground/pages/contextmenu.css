@@ -1,0 +1,6 @@
+/* ContextMenu page only: file rows (48px tall, focus ring drawn inside, highlight on hover and keyboard focus). */
+.pg-contextmenu-file { height: 48px; outline-offset: -2px; }
+.pg-contextmenu-file:focus-visible { background-color: var(--color-hover); }
+@media (hover: hover) {
+  .pg-contextmenu-file:hover { background-color: var(--color-hover); }
+}

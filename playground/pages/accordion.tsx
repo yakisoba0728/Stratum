@@ -42,7 +42,7 @@ export default function AccordionPage() {
           <Accordion.Item value="schedule">
             <Accordion.Trigger>이번 주 일정</Accordion.Trigger>
             <Accordion.Content>
-              <ul className="grid gap-1">
+              <ul className="grid gap-1 m-0 p-0" style={{ listStyle: "none" }}>
                 <li>월 10:00 주간 회의</li>
                 <li>수 14:00 디자인 검토</li>
                 <li>금 16:00 배포</li>

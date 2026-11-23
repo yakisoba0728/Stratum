@@ -1,5 +1,0 @@
-/* Stratum with Tailwind v4: `@import "tailwindcss"; @import "stratum-ui/tailwind.css";`
-   Tokens become theme variables (bg-accent, text-text-hint, rounded-md, shadow-2, ease-spring, text-title...). */
-@import "./theme.css";
-@import "./base.css" layer(base);
-@import "./components/index.css" layer(components);

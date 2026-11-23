@@ -94,6 +94,11 @@
   --menu-w: 220px;
   --toast-w: 420px;
   --peek-w: 540px;
+  --drawer-w-sm: 320px;
+  --drawer-w: 400px;
+  --drawer-edge: 48px;
+  --sheet-h-sm: 240px;
+  --hovercard-w: 320px;
   --z-raised: 1;
   --z-raised-over: 2;
   --z-pane: 20;

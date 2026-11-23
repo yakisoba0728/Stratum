@@ -1,0 +1,5 @@
+/* Utilities page only. */
+.pg-utilities-table { border-collapse: collapse; }
+.pg-utilities-table :is(th, td) { padding: 6px 12px; border-bottom: 1px solid var(--color-line); text-align: left; vertical-align: top; }
+.pg-utilities-table tr:last-child td { border-bottom: 0; }
+.pg-utilities-table th { font-weight: 500; color: var(--color-text-hint); }

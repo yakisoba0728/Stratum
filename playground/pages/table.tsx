@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../../src/react";
 import { DataTable, SelectionBar, type Column, type RowId } from "../../src/react/table";
 import { Badge } from "../../src/react/badge";
+import "./table.css";
 
 export const title = "Table";
 
@@ -37,7 +38,7 @@ const memberColumns: Column<Member>[] = [
 ];
 
 const Search = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="pointer-events-none absolute left-2.5 size-4 text-text-hint"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="pointer-events-none absolute size-4 text-text-hint" style={{ left: 10 }}><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
 );
 
 function Members() {
@@ -86,8 +87,8 @@ function Members() {
   return (
     <section className="data-table-card" aria-labelledby="members-h" data-testid="members">
       <div className="data-table-toolbar">
-        <h2 id="members-h" className="mr-auto font-semibold">팀원</h2>
-        <label className="relative flex w-60 items-center max-[599px]:w-auto max-[599px]:flex-1">
+        <h2 id="members-h" className="mr-auto text-base font-semibold">팀원</h2>
+        <label className="pg-table-search relative flex items-center">
           <Search />
           <input type="search" className="field-control control-sm pl-8" placeholder="이름, 이메일 검색" aria-label="팀원 검색" value={query} onChange={(e) => setQuery(e.target.value)} data-testid="members-search" />
         </label>
@@ -95,7 +96,7 @@ function Members() {
       </div>
       <DataTable
         aria-labelledby="members-h"
-        className="max-h-[472px]"
+        style={{ maxHeight: 472 }}
         columns={memberColumns}
         rows={rows}
         getRowId={(m) => m.id}
@@ -135,7 +136,7 @@ function Members() {
         data-open={undo ? "" : undefined}
         inert={!undo || undefined}
         data-testid="members-undo"
-        className="pointer-events-none absolute bottom-[64px] left-1/2 z-[6] flex min-h-11 w-[min(420px,calc(100%-24px))] -translate-x-1/2 translate-y-3 items-center gap-2 rounded-lg bg-surface-raised py-1.5 pr-1.5 pl-4 opacity-0 shadow-2 transition-[translate,opacity] duration-(--dur) ease-in data-open:pointer-events-auto data-open:translate-y-0 data-open:opacity-100 data-open:duration-(--dur-slow) data-open:ease-emph"
+        className="pg-table-undo absolute flex items-center gap-2 rounded-lg bg-surface-raised py-1.5 pr-1.5 pl-4 shadow-2"
       >
         <p className="min-w-0 flex-1 truncate text-sm">{undo?.text}</p>
         <Button ref={undoButton} size="sm" variant="transparent" className="text-accent" onClick={restore} data-testid="members-restore">실행 취소</Button>
@@ -168,7 +169,7 @@ function Payments() {
   return (
     <section className="data-table-card" aria-labelledby="payments-h" data-testid="payments">
       <div className="data-table-toolbar">
-        <h2 id="payments-h" className="font-semibold">결제 내역</h2>
+        <h2 id="payments-h" className="text-base font-semibold">결제 내역</h2>
       </div>
       <DataTable aria-labelledby="payments-h" density="compact" columns={paymentColumns} rows={PAYMENTS} getRowId={(p) => p.id} defaultSort={{ key: "at", direction: "descending" }} onRowAction={(p) => setOpened(p.id)} data-testid="payments-table" />
       <div className="data-table-footer">
@@ -213,7 +214,7 @@ function Files() {
   return (
     <section className="data-table-card" aria-labelledby="files-h" data-testid="files">
       <div className="data-table-toolbar">
-        <h2 id="files-h" className="mr-auto font-semibold">파일</h2>
+        <h2 id="files-h" className="mr-auto text-base font-semibold">파일</h2>
         <Button size="sm" variant="secondary" loading={loading} onClick={refresh} data-testid="files-refresh">새로 고침</Button>
         <Button size="sm" variant="secondary" onClick={() => setEmptyFolder((v) => !v)} data-testid="files-toggle">{emptyFolder ? "파일 되돌리기" : "폴더 비우기"}</Button>
       </div>

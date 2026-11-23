@@ -1,6 +1,8 @@
-/* Stratum without Tailwind: tokens, a minimal reset, base and every component class. */
-@layer stratum.reset, stratum.base, stratum.components;
+/* Stratum: tokens, a minimal reset, base, every component class and the utility classes. No build step needed.
+   Layers keep the order fixed (later wins): a utility beats a component class, a page's unlayered CSS beats both. */
+@layer stratum.reset, stratum.base, stratum.components, stratum.utilities;
 @import "./tokens.css";
 @import "./reset.css" layer(stratum.reset);
 @import "./base.css" layer(stratum.base);
 @import "./components/index.css" layer(stratum.components);
+@import "./utilities.css" layer(stratum.utilities);

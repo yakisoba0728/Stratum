@@ -1,0 +1,3 @@
+/* Toast page only. */
+.pg-toast-modal { width: min(var(--modal-w), 100vw - 32px); }
+.pg-toast-modal::backdrop { background: var(--color-backdrop); }

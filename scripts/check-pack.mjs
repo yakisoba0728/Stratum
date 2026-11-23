@@ -18,7 +18,7 @@ try {
   const files = info.files.map((f) => f.path);
   const banned = files.filter((f) => /\.test\.|(^|\/)test-|^playground\/|^tests\/|^design\/|^scripts\//.test(f));
   if (banned.length) fail(`넣으면 안 되는 파일: ${banned.join(", ")}`);
-  for (const need of ["README.md", "package.json", "dist/index.js", "dist/index.d.ts", "src/css/stratum.css", "src/css/tailwind.css", "src/css/tokens.css"])
+  for (const need of ["README.md", "package.json", "dist/index.js", "dist/index.d.ts", "src/css/stratum.css", "src/css/utilities.css", "src/css/tokens.css"])
     if (!files.includes(need)) fail(`빠진 파일: ${need}`);
   console.log(`tarball: ${info.filename}, 파일 ${files.length}개, ${(info.size / 1024).toFixed(1)} kB (풀면 ${(info.unpackedSize / 1024).toFixed(1)} kB)`);
 
@@ -39,7 +39,7 @@ try {
     for (const name of ["Button", "Dialog", "Menu", "toast", "DataTable"]) if (!m[name]) throw new Error("export 없음: " + name);
     const { readFileSync, existsSync } = await import("node:fs");
     const { fileURLToPath } = await import("node:url");
-    for (const css of ["stratum-ui/stratum.css", "stratum-ui/tailwind.css", "stratum-ui/tokens.css"]) {
+    for (const css of ["stratum-ui/stratum.css", "stratum-ui/utilities.css", "stratum-ui/tokens.css"]) {
       const url = import.meta.resolve(css), file = fileURLToPath(url);
       if (!existsSync(file)) throw new Error("CSS 없음: " + css);
       for (const [, dep] of readFileSync(file, "utf8").matchAll(/@import\\s+(?:url\\()?["']([^"']+)["']/g))

@@ -41,10 +41,8 @@
 .upload-item-error { margin: 0; font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-danger); animation: st-reveal var(--dur) var(--ease-out); }
 .upload-item > .btn { flex: none; }
 
-.upload-progress { height: 4px; overflow: hidden; border-radius: 999px; background: var(--color-surface-3); }
-.upload-progress > span { display: block; width: var(--v); height: 100%; border-radius: inherit; background: var(--color-accent); transition: width var(--dur-slow) var(--ease-out), background-color var(--dur) var(--ease-out); }
-.upload-item[data-state="done"] .upload-progress > span { background: var(--color-success); }
-.upload-item[data-state="error"] .upload-progress > span { background: var(--color-danger); }
-
-:root[data-motion="reduce"] .upload-progress > span { transition-property: background-color; }
-@media (prefers-reduced-motion: reduce) { .upload-progress > span { transition-property: background-color; } }
+/* The bar is a Progress (progress.css): thinner here, on the row's own track, coloured by the row's state. */
+.upload-item .upload-progress { --progress-track: var(--color-surface-3); height: 4px; }
+.upload-item .progress-bar { transition: translate var(--dur-slow) var(--ease-out), background-color var(--dur) var(--ease-out); }
+.upload-item[data-state="done"] .progress-bar { background: var(--color-success); }
+.upload-item[data-state="error"] .progress-bar { background: var(--color-danger); }

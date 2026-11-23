@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Button, IconButton } from "../../src/react/button";
 import { AppShell, Breadcrumb, Nav, PageHeader, PageTransition, type RenderLink } from "../../src/react/shell";
 import { Tabs } from "../../src/react/tabs";
+import "./shell.css";
 
 export const title = "Shell";
 
@@ -48,12 +49,12 @@ const TAB_ROWS: Record<string, [string, string, string][]> = {
 
 function Rows({ items }: { items: [string, string, string][] }) {
   return (
-    <div data-stagger className="overflow-hidden rounded-lg bg-surface shadow-[0_0_0_1px_var(--color-line)]">
+    <div data-stagger className="pg-shell-rows overflow-hidden rounded-lg bg-surface ring">
       {items.map(([a, b, c]) => (
-        <div key={a + b} className="flex h-12 items-center gap-4 border-b border-line px-4 last:border-b-0">
+        <div key={a + b} className="flex items-center gap-4 border-b px-4" style={{ height: 48 }}>
           <span className="min-w-0 flex-1 truncate font-medium">{a}</span>
           <span className="truncate text-sm text-text-hint">{b}</span>
-          {c && <span className="w-24 text-right text-sm text-text-hint max-[560px]:hidden">{c}</span>}
+          {c && <span className="text-right text-sm text-text-hint max-sm:hidden" style={{ width: 96 }}>{c}</span>}
         </div>
       ))}
     </div>
@@ -92,7 +93,7 @@ export default function ShellPage() {
   return (
     <AppShell
       data-testid="shell"
-      className="-m-8 max-[720px]:-m-4"
+      className="pg-shell-frame"
       mainAs="div"
       renderLink={renderLink}
       barActions={<IconButton label={p.action} icon={I.plus} />}
@@ -126,7 +127,7 @@ export default function ShellPage() {
           </Nav.List>
           <Nav.Footer>
             <Nav.Item href="/account" current={page === "account"} tooltip="김하늘 · 내 계정" icon={<span className="nav-avatar">김</span>}
-              label={<span className="grid leading-4">김하늘<small className="text-[11px] text-text-hint">haneul@acme.example</small></span>} />
+              label={<span className="grid" style={{ lineHeight: "16px" }}>김하늘<small className="text-text-hint" style={{ fontSize: 11 }}>haneul@acme.example</small></span>} />
             <Nav.RailToggle />
           </Nav.Footer>
         </Nav>

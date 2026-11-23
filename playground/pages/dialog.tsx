@@ -96,7 +96,7 @@ export default function DialogPage() {
         confirmLabel="결제 수단 변경"
         onConfirm={() => setLog("결제 수단을 법인 카드로 바꿨습니다.")}
       >
-        <ul className="grid gap-3 text-text-hint" data-testid="long-list">
+        <ul className="grid gap-3 m-0 p-0 text-text-hint" style={{ listStyle: "none" }} data-testid="long-list">
           {changes.map(([head, text]) => (
             <li key={head}><b className="text-text">{head}</b> — {text}</li>
           ))}

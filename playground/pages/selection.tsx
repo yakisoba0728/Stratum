@@ -2,11 +2,12 @@ import { useRef, useState, type FormEvent } from "react";
 import { Button } from "../../src/react";
 // shortcut: imported from the folder until the lead adds `export * from "./selection"` to src/react/index.ts.
 import { Checkbox, CheckboxGroup, Radio, RadioGroup, Switch } from "../../src/react/selection";
+import "./selection.css";
 
 export const title = "Selection";
 
-const card = "grid gap-4 rounded-lg bg-surface p-5 shadow-[0_0_0_1px_var(--color-line)]";
-const row = "flex w-full gap-4 border-b border-line py-3 last:border-b-0";
+const card = "grid gap-4 rounded-lg bg-surface p-5 ring";
+const row = "flex w-full gap-4 border-b py-3 pg-selection-row";
 
 export default function SelectionPage() {
   const [mail, setMail] = useState(true);
@@ -31,7 +32,7 @@ export default function SelectionPage() {
   };
 
   return (
-    <div className="grid max-w-[880px] gap-8">
+    <div className="grid gap-8" style={{ maxWidth: 880 }}>
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">Selection</h1>
         <p className="text-text-hint">Checkbox · CheckboxGroup · RadioGroup · Switch. 모두 실제 입력 요소라 Tab으로 옮기고 Space로 바꾸며, 라디오 묶음 안에서는 화살표로 고릅니다.</p>
@@ -42,7 +43,7 @@ export default function SelectionPage() {
         <div className="grid">
           <Switch className={row} labelPosition="start" label="이메일 알림" description="아래 일이 생기면 메일로 알려 줍니다." checked={mail}
             onCheckedChange={(on) => { setMail(on); say("이메일 알림")(on); }} data-testid="mail" />
-          <div role="group" aria-label="메일로 받을 알림" className="grid border-b border-line pb-2">
+          <div role="group" aria-label="메일로 받을 알림" className="grid border-b pb-2">
             <Checkbox label="댓글과 멘션" defaultChecked disabled={!mail} data-testid="dep" />
             <Checkbox label="일정 변경" disabled={!mail} />
             <Checkbox label="결제 영수증" defaultChecked disabled={!mail} />
@@ -51,14 +52,14 @@ export default function SelectionPage() {
           <Switch className={row} labelPosition="start" label="푸시 알림" description="휴대폰과 데스크톱에 바로 띄웁니다." defaultChecked onCheckedChange={say("푸시 알림")} />
           <Switch className={row} labelPosition="start" label="방해 금지 시간" description="관리자만 바꿀 수 있습니다." disabled />
         </div>
-        <p className="min-h-[18px] font-mono text-sm text-text-hint" aria-live="polite" data-testid="log">{log}</p>
+        <p className="pg-selection-line font-mono text-sm text-text-hint" aria-live="polite" data-testid="log">{log}</p>
         <div className="flex flex-wrap gap-x-6">
           <Switch size="sm" label="작은 스위치" defaultChecked data-testid="small" />
           <Switch size="sm" label="꺼진 작은 스위치" />
         </div>
       </section>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] items-start gap-4">
+      <div className="grid items-start gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
         <section className={card}>
           <CheckboxGroup label="프로젝트에 초대할 팀원" selectAll value={team} onValueChange={setTeam} name="team">
             <Checkbox value="jiwoo" label="김지우" description="디자인" />
@@ -81,7 +82,7 @@ export default function SelectionPage() {
 
       <section className={card} aria-labelledby="agree-h">
         <h2 id="agree-h" className="text-sm font-medium text-text-hint">가입 마무리</h2>
-        <form noValidate onSubmit={submit} className="grid justify-items-start gap-2">
+        <form noValidate onSubmit={submit} className="grid gap-2" style={{ justifyItems: "start" }}>
           <Checkbox ref={agreeRef} required label="서비스 이용약관과 개인정보 처리방침에 동의합니다" checked={agreed}
             onCheckedChange={(on) => { setAgreed(on); if (on) setAgreeError(false); }}
             error={agreeError ? "동의해야 계속할 수 있습니다." : null} data-testid="agree" />
@@ -90,7 +91,7 @@ export default function SelectionPage() {
             <Checkbox label="보안 알림 받기 (항상 켜짐)" checked disabled readOnly />
           </div>
         </form>
-        <p className="min-h-[18px] font-mono text-sm text-text-hint" aria-live="polite" data-testid="done">{done}</p>
+        <p className="pg-selection-line font-mono text-sm text-text-hint" aria-live="polite" data-testid="done">{done}</p>
       </section>
     </div>
   );

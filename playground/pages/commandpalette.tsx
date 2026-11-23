@@ -34,7 +34,7 @@ export default function CommandPalettePage() {
   ];
 
   return (
-    <div className="grid max-w-[640px] gap-6">
+    <div className="grid gap-6" style={{ maxWidth: 640 }}>
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">CommandPalette</h1>
         <p className="text-text-hint">

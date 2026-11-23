@@ -2,8 +2,8 @@
 
 어떤 앱에나 쓰는 범용 UI 컴포넌트 라이브러리입니다. PgBase 관리자 UI의 디자인 규칙(토큰, 밀도, 모션)을 다듬어 만들었습니다.
 
-- **CSS만으로도 동작합니다.** 토큰, 기본 스타일, 컴포넌트 클래스(`.btn`, `.dialog`, `.menu` …)를 제공합니다.
-- **Tailwind v4와 함께 쓸 수 있습니다.** 토큰이 테마 변수가 되어 `bg-accent`, `text-text-hint`, `rounded-md`, `shadow-2`, `ease-spring` 같은 유틸리티가 생깁니다.
+- **CSS 파일 하나로 동작합니다.** 토큰, 최소 reset, 기본 스타일, 컴포넌트 클래스(`.btn`, `.dialog`, `.menu` …), 유틸리티 클래스가 `stratum.css` 하나에 들어 있습니다. 빌드 단계가 없습니다.
+- **Tailwind 같은 쓰임새, 의존성은 없습니다.** `flex items-center gap-2`, `p-4`, `text-text-hint`, `bg-surface-2`, `rounded-md`, `md:grid-cols-2` 같은 유틸리티 클래스를 Stratum이 직접 제공합니다. 값은 Stratum 토큰입니다.
 - **React 19 컴포넌트를 함께 제공합니다.** 접근성(역할·키보드·포커스)과 모션이 들어 있고, 모든 컴포넌트가 `prefers-reduced-motion`을 지킵니다.
 
 > 상태: 0.0.0, 아직 배포하지 않았습니다. 패키지 이름은 `stratum-ui`(npm에서 비어 있음 확인)로 잡아 두었습니다.
@@ -14,35 +14,56 @@
 npm install stratum-ui react react-dom
 ```
 
-### Tailwind v4와 함께
+### CSS 불러오기
 
 ```css
 /* app.css */
-@import "tailwindcss";
-@import "stratum-ui/tailwind.css";
+@import "stratum-ui/stratum.css"; /* 토큰 + 최소 reset + 기본 스타일 + 컴포넌트 + 유틸리티 */
 ```
 
-`tailwind.css`는 토큰을 `@theme`에 올리고, 기본 스타일을 `base` 레이어, 컴포넌트 클래스를 `components` 레이어에 넣습니다.
+JS에서 불러와도 됩니다(`import "stratum-ui/stratum.css";`). 일부만 필요하면 따로 불러옵니다.
 
-**주의할 점:** Stratum은 디자인 시스템이라 Tailwind 기본값 일부를 자기 값으로 바꿉니다.
+| 파일 | 내용 |
+| --- | --- |
+| `stratum-ui/stratum.css` | 전부 (아래 레이어 순서로 묶음) |
+| `stratum-ui/tokens.css` | `:root` 토큰 변수만 |
+| `stratum-ui/utilities.css` | 유틸리티 클래스만 (토큰 변수를 읽으므로 `tokens.css`와 함께) |
 
-| 항목 | Stratum 값 | Tailwind 기본값 |
-| --- | --- | --- |
-| `text-xs` / `sm` / `base` | 12 / 13 / 14px | 12 / 14 / 16px |
-| `text-title`, `text-display` | 18px, 24px (새로 추가) | 없음 |
-| `rounded-xs` | 3px | 2px |
-| `ease-in`, `ease-out` | Stratum 곡선 | Tailwind 곡선 |
-| `font-sans` | Pretendard 우선 | 시스템 글꼴 |
+### 유틸리티 클래스
 
-이미 Tailwind 기본값에 맞춰 만든 화면에 섞어 쓴다면 글자 크기가 달라지는 점을 확인하세요.
+이름은 Tailwind와 비슷하고, 값은 Stratum 토큰입니다. 전체 목록은 플레이그라운드의 "유틸리티" 페이지(`npm run dev`)에서 검색할 수 있습니다.
 
-### Tailwind 없이
+- **간격은 4px 격자:** `p-1` = 4px, `gap-2.5` = 10px. 단계는 0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16. `p px py pt pr pb pl`, `m mx my mt mr mb ml`(+`-auto`), `gap gap-x gap-y`.
+- **색은 토큰 이름 그대로:** `text-*`, `bg-*`, `border-*` 뒤에 색 토큰 이름이 붙습니다. `text-text-hint`, `bg-surface-2`, `border-accent`, `bg-danger-soft`.
+- **글자:** `text-xs|sm|base|title|display`(12·13·14·18·24px, 줄 높이 포함), `font-medium`, `font-mono`, `truncate` 등.
+- **모양:** `rounded-xs|sm|md|lg|full`, `shadow-1|2`, `border`(1px `--color-line`), `ring`, `divide-y`.
+- **레이아웃:** `flex`, `grid`, `grid-cols-1…6|12`, `col-span-*`, `items-*`, `justify-*`, `w-full`, `max-w-*`, `size-*`, `relative`, `sticky`, `overflow-*`, `sr-only` 등.
+- **반응형 접두사는 레이아웃 계열에만:** `sm:`(640px 이상), `md:`(768px 이상), `lg:`(1024px 이상), `max-sm:`(640px 미만), `max-md:`(768px 미만). 붙는 클래스는 display, flex 방향·줄바꿈·늘이기, `items-*`·`justify-*`·`self-*`, `grid-cols-*`·`col-span-*`, `gap-*`, `p|px|py-0|2|3|4|6|8`, `w-full|auto`, `text-left|center|right`입니다.
+- **없는 것:** 임의값(`p-[13px]`)과 상태 변형(`hover:`, `focus:`, `dark:`)은 없습니다. 모든 클래스가 파일에 미리 들어 있어(빌드·purge 없음) 이런 것은 만들 수 없습니다. 자기 CSS나 `style`로 씁니다. 상태는 컴포넌트 클래스가 이미 처리합니다.
+
+### 레이어 순서
+
+`stratum.css`는 `@layer stratum.reset, stratum.base, stratum.components, stratum.utilities` 순서로 묶습니다. 뒤가 이깁니다.
+
+- 유틸리티가 컴포넌트 클래스를 이깁니다: `<button class="btn w-full">`의 `w-full`이 적용됩니다.
+- 레이어 밖의 앱 CSS는 둘 다 이깁니다: 앱 CSS에서 `.btn { … }`을 쓰면 선택자 우선순위와 상관없이 Stratum을 덮어씁니다.
+
+### 테마
+
+색은 `light-dark()`와 `color-mix()` 식으로 남아 있어, `--color-accent` 하나만 바꾸면 hover·active·soft·포커스 고리·배경 tint가 함께 따라옵니다.
 
 ```css
-@import "stratum-ui/stratum.css"; /* 토큰 + 최소 reset + 기본 + 컴포넌트 */
+/* stratum.css를 불러온 뒤에 둡니다. 토큰도 레이어 밖이라 같은 :root 선택자끼리는 나중 것이 이깁니다. */
+:root { --color-accent: light-dark(#6a45c2, #b9a2f0); } /* 라이트, 다크 */
 ```
 
-토큰만 필요하면 `stratum-ui/tokens.css`를 쓰세요.
+- 단색 하나만 줘도 되지만, 강조색 위 글자(`--color-accent-text`)가 라이트에서 흰색, 다크에서 거의 검정이라 두 테마에서 대비가 맞는 짝을 주는 것이 좋습니다.
+- 테마는 기본으로 OS를 따르고, `<html data-theme="light">` 또는 `"dark"`로 고정합니다.
+- 플레이그라운드의 "테마" 페이지에서 강조색을 바꿔 보며 실제 컴포넌트와 토큰 견본을 확인할 수 있습니다.
+
+### Tailwind와 함께 써야 한다면
+
+Stratum은 Tailwind 없이 쓰도록 만들었습니다. Tailwind v4 앱에서 토큰을 쓰려면 `stratum-ui/tokens.css`를 Tailwind 뒤에 불러오고, 쓸 토큰을 자기 `@theme`에 같은 이름으로 등록합니다(`--color-accent: #336791;`처럼 값은 자리표시). 그러면 Tailwind의 `bg-accent`가 `var(--color-accent)`를 읽고, 실제 값은 레이어 밖에 있는 `tokens.css`의 `:root`가 정합니다. `stratum.css` 전체를 Tailwind와 섞는 경우(이름이 같은 유틸리티, 레이어 순서)와 이 방법 모두 저장소에서 시험하지 않았습니다.
 
 ### React
 
@@ -119,19 +140,17 @@ export function Example() {
 
 ## 토큰
 
-토큰의 원본은 `scripts/tokens.mjs` 하나입니다. `npm run tokens`를 실행하면 다음 세 파일이 만들어집니다.
+토큰의 원본은 `scripts/tokens.mjs` 하나입니다. `npm run tokens`를 실행하면 다음 파일이 만들어집니다(직접 고치지 않습니다).
 - `src/css/tokens.css`: `:root` 변수
-- `src/css/theme.css`: Tailwind `@theme`
+- `src/css/utilities.css`: 유틸리티 클래스
 - `design/tokens.json`: Pencil 변수
-
-색은 `light-dark()`와 `color-mix()` 식으로 남아 있습니다. 그래서 `--color-accent`만 바꾸면 hover·soft·배경 tint가 함께 따라옵니다. 테마는 기본으로 OS를 따르고, `<html data-theme="light|dark">`로 고정할 수 있습니다.
 
 ## 개발
 
 ```bash
 npm install
 npx playwright install chromium webkit firefox   # 처음 한 번
-npm run dev        # 플레이그라운드 (playground/pages/*.tsx가 자동으로 목록에 붙음)
+npm run dev        # 플레이그라운드 (시작하기·테마·유틸리티 + 컴포넌트별 페이지, playground/pages/*.tsx가 자동으로 목록에 붙음)
 npm test           # 단위 테스트 (Vitest + Testing Library)
 npm run e2e        # 브라우저 테스트 (Playwright: Chromium·WebKit·Firefox, 실제 입력과 애니메이션 중간값 측정)
 npm run typecheck
@@ -154,4 +173,5 @@ npm run size       # Button 하나만 import한 번들과 전체 번들 크기 �
 - WebKit·Firefox는 `overlay` 전환이 없어 React 컴포넌트(Dialog·Popover·Menu)가 퇴장을 대신 붙잡아 보여 줍니다. CSS만 쓰는 경우, `<form method="dialog">`로 닫는 경우, 그 밖의 팝오버 기반 부품(Select 목록 등)은 여전히 바로 사라집니다. 이 엔진에서 닫히는 Popover·Menu는 잠시 top layer 밖에 그려지고, 휴대폰 시트의 배경막은 그림자로 대신합니다.
 - HoverCard 안의 버튼·링크는 포인터로만 쓸 수 있습니다(Tab으로 카드 안에 들어가지 못합니다).
 - CSS만 쓰는 `<details name>` Accordion은 Chromium에서만 높이가 움직입니다. WebKit·Firefox에서는 바로 열리고 닫힙니다.
-- 이번에 추가한 15종은 Tailwind 없이(`stratum.css`만) 쓰는 경우를 아직 확인하지 않았습니다.
+- 유틸리티에는 임의값과 상태 변형(`hover:` 등)이 없고, 반응형 접두사는 레이아웃 계열에만 있습니다.
+- `data-theme`은 `<html>`에서만 동작합니다. 한 영역만 다른 테마로 보이려면 그 요소에 `color-scheme: dark`를 거는 방법이 있지만(플레이그라운드 "테마" 페이지의 미리보기), body에 붙는 Toaster는 따라오지 않습니다.

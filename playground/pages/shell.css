@@ -1,0 +1,4 @@
+/* Shell page only: the AppShell bleeds over the playground's main padding (p-8, max-md:p-4). */
+.pg-shell-frame { margin: -32px; }
+@media (max-width: 767.98px) { .pg-shell-frame { margin: -16px; } }
+.pg-shell-rows > :last-child { border-bottom: 0; }

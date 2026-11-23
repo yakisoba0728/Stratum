@@ -15,6 +15,12 @@ const centre = async (page: Page, testId: string) => {
   const b = (await page.getByTestId(testId).boundingBox())!;
   return { x: b.x + b.width / 2, y: b.y + b.height / 2, box: b };
 };
+/** Starts keyboard travel from the nav's last control. Focusing it scrolls the nav, and the browser fires that `scroll`
+ *  at the next frame; the bubble hides on any scroll, so a Tab that lands first would see its bubble put away. */
+async function focusNav(page: Page) {
+  await page.locator("nav select").focus();
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
+}
 async function hover(page: Page, testId: string) {
   const c = await centre(page, testId);
   await page.mouse.move(c.x, c.y);
@@ -91,7 +97,7 @@ test("warm-up: the neighbour shows at once and the bubble glides there", async (
 });
 
 test("keyboard focus shows it at once; Escape hides it", async ({ page }) => {
-  await page.locator("nav select").focus();
+  await focusNav(page);
   await page.keyboard.press(TAB);
   await expect(page.getByTestId("bold")).toBeFocused();
   await expect.poll(() => shown(page), { timeout: 300 }).toBe(true);
@@ -137,7 +143,7 @@ test("side placements, and a bottom tooltip with no room flips to the top", asyn
 });
 
 test("a label that changes while shown updates in place", async ({ page }) => {
-  await page.locator("nav select").focus();
+  await focusNav(page);
   for (let i = 0; i < 6; i++) await page.keyboard.press(TAB);
   await expect(page.getByTestId("mute")).toBeFocused();
   await expect(tip(page)).toContainText("알림 소리 끄기");
@@ -158,10 +164,16 @@ test("reduced motion: no nudge or scale, and it jumps between anchors instead of
 });
 
 test("no axe violations with a tooltip showing", async ({ page }) => {
-  await page.locator("nav select").focus();
+  await focusNav(page);
   await page.keyboard.press(TAB);
-  await expect.poll(() => shown(page), { timeout: 300 }).toBe(true);
-  await page.waitForTimeout(300); // contrast is checked on the settled bubble, not mid-fade
+  // Keyboard focus shows the bubble in its focus handler (no hover DELAY), so once the Tab has landed it is up. Under
+  // load the Tab can land late; that is what the wait is for. The "at once" timing is the keyboard test's job.
+  await expect(page.getByTestId("bold")).toBeFocused();
+  expect(await shown(page)).toBe(true);
+  // Contrast is checked on the settled bubble, not mid-fade: wait out its entry transitions.
+  await tip(page).evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  await expect(tip(page)).toHaveCSS("opacity", "1");
   const r = await new AxeBuilder({ page }).analyze();
+  expect(await shown(page)).toBe(true); // still up after the scan, so axe saw it
   expect(r.violations.map((v) => v.id)).toEqual([]);
 });

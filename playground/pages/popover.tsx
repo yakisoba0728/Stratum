@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Button, IconButton } from "../../src/react";
 import { Popover } from "../../src/react/popover";
 import { Tooltip } from "../../src/react/tooltip";
+import "./popover.css";
 
 export const title = "Popover";
 
@@ -13,7 +14,7 @@ const Help = () => <Svg><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 
 const Search = () => <Svg><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></Svg>;
 const Refresh = () => <Svg><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5" /></Svg>;
 const Chevron = ({ open }: { open: boolean }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-4 transition-[rotate] duration-[var(--dur-slow)] ease-[var(--ease-spring)]" style={{ rotate: open ? "180deg" : "0deg" }}>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-4" style={{ rotate: open ? "180deg" : "0deg", transition: "rotate var(--dur-slow) var(--ease-spring)" }}>
     <path d="m6 9 6 6 6-6" />
   </svg>
 );
@@ -45,13 +46,13 @@ export default function PopoverPage() {
   const settings = (
     <>
       {fields.filter((f) => !("extra" in f) || more).map((f, i) => (
-        <label key={f.key} className="flex min-h-[var(--control-sm)] cursor-pointer items-center gap-2.5 max-[520px]:min-h-11">
-          <input type="checkbox" className="size-[18px] accent-accent" checked={shown.includes(f.key)} onChange={(e) => toggle(f.key, e.target.checked)} data-autofocus={i === 0 || undefined} />
+        <label key={f.key} className="pg-popover-field flex cursor-pointer items-center gap-2.5">
+          <input type="checkbox" checked={shown.includes(f.key)} onChange={(e) => toggle(f.key, e.target.checked)} data-autofocus={i === 0 || undefined} />
           {f.label}
           <small className="ml-auto font-mono text-xs text-text-hint">{f.hint}</small>
         </label>
       ))}
-      <button type="button" className="-mx-2 mt-0.5 flex h-[var(--control-sm)] items-center gap-1.5 rounded-sm px-2 text-sm text-text-hint hover:bg-hover hover:text-text" aria-expanded={more} onClick={() => setMore((m) => !m)} data-testid="more">
+      <button type="button" className="pg-popover-more flex items-center gap-1.5 rounded-sm text-sm text-text-hint" aria-expanded={more} onClick={() => setMore((m) => !m)} data-testid="more">
         {more ? "추가 항목 접기" : "추가 항목 3개 더 보기"}
         <Chevron open={more} />
       </button>
@@ -69,7 +70,7 @@ export default function PopoverPage() {
         <p className="text-text-hint">버튼에 붙어 열리는 작은 패널. 바깥을 누르거나 Esc로 닫히고, 포커스는 버튼으로 돌아갑니다. 내용이 늘거나 줄면 높이가 부드럽게 바뀝니다.</p>
       </header>
 
-      <section className="grid gap-3 rounded-lg bg-surface p-5 shadow-[0_0_0_1px_var(--color-line)]" aria-labelledby="tasks-h">
+      <section className="grid gap-3 rounded-lg bg-surface p-5 ring" aria-labelledby="tasks-h">
         <div className="flex items-center gap-1">
           <h2 id="tasks-h" className="flex-1 text-sm font-medium text-text-hint">이번 주 작업</h2>
           <Tooltip content="검색" shortcut="/"><IconButton label="검색" icon={<Search />} /></Tooltip>
@@ -82,15 +83,15 @@ export default function PopoverPage() {
             footer={
               <>
                 <Button variant="secondary" size="sm" onClick={() => setShown(defaults)}>기본값으로</Button>
-                <span className="flex-1 max-[520px]:hidden" />
+                <span className="pg-popover-spacer flex-1" />
                 <Popover.Close><Button size="sm">완료</Button></Popover.Close>
               </>
             }
           />
         </div>
-        <ul className="grid" data-testid="tasks">
+        <ul className="pg-popover-list grid" data-testid="tasks">
           {visible.map((t) => (
-            <li key={t.title} className="flex min-h-12 flex-wrap items-center gap-x-3 border-b border-line py-2 pl-1 last:border-b-0">
+            <li key={t.title} className="flex flex-wrap items-center gap-x-3 py-2 pl-1" style={{ minHeight: 48 }}>
               <span className="min-w-0 flex-1">{t.title}</span>
               {fields.filter((f) => f.key !== "done" && shown.includes(f.key)).map((f) => (
                 <span key={f.key} className="text-sm text-text-hint">{String(t[f.key as keyof typeof t])}</span>
@@ -100,7 +101,7 @@ export default function PopoverPage() {
         </ul>
       </section>
 
-      <section className="grid max-w-[360px] gap-1.5 rounded-lg bg-surface p-5 shadow-[0_0_0_1px_var(--color-line)]" aria-labelledby="form-h">
+      <section className="grid gap-1.5 rounded-lg bg-surface p-5 ring" style={{ maxWidth: 360 }} aria-labelledby="form-h">
         <h2 id="form-h" className="mb-2 text-sm font-medium text-text-hint">새 공유 링크</h2>
         <div className="flex items-center gap-0.5 text-sm font-medium">
           <label htmlFor="slug">공개 주소</label>
@@ -112,7 +113,7 @@ export default function PopoverPage() {
             content={
               <>
                 <p className="text-sm text-text-hint">링크를 받은 사람이 들어오는 주소의 끝부분입니다. 한 번 공유한 뒤 바꾸면 예전 링크는 열리지 않습니다.</p>
-                <ul className="mt-2 list-disc pl-[18px] text-sm text-text-hint">
+                <ul className="mt-2 mb-0 text-sm text-text-hint" style={{ paddingLeft: 18 }}>
                   <li>영문 소문자, 숫자, 하이픈(-)만</li>
                   <li>3–48자</li>
                 </ul>
@@ -121,7 +122,7 @@ export default function PopoverPage() {
             }
           />
         </div>
-        <input id="slug" defaultValue="spring-offsite" autoComplete="off" className="field-control h-[var(--control-md)] rounded-md border border-border-control bg-surface px-3" />
+        <input id="slug" defaultValue="spring-offsite" autoComplete="off" className="field-control" />
         <span className="text-sm text-text-hint">링크 주소와 미리보기 제목에 쓰입니다.</span>
       </section>
       <section className="flex flex-wrap items-center gap-2" aria-label="열림 상태">

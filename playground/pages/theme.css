@@ -1,0 +1,13 @@
+/* Theme page only. */
+.pg-theme-table { border-collapse: collapse; }
+.pg-theme-table :is(th, td) { padding: 6px 12px; border-bottom: 1px solid var(--color-line); text-align: left; vertical-align: middle; }
+.pg-theme-table tr:last-child td { border-bottom: 0; }
+.pg-theme-table th { font-weight: 500; color: var(--color-text-hint); }
+.pg-theme-swatch { box-shadow: inset 0 0 0 1px var(--color-line); }
+.pg-theme-chip { width: 12px; height: 12px; }
+.pg-theme-label { min-width: 240px; }
+.pg-theme-picker { width: 48px; height: var(--control-md); padding: 2px; border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background: var(--color-surface); }
+.pg-theme-track { height: 12px; }
+.pg-theme-dot { top: 0; left: 0; width: 12px; height: 12px; transition-property: left; }
+[data-moved] .pg-theme-dot { left: calc(100% - 12px); }
+.pg-theme-presets .btn[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--color-accent); }

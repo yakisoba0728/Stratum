@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "../../src/react/button";
 import { Toaster, toast } from "../../src/react/toast";
 import { registerModal } from "../../src/react/internal/layers";
+import "./toast.css";
 
 export const title = "Toast";
 
@@ -37,7 +38,7 @@ export default function ToastPage() {
     <div className="grid gap-8">
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">Toast</h1>
-        <p className="max-w-[640px] text-text-hint">
+        <p className="text-text-hint" style={{ maxWidth: 640 }}>
           알림은 각자 시간을 세다가 다 되면 혼자 사라지고, 가장 최근 알림의 시간이 끝나면 남은 알림도 함께 사라집니다. 마우스를 올리면 모두 펼쳐지고 시간이 멈췄다가, 떼면 남은 시간부터 이어 갑니다. 옆으로 밀면 닫힙니다.
         </p>
       </header>
@@ -59,7 +60,7 @@ export default function ToastPage() {
           unregister.current?.();
           unregister.current = null;
         }}
-        className="m-auto w-[min(var(--modal-w),100vw-32px)] rounded-lg border-0 bg-surface-raised p-6 text-text shadow-2 backdrop:bg-backdrop"
+        className="pg-toast-modal m-auto rounded-lg border-0 bg-surface-raised p-6 text-text shadow-2"
       >
         <h2 id="toast-modal-title" className="text-title font-semibold">일정 공유</h2>
         <p className="mt-2 text-text-hint">모달이 열려 있어도 알림은 그 위에 보이고 누를 수 있습니다.</p>

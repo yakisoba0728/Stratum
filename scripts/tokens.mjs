@@ -1,6 +1,6 @@
 // The one token source. Writes:
 //   src/css/tokens.css  — every token on :root (plain CSS, no Tailwind needed)
-//   src/css/theme.css   — the same tokens for Tailwind v4: namespaced ones in `@theme static`, the rest on :root
+//   src/css/utilities.css — Stratum's own utility classes (Tailwind-like names, token values; no Tailwind needed)
 //   design/tokens.json  — resolved hex per theme, for Pencil `SetVariables(...)`
 // Colours keep their light-dark()/color-mix() formulas in CSS, so overriding --color-accent re-derives the palette.
 // Run: npm run tokens
@@ -75,7 +75,7 @@ const shadow = {
   1: "0 1px 2px var(--color-shadow-near), 0 4px 16px -8px var(--color-shadow-far)",
   2: "0 0 0 1px var(--color-line), 0 2px 4px var(--color-shadow-near), 0 16px 40px -12px var(--color-shadow-far)",
 };
-// Not Tailwind namespaces: plain custom properties.
+// Plain custom properties (no utility class of their own).
 const plain = {
   "dur-fast": "120ms", dur: "180ms", "dur-slow": "320ms",
   rise: "6px", drop: "12px", slide: "32px", "scale-from": "0.96", press: "0.96", stagger: "32ms", "reveal-delay": "150ms",
@@ -84,6 +84,7 @@ const plain = {
   check: "18px", chip: "26px", dot: "8px", "icon-sm": "16px", icon: "18px", "icon-lg": "24px",
   nav: "240px", "nav-item": "38px", rail: "64px", header: "64px", "pane-header": "56px",
   "modal-w": "480px", "modal-w-lg": "560px", "menu-w": "220px", "toast-w": "420px", "peek-w": "540px",
+  "drawer-w-sm": "320px", "drawer-w": "400px", "drawer-edge": "48px", "sheet-h-sm": "240px", "hovercard-w": "320px",
   "z-raised": "1", "z-raised-over": "2", "z-pane": "20", "z-sheet": "26", "z-drawer-scrim": "29", "z-drawer": "30", "z-toast": "100",
 };
 // Reduced motion: nothing travels or scales.
@@ -112,8 +113,76 @@ const reduced = `@media (prefers-reduced-motion: reduce) {\n${block(":root", sti
 const namespaced = [...decls.colors, ...decls.fonts, ...decls.text, ...decls.radius, ...decls.ease, ...decls.shadow];
 
 const tokensCss = banner + block(":root", ["color-scheme: light dark;", ...namespaced, ...decls.plain]) + themes + reduced;
-// `static` keeps every variable in the output even when no utility uses it: the component classes read them with var().
-const themeCss = banner + block("@theme static", namespaced) + block(":root", ["color-scheme: light dark;", ...decls.plain]) + themes + reduced;
+
+// ---------- utility classes ----------
+// Tailwind-like names, values from the tokens above. Static: every class is in the file (no build step, no purge).
+// Spacing is a 4px grid: p-1 = 4px, p-2.5 = 10px. Responsive prefixes (sm: md: lg: min-width, max-sm: max-md: below)
+// exist only for the layout set, so the file stays small.
+const space = [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16];
+const sp = (n) => (n ? `${n * 4}px` : "0");
+const esc = (c) => c.replace(/[.:/]/g, (m) => "\\" + m);
+const u = {}; // class -> declarations
+const add = (name, d) => (u[name] = d);
+const spaceProps = { p: ["padding"], px: ["padding-inline"], py: ["padding-block"], pt: ["padding-top"], pr: ["padding-right"], pb: ["padding-bottom"], pl: ["padding-left"],
+  m: ["margin"], mx: ["margin-inline"], my: ["margin-block"], mt: ["margin-top"], mr: ["margin-right"], mb: ["margin-bottom"], ml: ["margin-left"],
+  gap: ["gap"], "gap-x": ["column-gap"], "gap-y": ["row-gap"] };
+for (const [k, props] of Object.entries(spaceProps)) for (const n of space) add(`${k}-${n}`, props.map((pr) => `${pr}: ${sp(n)}`).join("; "));
+for (const k of ["m", "mx", "my", "mt", "mr", "mb", "ml"]) add(`${k}-auto`, spaceProps[k].map((pr) => `${pr}: auto`).join("; "));
+const layout = {}; // the subset that also gets responsive variants
+const lay = (name, d) => (add(name, d), (layout[name] = d));
+for (const d of ["block", "inline-block", "inline", "flex", "inline-flex", "grid", "inline-grid", "contents"]) lay(d, `display: ${d}`);
+lay("hidden", "display: none");
+lay("flex-row", "flex-direction: row"); lay("flex-col", "flex-direction: column"); lay("flex-wrap", "flex-wrap: wrap");
+lay("flex-1", "flex: 1 1 0%"); lay("flex-none", "flex: none"); lay("shrink-0", "flex-shrink: 0"); lay("grow", "flex-grow: 1");
+for (const [k, v] of Object.entries({ start: "flex-start", center: "center", end: "flex-end", baseline: "baseline", stretch: "stretch" })) lay(`items-${k}`, `align-items: ${v}`);
+for (const [k, v] of Object.entries({ start: "flex-start", center: "center", end: "flex-end", between: "space-between" })) lay(`justify-${k}`, `justify-content: ${v}`);
+for (const k of ["start", "center", "end", "stretch"]) lay(`self-${k}`, `align-self: ${k}`);
+for (let n = 1; n <= 6; n++) lay(`grid-cols-${n}`, `grid-template-columns: repeat(${n}, minmax(0, 1fr))`);
+lay("grid-cols-12", "grid-template-columns: repeat(12, minmax(0, 1fr))");
+for (let n = 1; n <= 6; n++) lay(`col-span-${n}`, `grid-column: span ${n} / span ${n}`);
+lay("col-span-full", "grid-column: 1 / -1");
+for (const n of space) lay(`gap-${n}`, `gap: ${sp(n)}`);
+for (const k of ["p", "px", "py"]) for (const n of [0, 2, 3, 4, 6, 8]) lay(`${k}-${n}`, spaceProps[k].map((pr) => `${pr}: ${sp(n)}`).join("; "));
+lay("w-full", "width: 100%"); lay("w-auto", "width: auto");
+for (const k of ["left", "center", "right"]) lay(`text-${k}`, `text-align: ${k}`);
+add("h-full", "height: 100%"); add("h-auto", "height: auto"); add("h-dvh", "height: 100dvh"); add("min-h-dvh", "min-height: 100dvh");
+add("min-w-0", "min-width: 0"); add("min-h-0", "min-height: 0"); add("max-w-full", "max-width: 100%");
+for (const [k, v] of Object.entries({ xs: 320, sm: 384, md: 448, lg: 512, xl: 576, "2xl": 672, "3xl": 768, "4xl": 896 })) add(`max-w-${k}`, `max-width: ${v}px`);
+add("max-w-prose", "max-width: 65ch");
+for (const n of [4, 5, 6, 8, 10, 12]) add(`size-${n}`, `width: ${sp(n)}; height: ${sp(n)}`);
+for (const d of ["static", "relative", "absolute", "fixed", "sticky"]) add(d, `position: ${d}`);
+add("inset-0", "inset: 0"); for (const k of ["top", "right", "bottom", "left"]) add(`${k}-0`, `${k}: 0`);
+for (const d of ["auto", "hidden", "visible", "clip"]) { add(`overflow-${d}`, `overflow: ${d}`); add(`overflow-x-${d}`, `overflow-x: ${d}`); add(`overflow-y-${d}`, `overflow-y: ${d}`); }
+for (const k of Object.keys(text)) add(`text-${k}`, `font-size: var(--text-${k}); line-height: var(--text-${k}--line-height)`);
+for (const k of Object.keys(fonts)) add(`font-${k}`, `font-family: var(--font-${k})`);
+for (const [k, v] of Object.entries({ normal: 400, medium: 500, semibold: 600, bold: 700 })) add(`font-${k}`, `font-weight: ${v}`);
+add("tabular-nums", "font-variant-numeric: tabular-nums"); add("uppercase", "text-transform: uppercase");
+add("tracking-wide", "letter-spacing: 0.04em"); add("leading-none", "line-height: 1"); add("leading-tight", "line-height: 1.25");
+add("whitespace-nowrap", "white-space: nowrap"); add("break-words", "overflow-wrap: anywhere"); add("no-underline", "text-decoration: none");
+add("truncate", "overflow: hidden; text-overflow: ellipsis; white-space: nowrap");
+for (const k of Object.keys(colors)) { add(`text-${k}`, `color: var(--color-${k})`); add(`bg-${k}`, `background-color: var(--color-${k})`); add(`border-${k}`, `border-color: var(--color-${k})`); }
+add("bg-transparent", "background-color: transparent");
+const line = "1px solid var(--color-line)";
+add("border", `border: ${line}`); add("border-0", "border-width: 0");
+for (const [k, v] of Object.entries({ t: "top", r: "right", b: "bottom", l: "left" })) add(`border-${k}`, `border-${v}: ${line}`);
+add("divide-y", ""); // children rule, written below
+add("ring", "box-shadow: 0 0 0 1px var(--color-line)");
+for (const k of Object.keys(radius)) add(`rounded-${k}`, `border-radius: var(--radius-${k})`);
+add("rounded-full", "border-radius: 9999px"); add("rounded-none", "border-radius: 0");
+for (const k of Object.keys(shadow)) add(`shadow-${k}`, `box-shadow: var(--shadow-${k})`);
+add("shadow-none", "box-shadow: none");
+add("opacity-0", "opacity: 0"); add("opacity-100", "opacity: 1");
+add("cursor-pointer", "cursor: pointer"); add("pointer-events-none", "pointer-events: none"); add("select-none", "user-select: none");
+add("sr-only", "position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border-width: 0");
+const rule = (sel, d) => `${sel} { ${d}; }\n`;
+const media = { sm: "(min-width: 640px)", md: "(min-width: 768px)", lg: "(min-width: 1024px)", "max-sm": "(max-width: 639.98px)", "max-md": "(max-width: 767.98px)" };
+const utilitiesCss = banner +
+  Object.entries(u).filter(([, d]) => d).map(([k, d]) => rule(`.${esc(k)}`, d)).join("") +
+  rule(".divide-y > * + *", `border-top: ${line}`) +
+  Object.entries(media).map(([bp, q]) => `@media ${q} {\n${Object.entries(layout).map(([k, d]) => "  " + rule(`.${esc(`${bp}:${k}`)}`, d)).join("")}}\n`).join("");
+// Self-check: every colour token has its three utilities, and responsive classes are escaped.
+for (const k of Object.keys(colors)) if (!utilitiesCss.includes(`.bg-${k} {`)) throw new Error(`missing .bg-${k}`);
+if (!utilitiesCss.includes(".sm\\:grid-cols-2 {") || !utilitiesCss.includes(".p-2\\.5 {")) throw new Error("utility escaping broke");
 
 // ---------- hex resolution (for Pencil) ----------
 const hex = (h) => {
@@ -169,6 +238,6 @@ for (const [k, v] of Object.entries(expect)) {
 
 const write = (p, s) => { mkdirSync(dirname(join(root, p)), { recursive: true }); writeFileSync(join(root, p), s); };
 write("src/css/tokens.css", tokensCss);
-write("src/css/theme.css", themeCss);
+write("src/css/utilities.css", utilitiesCss);
 write("design/tokens.json", JSON.stringify(pen, null, 2) + "\n");
-console.log(`tokens: ${Object.keys(colors).length} colours, ${Object.keys(pen).length} Pencil variables`);
+console.log(`tokens: ${Object.keys(colors).length} colours, ${Object.keys(pen).length} Pencil variables, ${Object.keys(u).length} utilities`);

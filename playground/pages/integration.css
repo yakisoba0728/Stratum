@@ -1,0 +1,12 @@
+/* Integration page only. */
+/* The main area is a column so the inbox fills it. */
+.pg-integration-app > .shell-main { display: flex; flex-direction: column; }
+.pg-integration-list { list-style: none; margin: 0; padding: 0; }
+.pg-integration-list > li:last-child { border-bottom: 0; }
+/* Matches the form sections' own padding and breakpoint (form.css). */
+.pg-integration-settings-h { padding: 20px 24px 0; }
+@media (max-width: 760px) { .pg-integration-settings-h { padding-inline: 16px; } }
+.pg-integration-request { height: 48px; box-shadow: inset 0 -1px 0 var(--color-line); outline: none; }
+.pg-integration-request:hover { background-color: var(--color-hover); }
+.pg-integration-request:focus-visible { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.pg-integration-request[aria-current="true"] { background-color: var(--color-accent-soft); }

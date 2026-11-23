@@ -1,0 +1,3 @@
+/* Selection page only. */
+.pg-selection-row:last-child { border-bottom: 0; }
+.pg-selection-line { min-height: 18px; }

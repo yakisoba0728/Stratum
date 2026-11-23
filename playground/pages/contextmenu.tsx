@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ContextMenu } from "../../src/react/contextmenu";
+import "./contextmenu.css";
 
 export const title = "ContextMenu";
 
@@ -42,7 +43,7 @@ export default function ContextMenuPage() {
         label="파일 메뉴"
         trigger={
           <ul
-            className="grid rounded-lg bg-surface p-2 shadow-[0_0_0_1px_var(--color-line)]"
+            className="m-0 grid rounded-lg bg-surface p-2 ring"
             aria-label="파일"
             data-testid="files"
             onKeyDown={(e) => {
@@ -59,7 +60,7 @@ export default function ContextMenuPage() {
                 key={f.name}
                 tabIndex={i === current ? 0 : -1}
                 onFocus={() => setCurrent(i)}
-                className="flex h-12 items-center gap-3 rounded-md px-3 outline-offset-[-2px] hover:bg-hover focus-visible:bg-hover"
+                className="pg-contextmenu-file flex items-center gap-3 rounded-md px-3"
                 data-testid={`file-${i}`}
               >
                 <span className="min-w-0 flex-1 truncate">{f.name}</span>
@@ -83,7 +84,8 @@ export default function ContextMenuPage() {
         label="보드 메뉴"
         trigger={
           <div
-            className="grid h-64 place-items-center rounded-lg border border-dashed border-line bg-surface-1 text-sm text-text-hint"
+            className="flex items-center justify-center rounded-lg border border-line bg-surface-1 text-sm text-text-hint"
+            style={{ height: 256, borderStyle: "dashed" }}
             data-testid="board"
             tabIndex={0}
             aria-label="일정 보드"
@@ -102,7 +104,7 @@ export default function ContextMenuPage() {
         </ContextMenu.RadioGroup>
       </ContextMenu>
 
-      <p className="min-h-[18px] font-mono text-sm text-text-hint" aria-live="polite" data-testid="log">{log}</p>
+      <p className="font-mono text-sm text-text-hint" style={{ minHeight: 18 }} aria-live="polite" data-testid="log">{log}</p>
     </div>
   );
 }

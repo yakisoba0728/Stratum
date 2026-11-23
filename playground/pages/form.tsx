@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Button } from "../../src/react/button";
 import { Checkbox } from "../../src/react/selection";
 import { Field, Fieldset, FormSection, Input, NumberInput, PasswordInput, SaveBar, SearchInput, Select, Textarea, useFormDirty } from "../../src/react/form";
+import "./form.css";
 
 export const title = "Form";
 
@@ -56,7 +57,7 @@ export default function FormPage() {
   const term = query.trim().toLowerCase();
   const hits = Object.entries(SECTIONS).filter(([, label]) => !term || label.toLowerCase().includes(term)).map(([k]) => k);
   // Search dims the settings that don't match (a demo of SearchInput, not part of the library).
-  const dim = (key: string) => (term && !hits.includes(key) ? "opacity-35 transition-opacity" : "transition-opacity");
+  const dim = (key: string) => (term && !hits.includes(key) ? "pg-form-dim pg-form-dimmed" : "pg-form-dim");
 
   const leave = () => {
     if (f.count) return setGuard((g) => g + 1);
@@ -64,25 +65,25 @@ export default function FormPage() {
   };
 
   return (
-    <div className="grid gap-8 pb-40">
+    <div className="grid gap-8" style={{ paddingBottom: 160 }}>
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">Form</h1>
-        <p className="max-w-[680px] text-text-hint">
+        <p className="text-text-hint" style={{ maxWidth: 680 }}>
           칸을 벗어나면 그 자리에서 검사하고, 바꾼 칸이 생기면 아래에서 저장 줄이 올라옵니다. <kbd>⌘S</kbd>·<kbd>Ctrl S</kbd>로 저장하고, <kbd>/</kbd>나 <kbd>⌘K</kbd>로 설정 검색에 갑니다.
           저장하지 않고 "프로젝트 목록"으로 나가려 하면 저장 줄이 흔들리며 알려 줍니다.
         </p>
       </header>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <a href="#form" className="text-sm text-text-hint no-underline hover:text-text" data-testid="leave" onClick={(e) => { e.preventDefault(); leave(); }}>← 프로젝트 목록</a>
-        <SearchInput className="ml-auto max-w-[340px]" aria-label="설정 검색" placeholder="설정 검색" shortcut value={query} onChange={(e) => setQuery(e.target.value)} data-testid="search" />
+        <a href="#form" className="pg-form-leave text-sm text-text-hint no-underline" data-testid="leave" onClick={(e) => { e.preventDefault(); leave(); }}>← 프로젝트 목록</a>
+        <SearchInput className="ml-auto" style={{ maxWidth: 340 }} aria-label="설정 검색" placeholder="설정 검색" shortcut value={query} onChange={(e) => setQuery(e.target.value)} data-testid="search" />
       </div>
-      <p className="-mt-6 min-h-[18px] font-mono text-sm text-text-hint" aria-live="polite" data-testid="log">
+      <p className="font-mono text-sm text-text-hint" style={{ marginTop: -24, minHeight: 18 }} aria-live="polite" data-testid="log">
         {term ? (hits.length ? `${hits.length}개 설정이 "${query.trim()}"와 맞습니다` : "맞는 설정이 없습니다") : log}
       </p>
 
-      <form aria-labelledby="form-h" className="rounded-lg bg-surface shadow-[0_0_0_1px_var(--color-line)]" data-testid="settings">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-6 pt-5 max-[760px]:px-4">
+      <form aria-labelledby="form-h" className="rounded-lg bg-surface ring" data-testid="settings">
+        <div className="pg-form-head flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 id="form-h" className="text-title font-semibold">봄 워크숍 · 프로젝트 설정</h2>
           <code className="font-mono text-xs text-text-hint">{f.saved.slug}</code>
           <span className="ml-auto"><Checkbox label="서버 오류 흉내" checked={fail} onCheckedChange={setFail} data-testid="fail" /></span>
@@ -108,7 +109,7 @@ export default function FormPage() {
               <Input className="mono" value="JOIN-8F2A-91C3" readOnly />
             </Field>
             <Button variant="secondary" className="mt-6" onClick={() => { void navigator.clipboard?.writeText("JOIN-8F2A-91C3").catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); }}>
-              <span key={String(copied)} className="animate-[st-rise-in_var(--dur)_var(--ease-out)]">{copied ? "복사함" : "복사"}</span>
+              <span key={String(copied)} className="pg-form-rise">{copied ? "복사함" : "복사"}</span>
             </Button>
           </div>
         </FormSection>
@@ -168,9 +169,9 @@ export default function FormPage() {
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid gap-4 rounded-lg bg-surface p-5 shadow-[0_0_0_1px_var(--color-line)]" aria-label={title}>
+    <section className="grid gap-4 rounded-lg bg-surface p-5 ring" aria-label={title}>
       <h2 className="text-sm font-medium text-text-hint">{title}</h2>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] items-start gap-5">{children}</div>
+      <div className="grid items-start gap-5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>{children}</div>
     </section>
   );
 }

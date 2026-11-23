@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { IconButton } from "../../src/react";
 import { Tooltip } from "../../src/react/tooltip";
+import "./tooltip.css";
 
 export const title = "Tooltip";
 
@@ -27,13 +28,13 @@ const icons = {
 export default function TooltipPage() {
   const [muted, setMuted] = useState(false);
   return (
-    <div className="grid gap-8 pb-24">
+    <div className="grid gap-8" style={{ paddingBottom: 96 }}>
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">Tooltip</h1>
         <p className="text-text-hint">아이콘 버튼에 마우스를 올리면 잠시 뒤 툴팁이 뜹니다. 한 번 뜬 뒤 옆 버튼으로 옮기면 기다리지 않고 미끄러져 따라옵니다. Tab으로 옮기면 바로 뜨고 Esc로 숨깁니다. 터치에서는 길게 누릅니다.</p>
       </header>
 
-      <section className="grid gap-3 rounded-lg bg-surface p-5 shadow-[0_0_0_1px_var(--color-line)]" aria-labelledby="editor-h">
+      <section className="grid gap-3 rounded-lg bg-surface p-5 ring" aria-labelledby="editor-h">
         <h2 id="editor-h" className="text-sm font-medium text-text-hint">메모 편집기</h2>
         <div className="flex items-center gap-1" role="toolbar" aria-label="서식" data-testid="toolbar">
           <Tooltip content="굵게" shortcut="⌘B"><IconButton label="굵게" icon={icons.bold} data-testid="bold" /></Tooltip>
@@ -41,7 +42,7 @@ export default function TooltipPage() {
           <Tooltip content="링크 넣기" shortcut="⌘K"><IconButton label="링크 넣기" icon={icons.link} data-testid="link" /></Tooltip>
           <Tooltip content="이미지 올리기"><IconButton label="이미지 올리기" icon={icons.image} data-testid="image" /></Tooltip>
           <Tooltip content="글머리 목록"><IconButton label="글머리 목록" icon={icons.list} data-testid="list" /></Tooltip>
-          <span className="mx-1 h-5 w-px bg-line" />
+          <span className="mx-1 bg-line" style={{ width: 1, height: 20 }} />
           <Tooltip content={muted ? "알림 소리 켜기" : "알림 소리 끄기"}>
             <IconButton label={muted ? "알림 소리 켜기" : "알림 소리 끄기"} icon={muted ? icons.mute : icons.volume} aria-pressed={muted} onClick={() => setMuted((m) => !m)} data-testid="mute" />
           </Tooltip>
@@ -49,7 +50,7 @@ export default function TooltipPage() {
         <p className="rounded-md bg-surface-1 p-3 text-sm text-text-hint">다음 주 디자인 리뷰 전까지 시안 두 가지를 정리해 공유하기.</p>
       </section>
 
-      <section className="grid gap-3 rounded-lg bg-surface p-5 shadow-[0_0_0_1px_var(--color-line)]" aria-labelledby="rails-h">
+      <section className="grid gap-3 rounded-lg bg-surface p-5 ring" aria-labelledby="rails-h">
         <h2 id="rails-h" className="text-sm font-medium text-text-hint">옆으로 뜨는 툴팁</h2>
         <div className="flex items-center justify-between gap-4">
           <div className="grid gap-1 rounded-lg bg-surface-1 p-1" data-testid="left-rail">
@@ -66,7 +67,7 @@ export default function TooltipPage() {
         </div>
       </section>
 
-      <footer className="fixed right-0 bottom-0 left-[200px] flex h-12 items-center gap-1 bg-surface px-4 shadow-[0_-1px_0_var(--color-line)] max-[720px]:left-0">
+      <footer className="pg-tooltip-statusbar fixed right-0 bottom-0 flex items-center gap-1 bg-surface px-4">
         <span className="flex-1 text-sm text-text-hint">상태 줄 · 툴팁은 아래를 원하지만 자리가 없어 위로 뒤집힙니다</span>
         <Tooltip content="모든 변경 사항이 저장됨" placement="bottom"><IconButton label="동기화 상태" icon={icons.cloud} data-testid="sync" /></Tooltip>
       </footer>

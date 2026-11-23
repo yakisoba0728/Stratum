@@ -4,6 +4,7 @@ import {
   SaveBar, Select, SelectionBar, SplitView, Switch, Tabs, Toaster, Tooltip, toast, useFormDirty, useSplitViewNavigation,
   type Column, type RowId,
 } from "../../src/react";
+import "./integration.css";
 
 export const title = "통합 시나리오";
 
@@ -82,7 +83,7 @@ function ProjectView() {
 
   return (
     <div className="grid gap-6">
-      <section className="grid gap-4 rounded-lg bg-surface p-5 shadow-[0_0_0_1px_var(--color-line)]" aria-labelledby="project-h">
+      <section className="grid gap-4 rounded-lg bg-surface p-5 ring" aria-labelledby="project-h">
         <div className="flex flex-wrap items-center gap-1" data-testid="toolbar">
           <h2 id="project-h" className="mr-auto text-title font-semibold" data-testid="project-name">{name}</h2>
           <Tooltip content="새로 고침" shortcut="⌘R"><IconButton label="새로 고침" icon={<Refresh />} onClick={fire.refresh} data-testid="refresh" /></Tooltip>
@@ -104,7 +105,7 @@ function ProjectView() {
                     data-autofocus={i === 0 || undefined}
                   />
                 ))}
-                <hr className="my-2 border-line" />
+                <hr className="mx-0 my-2 border-0 border-t" />
                 <Switch label="간단히 보기" labelPosition="start" checked={compact} onCheckedChange={setCompact} data-testid="compact" />
                 <Switch label="변경 알림 받기" labelPosition="start" checked={notify} onCheckedChange={(on) => { setNotify(on); toast(on ? "변경 알림을 켰습니다." : "변경 알림을 껐습니다.", { tone: "info" }); }} />
               </div>
@@ -158,15 +159,15 @@ function ProjectView() {
               </section>
             </Tabs.Panel>
             <Tabs.Panel value="schedule" className="py-2">
-              <ul className="grid">
+              <ul className="pg-integration-list grid">
                 {EVENTS.map(([at, what]) => (
-                  <li key={at} className="flex min-h-12 items-center gap-3 border-b border-line last:border-b-0"><span className="w-44 font-mono text-sm text-text-hint">{at}</span>{what}</li>
+                  <li key={at} className="flex items-center gap-3 border-b" style={{ minHeight: 48 }}><span className="font-mono text-sm text-text-hint" style={{ width: 176 }}>{at}</span>{what}</li>
                 ))}
               </ul>
             </Tabs.Panel>
             <Tabs.Panel value="files" className="py-2">
-              <ul className="grid">
-                {FILES.map((f) => <li key={f} className="flex min-h-10 items-center border-b border-line last:border-b-0">{f}</li>)}
+              <ul className="pg-integration-list grid">
+                {FILES.map((f) => <li key={f} className="flex items-center border-b" style={{ minHeight: 40 }}>{f}</li>)}
               </ul>
             </Tabs.Panel>
           </Tabs.Panels>
@@ -232,7 +233,7 @@ function ProjectView() {
         onConfirm={() => toast(`‘${name}’ 프로젝트를 삭제했습니다.`, { tone: "danger" })}
         data-testid="remove-dialog"
       >
-        <Button variant="secondary" size="sm" className="justify-self-start" onClick={fire.error} data-testid="remove-toast">결제 상태 확인</Button>
+        <Button variant="secondary" size="sm" style={{ justifySelf: "start" }} onClick={fire.error} data-testid="remove-toast">결제 상태 확인</Button>
       </ConfirmDialog>
     </div>
   );
@@ -249,8 +250,8 @@ function SettingsView() {
   const [channel, setChannel] = useState("email");
   return (
     <>
-      <form className="rounded-lg bg-surface shadow-[0_0_0_1px_var(--color-line)]" aria-labelledby="settings-h" data-testid="settings-form">
-        <h2 id="settings-h" className="px-6 pt-5 text-title font-semibold max-[760px]:px-4">작업 공간 설정</h2>
+      <form className="rounded-lg bg-surface ring" aria-labelledby="settings-h" data-testid="settings-form">
+        <h2 id="settings-h" className="pg-integration-settings-h text-title font-semibold">작업 공간 설정</h2>
         <FormSection title="작업 공간" description="팀원 모두에게 보이는 이름과 기본 언어입니다.">
           <Field label="작업 공간 이름" required>
             <Input name="workspace" required autoComplete="off" value={f.values.workspace} onChange={(e) => f.set("workspace", e.target.value)} data-testid="workspace" />
@@ -327,7 +328,7 @@ function InboxView() {
                 tabIndex={r.id === (currentId ?? REQUESTS[0].id) ? 0 : -1}
                 onClick={() => nav.go(r.id)}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nav.go(r.id); } }}
-                className="flex h-12 cursor-pointer items-center gap-4 px-5 shadow-[inset_0_-1px_0_var(--color-line)] outline-none hover:bg-hover focus-visible:shadow-[inset_0_0_0_2px_var(--color-accent)] aria-[current=true]:bg-accent-soft"
+                className="pg-integration-request flex cursor-pointer items-center gap-4 px-5"
                 data-testid={`request-${r.id}`}
               >
                 <span className="min-w-0 flex-1 truncate font-medium">{r.title}</span>
@@ -346,7 +347,7 @@ function InboxView() {
                   <Field label="처리 메모">
                     <Input value={draft} onChange={(e) => setDraft(e.target.value)} autoComplete="off" data-testid="request-note" />
                   </Field>
-                  <Button variant="secondary" className="justify-self-start" onClick={() => toast("요청 링크를 복사했습니다.", { tone: "info", action: { label: "열기", onClick: () => toast("요청을 새 탭에서 열었습니다.", { tone: "info" }) } })} data-testid="pane-toast">링크 복사</Button>
+                  <Button variant="secondary" style={{ justifySelf: "start" }} onClick={() => toast("요청 링크를 복사했습니다.", { tone: "info", action: { label: "열기", onClick: () => toast("요청을 새 탭에서 열었습니다.", { tone: "info" }) } })} data-testid="pane-toast">링크 복사</Button>
                 </div>
               </SplitView.PaneBody>
               <SplitView.PaneFooter data-testid="pane-footer">
@@ -381,7 +382,7 @@ export default function IntegrationPage() {
     <AppShell
       data-testid="app-shell"
       // The app owns the viewport (above the playground's own list); the main area is a column so the inbox fills it.
-      className="fixed inset-0 [&>.shell-main]:flex [&>.shell-main]:flex-col"
+      className="pg-integration-app fixed inset-0"
       mainAs="div"
       sidebar={
         <Nav data-testid="app-nav">

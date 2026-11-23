@@ -1,3 +1,11 @@
-@import "tailwindcss";
-@import "../src/css/tailwind.css";
-@source "../src";
+@import "../src/css/stratum.css";
+/* Playground chrome only (the page list); pages use Stratum's utility classes. */
+.pg-nav-link { display: block; border-radius: var(--radius-sm); padding: 6px 8px; font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-text-hint); text-decoration: none; }
+.pg-nav-link:hover { background: var(--color-hover); color: var(--color-text); }
+.pg-nav-link[aria-current="page"] { background: var(--color-accent-soft); color: var(--color-text); }
+.pg-shell { display: grid; min-height: 100dvh; grid-template-columns: 200px minmax(0, 1fr); }
+.pg-nav { position: sticky; top: 0; height: 100dvh; overflow: auto; border-right: 1px solid var(--color-line); background: var(--color-surface); padding: 12px; }
+@media (max-width: 720px) {
+  .pg-shell { grid-template-columns: 1fr; }
+  .pg-nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--color-line); }
+}

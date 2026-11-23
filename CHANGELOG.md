@@ -5,7 +5,9 @@
 첫 공개 묶음입니다. 아직 npm에 배포하지 않았고 `package.json`의 버전은 `0.0.0`으로 남아 있습니다.
 
 ### 구성
-- **CSS:** 토큰(`tokens.css`), Tailwind v4 테마(`tailwind.css`), Tailwind 없이 쓰는 전체 묶음(`stratum.css`), 컴포넌트 클래스. 색은 `light-dark()`·`color-mix()` 식이라 `--color-accent` 하나로 파생 색이 따라오고, `<html data-theme>`로 테마를 고정할 수 있습니다.
+- **CSS:** 토큰(`tokens.css`), 유틸리티 클래스(`utilities.css`), 전체 묶음(`stratum.css`: 토큰 + 최소 reset + 기본 + 컴포넌트 + 유틸리티를 레이어로), 컴포넌트 클래스. 색은 `light-dark()`·`color-mix()` 식이라 `--color-accent` 하나로 파생 색이 따라오고, `<html data-theme>`로 테마를 고정할 수 있습니다.
+- **Tailwind 의존 제거, 자체 유틸리티 클래스:** Tailwind 없이 `flex`, `gap-2`, `p-4`, `text-text-hint`, `bg-surface-2`, `rounded-md`, `md:grid-cols-2` 같은 클래스를 Stratum이 직접 제공합니다. 간격은 4px 격자, 색 클래스는 토큰 이름, 반응형 접두사(`sm: md: lg: max-sm: max-md:`)는 레이아웃 계열에만 있고 임의값·상태 변형은 없습니다. 유틸리티는 컴포넌트 클래스를 이기고, 레이어 밖의 앱 CSS는 둘 다 이깁니다. `tailwind.css`·`theme.css`는 없어졌습니다.
+- **플레이그라운드:** 시작하기(설치·CSS·React 예시, 복사 버튼), 테마(강조색 프리셋·직접 입력으로 실제 컴포넌트 미리보기, 영역별 라이트·다크, 토큰 견본), 유틸리티(전체 클래스 검색, 반응형 접두사) 페이지.
 - **React 19 컴포넌트:** 모두 `"use client"`, 접근성(역할·키보드·포커스), `prefers-reduced-motion` 존중, 문구 기본값은 한국어(prop으로 변경).
 
 ### 컴포넌트

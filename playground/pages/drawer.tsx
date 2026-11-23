@@ -4,6 +4,7 @@ import { ConfirmDialog } from "../../src/react/dialog";
 import { Field, Input, Textarea } from "../../src/react/form";
 import { Switch } from "../../src/react/selection";
 import { Drawer, type DrawerProps } from "../../src/react/drawer";
+import "./drawer.css";
 
 export const title = "Drawer";
 
@@ -57,9 +58,9 @@ export default function DrawerPage() {
           <Drawer.Description>최근 7일 동안 받은 알림 {notices.length}개</Drawer.Description>
         </Drawer.Header>
         <Drawer.Body>
-          <ul className="grid gap-1">
+          <ul className="m-0 grid gap-1 p-0">
             {notices.map(([t, meta]) => (
-              <li key={t} className="grid gap-0.5 rounded-md p-3 hover:bg-hover">
+              <li key={t} className="pg-drawer-notice grid gap-0.5 rounded-md p-3">
                 <span className="font-medium">{t}</span>
                 <span className="text-sm text-text-hint">{meta}</span>
               </li>

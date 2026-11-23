@@ -1,0 +1,15 @@
+/* Table page only: the search field's width and the undo bar that rises over the footer. */
+.pg-table-search { width: 240px; }
+@media (max-width: 599px) {
+  .pg-table-search { width: auto; flex: 1; }
+}
+
+.pg-table-undo {
+  bottom: 64px; left: 50%; z-index: 6; min-height: 44px; width: min(420px, calc(100% - 24px));
+  translate: -50% 12px; opacity: 0; pointer-events: none;
+  transition: translate var(--dur) var(--ease-in), opacity var(--dur) var(--ease-in);
+}
+.pg-table-undo[data-open] {
+  translate: -50% 0; opacity: 1; pointer-events: auto;
+  transition-duration: var(--dur-slow); transition-timing-function: var(--ease-emph);
+}

@@ -12,7 +12,7 @@ export default function TagInputPage() {
   const [sent, setSent] = useState("");
 
   return (
-    <div className="grid max-w-[560px] gap-8 pb-[40vh]">
+    <div className="grid gap-8" style={{ maxWidth: 560, paddingBottom: "40vh" }}>
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">TagInput</h1>
         <p className="text-text-hint">

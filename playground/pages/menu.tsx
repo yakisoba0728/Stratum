@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, IconButton } from "../../src/react";
 import { Menu } from "../../src/react/menu";
+import "./menu.css";
 
 export const title = "Menu";
 
@@ -41,20 +42,20 @@ export default function MenuPage() {
   const [mounted, setMounted] = useState(false);
 
   return (
-    <div className="grid gap-8 pb-24">
+    <div className="grid gap-8" style={{ paddingBottom: 96 }}>
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">Menu</h1>
         <p className="text-text-hint">버튼을 눌러 메뉴를 엽니다. 화살표·Home·End로 옮기고, 글자를 치면 그 글자로 시작하는 항목으로 갑니다. Enter로 고르고 Esc로 닫습니다.</p>
       </header>
 
-      <section className="grid gap-3 rounded-lg bg-surface p-5 shadow-[0_0_0_1px_var(--color-line)]" aria-labelledby="files-h">
+      <section className="grid gap-3 rounded-lg bg-surface p-5 ring" aria-labelledby="files-h">
         <div className="flex items-center gap-2">
           <h2 id="files-h" className="flex-1 text-sm font-medium text-text-hint">최근 항목</h2>
           <Menu
             data-testid="sort-menu"
             trigger={
               <Button variant="secondary" size="sm" icon={<Icon name="sort" />} data-testid="sort">
-                <span key={sort} className="animate-[st-rise-in_var(--dur)_var(--ease-out)]">{sorts[sort]}</span>
+                <span key={sort} className="pg-menu-rise">{sorts[sort]}</span>
                 <Menu.Chevron />
               </Button>
             }
@@ -78,9 +79,9 @@ export default function MenuPage() {
             <Menu.Item onSelect={() => setLog("내보내기 → 인쇄")} shortcut="⌘P">인쇄</Menu.Item>
           </Menu>
         </div>
-        <ul className="grid" data-testid="rows">
+        <ul className="pg-menu-rows grid" data-testid="rows">
           {rows.map((r, i) => (
-            <li key={r.name} className="flex h-12 items-center gap-3 border-b border-line pr-2 pl-4 last:border-b-0">
+            <li key={r.name} className="flex items-center gap-3 pr-2 pl-4" style={{ height: 48 }}>
               <span className="min-w-0 flex-1 truncate">{r.name}</span>
               <span className="text-sm text-text-hint">{r.meta}</span>
               <Menu align="end" data-testid={`row-menu-${i}`} trigger={<IconButton label={`${r.name} 동작`} icon={<Icon name="more" />} data-testid={`row-${i}`} />}>
@@ -95,10 +96,10 @@ export default function MenuPage() {
             </li>
           ))}
         </ul>
-        <p className="min-h-[18px] font-mono text-sm text-text-hint" aria-live="polite" data-testid="log">{log}</p>
+        <p className="font-mono text-sm text-text-hint" style={{ minHeight: 18 }} aria-live="polite" data-testid="log">{log}</p>
       </section>
 
-      <footer className="fixed right-0 bottom-0 left-[200px] flex h-12 items-center gap-2 bg-surface px-4 shadow-[0_-1px_0_var(--color-line)] max-[720px]:left-0">
+      <footer className="pg-menu-statusbar fixed right-0 bottom-0 flex items-center gap-2 bg-surface px-4">
         <span className="flex-1 text-sm text-text-hint">상태 줄 · 아래 공간이 모자라 메뉴가 위로 열립니다</span>
         <Menu
           align="end"

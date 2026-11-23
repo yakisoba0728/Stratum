@@ -4,7 +4,7 @@
 .hovercard {
   --shift: calc(-1 * var(--rise));
   position: fixed; inset: auto; margin: 0;
-  width: var(--hovercard-w, 320px); max-width: calc(100vw - 16px);
+  width: var(--hovercard-w); max-width: calc(100vw - 16px);
   padding: 16px; overflow-y: auto; overscroll-behavior: contain;
   border: 0; border-radius: var(--radius-lg);
   background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-2);

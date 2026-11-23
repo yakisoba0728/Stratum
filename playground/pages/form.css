@@ -1,0 +1,8 @@
+/* Form page only. */
+.pg-form-leave:hover { color: var(--color-text); }
+.pg-form-head { padding: 20px 24px 0; }
+@media (max-width: 760px) { .pg-form-head { padding-inline: 16px; } }
+/* Settings the search doesn't match fade back (a demo of SearchInput). */
+.pg-form-dim { transition: opacity var(--dur) var(--ease-out); }
+.pg-form-dimmed { opacity: 0.35; }
+.pg-form-rise { animation: st-rise-in var(--dur) var(--ease-out); }

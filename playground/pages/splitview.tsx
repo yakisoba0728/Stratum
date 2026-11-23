@@ -3,6 +3,7 @@ import { Button } from "../../src/react/button";
 import { Badge } from "../../src/react/badge";
 import { Select } from "../../src/react/form";
 import { SplitView, useSplitViewNavigation } from "../../src/react/splitview";
+import "./splitview.css";
 
 export const title = "SplitView";
 
@@ -24,7 +25,7 @@ interface DemoProps {
 
 const pick = (item: Item | undefined, fields: Field[]) => Object.fromEntries(fields.map((f) => [f.name, item?.[f.name] ?? ""]));
 const Tick = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-[18px]" style={{ animation: "st-pop var(--dur-slow) var(--ease-spring)" }}><path d="M20 6 9 17l-5-5" /></svg>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ width: 18, height: 18, animation: "st-pop var(--dur-slow) var(--ease-spring)" }}><path d="M20 6 9 17l-5-5" /></svg>
 );
 const Kbd = ({ children }: { children: ReactNode }) => <kbd className="rounded-xs bg-surface-2 px-1.5 font-mono text-xs text-text-hint">{children}</kbd>;
 
@@ -90,7 +91,7 @@ function Demo({ testId, heading, unit, listLabel, initial, fields, row, title, s
   const status = saving ? "저장하는 중…" : dirty ? `저장하지 않은 변경 ${changed.length}건` : done ? "저장했습니다" : "저장됨";
 
   return (
-    <section aria-label={`${heading} 목록과 상세`} className="h-[560px] overflow-hidden rounded-lg bg-surface shadow-[0_0_0_1px_var(--color-line)]">
+    <section aria-label={`${heading} 목록과 상세`} className="overflow-hidden rounded-lg bg-surface ring" style={{ height: 560 }}>
       <SplitView
         data-testid={testId}
         open={!!current}
@@ -101,14 +102,14 @@ function Demo({ testId, heading, unit, listLabel, initial, fields, row, title, s
         navigation={nav}
       >
         <SplitView.List>
-          <div className="flex h-14 flex-none items-center gap-2.5 overflow-hidden border-b border-line pr-4 pl-5 whitespace-nowrap">
-            <h2 className="font-semibold">{heading}</h2>
+          <div className="flex flex-none items-center gap-2.5 overflow-hidden border-b border-line pr-4 pl-5 whitespace-nowrap" style={{ height: 56 }}>
+            <h2 className="text-base font-semibold">{heading}</h2>
             <span className="text-sm text-text-hint">{items.length}{unit}</span>
-            <span className="ml-auto flex items-center gap-1.5 text-sm text-text-hint @max-[520px]:hidden">
+            <span className="pg-splitview-hide-520 ml-auto flex items-center gap-1.5 text-sm text-text-hint">
               <Kbd>J</Kbd><Kbd>K</Kbd> 항목 이동 <Kbd>Esc</Kbd> 닫기
             </span>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="min-h-0 flex-1 overflow-y-auto" style={{ overscrollBehavior: "contain" }}>
             <div role="listbox" aria-label={listLabel} ref={listRef}>
               {items.map((it) => {
                 const on = it.id === currentId;
@@ -122,7 +123,7 @@ function Demo({ testId, heading, unit, listLabel, initial, fields, row, title, s
                     tabIndex={it.id === (currentId ?? focusId) ? 0 : -1}
                     onClick={() => nav.go(it.id)}
                     onKeyDown={(e) => onRowKey(e, it.id)}
-                    className="relative flex h-12 cursor-pointer items-center gap-4 pr-2 pl-5 whitespace-nowrap shadow-[inset_0_-1px_0_var(--color-line)] outline-none transition-colors duration-(--dur) ease-(--ease-out) before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:scale-y-0 before:bg-accent before:transition-[scale] before:duration-(--dur) before:ease-(--ease-out) hover:bg-hover focus-visible:shadow-[inset_0_0_0_2px_var(--color-accent)] aria-[current=true]:bg-accent-soft aria-[current=true]:before:scale-y-100"
+                    className="pg-splitview-row relative flex cursor-pointer items-center gap-4 pr-2 pl-5 whitespace-nowrap"
                   >
                     {row(it)}
                   </div>
@@ -142,7 +143,7 @@ function Demo({ testId, heading, unit, listLabel, initial, fields, row, title, s
                 }
               }}>
                 <SplitView.PaneBody>
-                  <div className="grid gap-7">
+                  <div className="grid" style={{ gap: 28 }}>
                     <div className="grid gap-4">
                       {fields.map((f) => {
                         const id = `${testId}-${f.name}`, bad = f.required && !draft[f.name]?.trim();
@@ -177,7 +178,7 @@ function Demo({ testId, heading, unit, listLabel, initial, fields, row, title, s
                     </div>
                     <div className="grid gap-4">
                       <h3 className="text-xs font-semibold tracking-wide text-text-hint">정보</h3>
-                      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
+                      <dl className="grid gap-x-6 gap-y-2 text-sm" style={{ gridTemplateColumns: "max-content 1fr" }}>
                         {[...meta(current), ["마지막 저장", savedAt[current.id] ?? "—"]].map(([k, v]) => (
                           <div key={k} className="contents">
                             <dt className="text-text-hint">{k}</dt>
@@ -194,8 +195,8 @@ function Demo({ testId, heading, unit, listLabel, initial, fields, row, title, s
                   <Button type="submit" className="relative" aria-busy={saving || undefined} disabled={saving || (!done && (!dirty || invalid))} aria-keyshortcuts="Meta+S Control+S">
                     <span className={saving || done ? "opacity-0" : undefined}>저장</span>
                     {(saving || done) && (
-                      <span className="absolute inset-0 grid place-items-center" aria-hidden>
-                        {saving ? <span className="btn-spinner size-[18px]" /> : <Tick />}
+                      <span className="absolute inset-0 grid" style={{ placeItems: "center" }} aria-hidden>
+                        {saving ? <span className="btn-spinner" style={{ width: 18, height: 18 }} /> : <Tick />}
                       </span>
                     )}
                   </Button>
@@ -234,7 +235,7 @@ export default function SplitViewPage() {
     <div className="grid gap-8">
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">SplitView</h1>
-        <p className="max-w-[760px] text-text-hint">
+        <p className="text-text-hint" style={{ maxWidth: 760 }}>
           목록–상세 레이아웃. 항목을 누르면 오른쪽 가장자리에서 상세 칸이 열리고 목록이 함께 좁아집니다. 열린 채로 다른 항목을 누르거나 <Kbd>J</Kbd>·<Kbd>K</Kbd>, 머리글의 ↑·↓로 옮기고, 경계선을 끌어 폭을 바꿉니다(두 번 누르면 기본 폭, 포커스한 뒤 ←·→). <Kbd>Esc</Kbd>로 닫고, 고친 채 닫거나 옮기면 바닥글에서 먼저 묻습니다. 900px 이하에서는 전체 화면 시트가 되어 오른쪽으로 밀어 닫습니다.
         </p>
       </header>
@@ -253,10 +254,10 @@ export default function SplitViewPage() {
         ]}
         row={(r) => (
           <>
-            <span className="w-16 flex-none font-mono text-sm text-text-hint @max-[380px]:hidden">{r.id}</span>
-            <span className="min-w-20 flex-1 overflow-hidden font-medium text-ellipsis">{r.title}</span>
-            <span className="w-[84px] flex-none"><Badge tone={STATUS[r.status]} dot>{r.status}</Badge></span>
-            <span className="w-[76px] flex-none pr-3 text-right text-sm text-text-hint @max-[480px]:hidden">11월 {r.day}일</span>
+            <span className="pg-splitview-hide-380 flex-none font-mono text-sm text-text-hint" style={{ width: 64 }}>{r.id}</span>
+            <span className="pg-splitview-title font-medium">{r.title}</span>
+            <span className="flex-none" style={{ width: 84 }}><Badge tone={STATUS[r.status]} dot>{r.status}</Badge></span>
+            <span className="pg-splitview-hide-480 flex-none pr-3 text-right text-sm text-text-hint" style={{ width: 76 }}>11월 {r.day}일</span>
           </>
         )}
         title={(r) => r.title}
@@ -279,10 +280,10 @@ export default function SplitViewPage() {
         ]}
         row={(m) => (
           <>
-            <span className="grid size-7 flex-none place-items-center rounded-full bg-surface-2 text-xs font-semibold" aria-hidden>{m.name[0]}</span>
-            <span className="min-w-20 flex-1 overflow-hidden text-ellipsis"><span className="font-medium">{m.name}</span> <span className="text-sm text-text-hint @max-[420px]:hidden">{m.email}</span></span>
-            <span className="w-[72px] flex-none"><Badge tone={m.role === "관리자" ? "accent" : "neutral"}>{m.role}</Badge></span>
-            <span className="w-16 flex-none pr-3 text-right text-sm text-text-hint @max-[480px]:hidden">{m.team}</span>
+            <span className="grid flex-none rounded-full bg-surface-2 text-xs font-semibold" style={{ width: 28, height: 28, placeItems: "center" }} aria-hidden>{m.name[0]}</span>
+            <span className="pg-splitview-title"><span className="font-medium">{m.name}</span> <span className="pg-splitview-hide-420 text-sm text-text-hint">{m.email}</span></span>
+            <span className="flex-none" style={{ width: 72 }}><Badge tone={m.role === "관리자" ? "accent" : "neutral"}>{m.role}</Badge></span>
+            <span className="pg-splitview-hide-480 flex-none pr-3 text-right text-sm text-text-hint" style={{ width: 64 }}>{m.team}</span>
           </>
         )}
         title={(m) => m.name}

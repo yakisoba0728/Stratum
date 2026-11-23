@@ -1,0 +1,4 @@
+/* Drawer page only: notice rows highlight under the pointer. */
+@media (hover: hover) {
+  .pg-drawer-notice:hover { background-color: var(--color-hover); }
+}

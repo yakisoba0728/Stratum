@@ -137,7 +137,8 @@ test("DatePicker: opens on the day, picks with the keyboard, closes and returns 
   await button.click();
   await expect.poll(() => isOpen(panel(page))).toBe(true);
   await expect(page.getByRole("dialog", { name: "날짜 선택" }).first()).toBeVisible();
-  expect(await focusedDay(page)).toBe(await fromToday(page)); // no value: today (the min here)
+  const today = await fromToday(page);
+  await expect.poll(() => focusedDay(page)).toBe(today); // no value: today (the min here); focus lands a frame after the panel shows
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
@@ -150,7 +151,7 @@ test("DatePicker: opens on the day, picks with the keyboard, closes and returns 
   await form.getByRole("textbox", { name: "결제 마감일" }).click();
   await page.keyboard.press("Alt+ArrowDown");
   await expect.poll(() => isOpen(panel(page))).toBe(true);
-  expect(await focusedDay(page)).toBe(picked);
+  await expect.poll(() => focusedDay(page)).toBe(picked);
   await page.keyboard.press("Escape");
   await expect.poll(() => isOpen(panel(page))).toBe(false);
 });
@@ -216,7 +217,8 @@ test("DatePicker: typed text is checked, the Field shows the error, a valid form
   await page.mouse.click(1000, 40);
   await expect(errorOf(due)).toHaveText("선택할 수 없는 날짜입니다.");
   await due.fill("");
-  await due.pressSequentially("2030-12-24");
+  const later = await fromToday(page, 30); // after the min, whatever today is
+  await due.pressSequentially(later);
   await expect(due).not.toHaveAttribute("aria-invalid");
 
   const start = form.getByRole("textbox", { name: "숙소 예약 기간 체크인" });
@@ -232,7 +234,7 @@ test("DatePicker: typed text is checked, the Field shows the error, a valid form
   await end.fill("");
   await end.pressSequentially("2030-12-27");
   await form.getByRole("button", { name: "저장" }).click();
-  await expect(page.getByTestId("sent")).toHaveText("due=2030-12-24&checkin=2030-12-24&checkout=2030-12-27");
+  await expect(page.getByTestId("sent")).toHaveText(`due=${later}&checkin=2030-12-24&checkout=2030-12-27`); // the stay has no min
 });
 
 test("DateRangePicker: two picks with the mouse fill both inputs and close", async ({ page }) => {

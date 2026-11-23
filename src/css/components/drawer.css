@@ -7,8 +7,8 @@
    Markup: dialog > [.drawer-handle] + .drawer-header(.drawer-heading > title, description; close) + .drawer-body + .drawer-footer.
    Reduced motion: a fade, no travel. */
 .dialog.drawer[data-side] {
-  --drawer-size: 400px;
-  --drawer-gap: 48px;
+  --drawer-size: var(--drawer-w);
+  --drawer-gap: var(--drawer-edge);
   --drawer-radius: calc(var(--radius-lg) * 1.5);
   --drawer-from: 100% 0;
   inset: 0 0 0 auto; margin: 0; padding: 0;
@@ -19,7 +19,7 @@
   /* The exit stays well inside --dur: Dialog stops holding a closing panel then (WebKit, Firefox), and ease-in moves most at the end. */
   transition: translate var(--dur-fast) var(--ease-in), opacity var(--dur-fast) var(--ease-in), display var(--dur) allow-discrete, overlay var(--dur) allow-discrete;
 }
-.dialog.drawer[data-side][data-size="sm"] { --drawer-size: 320px; }
+.dialog.drawer[data-side][data-size="sm"] { --drawer-size: var(--drawer-w-sm); }
 .dialog.drawer[data-side][data-size="lg"] { --drawer-size: var(--modal-w-lg); }
 .dialog.drawer[data-side][data-size="full"] { --drawer-size: 100%; --drawer-gap: 0px; --drawer-radius: 0px; }
 
@@ -33,7 +33,7 @@
   inset: auto 0 0; border-radius: var(--drawer-radius) var(--drawer-radius) 0 0; transform-origin: 50% 100%;
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-.dialog.drawer:is([data-side="top"], [data-side="bottom"])[data-size="sm"] { --drawer-size: 240px; }
+.dialog.drawer:is([data-side="top"], [data-side="bottom"])[data-size="sm"] { --drawer-size: var(--sheet-h-sm); }
 
 .dialog.drawer[data-side]:not([open]),
 .dialog.drawer[data-side][data-closing]:not([open]) { opacity: 1; scale: 1; translate: var(--drawer-from); }
@@ -64,7 +64,7 @@
 
 /* Phone: footer buttons share the row; a side drawer leaves a strip of backdrop to tap. */
 @media (max-width: 520px) {
-  .dialog.drawer[data-side] { --drawer-gap: 40px; }
+  .dialog.drawer[data-side] { --drawer-gap: min(var(--drawer-edge), 40px); } /* a narrower strip, never wider than the app's edge */
   .drawer-footer > * { flex: 1; }
 }
 

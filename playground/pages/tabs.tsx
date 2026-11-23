@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "../../src/react";
 import { SegmentedControl, Tabs } from "../../src/react/tabs";
+import "./tabs.css";
 
 export const title = "Tabs";
 
@@ -13,8 +14,8 @@ const Users = () => icon(<><circle cx="9" cy="8" r="4" /><path d="M2 21a7 7 0 0 
 const Gear = () => icon(<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></>);
 const Archive = () => icon(<><rect x="3" y="4" width="18" height="4" rx="1" /><path d="M5 8v12h14V8" /><path d="M10 12h4" /></>);
 
-const card = "min-w-0 overflow-hidden rounded-lg bg-surface shadow-[0_0_0_1px_var(--color-line)]";
-const row = "flex items-center gap-3 border-b border-line px-6 py-3 last:border-b-0";
+const card = "min-w-0 overflow-hidden rounded-lg bg-surface ring";
+const row = "flex items-center gap-3 border-b px-6 py-3 pg-tabs-row";
 
 const activity = [
   ["김하늘", "디자인 시안 v3를 올렸습니다", "3분 전"],
@@ -44,7 +45,7 @@ function PageTabs() {
           </Tabs.List>
         </div>
         <Tabs.Panels data-testid="page-frame">
-          <Tabs.Panel value="overview" className="grid grid-cols-3 gap-3 p-6 max-[560px]:grid-cols-1">
+          <Tabs.Panel value="overview" className="grid grid-cols-3 gap-3 p-6 max-sm:grid-cols-1">
             {[["진행률", "68%"], ["남은 일", "14개"], ["마감", "12월 5일"]].map(([k, v]) => (
               <div key={k} className="grid gap-1 rounded-md bg-surface-1 p-3">
                 <span className="text-sm text-text-hint">{k}</span>
@@ -88,7 +89,7 @@ function PaymentsChart() {
   return (
     <section className={card} aria-labelledby="pay-h">
       <div className="flex items-center justify-between gap-3 px-6 pt-4">
-        <h2 id="pay-h" className="font-semibold">결제 건수</h2>
+        <h2 id="pay-h" className="text-base font-semibold">결제 건수</h2>
         <SegmentedControl
           aria-label="기간"
           data-testid="range"
@@ -98,9 +99,9 @@ function PaymentsChart() {
         />
       </div>
       <p className="px-6 pt-3"><b className="text-display font-semibold tabular-nums" data-testid="total">{sum.toLocaleString()}</b> <span className="text-text-hint">건</span></p>
-      <div className="mx-6 mt-4 flex h-32 items-end gap-1" data-testid="chart" aria-hidden>
+      <div className="mx-6 mt-4 flex items-end gap-1" style={{ height: 128 }} data-testid="chart" aria-hidden>
         {data.map((v, k) => (
-          <i key={k} className="flex-1 rounded-t-[3px] bg-accent-soft transition-[height] duration-[420ms] ease-out" style={{ height: `${Math.max(4, (v / max) * 124)}px`, transitionDelay: `${k * 14}ms` }} />
+          <i key={k} className="flex-1 bg-accent-soft pg-tabs-bar" style={{ height: `${Math.max(4, (v / max) * 124)}px`, transitionDelay: `${k * 14}ms` }} />
         ))}
       </div>
       <div className="flex justify-between px-6 pt-2 pb-5 text-xs text-text-hint"><span>{label[0]}</span><span>{label[1]}</span></div>
@@ -112,10 +113,10 @@ const sections = ["일반", "알림", "결제", "보안", "연동", "파일", "�
 
 function OverflowTabs() {
   return (
-    <section className={`${card} max-w-[340px]`} aria-labelledby="set-h">
+    <section className={card} style={{ maxWidth: 340 }} aria-labelledby="set-h">
       <Tabs defaultValue="일반">
         <div className="grid gap-2 px-4 pt-4">
-          <h2 id="set-h" className="font-semibold">워크스페이스 설정</h2>
+          <h2 id="set-h" className="text-base font-semibold">워크스페이스 설정</h2>
           <Tabs.List aria-label="워크스페이스 설정" data-testid="overflow-tabs">
             {sections.map((s) => <Tabs.Tab key={s} value={s}>{s}</Tabs.Tab>)}
           </Tabs.List>
@@ -145,16 +146,16 @@ function MobileExample() {
   const [filter, setFilter] = useState("all");
   const shown = notices.filter((n) => filter === "all" || (filter === "unread" ? n.unread : n.mention));
   return (
-    <section className={`${card} w-[320px] max-w-full`} aria-labelledby="m-h">
+    <section className={`${card} max-w-full`} style={{ width: 320 }} aria-labelledby="m-h">
       <Tabs defaultValue="inbox">
         <div className="grid gap-3 p-4">
-          <h2 id="m-h" className="font-semibold">모바일 폭 (320px)</h2>
+          <h2 id="m-h" className="text-base font-semibold">모바일 폭 (320px)</h2>
           <SegmentedControl aria-label="보기" data-testid="view-seg" className="w-full" options={[{ value: "inbox", label: "받은 알림" }, { value: "calendar", label: "일정" }, { value: "files", label: "파일" }]} />
         </div>
         <Tabs.Panels>
           <Tabs.Panel value="inbox" className="grid gap-2 px-4 pb-4">
             <SegmentedControl size="sm" aria-label="알림 필터" data-testid="filter-seg" value={filter} onValueChange={setFilter} options={[{ value: "all", label: "전체" }, { value: "unread", label: "읽지 않음" }, { value: "mention", label: "멘션" }]} />
-            <ul className="grid gap-1" data-testid="notices">
+            <ul className="grid gap-1 m-0 p-0" style={{ listStyle: "none" }} data-testid="notices">
               {shown.map((n) => <li key={n.text} className="rounded-md bg-surface-1 px-3 py-2 text-sm">{n.text}</li>)}
             </ul>
           </Tabs.Panel>
@@ -173,13 +174,13 @@ function MobileExample() {
 
 export default function TabsPage() {
   return (
-    <div className="grid max-w-[880px] gap-8">
+    <div className="grid gap-8" style={{ maxWidth: 880 }}>
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">Tabs</h1>
         <p className="text-text-hint">탭을 누르거나 탭 줄에서 ←·→·Home·End를 눌러 보세요. 밑줄이 감속하며 자리 잡고, 내용은 움직인 방향에서 들어오며 틀의 높이가 따라갑니다.</p>
       </header>
       <PageTabs />
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,340px)] items-start gap-4 max-[760px]:grid-cols-1">
+      <div className="grid items-start gap-4 pg-tabs-split">
         <PaymentsChart />
         <OverflowTabs />
       </div>

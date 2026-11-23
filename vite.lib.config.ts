@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Library build: React components only; the CSS ships as source files (src/css) so Tailwind can process them.
+// Library build: React components only; the CSS ships as plain source files (src/css), imported as-is.
 export default defineConfig({
   plugins: [react()],
   build: {

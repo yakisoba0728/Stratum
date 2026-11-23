@@ -110,10 +110,12 @@ test("dragging files over the zone lights it up, mid-transition too, and droppin
 test("progress eases forward, done turns green, a failure offers retry", async ({ page }) => {
   await slow(page);
   await page.getByTestId("photos").setInputFiles([png("바다.png"), png("실패-산.png")]);
-  const first = '[aria-labelledby="album-h"] .upload-item:nth-child(1) .upload-progress > span';
-  const widths = (await sample(page, first, "width", 6000)).map(parseFloat);
+  // The bar is a Progress: its fill slides in by `translate` (-100% empty, 0 full).
+  const first = '[aria-labelledby="album-h"] .upload-item:nth-child(1) .upload-progress > .progress-bar';
+  const shifts = (await sample(page, first, "translate", 6000)).map((t) => parseFloat(t) || 0);
   // Each 20% jump is eased: some frames land between the steps.
   const box = await page.locator(first).evaluate((el) => el.parentElement!.getBoundingClientRect().width);
+  const widths = shifts.map((x) => box + x);
   expect(widths.some((w) => Math.abs((w / box) * 5 - Math.round((w / box) * 5)) > 0.1)).toBe(true);
   const items = photos(page).locator(".upload-item");
   await expect(items.nth(0)).toHaveAttribute("data-state", "done", { timeout: 10_000 });
