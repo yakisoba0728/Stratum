@@ -1,16 +1,28 @@
+# CI on the self-hosted Runquill fleet (one Ubuntu 24.04 container per job). The runs-on label must be unique per job
+# run, so it carries the run id, attempt and a job suffix (matrix jobs add strategy.job-index).
 name: CI
 
 on:
   push:
     branches: [master]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    name: 타입·단위 시험·빌드·패키지 점검
+    runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__check', github.run_id, github.run_attempt) }}
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: lts/*
           cache: npm
@@ -20,11 +32,28 @@ jobs:
       - run: npm run build
       - run: npm run check:pack
       - run: npm run size
-      - run: npx playwright install --with-deps chromium webkit firefox
-      - run: npm run e2e
-      - if: failure()
-        uses: actions/upload-artifact@v4
+
+  e2e:
+    name: 브라우저 시험 (${{ matrix.browser }})
+    runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__e2e-{2}', github.run_id, github.run_attempt, strategy.job-index) }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          name: test-results
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - run: npx --no-install playwright test --project=${{ matrix.browser }}
+      - if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: test-results-${{ matrix.browser }}
           path: test-results/
           if-no-files-found: ignore
+          retention-days: 7
