@@ -1,0 +1,76 @@
+import { createContext, useContext, useId, type ComponentProps, type ReactNode } from "react";
+import { cx } from "../internal/cx.js";
+import { ChoiceRow, hasContent, useControllable, useGroupText, useShake, type ChoiceProps } from "./Choice.js";
+
+interface RadioContext { name: string; value: string | undefined; select: (value: string) => void; required?: boolean; shake: () => void }
+const Group = createContext<RadioContext | null>(null);
+
+export interface RadioGroupProps extends Omit<ComponentProps<"fieldset">, "defaultValue" | "onChange"> {
+  label?: ReactNode;
+  description?: ReactNode;
+  error?: ReactNode;
+  /** Shared by the radios; generated when omitted. */
+  name?: string;
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  required?: boolean;
+  /** Layout only: native arrow keys move the choice in both directions either way, skipping disabled radios. */
+  orientation?: "vertical" | "horizontal";
+}
+
+/** A fieldset of native radios: Tab enters at the checked one, arrow keys move the choice and skip disabled ones. */
+export function RadioGroup({
+  label, description, error, name, value: valueProp, defaultValue, onValueChange, required, orientation = "vertical", className, children, ...rest
+}: RadioGroupProps) {
+  const auto = useId();
+  const [value, setValue] = useControllable<string | undefined>(valueProp, defaultValue, onValueChange as (v: string | undefined) => void);
+  const text = useGroupText(label, description, error);
+  const [root, shake] = useShake<HTMLFieldSetElement>(hasContent(error));
+  return (
+    <fieldset
+      ref={root}
+      role="radiogroup"
+      className={cx("choice-group", className)}
+      data-orientation={orientation}
+      aria-labelledby={text.labelledBy}
+      aria-describedby={text.describedBy}
+      aria-invalid={hasContent(error) || undefined}
+      aria-required={required || undefined}
+      {...rest}
+    >
+      {text.legend}
+      <div className="choice-items">
+        <Group.Provider value={{ name: name ?? auto, value, select: setValue, required, shake }}>{children}</Group.Provider>
+      </div>
+      {text.footer}
+    </fieldset>
+  );
+}
+
+export interface RadioProps extends Omit<ChoiceProps, "value"> {
+  value: string;
+}
+
+/** One option of a RadioGroup (outside one it is a plain native radio). */
+export function Radio({ value, onChange, ref, ...props }: RadioProps) {
+  const group = useContext(Group);
+  return (
+    <ChoiceRow
+      {...props}
+      kind="radio"
+      type="radio"
+      ref={ref}
+      value={value}
+      name={group?.name ?? props.name}
+      required={group?.required ?? props.required}
+      checked={group ? group.value === value : props.checked}
+      onShake={group?.shake}
+      onChange={(e) => {
+        group?.select(value);
+        onChange?.(e);
+      }}
+      visual={<span className="radio-ring" aria-hidden />}
+    />
+  );
+}

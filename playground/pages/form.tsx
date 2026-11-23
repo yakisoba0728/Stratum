@@ -1,0 +1,207 @@
+import { useRef, useState, type ReactNode } from "react";
+import { Button } from "../../src/react/button";
+import { Checkbox } from "../../src/react/selection";
+import { Field, Fieldset, FormSection, Input, NumberInput, PasswordInput, SaveBar, SearchInput, Select, Textarea, useFormDirty } from "../../src/react/form";
+
+export const title = "Form";
+
+const visibility = [
+  { value: "private", label: "비공개" },
+  { value: "team", label: "팀만" },
+  { value: "public", label: "전체 공개" },
+];
+const languages = [
+  { value: "ko", label: "한국어" },
+  { value: "en", label: "English" },
+  { value: "ja", label: "日本語", textValue: "nihongo" },
+];
+const digest = [
+  { value: "instant", label: "바로 알림" },
+  { value: "hourly", label: "한 시간마다 모아서" },
+  { value: "daily", label: "하루 한 번 (오전 9시)" },
+  { value: "weekly", label: "매주 월요일", disabled: true },
+  { value: "off", label: "받지 않음" },
+];
+const months = ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"].map((m, i) => ({ value: String(i + 1), label: m }));
+
+const initial = {
+  slug: "spring-offsite",
+  visibility: "team",
+  lang: "ko",
+  about: "팀 워크숍 일정과 준비물을 함께 정리합니다.",
+  digest: "hourly",
+  daily: 20 as number | null,
+  maxSize: 10 as number | null,
+  mime: "image/*, application/pdf",
+  webhook: "hooks.example.com/offsite",
+  secret: "",
+};
+
+const SECTIONS: Record<string, string> = {
+  slug: "프로젝트 주소", visibility: "공개 범위", lang: "기본 언어", about: "소개", digest: "알림 묶음", daily: "하루 알림 한도",
+  maxSize: "최대 크기", mime: "허용 형식", webhook: "웹훅 주소", secret: "서명 키",
+};
+
+export default function FormPage() {
+  const f = useFormDirty(initial);
+  const v = f.values;
+  const [guard, setGuard] = useState(0);
+  const [fail, setFail] = useState(false);
+  const [log, setLog] = useState("");
+  const [query, setQuery] = useState("");
+  const [copied, setCopied] = useState(false);
+  const failRef = useRef(fail);
+  failRef.current = fail;
+
+  const term = query.trim().toLowerCase();
+  const hits = Object.entries(SECTIONS).filter(([, label]) => !term || label.toLowerCase().includes(term)).map(([k]) => k);
+  // Search dims the settings that don't match (a demo of SearchInput, not part of the library).
+  const dim = (key: string) => (term && !hits.includes(key) ? "opacity-35 transition-opacity" : "transition-opacity");
+
+  const leave = () => {
+    if (f.count) return setGuard((g) => g + 1);
+    setLog("프로젝트 목록으로 이동했습니다 (흉내)");
+  };
+
+  return (
+    <div className="grid gap-8 pb-40">
+      <header className="grid gap-1">
+        <h1 className="text-display font-semibold">Form</h1>
+        <p className="max-w-[680px] text-text-hint">
+          칸을 벗어나면 그 자리에서 검사하고, 바꾼 칸이 생기면 아래에서 저장 줄이 올라옵니다. <kbd>⌘S</kbd>·<kbd>Ctrl S</kbd>로 저장하고, <kbd>/</kbd>나 <kbd>⌘K</kbd>로 설정 검색에 갑니다.
+          저장하지 않고 "프로젝트 목록"으로 나가려 하면 저장 줄이 흔들리며 알려 줍니다.
+        </p>
+      </header>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <a href="#form" className="text-sm text-text-hint no-underline hover:text-text" data-testid="leave" onClick={(e) => { e.preventDefault(); leave(); }}>← 프로젝트 목록</a>
+        <SearchInput className="ml-auto max-w-[340px]" aria-label="설정 검색" placeholder="설정 검색" shortcut value={query} onChange={(e) => setQuery(e.target.value)} data-testid="search" />
+      </div>
+      <p className="-mt-6 min-h-[18px] font-mono text-sm text-text-hint" aria-live="polite" data-testid="log">
+        {term ? (hits.length ? `${hits.length}개 설정이 "${query.trim()}"와 맞습니다` : "맞는 설정이 없습니다") : log}
+      </p>
+
+      <form aria-labelledby="form-h" className="rounded-lg bg-surface shadow-[0_0_0_1px_var(--color-line)]" data-testid="settings">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-6 pt-5 max-[760px]:px-4">
+          <h2 id="form-h" className="text-title font-semibold">봄 워크숍 · 프로젝트 설정</h2>
+          <code className="font-mono text-xs text-text-hint">{f.saved.slug}</code>
+          <span className="ml-auto"><Checkbox label="서버 오류 흉내" checked={fail} onCheckedChange={setFail} data-testid="fail" /></span>
+        </div>
+
+        <FormSection title="기본 정보" description="프로젝트 주소와 소개는 초대받은 사람과 공개 페이지에 보입니다. 주소를 바꾸면 이전 링크는 더 이상 열리지 않습니다.">
+          <Field label="프로젝트 주소" required description="영문 소문자로 시작하고 소문자·숫자·-만 씁니다." className={dim("slug")}>
+            <Input name="slug" className="mono" value={v.slug} pattern="[a-z][a-z0-9\-]*" autoComplete="off" spellCheck={false} onChange={(e) => f.set("slug", e.target.value)} data-testid="slug" />
+          </Field>
+          <div className="form-row">
+            <Field label="공개 범위" required description="전체 공개로 바꾸면 링크를 아는 누구나 볼 수 있습니다." className={dim("visibility")}>
+              <Select name="visibility" options={visibility} value={v.visibility} onValueChange={(x) => f.set("visibility", x)} data-testid="visibility" />
+            </Field>
+            <Field label="기본 언어" className={dim("lang")}>
+              <Select name="lang" options={languages} value={v.lang} onValueChange={(x) => f.set("lang", x)} data-testid="lang" />
+            </Field>
+          </div>
+          <Field label="소개" description="공개 페이지 맨 위에 보입니다. 200자까지 씁니다." className={dim("about")}>
+            <Textarea name="about" limit={200} value={v.about} spellCheck={false} onChange={(e) => f.set("about", e.target.value)} data-testid="about" />
+          </Field>
+          <div className="flex items-start gap-2">
+            <Field label="초대 코드" description="팀원에게 보내면 이 코드로 참여합니다. 직접 바꿀 수는 없습니다." className="flex-1">
+              <Input className="mono" value="JOIN-8F2A-91C3" readOnly />
+            </Field>
+            <Button variant="secondary" className="mt-6" onClick={() => { void navigator.clipboard?.writeText("JOIN-8F2A-91C3").catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); }}>
+              <span key={String(copied)} className="animate-[st-rise-in_var(--dur)_var(--ease-out)]">{copied ? "복사함" : "복사"}</span>
+            </Button>
+          </div>
+        </FormSection>
+
+        <FormSection title="알림" description="새 댓글과 일정 변경을 받는 방법입니다.">
+          <div className="form-row">
+            <Field label="알림 묶음" className={dim("digest")}>
+              <Select name="digest" options={digest} value={v.digest} onValueChange={(x) => f.set("digest", x)} data-testid="digest" />
+            </Field>
+            <Field label="하루 알림 한도" description="5에서 100까지, 5씩 바뀝니다." className={dim("daily")}>
+              <NumberInput name="daily" min={5} max={100} step={5} suffix="개" value={v.daily} onValueChange={(x) => f.set("daily", x)} data-testid="daily" />
+            </Field>
+          </div>
+        </FormSection>
+
+        <FormSection title="업로드와 결제 연동" description="첨부 파일 제한, 그리고 결제가 끝나면 알릴 주소입니다.">
+          <Fieldset legend="파일 업로드">
+            <div className="form-row">
+              <Field label="최대 크기" className={dim("maxSize")}>
+                <NumberInput name="maxSize" min={1} max={100} suffix="MB" value={v.maxSize} onValueChange={(x) => f.set("maxSize", x)} data-testid="maxSize" />
+              </Field>
+              <Field label="허용 형식" className={dim("mime")}>
+                <Input name="mime" className="mono" value={v.mime} autoComplete="off" spellCheck={false} onChange={(e) => f.set("mime", e.target.value)} />
+              </Field>
+            </div>
+          </Fieldset>
+          <Field label="웹훅 주소" description="비워 두면 알리지 않습니다. https://는 붙여 넣어도 알아서 뺍니다." className={dim("webhook")}>
+            <Input
+              name="webhook" className="mono" prefix="https://" value={v.webhook} autoComplete="off" spellCheck={false} pattern="[^\s\/.]+(\.[^\s\/.]+)+(\/\S*)?"
+              onChange={(e) => f.set("webhook", e.target.value.replace(/^https?:\/\//i, ""))} data-testid="webhook"
+            />
+          </Field>
+          <Field label="서명 키" description="결제 알림 요청에 서명합니다. 비워 두면 서명하지 않습니다." className={dim("secret")}>
+            <PasswordInput name="secret" className="mono" placeholder="12자 이상" minLength={12} autoComplete="new-password" revealLabel="서명 키 보기" value={v.secret} onChange={(e) => f.set("secret", e.target.value)} data-testid="secret" />
+          </Field>
+        </FormSection>
+
+        <SaveBar
+          data-testid="savebar"
+          count={f.count}
+          guard={guard}
+          onDiscard={() => { f.revert(); setLog("변경을 버리고 프로젝트 목록으로 이동했습니다 (흉내)"); }}
+          onRevert={() => { const back = f.revert(); setLog(`${back.length}개 칸을 되돌렸습니다`); return back; }}
+          onSave={async () => {
+            const snap = f.values;
+            await new Promise((r) => setTimeout(r, 900));
+            if (failRef.current) throw new Error("503");
+            f.commit(snap);
+          }}
+        />
+      </form>
+
+      <Gallery />
+    </div>
+  );
+}
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-4 rounded-lg bg-surface p-5 shadow-[0_0_0_1px_var(--color-line)]" aria-label={title}>
+      <h2 className="text-sm font-medium text-text-hint">{title}</h2>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] items-start gap-5">{children}</div>
+    </section>
+  );
+}
+
+function Gallery() {
+  const [month, setMonth] = useState("");
+  return (
+    <div className="grid gap-6" data-testid="gallery">
+      <Panel title="입력">
+        <Field label="표시 이름" description="팀원에게 보이는 이름입니다."><Input defaultValue="김하늘" /></Field>
+        <Field label="작은 크기"><Input size="sm" placeholder="태그 이름" /></Field>
+        <Field label="금액" required><Input prefix="₩" suffix="원" inputMode="numeric" defaultValue="49,000" /></Field>
+        <Field label="이메일" error="이메일 주소 형식이 아닙니다."><Input type="email" defaultValue="haneul@" data-testid="g-email" /></Field>
+        <Field label="결제 계정 (읽기 전용)"><Input readOnly defaultValue="acct_29F3" className="mono" /></Field>
+        <Field label="사용 안 함" disabled><Input defaultValue="잠긴 값" /></Field>
+      </Panel>
+      <Panel title="검색 · 비밀번호 · 숫자">
+        <Field label="파일 검색"><SearchInput placeholder="파일 이름" defaultValue="견적서" /></Field>
+        <Field label="작은 검색"><SearchInput size="sm" placeholder="팀원 검색" /></Field>
+        <Field label="새 비밀번호" description="12자 이상, Caps Lock이 켜지면 알려 줍니다."><PasswordInput autoComplete="new-password" /></Field>
+        <Field label="참석 인원"><NumberInput defaultValue={4} min={1} max={12} suffix="명" data-testid="g-people" /></Field>
+        <Field label="할인율"><NumberInput size="sm" defaultValue={0.5} min={0} max={1} step={0.05} /></Field>
+      </Panel>
+      <Panel title="선택 · 긴 글">
+        <Field label="결제 월" required description="선택하지 않으면 저장할 수 없습니다.">
+          <Select options={months} value={month} onValueChange={setMonth} placeholder="월을 고르세요" />
+        </Field>
+        <Field label="알림 묶음 (작게)"><Select size="sm" options={digest} defaultValue="daily" /></Field>
+        <Field label="사용 안 함" disabled><Select options={visibility} defaultValue="private" /></Field>
+        <Field label="회의 메모"><Textarea limit={60} placeholder="안건과 결정 사항" minRows={2} /></Field>
+      </Panel>
+    </div>
+  );
+}

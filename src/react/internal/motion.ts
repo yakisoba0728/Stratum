@@ -1,0 +1,48 @@
+// Shared motion helpers. Durations and curves come from the CSS tokens, so a theme or a test can change them in one place.
+
+/** True when the user asked for less motion (OS setting, or `data-motion="reduce"` on <html> for tests and demos). */
+export function reducedMotion(): boolean {
+  if (typeof window === "undefined") return true;
+  return document.documentElement.dataset.motion === "reduce" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+const cssVar = (name: string) => (typeof window === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue(name).trim());
+
+/** A duration token in ms ("--dur-slow" → 320). Reduced motion → 0. */
+export function duration(token: "--dur-fast" | "--dur" | "--dur-slow" | (string & {})): number {
+  if (reducedMotion()) return 0;
+  const v = cssVar(token);
+  return v.endsWith("ms") ? parseFloat(v) : v.endsWith("s") ? parseFloat(v) * 1000 : parseFloat(v) || 0;
+}
+
+/** A duration token in ms, read raw: not zeroed under reduced motion (for fades that still take their time there). */
+export const ms = (token: string) => parseFloat(cssVar(token)) || 0;
+
+/** A curve token ("--ease-out" → its cubic-bezier). */
+export function easing(token: "--ease-out" | "--ease-in" | "--ease-emph" | "--ease-spring"): string {
+  return cssVar(token) || "ease";
+}
+
+/**
+ * Runs a WAAPI animation after cancelling any earlier one started under the same key on the same element, so rapid
+ * input never stacks animations. Returns the Animation (already finished when motion is reduced).
+ */
+const running = new WeakMap<Element, Map<string, Animation>>();
+export function animateOnce(el: Element, key: string, keyframes: Keyframe[], options: KeyframeAnimationOptions): Animation | null {
+  if (typeof el.animate !== "function") return null;
+  const map = running.get(el) ?? new Map<string, Animation>();
+  running.set(el, map);
+  map.get(key)?.cancel();
+  const animation = el.animate(keyframes, reducedMotion() ? { ...options, duration: 0, delay: 0 } : options);
+  map.set(key, animation);
+  animation.finished.then(() => map.get(key) === animation && map.delete(key), () => {});
+  return animation;
+}
+
+/** Re-triggers a CSS animation class on an element (removing and adding it in the same frame would not replay it). */
+export function replayClass(el: HTMLElement, className: string) {
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+  el.addEventListener("animationend", () => el.classList.remove(className), { once: true });
+}

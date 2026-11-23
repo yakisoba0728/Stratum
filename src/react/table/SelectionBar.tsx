@@ -1,0 +1,65 @@
+import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
+import { IconButton } from "../button/index.js";
+import { cx } from "../internal/cx.js";
+import { reducedMotion } from "../internal/motion.js";
+import { canAnimate, IN, ms, OUT, play } from "./play.js";
+
+export interface SelectionBarProps extends ComponentProps<"div"> {
+  /** Number of selected items; the bar slides up while it is above zero. */
+  count: number;
+  /** Accessible name of the bar's region. */
+  label?: string;
+  /** Text after the number ("3개 선택됨"). */
+  unit?: string;
+  /** Shows a clear (×) button. */
+  onClear?: () => void;
+  clearLabel?: string;
+}
+
+const X = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+);
+
+/**
+ * A bar for acting on a selection. Place it inside a positioned container (`.data-table-card`): it slides up from that
+ * container's bottom edge, over a footer, and leaves faster than it came. The number rolls when it changes.
+ * Actions go in as children. If focus is inside when the count drops to zero, move it somewhere useful yourself.
+ */
+export function SelectionBar({ count, label = "선택한 항목", unit = "개 선택됨", onClear, clearLabel = "선택 해제", className, children, ...rest }: SelectionBarProps) {
+  const open = count > 0;
+  // While sliding away, keep showing the last count instead of 0.
+  const [last, setLast] = useState(count);
+  if (open && count !== last) setLast(count);
+  const shown = open ? count : last;
+
+  const roll = useRef<HTMLSpanElement>(null);
+  const prev = useRef({ shown, open });
+  useLayoutEffect(() => {
+    const p = prev.current;
+    prev.current = { shown, open };
+    const box = roll.current, now = box?.firstElementChild;
+    if (!box || !now || p.shown === shown || !p.open || !open || !canAnimate() || reducedMotion()) return;
+    // The old number leaves one way while the new one comes in from the other (up when it grows).
+    box.querySelectorAll("[data-ghost]").forEach((g) => g.remove());
+    const ghost = document.createElement("span");
+    ghost.dataset.ghost = "";
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.textContent = String(p.shown);
+    box.append(ghost);
+    const d = shown > p.shown ? 70 : -70;
+    play(now, "roll", [{ transform: `translateY(${d}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: ms("--dur") * 1.2, easing: OUT(), fill: "backwards" });
+    const a = ghost.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-d}%)`, opacity: 0 }], { duration: ms("--dur-fast") * 1.33, easing: IN(), fill: "forwards" });
+    a.finished.then(() => ghost.remove(), () => ghost.remove());
+  }, [shown, open]);
+
+  return (
+    <div role="region" aria-label={label} className={cx("selection-bar", className)} data-state={open ? "open" : "closed"} inert={!open || undefined} {...rest}>
+      <span className="selection-bar-count" aria-live="polite" aria-atomic="true">
+        <span className="selection-bar-roll" ref={roll}><span>{shown}</span></span>
+        {unit}
+      </span>
+      <span className="selection-bar-actions">{children}</span>
+      {onClear && <IconButton label={clearLabel} icon={<X />} onClick={onClear} />}
+    </div>
+  );
+}

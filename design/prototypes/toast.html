@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stratum Toast</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* shortcut: tokens are copied from dialog.html; move the prototypes onto one shared stylesheet once the package exists. */
+:root {
+  color-scheme: light dark;
+  --font-sans: "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  --text-sm: 13px; --leading-sm: 18px; --text-base: 14px; --leading-base: 22px;
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+  --control-md: 40px; --control-sm: 34px; --control-xs: 28px; --toast-w: 600px;
+
+  --slow: 1;
+  --dur-fast: calc(120ms * var(--slow));
+  --dur: calc(180ms * var(--slow));
+  --dur-slow: calc(320ms * var(--slow));
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --rise: 6px; --drop: 12px; --scale-from: 0.96; --press: 0.96;
+
+  --color-accent: light-dark(#336791, #8db4dc);
+  --color-accent-text: light-dark(#fff, #101214);
+  --color-accent-hover: color-mix(in srgb, var(--color-accent), light-dark(#000, #fff) 10%);
+  --color-success: light-dark(#1d7a4a, #5cc28b);
+  --color-danger: light-dark(#b42335, #f07c86);
+  --color-bg: color-mix(in oklab, var(--color-accent) 5%, light-dark(#edeff2, #0d0e10));
+  --color-surface: light-dark(#fff, #16171a);
+  --color-surface-raised: light-dark(#fff, #1d1f23);
+  --color-surface-2: color-mix(in oklab, var(--color-accent) 3%, light-dark(#ebedf0, #282a2f));
+  --color-surface-3: color-mix(in oklab, var(--color-accent) 3%, light-dark(#dfe2e6, #33363c));
+  --color-line: light-dark(rgb(16 24 40 / 9%), rgb(255 255 255 / 8.5%));
+  --color-hover: color-mix(in srgb, var(--color-text), transparent 94%);
+  --color-text: light-dark(#1b1e23, #e8e9eb);
+  --color-text-hint: light-dark(#5d636b, #9da2aa);
+  --color-shadow-near: light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 35%));
+  --color-shadow-far: light-dark(rgb(16 24 40 / 10%), rgb(0 0 0 / 50%));
+  --shadow-2: 0 0 0 1px var(--color-line), 0 2px 4px var(--color-shadow-near), 0 16px 40px -12px var(--color-shadow-far);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { :root { --rise: 0px; --drop: 0px; --scale-from: 1; --press: 1; } }
+:root.reduce { --rise: 0px; --drop: 0px; --scale-from: 1; --press: 1; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100dvh; background: var(--color-bg); color: var(--color-text); font: var(--text-base) / var(--leading-base) var(--font-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; }
+h1, h2, p { margin: 0; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+svg { flex: none; }
+
+/* Demo page */
+.page { max-width: 880px; margin: 0 auto; padding: 48px 16px 200px; display: grid; gap: 28px; }
+.eyebrow { font: 500 12px/18px var(--font-mono); letter-spacing: 1px; color: var(--color-text-hint); }
+.page h1 { font-size: 28px; line-height: 36px; font-weight: 600; }
+.lead { color: var(--color-text-hint); max-width: 640px; }
+.panel { display: grid; gap: 16px; padding: 20px; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); }
+.panel h2 { font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: 500; color: var(--color-text-hint); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--control-md); padding: 0 16px; border: 0; border-radius: var(--radius-md); background: var(--color-surface-2); font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring); }
+.btn:hover { background: var(--color-surface-3); }
+.btn:active { scale: var(--press); transition-duration: var(--dur-fast); }
+.toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 16px; }
+.toggle { display: flex; align-items: center; gap: 10px; min-height: var(--control-sm); cursor: pointer; }
+.toggle small { color: var(--color-text-hint); font-size: var(--text-sm); }
+.tag { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint); }
+input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--color-accent); }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius-md); background: var(--color-surface-2); }
+.seg button { height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-hint); cursor: pointer; transition: background var(--dur), color var(--dur); }
+.seg button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 2px var(--color-shadow-near); }
+.hint { color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm); }
+
+/* Toast host: a fixed-width band at the bottom centre. Every card has the same width, so stacking and fanning out
+   only ever change heights and positions, never line breaks. Cards are bottom-anchored and placed with translate. */
+.toasts {
+  --toast-w: min(420px, 100vw - 32px);
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 100;
+  width: var(--toast-w); height: 0; translate: -50% 0;
+  pointer-events: none;
+  transition: height var(--dur-slow) var(--ease-emph);
+}
+.toasts.expanded { pointer-events: auto; }
+.toast {
+  --tone: var(--color-accent);
+  position: absolute; inset: auto 0 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-2);
+  pointer-events: auto; touch-action: pan-y; user-select: none;
+  transform-origin: 50% 0;
+  /* Per card, set by the stack: moving back waits a beat (it is being pushed) on ease-emph; coming forward springs. */
+  --move: var(--ease-emph); --wait: 0ms;
+  transition: translate var(--dur-slow) var(--move) var(--wait), scale var(--dur-slow) var(--move) var(--wait), height var(--dur-slow) var(--ease-emph) var(--wait), opacity var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+  animation: rise-from-edge calc(var(--dur-slow) * 1.45) var(--ease-spring) backwards;
+}
+/* Depth: cards further back are a shade darker. */
+.toast::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--color-text); opacity: 0; pointer-events: none; transition: opacity var(--dur-slow) var(--ease-emph) var(--wait); }
+.toast.behind::before { opacity: calc(var(--depth, 0) * 0.035); }
+.toast.new { transition: none; }
+.toast.success { --tone: var(--color-success); }
+.toast.danger { --tone: var(--color-danger); background: color-mix(in srgb, var(--color-danger), var(--color-surface-raised) 92%); }
+.toast.loading { --tone: var(--color-text-hint); }
+.toast.hidden { opacity: 0; pointer-events: none; }
+.toast.dragging { transition: none; cursor: grabbing; }
+.toast.springback { transition: translate var(--dur-slow) var(--ease-spring), opacity var(--dur) var(--ease-out); }
+.toast.leaving { animation: drop-out calc(var(--dur) * 1.35) var(--ease-in) forwards; pointer-events: none; }
+.toast.leaving.sink { animation: sink var(--dur) var(--ease-in) forwards; }
+/* The content keeps its natural height and sits on the card's bottom edge: when the card grows or shrinks, the text
+   stays still and the edge moves, so nothing reflows or jumps. Behind cards hide it; it fades back in a beat later. */
+.toast-body { position: absolute; z-index: 2; inset: auto 0 0; display: flex; align-items: flex-start; gap: 10px; padding: 10px 10px 10px 16px; transition: opacity var(--dur) var(--ease-out) var(--dur-fast); }
+.toast.behind .toast-body { opacity: 0; transition-delay: 0s; }
+.toast-icon { display: grid; place-items: center; width: 18px; height: var(--control-xs); color: var(--tone); flex: none; }
+.toast-icon svg { width: 18px; height: 18px; }
+.toast-icon.swap { animation: pop var(--dur-slow) var(--ease-spring) var(--pop-wait, 0ms) backwards; }
+.toast-icon .spin { animation: spin calc(var(--dur-slow) * 3) linear infinite; }
+.toast.success .toast-icon.swap .tick { stroke-dasharray: 16; animation: draw calc(var(--dur-slow) * 1.25) var(--ease-out) calc(var(--pop-wait, 0ms) + var(--dur) * 0.5) both; }
+.toast p { flex: 1; min-width: 0; padding-block: 3px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; text-wrap: pretty; }
+.toast p.swap { animation: rise-in var(--dur) var(--ease-out) var(--pop-wait, 0ms) backwards; }
+.toast-action { flex: none; padding: 3px 4px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-accent); font-weight: 600; cursor: pointer; transition: color var(--dur); }
+.toast-action:hover { color: var(--color-accent-hover); }
+.toast-close { display: grid; place-items: center; flex: none; width: var(--control-xs); height: var(--control-xs); padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-hint); cursor: pointer; transition: background var(--dur), color var(--dur), scale var(--dur-slow) var(--ease-spring); }
+.toast-close:hover { background: var(--color-hover); color: var(--color-text); }
+.toast-close:active { scale: var(--press); }
+.toast-close svg { width: 16px; height: 16px; }
+
+/* Time left: every card drains its own line; hovering the stack pauses them all and leaving resumes them. */
+.toast::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--tone); opacity: 0.6; transform-origin: left; scale: 0 1; transition: opacity var(--dur) var(--ease-out); }
+.toast.timed::after { animation: drain var(--life) linear forwards; }
+.toasts.paused .toast::after { animation-play-state: paused; }
+.toast.behind::after { opacity: 0; }
+
+:root.reduce .toast, :root.reduce .toast * { animation-duration: 0s !important; animation-delay: 0s !important; }
+:root.reduce .toast, :root.reduce .toasts { transition-property: opacity !important; }
+:root.reduce .toast.timed::after { animation: drain var(--life) linear forwards !important; }
+:root.reduce .toasts.paused .toast::after { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast * { animation-duration: 0s !important; animation-delay: 0s !important; }
+  .toast, .toasts { transition-property: opacity !important; }
+  .toast.timed::after { animation: drain var(--life) linear forwards !important; }
+  .toasts.paused .toast::after { animation-play-state: paused !important; }
+}
+
+/* Enters from below the screen's bottom edge and lands on a spring; the front card leaves the same way, downward. */
+@keyframes rise-from-edge { from { transform: translateY(calc(100% + 40px + env(safe-area-inset-bottom, 0px))); } }
+@keyframes drop-out { 70% { opacity: 1; } to { opacity: 0; transform: translateY(calc(100% + 40px + env(safe-area-inset-bottom, 0px))); } }
+/* A card leaving from inside the stack sinks back into it instead. */
+@keyframes sink { to { opacity: 0; transform: scale(0.9); } }
+@keyframes rise-in { from { opacity: 0; translate: 0 var(--rise); } }
+@keyframes pop { from { opacity: 0; scale: 0.6; } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes draw { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
+@keyframes drain { from { scale: 1 1; } to { scale: 0 1; } }
+</style>
+</head>
+<body class="stack swipe">
+<main class="page">
+  <header style="display:grid;gap:8px">
+    <span class="eyebrow">STRATUM · TOAST PROTOTYPE</span>
+    <h1>Toast</h1>
+    <p class="lead">동작 사양 프로토타입입니다. 실제 컴포넌트는 src/react에 있고, 둘이 다르면 코드가 기준입니다.<br>버튼을 눌러 알림을 띄워 보세요. 알림은 각자 시간을 세다가 다 되면 혼자 사라지고, 맨 마지막에 뜬 알림의 시간이 끝나면 남은 알림도 함께 사라집니다. 마우스를 올리면 모두 펼쳐지고 시간이 멈췄다가, 떼면 남은 시간부터 이어서 갑니다. 옆으로 밀면 닫힙니다.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="fire-h">
+    <h2 id="fire-h">띄우기</h2>
+    <div class="row">
+      <button class="btn" data-fire="saved">저장 성공</button>
+      <button class="btn" data-fire="info">안내</button>
+      <button class="btn" data-fire="error">실패</button>
+      <button class="btn" data-fire="undo">삭제 + 실행 취소</button>
+      <button class="btn" data-fire="promise">진행 → 결과</button>
+      <button class="btn" data-fire="promiseFail">진행 → 실패</button>
+      <button class="btn" data-fire="long">긴 메시지</button>
+      <button class="btn" data-fire="burst">연달아 4개</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="opt-h">
+    <h2 id="opt-h">옵션</h2>
+    <div class="toggles">
+      <label class="toggle"><input type="checkbox" id="opt-slow"> 느리게 보기 <small>× 4</small></label>
+      <label class="toggle"><input type="checkbox" id="opt-stack" checked> 뒤 알림 겹쳐 보이기 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-swipe" checked> 밀어서 닫기 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-reduce"> 동작 줄이기 흉내</label>
+    </div>
+    <div class="row" style="align-items:center;gap:12px">
+      <span class="hint">테마</span>
+      <div class="seg" role="group" aria-label="테마">
+        <button data-theme-set="" aria-pressed="true">시스템</button>
+        <button data-theme-set="light" aria-pressed="false">라이트</button>
+        <button data-theme-set="dark" aria-pressed="false">다크</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="toasts" id="toasts" role="status" aria-live="polite" aria-label="알림"></section>
+
+<script>
+const root = document.documentElement, body = document.body, host = document.getElementById("toasts");
+const opt = (id) => document.getElementById("opt-" + id).checked;
+const still = () => root.classList.contains("reduce") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ms = (base) => base * (opt("slow") ? 4 : 1);
+const P = {
+  success: '<circle cx="12" cy="12" r="10"/><path class="tick" d="m9 12 2 2 4-4"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  danger: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+  loading: '<path class="spin" d="M21 12a9 9 0 1 1-6.22-8.56" style="transform-origin:12px 12px"/>',
+  close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+};
+const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
+const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// Every toast keeps its own clock. One that runs out leaves on its own; when the newest runs out, the rest go with it.
+let items = [], seq = 0, expanded = false, paused = false;
+const lifeOf = (it) => (it.action ? 8000 : 5000) * (opt("slow") ? 4 : 1);
+
+function paint(it, swap) {
+  const el = it.el;
+  el.classList.remove("success", "info", "danger", "loading");
+  el.classList.add(it.tone);
+  el.setAttribute("role", it.tone === "danger" ? "alert" : "status");
+  el.innerHTML = `<div class="toast-body"><span class="toast-icon${swap ? " swap" : ""}">${svg(it.tone)}</span><p class="${swap ? "swap" : ""}" title="${esc(it.msg)}">${esc(it.msg)}</p>${it.action ? `<button class="toast-action">${esc(it.action.label)}</button>` : ""}<button class="toast-close" aria-label="닫기">${svg("close")}</button></div>`;
+  el.querySelector(".toast-close").onclick = () => dismiss(it);
+  if (it.action) el.querySelector(".toast-action").onclick = () => { dismiss(it); it.action.run(); };
+}
+
+/** tone: success | info | danger | loading. Returns the item, so a loading toast can be resolved later. */
+function toast(msg, tone = "success", action) {
+  const it = { id: ++seq, msg, tone, action, el: document.createElement("div"), dx: 0, y: 0 };
+  it.el.className = "toast new";
+  // The icon pops and the words rise once the card has nearly landed.
+  it.el.style.setProperty("--pop-wait", ms(220) + "ms");
+  paint(it, !still());
+  host.append(it.el);
+  items.push(it);
+  wire(it);
+  layout();
+  void it.el.offsetWidth;
+  it.el.classList.remove("new");
+  if (tone !== "loading") start(it);
+  return it;
+}
+toast.promise = (loading, work, done, fail) => {
+  const it = toast(loading, "loading");
+  work.then(() => resolve(it, done, "success"), () => resolve(it, fail.msg, "danger", fail.action));
+};
+// A loading toast turns into its result in place: the card eases to the new height, the icon pops and the text rises.
+function resolve(it, msg, tone, action) {
+  if (!items.includes(it)) return toast(msg, tone, action);
+  Object.assign(it, { msg, tone, action });
+  it.el.style.setProperty("--pop-wait", "0ms");
+  paint(it, !still());
+  layout();
+  start(it);
+}
+
+function start(it) {
+  it.life = lifeOf(it);
+  it.left = it.life;
+  it.el.style.setProperty("--life", it.life + "ms");
+  it.el.classList.add("timed");
+  if (!paused) tick(it);
+}
+function tick(it) {
+  it.since = performance.now();
+  it.timer = setTimeout(() => expire(it), it.left);
+}
+function stop(it) {
+  if (!it.timer) return;
+  clearTimeout(it.timer);
+  it.timer = null;
+  it.left -= performance.now() - it.since;
+}
+function pauseAll(on) {
+  if (paused === on) return;
+  paused = on;
+  host.classList.toggle("paused", on);
+  items.forEach((it) => { if (it.left === undefined) return; on ? stop(it) : tick(it); });
+}
+function expire(it) {
+  it.timer = null;
+  if (it === items.at(-1)) return dismissAll();
+  dismiss(it);
+}
+
+function leave(it, delay = 0) {
+  stop(it);
+  it.el.classList.add("leaving");
+  // The front card (or any card while fanned out) drops off the bottom edge; one hidden in the pile sinks into it.
+  if (it.el.classList.contains("behind")) it.el.classList.add("sink");
+  it.el.style.animationDelay = delay + "ms";
+  if (still()) return it.el.remove();
+  it.el.addEventListener("animationend", (e) => { if (e.target === it.el) it.el.remove(); });
+  // A hidden tab never runs the animation to its end; the card still has to go.
+  setTimeout(() => it.el.remove(), ms(260) + delay + 100);
+}
+function dismiss(it, flung) {
+  if (!items.includes(it)) return;
+  items = items.filter((x) => x !== it);
+  flung ? (stop(it), it.el.remove()) : leave(it);
+  if (!items.length) { expanded = false; pauseAll(false); host.classList.remove("expanded"); }
+  layout();
+}
+// Everything goes together: the cards fade and sink back to front, a beat apart.
+function dismissAll() {
+  const all = items;
+  items = [];
+  all.forEach((it, i) => leave(it, ms(28) * i));
+  expanded = false;
+  host.classList.remove("expanded");
+  pauseAll(false);
+  host.style.height = "0px";
+}
+
+// Stack: the newest at rest, up to two older cards peeking above it at its height; fanned out, every card at its own height.
+function layout() {
+  const live = items, front = live.at(-1);
+  if (!front) return (host.style.height = "0px");
+  const H = (it) => it.el.querySelector(".toast-body").offsetHeight;
+  const frontH = H(front), pile = opt("stack") ? 3 : 1;
+  let acc = 0;
+  live.slice().reverse().forEach((it, n) => {
+    const el = it.el, was = it.n ?? n;
+    it.n = n;
+    el.style.zIndex = String(100 - n);
+    el.style.setProperty("--depth", String(Math.min(n, 2)));
+    // Pushed back: a beat late, as if the newcomer shoved it. Pulled forward: a spring. Fanning out: one after another.
+    const back = n > was;
+    el.style.setProperty("--move", back || expanded ? "var(--ease-emph)" : "var(--ease-spring)");
+    el.style.setProperty("--wait", (expanded ? ms(22) * n : back ? ms(60) : 0) + "ms");
+    if (expanded) {
+      const h = H(it);
+      it.y = -acc; acc += h + 8;
+      Object.assign(el.style, { height: h + "px", scale: "1" });
+      el.classList.remove("behind", "hidden");
+    } else {
+      const k = Math.min(n, pile - 1);
+      it.y = -8 * k;
+      Object.assign(el.style, { height: frontH + "px", scale: String(1 - 0.05 * k) });
+      el.classList.toggle("behind", n > 0);
+      el.classList.toggle("hidden", n >= pile);
+    }
+    el.style.translate = `${it.dx}px ${it.y}px`;
+  });
+  host.style.height = (expanded ? acc - 8 : frontH + 8 * (Math.min(live.length, pile) - 1)) + "px";
+}
+function expand(on) {
+  pauseAll(on);
+  if (expanded === on || (on && items.length < 2)) return;
+  expanded = on;
+  host.classList.toggle("expanded", on);
+  layout();
+}
+
+function wire(it) {
+  const el = it.el;
+  el.addEventListener("pointerenter", () => expand(true));
+  el.addEventListener("focusin", () => pauseAll(true));
+  el.addEventListener("focusout", (e) => { if (!host.contains(e.relatedTarget) && !host.matches(":hover")) pauseAll(false); });
+  // Swipe to dismiss: follows the pointer sideways; far or fast enough flings it away, else it springs back.
+  el.addEventListener("pointerdown", (e) => {
+    if (!opt("swipe") || e.button !== 0 || e.target.closest("button") || el.classList.contains("behind")) return;
+    const x0 = e.clientX, t0 = performance.now();
+    let dx = 0;
+    el.setPointerCapture(e.pointerId);
+    el.classList.add("dragging");
+    const move = (m) => { dx = m.clientX - x0; it.dx = dx; el.style.translate = `${dx}px ${it.y}px`; el.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / 260)); };
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.classList.remove("dragging");
+      const v = Math.abs(dx) / Math.max(1, performance.now() - t0);
+      if (Math.abs(dx) > 80 || (v > 0.5 && Math.abs(dx) > 16)) {
+        const s = Math.sign(dx);
+        el.animate([{ translate: `${dx}px ${it.y}px`, opacity: el.style.opacity }, { translate: `${s * (el.offsetWidth + 80)}px ${it.y}px`, opacity: 0 }], { duration: ms(180), easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }).finished.then(() => dismiss(it, true));
+      } else {
+        it.dx = 0;
+        el.classList.add("springback");
+        el.style.opacity = "";
+        el.style.translate = `0px ${it.y}px`;
+        setTimeout(() => el.classList.remove("springback"), ms(320));
+      }
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up, { once: true });
+    el.addEventListener("pointercancel", up, { once: true });
+  });
+}
+host.addEventListener("pointerleave", () => { if (!host.contains(document.activeElement)) expand(false); });
+
+const wait = (t, ok = true) => new Promise((res, rej) => setTimeout(ok ? res : rej, ms(t)));
+const fire = {
+  saved: () => toast("프로젝트 설정을 저장했습니다."),
+  info: () => toast("일정 변경 3건이 승인을 기다립니다.", "info"),
+  error: () => toast("저장하지 못했습니다. 네트워크 연결을 확인하세요.", "danger"),
+  undo: () => toast("파일 3개를 삭제했습니다.", "success", { label: "실행 취소", run: () => toast("삭제를 되돌렸습니다.", "info") }),
+  promise: () => toast.promise("청구서 3장을 보내는 중…", wait(1600), "청구서 3장을 보냈습니다."),
+  promiseFail: () => toast.promise("사진 12장을 올리는 중…", wait(1600, false), "", { msg: "사진 2장을 올리지 못했습니다. 파일이 50MB를 넘습니다.", action: { label: "다시 시도", run: () => fire.promise() } }),
+  long: () => toast("팀원 124명의 활동 기록을 내보냈습니다. 파일은 내보내기 기록에서 7일 동안 내려받을 수 있고, 그 뒤에는 자동으로 지워집니다. 큰 파일은 압축되어 있어 여는 데 시간이 걸릴 수 있습니다.", "info"),
+  burst: async () => { fire.error(); await wait(350); fire.undo(); await wait(350); fire.saved(); await wait(350); fire.info(); },
+};
+document.querySelectorAll("[data-fire]").forEach((b) => b.addEventListener("click", () => fire[b.dataset.fire]()));
+document.getElementById("opt-slow").addEventListener("change", (e) => root.style.setProperty("--slow", e.target.checked ? 4 : 1));
+document.getElementById("opt-stack").addEventListener("change", () => layout());
+document.getElementById("opt-reduce").addEventListener("change", (e) => root.classList.toggle("reduce", e.target.checked));
+document.querySelectorAll("[data-theme-set]").forEach((b) => b.addEventListener("click", () => {
+  b.dataset.themeSet ? (root.dataset.theme = b.dataset.themeSet) : delete root.dataset.theme;
+  document.querySelectorAll("[data-theme-set]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+}));
+</script>
+</body>
+</html>

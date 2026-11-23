@@ -1,0 +1,113 @@
+/* Tabs: an underlined row (.tabs-list > .tab) over a panel frame (.tab-panels > .tab-panel), and the segmented
+   control (.segmented > .segmented-item). The row's indicator is ::after, its hover shade ::before, the segmented
+   thumb ::before; JS sets their edges (--tabs-l/--tabs-r) from the selected tab's box. */
+
+/* The indicator's two edges, transitioned one after the other; inherited so the pseudo-elements follow them. */
+@property --tabs-l { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --tabs-r { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --tabs-fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --tabs-fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+.tabs { min-width: 0; }
+
+/* The row scrolls sideways when narrow; only the hidden side fades (the mask colour is alpha only). */
+.tabs-list {
+  --tabs-move: calc(var(--dur-slow) * 0.9);
+  position: relative; display: flex; gap: 4px; min-width: 0;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain;
+  box-shadow: inset 0 -1px 0 var(--color-line);
+  mask: linear-gradient(to right, transparent, #000 var(--tabs-fade-l), #000 calc(100% - var(--tabs-fade-r)), transparent);
+  /* One underline that decelerates into place (a line that bounces reads as wobbly). Elastic: the edge on the side
+     it moves toward sets off first and the other follows a beat (50ms) later, so it stretches a touch and settles. */
+  transition:
+    --tabs-fade-l var(--dur) var(--ease-out), --tabs-fade-r var(--dur) var(--ease-out),
+    --tabs-l var(--tabs-move) var(--ease-out) var(--tabs-dl, 0ms), --tabs-r var(--tabs-move) var(--ease-out) var(--tabs-dr, 0ms);
+}
+.tabs-list::-webkit-scrollbar { display: none; }
+.tabs-list[data-fade-left] { --tabs-fade-l: 32px; }
+.tabs-list[data-fade-right] { --tabs-fade-r: 32px; }
+.tabs-list[data-moving="forward"] { --tabs-dl: calc(var(--dur-slow) / 6.4); } /* 50ms */
+.tabs-list[data-moving="back"] { --tabs-dr: calc(var(--dur-slow) / 6.4); }
+.tabs-list::after {
+  content: ""; position: absolute; z-index: 2; left: 0; bottom: 0; height: 2px; pointer-events: none;
+  translate: var(--tabs-l) 0; width: calc(var(--tabs-r) - var(--tabs-l));
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0; background: var(--color-accent);
+}
+/* One hover shade that glides from tab to tab instead of each tab lighting up on its own. */
+.tabs-list::before {
+  content: ""; position: absolute; z-index: 0; left: 0; top: 6px; height: calc(var(--tab) - 12px); pointer-events: none;
+  translate: var(--tabs-hx, 0) 0; width: var(--tabs-hw, 0);
+  border-radius: var(--radius-md); background: var(--color-hover); opacity: 0;
+  transition: translate var(--dur) var(--ease-out), width var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.tabs-list[data-hover]::before { opacity: 1; }
+
+.tab {
+  position: relative; z-index: 1; display: inline-flex; flex: none; align-items: center; gap: 6px;
+  height: var(--tab); padding: 0 12px; border: 0; background: transparent;
+  color: var(--color-text-hint); font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: color var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
+}
+.tab > svg { width: var(--icon-sm); height: var(--icon-sm); flex: none; transition: color var(--dur) var(--ease-out); }
+.tab:hover:not(:disabled), .tab[aria-selected="true"] { color: var(--color-text); }
+.tab[aria-selected="true"] > svg { color: var(--color-accent); }
+.tab:active:not(:disabled) { scale: 0.97; transition-duration: var(--dur), var(--dur-fast); }
+.tab:focus-visible { outline-offset: -2px; }
+.tab:disabled { opacity: var(--disabled-opacity); cursor: default; }
+.tab-badge {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 6px; overflow: hidden;
+  border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint);
+  font: 500 var(--text-xs) / 18px var(--font-mono); font-variant-numeric: tabular-nums;
+}
+.tab-badge > span { display: block; }
+
+/* Segmented control: a grey track and one raised thumb that slides with a soft settle. */
+.segmented {
+  --tabs-move: var(--dur-slow);
+  --item: calc(var(--control-sm) - 6px);
+  position: relative; display: inline-flex; max-width: 100%; padding: 3px; isolation: isolate;
+  border-radius: var(--radius-md); background: var(--color-surface-2);
+  transition: --tabs-l var(--tabs-move) cubic-bezier(0.3, 1.12, 0.5, 1), --tabs-r var(--tabs-move) cubic-bezier(0.3, 1.12, 0.5, 1);
+}
+.segmented-sm { --item: calc(var(--control-xs) - 6px); }
+.segmented::before {
+  content: ""; position: absolute; z-index: 0; left: 0; top: 3px; height: var(--item); pointer-events: none;
+  translate: var(--tabs-l) 0; width: calc(var(--tabs-r) - var(--tabs-l));
+  border-radius: var(--radius-sm); background: var(--color-thumb);
+  box-shadow: 0 1px 2px var(--color-shadow-near), 0 0 0 1px var(--color-line);
+  transition: scale var(--dur) var(--ease-out);
+}
+.segmented[data-pressing]::before { scale: 0.96; transition-duration: var(--dur-fast); }
+.segmented-item {
+  position: relative; z-index: 1; display: inline-flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: 6px;
+  height: var(--item); padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent;
+  color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: color var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
+}
+.segmented-sm .segmented-item { padding: 0 10px; font-size: var(--text-xs); }
+.segmented-item > svg { width: var(--icon-sm); height: var(--icon-sm); flex: none; }
+.segmented-item:hover:not(:disabled), .segmented-item:is([aria-selected="true"], [aria-pressed="true"]) { color: var(--color-text); }
+.segmented-item:active:not(:disabled) { scale: 0.97; transition-duration: var(--dur), var(--dur-fast); }
+.segmented-item:focus-visible { outline-offset: 0; }
+.segmented-item:disabled { opacity: var(--disabled-opacity); cursor: default; }
+
+/* Panels: the frame eases to the new panel's height while the old panel steps out on top of the new one. */
+.tab-panels { position: relative; }
+.tab-panels[data-swapping] { overflow: clip; }
+.tab-panel[hidden] { display: none; }
+.tab-panel[data-leaving] { position: absolute; inset: 0 0 auto; pointer-events: none; }
+.tab-panel:focus-visible { outline-offset: -2px; }
+
+/* While jumping (first paint, resize) the indicator and thumb are placed at once; the hover shade only fades in. */
+/* transition-property, not duration: the global reduced-motion rule forces durations to 0.01ms with !important,
+   and WebKit paints the first frame of even that. */
+.tabs-list[data-jump], .segmented[data-jump] { transition-property: none; }
+.tabs-list[data-hover-jump]::before { transition: opacity var(--dur-fast) var(--ease-out); }
+/* Reduced motion: nothing slides, stretches or squeezes. */
+:root[data-motion="reduce"] :is(.tabs-list, .segmented) { --tabs-move: 0s; }
+:root[data-motion="reduce"] .tabs-list::before { transition: opacity var(--dur-fast) var(--ease-out); }
+:root[data-motion="reduce"] :is(.tab, .segmented-item):active:not(:disabled), :root[data-motion="reduce"] .segmented[data-pressing]::before { scale: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tabs-list, .segmented { --tabs-move: 0s; }
+  :is(.tab, .segmented-item):active:not(:disabled), .segmented[data-pressing]::before { scale: none; }
+}

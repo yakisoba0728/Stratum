@@ -1,0 +1,161 @@
+/* Data table (from design/prototypes/table.html): a scroller holding a div grid. Header row and every body row share one
+   column template (--data-table-cols), so widths never depend on content, and a row can fold to zero height.
+   Header sticks to the top, pinned columns to the leading edge; each casts a soft shadow once content slides under it.
+   Rows carry a translucent tint over an opaque surface, so pinned cells stay opaque in hover/selected/current states.
+   Motion lives in JS (FLIP glide on sort, fold out/in on data changes); this file holds the resting states.
+   Class names avoid Tailwind's `table*` display utilities. */
+@property --data-table-tint { syntax: "<color>"; inherits: true; initial-value: transparent; }
+
+/* Card: surface around a toolbar, the table and a footer; the positioned box a SelectionBar slides up inside. */
+.data-table-card {
+  --data-table-foot: 52px;
+  position: relative; min-width: 0; overflow: hidden; isolation: isolate;
+  border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line);
+}
+.data-table-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 12px 12px 16px; border-bottom: 1px solid var(--color-line); }
+.data-table-footer {
+  display: flex; align-items: center; gap: 12px; min-height: var(--data-table-foot); padding: 0 12px 0 16px;
+  border-top: 1px solid var(--color-line); color: var(--color-text-hint); font-size: var(--text-sm); font-variant-numeric: tabular-nums;
+}
+
+.data-table {
+  --data-table-row: var(--row);
+  --data-table-head: var(--row-head);
+  --data-table-check: 52px;
+  --data-table-hover: var(--color-hover);
+  --data-table-checked: color-mix(in srgb, var(--color-accent), transparent 94%);
+  --data-table-checked-hover: color-mix(in srgb, var(--color-accent), transparent 90%);
+  --data-table-current: color-mix(in srgb, var(--color-accent), transparent 86%);
+  position: relative; min-width: 0; overflow: auto; overscroll-behavior-x: contain;
+  scroll-padding-top: var(--data-table-head);
+  background: var(--color-surface);
+}
+.data-table[data-density="compact"] { --data-table-row: var(--control-md); }
+.data-table-grid { min-width: min-content; font-variant-numeric: tabular-nums; }
+.data-table-head, .data-table-row, .data-table-skel { display: grid; grid-template-columns: var(--data-table-cols); }
+
+.data-table-cell {
+  position: relative; display: flex; align-items: center; min-width: 0; height: var(--data-table-row); padding: 0 16px;
+  white-space: nowrap; overflow: hidden;
+  background: linear-gradient(var(--data-table-tint), var(--data-table-tint)), var(--color-surface);
+  box-shadow: inset 0 -1px 0 var(--color-line);
+}
+.data-table-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.data-table-end { justify-content: flex-end; text-align: end; }
+.data-table-center { justify-content: center; text-align: center; }
+.data-table-checkcell { justify-content: center; padding: 0; }
+.data-table-sticky { position: sticky; z-index: var(--z-raised); }
+/* The last pinned column: a hairline, and a shadow over the cells sliding under it once scrolled sideways. */
+.data-table-edge { box-shadow: inset 0 -1px 0 var(--color-line), inset -1px 0 0 var(--color-line); transition: box-shadow var(--dur) var(--ease-out); }
+.data-table[data-scrolled-x] .data-table-edge { box-shadow: inset 0 -1px 0 var(--color-line), inset -1px 0 0 var(--color-line), 8px 0 12px -8px var(--color-shadow-far); }
+
+/* Header */
+.data-table-head { position: sticky; top: 0; z-index: 3; transition: box-shadow var(--dur) var(--ease-out); }
+.data-table[data-scrolled-y] .data-table-head { box-shadow: 0 6px 10px -8px var(--color-shadow-far); }
+.data-table-head > .data-table-cell { height: var(--data-table-head); color: var(--color-text-hint); font-size: var(--text-sm); font-weight: 500; }
+.data-table-sort {
+  display: inline-flex; align-items: center; gap: 4px; min-width: 0; height: 28px; margin: 0 -6px; padding: 0 6px;
+  border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; cursor: pointer;
+  transition: color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+.data-table-sort:hover { color: var(--color-text); background: var(--color-hover); }
+.data-table-sort:focus-visible { outline-offset: -2px; }
+.data-table-end > .data-table-sort { flex-direction: row-reverse; }
+.data-table-sort > svg {
+  flex: none; width: 14px; height: 14px; opacity: 0; rotate: 0deg;
+  transition: opacity var(--dur) var(--ease-out), color var(--dur) var(--ease-out), rotate var(--dur-slow) var(--ease-spring);
+}
+.data-table-sort:hover > svg { opacity: 0.45; }
+[aria-sort] > .data-table-sort { color: var(--color-text); }
+[aria-sort] > .data-table-sort > svg { opacity: 1; color: var(--color-accent); }
+[aria-sort="descending"] > .data-table-sort > svg { rotate: 180deg; }
+
+/* Selection checkbox: the whole cell is the hit area. Native input for now; the shared Checkbox can replace it. */
+.data-table-check { display: grid; place-items: center; width: 100%; height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.data-table-check > input { width: var(--check); height: var(--check); margin: 0; accent-color: var(--color-accent); cursor: inherit; }
+.data-table-check > input:disabled { cursor: default; opacity: var(--disabled-opacity); }
+
+/* Rows */
+.data-table-body { position: relative; }
+.data-table-body[data-empty] { min-height: calc(var(--data-table-row) * 4); }
+.data-table-row {
+  position: relative; height: var(--data-table-row); overflow: clip; outline: 0;
+  --data-table-tint: transparent; transition: --data-table-tint var(--dur) var(--ease-out);
+}
+.data-table-row[data-action] { cursor: pointer; }
+.data-table-row[data-leaving] { pointer-events: none; }
+@media (hover: hover) {
+  .data-table-row:hover { --data-table-tint: var(--data-table-hover); }
+  .data-table-row[aria-selected="true"]:hover { --data-table-tint: var(--data-table-checked-hover); }
+}
+.data-table-row[aria-selected="true"] { --data-table-tint: var(--data-table-checked); }
+.data-table-row[aria-current="true"] { --data-table-tint: var(--data-table-current); }
+/* The current row also gets an accent edge, so it reads as current and not merely selected. */
+.data-table-row[aria-current="true"] > .data-table-cell:first-child::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--color-accent); }
+.data-table-row:focus-visible::after { content: ""; position: absolute; inset: 0; z-index: var(--z-raised-over); border: 2px solid var(--color-accent); pointer-events: none; }
+
+/* Loading: skeleton rows on the same tracks, a slow sheen passing over them in step. */
+.data-table-bone {
+  display: block; width: var(--w, 60%); height: 12px; border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--color-surface-2) 0 40%, var(--color-surface-1) 50%, var(--color-surface-2) 60% 100%) 0 0 / 300% 100% fixed;
+  animation: data-table-sheen calc(var(--dur-slow) * 4.5) linear infinite;
+}
+.data-table-checkcell > .data-table-bone { width: 16px; height: 16px; }
+.data-table-end > .data-table-bone { margin-left: auto; }
+.data-table-center > .data-table-bone { margin-inline: auto; }
+@keyframes data-table-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+/* Empty state: over the body, under the header; fades in once leaving rows have folded away, fades out faster. */
+.data-table-empty {
+  position: absolute; inset: var(--data-table-head) 0 0; z-index: 2;
+  display: grid; place-content: center; justify-items: center; gap: 6px; padding: 24px;
+  color: var(--color-text-hint); text-align: center;
+  opacity: 0; translate: 0 calc(-1 * var(--rise)); visibility: hidden; pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in), visibility 0s var(--dur-fast);
+}
+.data-table-empty[data-state="open"] {
+  opacity: 1; translate: 0 0; visibility: visible; pointer-events: auto;
+  transition: opacity var(--dur-slow) var(--ease-out) var(--dur-fast), translate var(--dur-slow) var(--ease-out) var(--dur-fast), visibility 0s;
+}
+
+/* Selection bar: slides up from under the container's bottom edge (emphasised curve), leaves faster on ease-in. */
+.selection-bar {
+  position: absolute; inset: auto 0 0; z-index: 5;
+  display: flex; align-items: center; gap: 8px; min-height: var(--data-table-foot, 52px); padding: 0 12px 0 16px;
+  background: var(--color-surface-raised); box-shadow: 0 -1px 0 var(--color-line), 0 -10px 24px -14px var(--color-shadow-far);
+  translate: 0 calc(100% + 16px); visibility: hidden;
+  transition: translate var(--dur) var(--ease-in), opacity var(--dur) var(--ease-in), visibility 0s var(--dur);
+}
+.selection-bar[data-state="open"] { translate: 0 0; visibility: visible; transition: translate var(--dur-slow) var(--ease-emph), opacity var(--dur) var(--ease-out), visibility 0s; }
+.selection-bar-count { display: flex; align-items: center; font-weight: 600; white-space: nowrap; }
+.selection-bar-roll { display: inline-grid; overflow: hidden; color: var(--color-accent); font-variant-numeric: tabular-nums; }
+.selection-bar-roll > span { grid-area: 1 / 1; text-align: end; }
+.selection-bar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+/* Reduced motion: no travel or turning; things fade. (base.css shortens the transitions under the media query.) */
+@media (prefers-reduced-motion: reduce) {
+  .selection-bar, .selection-bar[data-state="open"] { translate: 0 0; }
+  .selection-bar { opacity: 0; }
+  .selection-bar[data-state="open"] { opacity: 1; }
+  .data-table-sort > svg { transition-property: opacity, color; }
+  .data-table-bone { animation: none; }
+}
+:root[data-motion="reduce"] {
+  .selection-bar, .selection-bar[data-state="open"] { translate: 0 0; }
+  .selection-bar { opacity: 0; }
+  .selection-bar[data-state="open"] { opacity: 1; }
+  .data-table-sort > svg { transition-property: opacity, color; }
+  .data-table-empty { translate: 0 0; }
+  .data-table-bone { animation: none; }
+}
+
+/* Phone: narrower check column and padding; scrolls sideways with the pinned columns in place. */
+@media (max-width: 599px) {
+  .data-table { --data-table-check: 44px; }
+  .data-table-cell { padding: 0 12px; }
+  .data-table-checkcell { padding: 0; }
+}
+/* Touch: compact density keeps a comfortable row height. */
+@media (pointer: coarse) {
+  .data-table[data-density="compact"] { --data-table-row: var(--row); }
+}

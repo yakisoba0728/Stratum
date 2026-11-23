@@ -1,0 +1,17 @@
+/* Minimal reset for use without Tailwind (Tailwind's Preflight replaces it). It covers only what the component CSS
+   relies on Preflight for, so a page looks the same with or without Tailwind; markup the components don't own keeps
+   its UA look (lists, fieldsets, plain inputs). tests/e2e/standalone.spec.ts compares the two. */
+*, *::before, *::after, ::backdrop { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; tab-size: 4; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; }
+h1, h2, h3, h4, p, figure, blockquote, dl, dd { margin: 0; }
+button, input, select, optgroup, textarea { font: inherit; font-feature-settings: inherit; font-variation-settings: inherit; letter-spacing: inherit; color: inherit; }
+/* iOS Safari ignores border-radius on a button without it. */
+button, input:where([type="button"], [type="reset"], [type="submit"]) { appearance: button; }
+/* Not max-width on svg: some icons draw past their box on purpose (the checkbox tick). */
+img, svg, video, canvas, audio, iframe, embed, object { display: block; vertical-align: middle; }
+img, video { max-width: 100%; height: auto; }
+/* A component class with its own display must not show an element its JS hid. */
+[hidden]:where(:not([hidden="until-found"])) { display: none !important; }
+/* Firefox fades placeholders to 0.54 on top of the colour the components give them. */
+::placeholder { opacity: 1; }

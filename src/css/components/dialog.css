@@ -1,0 +1,139 @@
+/* Dialog (from design/prototypes/dialog.html): native modal <dialog> with title, body and actions.
+   Placement, size and column layout live on the base class, never under [open]: the UA's :modal rules stop applying
+   the moment close() runs, so the exit plays on a panel that keeps its place, size and layout.
+   Open: backdrop fades in; the panel grows from a little below and smaller (spring scale, emph travel) toward the
+   opener (--origin, set by the component). Close: the panel sinks back faster; the backdrop lifts a beat later.
+   The open state declares no scale/translate, so fixed descendants (toasts) are not trapped by a transform.
+   Content fills in top to bottom on mount; long content scrolls inside the body with soft fade edges and pinned actions.
+   Markup: dialog.dialog > (.dialog-body > .dialog-content > title, description, …) + .dialog-actions; a <form> may wrap both.
+   ≤520px: an edge-attached bottom sheet (ease-emph, no spring). Reduced motion: fades only. */
+@property --dialog-fade-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --dialog-fade-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+.dialog {
+  --dialog-scale: var(--scale-from);
+  --dialog-enter-y: var(--drop);
+  --dialog-exit-y: calc(var(--drop) / 2);
+  position: fixed; inset: 0; margin: auto;
+  display: flex; flex-direction: column;
+  width: min(100% - 32px, var(--modal-w)); max-width: none;
+  height: fit-content; max-height: calc(100dvh - 48px);
+  padding: 0; border: 0; border-radius: var(--radius-lg);
+  background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-2);
+  overflow: hidden;
+  transform-origin: var(--origin, 50% 50%);
+  transition: opacity var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in),
+    display var(--dur) allow-discrete, overlay var(--dur) allow-discrete;
+}
+.dialog[data-size="lg"] { width: min(100% - 32px, var(--modal-w-lg)); }
+/* A form wrapping body and actions keeps them in the panel's column. */
+.dialog > form { display: contents; }
+/* The author `display: flex` above would otherwise beat the UA's hidden state. */
+.dialog:not([open]) { display: none; opacity: 0; scale: var(--dialog-scale); translate: 0 var(--dialog-exit-y); }
+/* Leaving: the component holds the panel for the exit where `display` can't transition (it has left the top layer there). */
+.dialog[data-closing]:not([open]) { display: flex; z-index: var(--z-toast); }
+.dialog[open] {
+  transition-property: opacity, scale, translate, display, overlay;
+  transition-duration: var(--dur), var(--dur-slow), var(--dur-slow), var(--dur-slow), var(--dur-slow);
+  transition-timing-function: var(--ease-out), var(--ease-spring), var(--ease-emph), linear, linear;
+}
+.dialog::backdrop { background: var(--color-backdrop); transition: opacity var(--dur) var(--ease-out); }
+/* A leaving panel and its backdrop let clicks through, so the page (and the opener) answer at once. */
+.dialog:not([open]), .dialog:not([open])::backdrop { pointer-events: none; }
+.dialog:not([open])::backdrop { opacity: 0; }
+.dialog[open]::backdrop { transition-duration: var(--dur-slow); }
+@starting-style {
+  .dialog[open], .dialog[open]::backdrop { opacity: 0; }
+  .dialog[open] { scale: var(--dialog-scale); translate: 0 var(--dialog-enter-y); }
+}
+
+.dialog-body {
+  padding: 24px; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  /* Alpha mask, not a colour: opaque in the middle, fading over --fade-* at a scrolled edge. */
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--dialog-fade-top), #000 calc(100% - var(--dialog-fade-bottom)), transparent 100%);
+  transition: --dialog-fade-top var(--dur) var(--ease-out), --dialog-fade-bottom var(--dur) var(--ease-out);
+}
+.dialog-body[data-fade-top] { --dialog-fade-top: 28px; }
+.dialog-body[data-fade-bottom] { --dialog-fade-bottom: 28px; }
+.dialog-body:focus-visible { outline-offset: -2px; }
+.dialog-content { display: grid; align-content: start; gap: 16px; }
+.dialog-title { font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 600; text-wrap: balance; }
+.dialog-description { color: var(--color-text-hint); text-wrap: pretty; }
+.dialog-title + .dialog-description { margin-top: -8px; }
+.dialog-actions {
+  display: flex; justify-content: flex-end; gap: 8px; padding: 0 24px 24px; flex: none;
+  transition: box-shadow var(--dur) var(--ease-out), padding var(--dur) var(--ease-out);
+}
+/* Pinned actions get a hairline once the body scrolls under them. */
+.dialog[data-scrolls] .dialog-actions { padding-top: 16px; box-shadow: 0 -1px 0 var(--color-line); }
+
+/* Content fills in top to bottom when it mounts (the component mounts it on open, so a reopen mid-close does not replay it). */
+.dialog-content > *, .dialog-actions {
+  animation: st-rise-in var(--dur) var(--ease-out) backwards;
+  animation-delay: calc(var(--stagger) * 1.25 + var(--i, 0) * var(--stagger));
+}
+.dialog-content > :nth-child(2) { --i: 1; }
+.dialog-content > :nth-child(3) { --i: 2; }
+.dialog-content > :nth-child(4) { --i: 3; }
+.dialog-content > :nth-child(n + 5) { --i: 4; }
+.dialog-actions { --i: 4; }
+
+/* Tone icon: pops in on a spring and sends out one soft ring; a success tick draws itself. */
+.dialog-icon {
+  --tone: var(--color-accent);
+  position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--color-accent-soft); color: var(--tone);
+}
+.dialog-icon[data-tone="danger"] { --tone: var(--color-danger); background: var(--color-danger-soft); }
+.dialog-icon[data-tone="success"] { --tone: var(--color-success); background: var(--color-success-soft); }
+.dialog-icon > svg { width: var(--icon); height: var(--icon); }
+.dialog-content > .dialog-icon { animation: st-pop var(--dur-slow) var(--ease-spring) backwards; animation-delay: calc(var(--stagger) * 2); }
+.dialog-icon::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  animation: dialog-ring calc(var(--dur-slow) * 2.5) var(--ease-out) calc(var(--dur-slow) * 0.6) both;
+}
+.dialog-icon[data-tone="success"] path { stroke-dasharray: 24; animation: dialog-draw calc(var(--dur-slow) * 1.25) var(--ease-out) calc(var(--dur) * 0.8) both; }
+
+/* Typed confirmation: a wrong Enter shakes the field; the matching phrase turns it green and bumps the unlocked button. */
+.dialog .field-control.shake { animation: st-shake var(--dur-slow) var(--ease-out); }
+.dialog .field-control[data-match="true"] { border-color: var(--color-success); }
+.dialog .btn.unlocked { animation: dialog-bump var(--dur-slow) var(--ease-spring); }
+
+/* Busy: a thin indeterminate line runs along the top edge while the work is in flight. */
+.dialog[aria-busy="true"]::before {
+  content: ""; position: absolute; inset: 0 auto auto 0; z-index: var(--z-raised); width: 36%; height: 2px; border-radius: 0 2px 2px 0;
+  background: var(--color-accent); animation: dialog-progress calc(var(--dur-slow) * 4) var(--ease-emph) infinite;
+}
+
+/* Phone: an edge-attached bottom sheet, so ease-emph and no spring; stacked full-width buttons, primary on top. */
+@media (max-width: 520px) {
+  .dialog {
+    --dialog-scale: 1; --dialog-enter-y: 100%; --dialog-exit-y: 100%;
+    inset: auto 0 0; width: auto; margin: 0;
+    border-radius: calc(var(--radius-lg) * 1.75) calc(var(--radius-lg) * 1.75) 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px); transform-origin: 50% 100%;
+  }
+  .dialog[data-size="lg"] { width: auto; }
+  .dialog:not([open]) { transition-duration: var(--dur); }
+  .dialog[open] { transition-timing-function: var(--ease-out), linear, var(--ease-emph), linear, linear; }
+  .dialog::after { content: ""; position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--color-surface-3); }
+  .dialog-body { padding-top: 28px; }
+  .dialog-actions { flex-direction: column-reverse; }
+  .dialog-actions > .btn { width: 100%; }
+}
+
+/* Reduced motion: no travel or growth (base.css already makes every change instant); the busy line holds still. */
+@media (prefers-reduced-motion: reduce) {
+  .dialog { --dialog-scale: 1; --dialog-enter-y: 0px; --dialog-exit-y: 0px; }
+  .dialog[aria-busy="true"]::before { width: 100%; animation: none; opacity: 0.6; }
+}
+:root[data-motion="reduce"] .dialog { --dialog-scale: 1; --dialog-enter-y: 0px; --dialog-exit-y: 0px; }
+/* The JS timings read 0 in this mode, so the CSS must change at once too (base.css only covers the media query). */
+:root[data-motion="reduce"] :is(.dialog, .dialog::backdrop) { transition-duration: 0.01ms; }
+:root[data-motion="reduce"] :is(.dialog *, .dialog *::after) { animation: none !important; }
+:root[data-motion="reduce"] .dialog[aria-busy="true"]::before { width: 100%; animation: none; opacity: 0.6; }
+
+@keyframes dialog-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone), transparent 55%); } to { box-shadow: 0 0 0 12px color-mix(in srgb, var(--tone), transparent 100%); } }
+@keyframes dialog-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes dialog-bump { 40% { scale: 1.04; } }
+@keyframes dialog-progress { from { translate: -100% 0; } to { translate: 280% 0; } }

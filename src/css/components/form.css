@@ -1,0 +1,110 @@
+/* Form controls built on the field box (field.css), the Select listbox, form layout and the SaveBar
+   (from design/prototypes/form.html). */
+
+/* ---- Textarea: grows with its text, eased; measured on a hidden mirror so the live element's transition never resets ---- */
+textarea.field-textarea { min-height: 0; resize: none; overflow-y: hidden;
+  transition: border-color var(--dur) var(--ease-out), outline-color var(--dur) var(--ease-out), outline-width var(--dur) var(--ease-out), background-color var(--dur), height var(--dur) var(--ease-out); }
+.field-mirror { position: fixed; top: 0; left: 0; z-index: -1; height: 0 !important; min-height: 0; visibility: hidden; pointer-events: none; transition: none; }
+:root[data-motion="reduce"] textarea.field-textarea { transition-property: border-color, outline-color, background-color; }
+.field-count { display: inline-block; transition: color var(--dur) var(--ease-out); }
+.field-count[data-tone="warning"] { color: var(--color-warning); }
+.field-count[data-tone="danger"] { color: var(--color-danger); }
+
+/* ---- Search: icon, input, then the shortcut hint or the clear button in one slot ---- */
+.field-search { color: var(--color-text-hint); }
+.field-search > .field-input { color: var(--color-text); }
+.field-search input::-webkit-search-cancel-button, .field-search input::-webkit-search-decoration { appearance: none; }
+.field-trail { display: grid; place-items: center; flex: none; }
+.field-trail > * { grid-area: 1 / 1; }
+.field-trail kbd { padding: 1px 6px; border-radius: var(--radius-xs); background: var(--color-surface-2); color: var(--color-text-hint); font: 500 var(--text-xs) / var(--text-xs--line-height) var(--font-mono); white-space: nowrap; transition: opacity var(--dur-fast) var(--ease-out); }
+.field-search:is(:focus-within, [data-filled]) kbd { opacity: 0; }
+.field-clear { opacity: 0; scale: 0.6; pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), background var(--dur), color var(--dur); }
+.field-search[data-filled] .field-clear { opacity: 1; scale: 1; pointer-events: auto;
+  transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring), background var(--dur), color var(--dur); }
+:root[data-motion="reduce"] .field-clear { scale: 1; }
+
+/* ---- Password: the slash draws across the eye (with a gap cut behind it) while the text is shown ---- */
+.field-eye :is(.eye-slash, .eye-cut) { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--dur) var(--ease-in), opacity var(--dur-fast) var(--ease-in); }
+.field-eye .eye-cut { stroke: var(--color-surface); stroke-width: 5; transition-property: stroke-dashoffset, opacity, stroke; }
+.field-eye:hover .eye-cut { stroke: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); }
+.field-eye[aria-pressed="true"] :is(.eye-slash, .eye-cut) { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset var(--dur-slow) var(--ease-out), opacity var(--dur) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .field-eye :is(.eye-slash, .eye-cut) { stroke-dashoffset: 0; } }
+:root[data-motion="reduce"] .field-eye :is(.eye-slash, .eye-cut) { stroke-dashoffset: 0; }
+
+/* ---- Number: steppers at the end; a stepper at its limit dims ---- */
+.field-number > .field-input { font-variant-numeric: tabular-nums; }
+.field-steppers { display: flex; align-items: center; gap: 2px; flex: none; padding-left: 6px; margin-left: 2px; box-shadow: -1px 0 0 var(--color-line); }
+.field-steppers > .icon-btn[aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; background: transparent; scale: 1; }
+
+/* ---- Select: a button in the field box and a listbox panel (the panel's placement and entrance come from popover.css) ---- */
+.select { display: flex; align-items: center; gap: 8px; text-align: start; cursor: pointer; font: inherit; }
+.select-value { display: inline-block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-value[data-placeholder] { color: var(--color-text-hint); }
+.select-value[data-swap] { animation: st-rise-in var(--dur) var(--ease-out); }
+.select > .menu-chevron { color: var(--color-text-hint); transition: rotate var(--dur-slow) var(--ease-spring), color var(--dur); }
+.select[aria-expanded="true"] > .menu-chevron { color: var(--color-text); }
+.select-native { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; clip-path: inset(50%); }
+.menu.select-list { min-width: 0; }
+.select-option { display: flex; align-items: center; gap: 10px; min-height: var(--control-md); padding: 0 12px; border-radius: var(--radius-sm); cursor: pointer; transition: background var(--dur) var(--ease-out), color var(--dur); }
+.select-option[data-active] { background: var(--color-hover); }
+.select-option[aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; }
+.select-option-label { flex: 1; min-width: 0; }
+.select-option[aria-selected="true"] .select-option-label { font-weight: 500; }
+.select-option > svg { width: var(--icon); height: var(--icon); flex: none; color: var(--color-accent); opacity: 0; }
+.select-option[aria-selected="true"] > svg { opacity: 1; }
+@media (max-width: 520px) { .select-option { min-height: var(--row); padding: 0 16px; } }
+
+/* ---- Layout: a section has its title and hint on the left, fields on the right; stacks when narrow ---- */
+.form-section { display: grid; grid-template-columns: minmax(160px, 220px) minmax(0, 1fr); gap: 16px 40px; padding: 24px; }
+.form-section + .form-section { box-shadow: 0 -1px 0 var(--color-line); }
+.form-section-title { margin: 0 0 4px; font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 600; }
+.form-section-description { margin: 0; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+.form-section-body { display: grid; gap: 20px; min-width: 0; align-content: start; }
+.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: start; gap: 20px 16px; }
+@media (max-width: 760px) { .form-section { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 20px 16px; } }
+.fieldset { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.fieldset-legend { margin-bottom: 10px; padding: 0; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 700; }
+
+/* ---- SaveBar: docked at the bottom, rises when something changed; exits quicker and accelerates away ---- */
+.savebar {
+  --tone: var(--color-warning);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 56px; padding: 10px 10px 10px 16px;
+  border-radius: var(--radius-lg); background: var(--color-surface-raised); box-shadow: var(--shadow-2);
+  transition: translate var(--dur-slow) var(--ease-emph), opacity var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), left var(--dur-slow) var(--ease-emph), visibility 0s;
+}
+.savebar[data-docked] { position: fixed; z-index: var(--z-pane); left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(760px, calc(100vw - 32px)); margin: 0 auto; }
+/* Visibility flips only once it is gone, so Tab never lands on a hidden bar. */
+.savebar[data-state="hidden"] { translate: 0 calc(100% + 24px + env(safe-area-inset-bottom, 0px)); opacity: 0; visibility: hidden;
+  transition: translate var(--dur) var(--ease-in), opacity var(--dur) var(--ease-in), background-color var(--dur), box-shadow var(--dur), visibility 0s linear var(--dur); }
+.savebar:not([data-docked])[data-state="hidden"] { display: none; }
+.savebar[data-state="saved"] { --tone: var(--color-success); }
+.savebar[data-state="saving"] { --tone: var(--color-text-hint); }
+.savebar[data-state="error"] { --tone: var(--color-danger); background-color: color-mix(in srgb, var(--color-danger) 7%, var(--color-surface-raised));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-danger), transparent 55%), 0 2px 4px var(--color-shadow-near), 0 16px 40px -12px var(--color-shadow-far); }
+:root[data-motion="reduce"] .savebar { translate: none; }
+.savebar-icon { display: grid; place-items: center; flex: none; width: var(--icon-sm); height: var(--icon-sm); color: var(--tone); }
+.savebar-icon > * { grid-area: 1 / 1; width: var(--icon-sm); height: var(--icon-sm); opacity: 0; scale: 0.6; transition: opacity var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in); }
+.savebar-icon > .savebar-dot { width: var(--dot); height: var(--dot); border-radius: 999px; background: var(--color-warning); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning), transparent 78%); }
+/* While the bar slides away it keeps the icon of the state it left (data-was), so a saved tick never turns back into a dot. */
+.savebar:is([data-state="dirty"], [data-was="dirty"]) .savebar-dot, .savebar:is([data-state="saving"], [data-was="saving"]) .savebar-spin,
+.savebar:is([data-state="saved"], [data-was="saved"]) .savebar-ok, .savebar:is([data-state="error"], [data-was="error"]) .savebar-bad { opacity: 1; scale: 1; transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring); }
+.savebar:is([data-state="saving"], [data-was="saving"]) .savebar-spin { animation: st-spin calc(var(--dur-slow) * 3) linear infinite; }
+.savebar-ok path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset var(--dur-fast) var(--ease-in); }
+.savebar:is([data-state="saved"], [data-was="saved"]) .savebar-ok path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--dur-slow) var(--ease-out) calc(var(--dur-fast) / 2); }
+:root[data-motion="reduce"] .savebar-ok path { stroke-dashoffset: 0; }
+.savebar-text { flex: 1 1 200px; min-width: 0; font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; }
+.savebar[data-state="error"] .savebar-text { color: var(--color-danger); }
+.savebar-line { display: inline-block; }
+.savebar-line[data-swap] { animation: st-rise-in var(--dur) var(--ease-out); }
+.savebar-num { display: inline-grid; overflow: hidden; vertical-align: top; height: var(--text-sm--line-height); font-weight: 700; font-variant-numeric: tabular-nums; }
+.savebar-num > span { grid-area: 1 / 1; }
+.savebar-actions { display: flex; gap: 8px; margin-left: auto; }
+.savebar-actions kbd { font: 500 var(--text-xs) / var(--text-xs--line-height) var(--font-mono); }
+.savebar-discard { color: var(--color-danger); }
+.savebar-discard:hover { background: var(--color-danger-soft); color: var(--color-danger); }
+@media (max-width: 520px) {
+  .savebar[data-docked] { width: calc(100vw - 16px); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .savebar { padding: 8px 8px 8px 14px; }
+  .savebar kbd { display: none; }
+}

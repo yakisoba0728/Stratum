@@ -1,0 +1,40 @@
+# Stratum 작업 규칙
+
+Stratum은 **어떤 앱에나 쓰는 범용 컴포넌트 라이브러리**입니다. PgBase 관리자 UI는 디자인 규칙(토큰, 밀도, 모션)의 출처일 뿐, 만드는 대상이 아닙니다. 이 문서는 컴포넌트를 만드는 사람(사람이든 에이전트든)이 지켜야 할 규칙입니다.
+
+## 범용성
+- API는 도메인을 모른다: "레코드", "컬렉션", "스키마" 같은 개념을 prop·클래스·동작에 넣지 않는다. Table은 열과 행을 받는 데이터 표, SplitView는 목록-상세, Dialog는 제목·본문·동작.
+- 조합 가능하게: 작은 부품(`Dialog.Title`, `Menu.Item`처럼)과 합성, `className`/`style`/네이티브 속성 전달, 제어·비제어 모두 지원.
+- 데모·테스트 문구는 여러 앱 상황을 섞는다(프로젝트, 팀원, 결제, 알림, 파일, 일정 등). DB 관리 화면만으로 채우지 않는다.
+
+## 구성
+- `scripts/tokens.mjs` — 토큰의 유일한 원본. `npm run tokens`가 `src/css/tokens.css`, `src/css/theme.css`, `design/tokens.json`(Pen 변수)을 만든다. 생성된 파일은 직접 고치지 않는다.
+- `src/css/` — 프레임워크 없이 쓰는 CSS. `stratum.css`(Tailwind 없이), `tailwind.css`(Tailwind v4와 함께), `base.css`(공용 키프레임 `st-*`), `components/<이름>.css`.
+- `src/react/<이름>/` — React 19 컴포넌트와 단위 테스트(`*.test.tsx`), `index.ts`로 export.
+- `src/react/internal/` — 공용 헬퍼: `motion.ts`(`reducedMotion`, `duration`, `easing`, `ms`, `animateOnce`, `replayClass`), `layers.ts`(열린 모달 스택), `focus.ts`(`quietly`, `returnFocus`), `refs.ts`(`setRef`, `mergeRefs`), `controllable.ts`(`useControllable`), `platform.ts`(`useIsMac`), `content.ts`(`hasContent`), `typeahead.ts`(`matchesTypeahead`, 한글 초성 포함), `cx.ts`. 오버레이 위치 잡기는 `popover/place.ts`.
+- 상대 import에는 확장자 `.js`를 붙인다(`./Button.js`, `./dialog/index.js`). 배포 d.ts가 `moduleResolution: nodenext`에서도 읽히게 하기 위해서다.
+- `playground/pages/<이름>.tsx` — 데모 페이지. `export const title`과 default 컴포넌트만 두면 자동으로 목록에 붙는다.
+- `tests/e2e/<이름>.spec.ts` — Playwright 테스트(Chromium·WebKit·Firefox).
+- `design/prototypes/*.html` — 동작 사양. 컴포넌트는 이 프로토타입의 동작을 옮긴다(옵션 패널, `--slow`는 옮기지 않는다. "Stratum" 표시된 효과는 모두 기본 동작).
+
+## 공용 파일
+`src/react/index.ts`, `src/css/components/index.css`, `package.json`, 설정 파일, `src/react/internal/*`, `scripts/tokens.mjs`는 리드만 고친다. 필요한 변경은 보고서에 적는다. 각 컴포넌트는 자기 폴더와 자기 CSS 파일, 자기 플레이그라운드 페이지, 자기 e2e 파일만 고친다.
+
+## CSS
+- 토큰만 쓴다: `var(--color-*)`, `--radius-*`, `--text-*`(+`--line-height`), `--ease-*`, `--dur-fast|dur|dur-slow`, `--control-*` 등. 하드코딩 색 금지(그림자 recipe는 `--shadow-1|2`).
+- 클래스는 PgBase처럼 의미 단위(`.btn`, `.btn-secondary`, `.menu`, `.menu-item`). 접두어 없음. 상태는 ARIA/데이터 속성으로(`[aria-selected]`, `[data-state]`).
+- 모션: 나타나거나 바뀌는 것 `--ease-out`, 사라지는 것은 더 짧게 `--ease-in`, 가장자리에 붙은 면(패널, 서랍, 시트) `--ease-emph`, spring(`--ease-spring`)은 작은 팝·떠 있는 것에만. 선·하이라이트는 튕기지 않고 감속. 퇴장은 입장보다 빠르게.
+- 다시 열기·빠른 연속 입력에서 깜빡이지 않게: 입장은 `@starting-style` 전환이나 `animateOnce`(같은 키의 이전 애니메이션 취소)로. 다시 시작되는 keyframes로 입장을 만들지 않는다.
+- 닫히는 동안 크기·배치가 바뀌지 않게: 열린 상태 전용 선택자(`[open]`, `:popover-open`)에 레이아웃을 두지 않는다.
+- 동작 줄이기(`prefers-reduced-motion`, 또는 테스트용 `<html data-motion="reduce">`): 이동·확대 없이 opacity만. `base.css`의 전역 규칙과 `reducedMotion()`을 존중한다.
+
+## React
+- 함수 컴포넌트, `ref`는 prop으로(React 19). 네이티브 요소와 속성을 먼저 쓴다(`<dialog>`, `popover`, `popovertarget`, `<input type=checkbox>`).
+- 접근성: 역할·이름·키보드(WAI-ARIA APG 패턴), 포커스 이동과 복귀, `aria-live`.
+- 문구 기본값은 한국어. 바꿀 수 있게 prop으로 연다.
+- 의존성 추가 금지(필요하면 보고).
+
+## 테스트
+- 단위(`npm test`): 역할·이름·상태·키보드·콜백.
+- 브라우저(`PW_PORT=<내 포트> npx playwright test tests/e2e/<이름>.spec.ts`, 테스트 서버는 HMR이 꺼져 있고 결과는 `test-results/<포트>`에 쌓인다): **실제 입력**(`page.mouse`, `page.keyboard`, `locator.click`)으로. 애니메이션은 끝난 뒤만이 아니라 **중간 상태를 샘플링**한다(위치·크기·opacity). 빠른 연속 입력, 다시 열기, 닫히는 도중 크기 유지, 동작 줄이기(`page.emulateMedia({ reducedMotion: "reduce" })`)를 확인한다. `@axe-core/playwright`로 위반 0.
+- 끝나기 전에 `npm run typecheck`, `npm test`, 내 e2e가 모두 통과해야 한다.

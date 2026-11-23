@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stratum Form</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* shortcut: tokens are copied from table.html / menu.html; move the prototypes onto one shared stylesheet once the package exists. */
+:root {
+  color-scheme: light dark;
+  --font-sans: "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  --text-xs: 12px; --text-sm: 13px; --leading-sm: 18px; --text-base: 14px; --leading-base: 22px;
+  --radius-xs: 3px; --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+  --control-md: 40px; --control-sm: 34px; --control-xs: 28px;
+
+  --slow: 1; /* demo only: slow-motion multiplier */
+  --dur-fast: calc(120ms * var(--slow));
+  --dur: calc(180ms * var(--slow));
+  --dur-slow: calc(320ms * var(--slow));
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  /* Movement durations: reduced motion zeroes these, so only colour and opacity still fade. */
+  --m-fast: var(--dur-fast); --m: var(--dur); --m-slow: var(--dur-slow);
+  --rise: 6px; --press: 0.96; --scale-from: 0.96; --pop-from: 0.6; --turn: 180deg; --ring-from: 0px;
+
+  --color-accent: light-dark(#336791, #8db4dc);
+  --color-accent-text: light-dark(#fff, #101214);
+  --color-accent-hover: color-mix(in srgb, var(--color-accent), light-dark(#000, #fff) 10%);
+  --color-accent-soft: color-mix(in srgb, var(--color-accent), var(--color-surface) 88%);
+  --color-focus-ring: color-mix(in srgb, var(--color-accent), transparent 70%);
+  --color-success: light-dark(#1d7a4a, #5cc28b);
+  --color-warning: light-dark(#a35c00, #e3a548);
+  --color-danger: light-dark(#b42335, #f07c86);
+  --color-danger-text: light-dark(#fff, #101214);
+  --color-bg: color-mix(in oklab, var(--color-accent) 5%, light-dark(#edeff2, #0d0e10));
+  --color-surface: light-dark(#fff, #16171a);
+  --color-surface-raised: light-dark(#fff, #1d1f23);
+  --color-surface-1: color-mix(in oklab, var(--color-accent) 2%, light-dark(#f4f5f7, #202226));
+  --color-surface-2: color-mix(in oklab, var(--color-accent) 3%, light-dark(#ebedf0, #282a2f));
+  --color-surface-3: color-mix(in oklab, var(--color-accent) 3%, light-dark(#dfe2e6, #33363c));
+  --color-line: light-dark(rgb(16 24 40 / 9%), rgb(255 255 255 / 8.5%));
+  --color-hover: color-mix(in srgb, var(--color-text), transparent 94%);
+  --color-text: light-dark(#1b1e23, #e8e9eb);
+  --color-text-hint: light-dark(#5d636b, #9da2aa);
+  --color-border-control: light-dark(#8e9297, #75787f);
+  --color-shadow-near: light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 35%));
+  --color-shadow-far: light-dark(rgb(16 24 40 / 10%), rgb(0 0 0 / 50%));
+  --shadow-2: 0 0 0 1px var(--color-line), 0 2px 4px var(--color-shadow-near), 0 16px 40px -12px var(--color-shadow-far);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { :root { --m-fast: 0s; --m: 0s; --m-slow: 0s; --rise: 0px; --press: 1; --scale-from: 1; --pop-from: 1; --turn: 0deg; --ring-from: 3px; } }
+:root.reduce { --m-fast: 0s; --m: 0s; --m-slow: 0s; --rise: 0px; --press: 1; --scale-from: 1; --pop-from: 1; --turn: 0deg; --ring-from: 3px; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding: 24px 0 120px; }
+html, body { margin: 0; }
+body { min-height: 100dvh; background: var(--color-bg); color: var(--color-text); font: var(--text-base) / var(--leading-base) var(--font-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; }
+h1, h2, p { margin: 0; }
+button, input, textarea { font: inherit; color: inherit; }
+/* The control boxes draw their own ring (below), so the generic outline skips them and their inner inputs. */
+:focus-visible:not(.box, .bare) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+svg { flex: none; }
+.ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+[hidden] { display: none !important; }
+kbd { font: 500 11px/16px var(--font-mono); }
+
+/* Demo page */
+.page { max-width: 960px; margin: 0 auto; padding: 48px 16px 140px; display: grid; gap: 24px; }
+.eyebrow { font: 500 12px/18px var(--font-mono); letter-spacing: 1px; color: var(--color-text-hint); }
+.page h1 { font-size: 28px; line-height: 36px; font-weight: 600; }
+.lead { color: var(--color-text-hint); max-width: 680px; }
+.panel { display: grid; gap: 16px; padding: 20px; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); }
+.panel > h2 { font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: 500; color: var(--color-text-hint); }
+.hint { color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm); }
+.log { font: var(--text-sm) / var(--leading-sm) var(--font-mono); color: var(--color-text-hint); min-height: 18px; }
+.log b { color: var(--color-text); font-weight: 500; }
+.swap { display: inline-block; animation: rise-in var(--dur) var(--ease-out); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.toolbar .searchbar { flex: 0 1 340px; margin-left: auto; }
+.back { display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-hint); font-size: var(--text-sm); text-decoration: none; border-radius: var(--radius-sm); transition: color var(--dur) var(--ease-out); }
+.back:hover { color: var(--color-text); }
+.toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 4px 16px; }
+.toggle { display: flex; align-items: center; gap: 10px; min-height: var(--control-sm); cursor: pointer; }
+.toggle small { color: var(--color-text-hint); font-size: var(--text-sm); }
+.toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-accent); }
+.tag { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius-md); background: var(--color-surface-2); }
+.seg button { height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-hint); cursor: pointer; transition: background var(--dur), color var(--dur); }
+.seg button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 2px var(--color-shadow-near); }
+
+/* Buttons (table.html) */
+.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--control-sm); padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: var(--color-surface-2); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background var(--dur) var(--ease-out), color var(--dur), opacity var(--dur), scale var(--m-slow) var(--ease-spring); }
+.btn:hover { background: var(--color-surface-3); }
+.btn:active:not(:disabled, [aria-busy="true"]) { scale: var(--press); transition-duration: var(--dur), var(--dur), var(--dur), var(--m-fast); }
+.btn.md { height: var(--control-md); padding: 0 14px; font-size: var(--text-base); }
+.btn.primary { background: var(--color-accent); color: var(--color-accent-text); font-weight: 600; }
+.btn.primary:hover { background: var(--color-accent-hover); }
+.btn.ghost { background: transparent; color: var(--color-danger); }
+.btn.ghost:hover { background: color-mix(in srgb, var(--color-danger), transparent 90%); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn[aria-busy="true"] { cursor: progress; }
+.btn kbd { opacity: 0.7; }
+.btn .label { display: inline-block; }
+.btn > .busy { position: absolute; inset: 0; margin: auto; opacity: 0; transition: opacity var(--dur-fast); }
+.btn[aria-busy="true"] > :not(.busy) { opacity: 0; }
+.btn[aria-busy="true"] > .busy { opacity: 1; animation: spin calc(var(--dur-slow) * 3) linear infinite; }
+.btn > .label, .btn > kbd { transition: opacity var(--dur-fast); }
+.btn .i-check { display: none; color: var(--color-success); }
+.btn[data-copied] .i-copy { display: none; }
+.btn[data-copied] .i-check { display: block; animation: pop var(--m-slow) var(--ease-spring); }
+
+/* ---- Form layout (PgBase FormSection: title and hint on the left, fields on the right; stacks when narrow) ---- */
+.form-head { display: flex; align-items: baseline; gap: 12px; padding: 20px 24px 4px; }
+.form-head h2 { font-size: 18px; line-height: 26px; font-weight: 600; outline: 0; }
+.form-head code { font: var(--text-xs) / 18px var(--font-mono); color: var(--color-text-hint); }
+form.panel { padding: 0; gap: 0; }
+.form-section { display: grid; grid-template-columns: minmax(160px, 220px) minmax(0, 1fr); gap: 16px 40px; padding: 24px; transition: opacity var(--dur) var(--ease-out); }
+.form-section + .form-section { box-shadow: 0 -1px 0 var(--color-line); }
+.form-section > header { transition: opacity var(--dur) var(--ease-out); }
+.form-section > header h3 { margin: 0 0 4px; font-size: var(--text-base); line-height: var(--leading-base); font-weight: 600; }
+.fields { display: grid; gap: 20px; min-width: 0; }
+.field-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: start; gap: 20px 16px; }
+.field-inline { display: flex; align-items: flex-start; gap: 8px; }
+.field-inline > .field-wrap { flex: 1; }
+.field-inline > .btn { flex: none; margin-top: calc(var(--leading-sm) + 6px); }
+legend { margin-bottom: 10px; padding: 0; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: 700; }
+@media (max-width: 760px) { .form-section { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 20px 16px; } .form-head { padding: 16px 16px 0; } }
+
+/* ---- Field: label above, one control box, hint or error below ---- */
+.field-wrap { position: relative; display: grid; min-width: 0; transition: opacity var(--dur) var(--ease-out); }
+.dim { opacity: 0.35; }
+.field-label { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: 500; transition: color var(--dur) var(--ease-out); }
+.field-label .req { color: var(--color-danger); }
+.field-label .aside { margin-left: auto; font: var(--text-xs) / 18px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--color-text-hint); transition: color var(--dur) var(--ease-out); }
+.aside.warn { color: var(--color-warning); }
+.aside.over { color: var(--color-danger); }
+/* Stratum: the label takes the accent while its field has focus, the danger colour while it is invalid. */
+.field-wrap:focus-within > .field-label { color: var(--color-accent); }
+.field-wrap[data-invalid] > .field-label { color: var(--color-danger); }
+
+/* The one control box: inputs, the select trigger, the textarea, the search box and every composite control. */
+.box { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; height: var(--control-md); padding: 0 12px; border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); outline: 0;
+  /* The focus ring grows out from the edge; reduced motion (or the option off) starts it at full width, so it only fades. */
+  box-shadow: 0 0 0 var(--ring-from) transparent;
+  transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out), color var(--dur); }
+body:not(.grow) .box { --ring-from: 3px; }
+.box:hover:not(:focus-within, [readonly], :disabled) { border-color: var(--color-text-hint); }
+.box:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-focus-ring); }
+/* An invalid field keeps its danger edge; the focus ring stays accent so focus still shows. */
+.field-wrap[data-invalid] .box { border-color: var(--color-danger); }
+.box[readonly], .box:disabled { background-color: var(--color-surface-1); color: var(--color-text-hint); }
+.box::placeholder, .bare::placeholder { color: var(--color-text-hint); }
+.bare { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; color: inherit; outline: 0; }
+.mono { font-family: var(--font-mono); font-size: var(--text-sm); }
+.box.composite { overflow: hidden; }
+.affix { flex: none; color: var(--color-text-hint); font: var(--text-sm) / 1 var(--font-mono); white-space: nowrap; }
+.affix.pre { margin-right: -8px; }
+/* Small icon buttons that sit against the box's end (reveal, clear, steppers). */
+.ib { display: grid; place-items: center; flex: none; width: var(--control-xs); height: var(--control-xs); padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-hint); cursor: pointer;
+  transition: background var(--dur) var(--ease-out), color var(--dur), opacity var(--dur), scale var(--m-slow) var(--ease-spring); }
+.ib:hover:not([aria-disabled="true"]) { background: var(--color-hover); color: var(--color-text); }
+.ib:active:not([aria-disabled="true"]) { scale: 0.9; transition-duration: var(--dur), var(--dur), var(--dur), var(--m-fast); }
+.ib[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+.box > .ib:last-child, .box > .steppers:last-child, .box > .trail:last-child { margin-right: -6px; }
+
+/* Revert: each restored box blinks once with the accent (Stratum). */
+.box.flash { animation: flash calc(var(--dur-slow) * 2) var(--ease-out) backwards; }
+
+/* Hint, error and caps-lock rows ease their height open (grid 0fr → 1fr) while the text slides in (Stratum). */
+.reveal { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--m) var(--ease-out), opacity var(--dur-fast) var(--ease-in); }
+.reveal > div { min-height: 0; overflow: hidden; }
+.reveal p { display: flex; align-items: flex-start; gap: 6px; padding-top: 6px; font-size: var(--text-sm); line-height: var(--leading-sm); color: var(--color-text-hint); translate: 0 calc(-1 * var(--rise)); transition: translate var(--m) var(--ease-in); }
+.reveal.open { grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows var(--m) var(--ease-out), opacity var(--dur) var(--ease-out); }
+.reveal.open p { translate: 0 0; transition: translate var(--m-slow) var(--ease-out); }
+.reveal.err p { color: var(--color-danger); }
+.reveal.caps p { color: var(--color-warning); }
+.reveal p svg { width: 14px; height: 14px; margin-top: 2px; }
+
+/* ---- Select: a button and a listbox popover (menu.html panel) ---- */
+.select { justify-content: space-between; text-align: left; cursor: pointer; }
+.select .val { display: inline-block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select .chev { color: var(--color-text-hint); transition: rotate var(--m-slow) var(--ease-spring), color var(--dur); }
+.select[aria-expanded="true"] .chev { rotate: var(--turn); color: var(--color-text); }
+.listbox {
+  --shift: calc(-1 * var(--rise));
+  position: fixed; inset: auto; margin: 0; max-width: calc(100vw - 16px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 4px; border: 0; border-radius: var(--radius-lg); background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-2);
+  transition: opacity var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete;
+}
+.listbox[data-side="above"] { --shift: var(--rise); }
+.listbox:popover-open { transition-duration: var(--dur), var(--dur-slow), var(--dur-slow), var(--dur), var(--dur); transition-timing-function: var(--ease-out), var(--ease-spring), var(--ease-spring), linear, linear; }
+.listbox:not(:popover-open) { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); }
+@starting-style { .listbox:popover-open { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); } }
+.listbox::backdrop { background: transparent; }
+.opt { display: flex; align-items: center; gap: 10px; min-height: var(--control-md); padding: 0 12px; border-radius: var(--radius-sm); cursor: pointer; transition: background var(--dur) var(--ease-out); }
+.opt .name { flex: 1; }
+.opt.active { background: var(--color-hover); }
+.opt .check { color: var(--color-accent); width: 18px; height: 18px; }
+.opt[aria-selected="false"] .check { visibility: hidden; }
+.opt[aria-selected="true"] .name { font-weight: 500; }
+:root.reduce .listbox { transition-duration: var(--dur-fast) !important; }
+@media (prefers-reduced-motion: reduce) { .listbox { transition-duration: var(--dur-fast) !important; } }
+
+/* ---- Textarea: grows with its text, eased; scrolls past ten rows ---- */
+textarea.box { display: block; height: 84px; padding: 8px 12px; resize: none; overflow-y: hidden; line-height: var(--leading-base);
+  transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out), height var(--m) var(--ease-out); }
+textarea.mirror { position: absolute; left: 0; top: 0; z-index: -1; height: 0 !important; visibility: hidden; pointer-events: none; transition: none; }
+
+/* ---- Search: icon, input, then the shortcut hint or the clear button in one slot ---- */
+.searchbar { color: var(--color-text-hint); cursor: text; }
+.searchbar .bare { color: var(--color-text); }
+.searchbar input::-webkit-search-cancel-button, .searchbar input::-webkit-search-decoration { appearance: none; }
+.trail { display: grid; place-items: center; }
+.trail > * { grid-area: 1 / 1; }
+.trail kbd { padding: 1px 6px; border-radius: var(--radius-xs); background: var(--color-surface-2); color: var(--color-text-hint); transition: opacity var(--dur-fast) var(--ease-out); }
+.searchbar:focus-within kbd, .searchbar.has kbd { opacity: 0; }
+.clear { opacity: 0; scale: var(--pop-from); pointer-events: none; transition: opacity var(--dur-fast) var(--ease-in), scale var(--m-fast) var(--ease-in), background var(--dur), color var(--dur); }
+.searchbar.has .clear { opacity: 1; scale: 1; pointer-events: auto; transition: opacity var(--dur) var(--ease-out), scale var(--m-slow) var(--ease-spring), background var(--dur), color var(--dur); }
+
+/* ---- Password: the slash draws across the eye (with a gap cut behind it) when the text is shown ---- */
+.eye svg { width: 16px; height: 16px; }
+.eye .slash, .eye .cut { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--m) var(--ease-in), opacity var(--dur-fast) var(--ease-in); }
+.eye .cut { stroke: var(--color-surface); stroke-width: 5; transition-property: stroke-dashoffset, opacity, stroke; }
+.eye:hover .cut { stroke: color-mix(in srgb, var(--color-text) 6%, var(--color-surface)); }
+.eye[aria-pressed="true"] :is(.slash, .cut) { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset var(--m-slow) var(--ease-out), opacity var(--dur) var(--ease-out); }
+:root.reduce .eye :is(.slash, .cut) { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) { .eye :is(.slash, .cut) { stroke-dashoffset: 0; } }
+
+/* ---- Number: steppers at the end, press and hold repeats ---- */
+.steppers { display: flex; align-items: center; gap: 2px; padding-left: 6px; margin-left: 2px; box-shadow: -1px 0 0 var(--color-line); }
+.num-box .bare { font-variant-numeric: tabular-nums; }
+
+/* ---- SaveBar: docked at the bottom, rises when the form becomes dirty ---- */
+.savebar { --tone: var(--color-warning);
+  position: fixed; z-index: 20; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(760px, calc(100vw - 32px)); margin: 0 auto;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 56px; padding: 10px 10px 10px 16px; border-radius: var(--radius-lg); background: var(--color-surface-raised); box-shadow: var(--shadow-2);
+  transition: translate var(--m-slow) var(--ease-emph), opacity var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), visibility 0s; }
+/* Exits are quicker and accelerate away; visibility flips only once it is gone, so Tab never lands on a hidden bar. */
+.savebar[data-state="hidden"] { translate: 0 calc(100% + 24px + env(safe-area-inset-bottom, 0px)); opacity: 0; visibility: hidden;
+  transition: translate var(--m) var(--ease-in), opacity var(--dur) var(--ease-in), background-color var(--dur), box-shadow var(--dur), visibility 0s linear var(--dur); }
+.savebar[data-state="saved"] { --tone: var(--color-success); }
+.savebar[data-state="saving"] { --tone: var(--color-text-hint); }
+.savebar[data-state="error"] { --tone: var(--color-danger); background-color: color-mix(in srgb, var(--color-danger) 7%, var(--color-surface-raised));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-danger), transparent 55%), 0 2px 4px var(--color-shadow-near), 0 16px 40px -12px var(--color-shadow-far); }
+.sb-icon { display: grid; place-items: center; flex: none; width: 16px; height: 16px; color: var(--tone); }
+.sb-icon > * { grid-area: 1 / 1; opacity: 0; scale: var(--pop-from); transition: opacity var(--dur-fast) var(--ease-in), scale var(--m-fast) var(--ease-in); }
+.sb-icon .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--color-warning); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning), transparent 78%); }
+/* While the bar slides away it keeps the icon of the state it left (data-was), so a saved tick never turns back into a dot. */
+.savebar:is([data-state="dirty"], [data-was="dirty"]) .dot, .savebar:is([data-state="saving"], [data-was="saving"]) .sb-spin, .savebar:is([data-state="saved"], [data-was="saved"]) .sb-ok, .savebar:is([data-state="error"], [data-was="error"]) .sb-bad { opacity: 1; scale: 1; transition: opacity var(--dur) var(--ease-out), scale var(--m-slow) var(--ease-spring); }
+.savebar:is([data-state="saving"], [data-was="saving"]) .sb-spin { animation: spin calc(var(--dur-slow) * 3) linear infinite; }
+.sb-ok path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset var(--m-fast) var(--ease-in); }
+.savebar:is([data-state="saved"], [data-was="saved"]) .sb-ok path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--m-slow) var(--ease-out) calc(var(--dur-fast) / 2); }
+:root.reduce .sb-ok path { stroke-dashoffset: 0 !important; }
+.sb-text { flex: 1 1 200px; min-width: 0; font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: 500; }
+.savebar[data-state="error"] .sb-text { color: var(--color-danger); }
+.sb-text .line { display: inline-block; }
+.num { display: inline-grid; overflow: hidden; vertical-align: top; height: var(--leading-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+.num > span { grid-area: 1 / 1; }
+.sb-actions { display: flex; gap: 8px; margin-left: auto; }
+@media (max-width: 520px) { .savebar { width: calc(100vw - 16px); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); padding: 8px 8px 8px 14px; } .savebar kbd { display: none; } .toolbar .searchbar { flex: 1 1 100%; } }
+
+@keyframes rise-in { from { opacity: 0; translate: 0 var(--rise); } }
+@keyframes pop { from { opacity: 0; scale: var(--pop-from); } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes flash { from { background-color: var(--color-accent-soft); border-color: var(--color-accent); } }
+</style>
+</head>
+<body class="grow shake roll flash guard">
+<main class="page">
+  <header style="display:grid;gap:8px">
+    <span class="eyebrow">STRATUM · FORM PROTOTYPE</span>
+    <h1>Form</h1>
+    <p class="lead">동작 사양 프로토타입입니다. 실제 컴포넌트는 src/react에 있고, 둘이 다르면 코드가 기준입니다.<br>프로젝트 설정을 바꿔 보세요. 칸을 벗어나면 그 자리에서 검사하고, 바꾼 칸이 생기면 아래에서 저장 줄이 올라옵니다. <kbd>⌘S</kbd>·<kbd>Ctrl S</kbd>로 저장하고, <kbd>/</kbd>나 <kbd>⌘K</kbd>로 설정 검색에 갑니다. 저장하지 않고 "프로젝트 목록"으로 나가려 하면 저장 줄이 흔들리며 알려 줍니다.</p>
+  </header>
+
+  <div class="toolbar">
+    <a class="back" id="leave" href="#projects"><i data-i="back" class="ico"></i>프로젝트 목록</a>
+    <div class="box searchbar composite" id="sb">
+      <i data-i="search" class="ico"></i>
+      <input class="bare" id="q" type="search" placeholder="설정 검색" aria-label="설정 검색" autocomplete="off" spellcheck="false" aria-keyshortcuts="Meta+K Control+K /" aria-describedby="log">
+      <span class="trail"><kbd id="k-search">⌘K</kbd><button type="button" class="ib clear" id="clear" aria-label="검색어 지우기" tabindex="-1"><i data-i="x" class="ico"></i></button></span>
+    </div>
+  </div>
+  <p class="log" id="log" aria-live="polite"></p>
+
+  <form class="panel" id="form" novalidate aria-labelledby="form-h">
+    <div class="form-head"><h2 id="form-h" tabindex="-1">내 블로그 · 프로젝트 설정</h2><code>my-blog</code></div>
+
+    <section class="form-section" aria-labelledby="s1">
+      <header><h3 id="s1">기본 정보</h3><p class="hint">프로젝트 주소와 소개는 초대받은 사람과 공개 페이지에 보입니다. 주소를 바꾸면 이전 링크는 더 이상 열리지 않습니다.</p></header>
+      <div class="fields">
+        <div class="field-wrap" data-key="slug">
+          <label class="field-label" for="slug">프로젝트 주소<span class="req" aria-hidden="true">*</span></label>
+          <input class="box mono" id="slug" value="my-blog" required autocomplete="off" spellcheck="false">
+          <div class="reveal open hint-row"><div><p id="slug-hint">영문 소문자로 시작하고 소문자·숫자·-만 씁니다.</p></div></div>
+        </div>
+        <div class="field-wrap" data-key="visibility">
+          <label class="field-label" id="visibility-l" for="visibility">공개 범위<span class="req" aria-hidden="true">*</span></label>
+          <button type="button" class="box select" id="visibility" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="visibility-l visibility-v" data-value="team"><span class="val" id="visibility-v">팀만</span><i data-i="chev" class="ico chev"></i></button>
+          <div class="reveal open hint-row"><div><p id="visibility-hint">전체 공개로 바꾸면 링크를 아는 누구나 볼 수 있습니다.</p></div></div>
+        </div>
+        <div class="field-wrap" data-key="desc">
+          <label class="field-label" for="desc">소개<span class="aside" id="desc-count" aria-hidden="true"></span></label>
+          <textarea class="box" id="desc" data-limit="200" spellcheck="false">개인 블로그와 포트폴리오를 함께 운영합니다.</textarea>
+          <div class="reveal open hint-row"><div><p id="desc-hint">공개 페이지 맨 위에 보입니다. 200자까지 씁니다.</p></div></div>
+        </div>
+        <div class="field-inline">
+          <div class="field-wrap">
+            <label class="field-label" for="cid">초대 코드</label>
+            <input class="box mono" id="cid" value="JOIN-8F2A-91C3" readonly aria-describedby="cid-hint">
+            <div class="reveal open hint-row"><div><p id="cid-hint">팀원에게 보내면 이 코드로 참여합니다. 직접 바꿀 수는 없습니다.</p></div></div>
+          </div>
+          <button type="button" class="btn md" id="copy"><i data-i="copy" class="ico i-copy"></i><i data-i="check" class="ico i-check"></i><span class="label">복사</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="form-section" aria-labelledby="s2">
+      <header><h3 id="s2">글 목록</h3><p class="hint">방문자가 글 목록을 처음 열 때의 모양입니다.</p></header>
+      <div class="fields">
+        <div class="field-pair">
+          <div class="field-wrap" data-key="sort">
+            <label class="field-label" id="sort-l" for="sort">정렬 기준</label>
+            <button type="button" class="box select" id="sort" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="sort-l sort-v" data-value="latest"><span class="val" id="sort-v">최신순</span><i data-i="chev" class="ico chev"></i></button>
+          </div>
+          <div class="field-wrap" data-key="perPage">
+            <label class="field-label" for="perPage">페이지당 글</label>
+            <div class="box composite num-box"><input class="bare mono" id="perPage" value="20" inputmode="numeric" role="spinbutton" aria-valuemin="5" aria-valuemax="100" data-min="5" data-max="100" data-step="5" autocomplete="off"><span class="affix">개</span><span class="steppers"><button type="button" class="ib" data-dir="-1" aria-label="줄이기" tabindex="-1"><i data-i="minus" class="ico"></i></button><button type="button" class="ib" data-dir="1" aria-label="늘리기" tabindex="-1"><i data-i="plus" class="ico"></i></button></span></div>
+            <div class="reveal open hint-row"><div><p id="perPage-hint">5에서 100까지, 5씩 바뀝니다.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="form-section" aria-labelledby="s3">
+      <header><h3 id="s3">업로드와 연동</h3><p class="hint">첨부 파일 제한, 그리고 새 글이 올라오면 알릴 주소입니다.</p></header>
+      <div class="fields">
+        <fieldset>
+          <legend>파일 업로드</legend>
+          <div class="field-pair">
+            <div class="field-wrap" data-key="maxSize">
+              <label class="field-label" for="maxSize">최대 크기</label>
+              <div class="box composite num-box"><input class="bare mono" id="maxSize" value="10" inputmode="numeric" role="spinbutton" aria-valuemin="1" aria-valuemax="100" data-min="1" data-max="100" data-step="1" autocomplete="off"><span class="affix">MB</span><span class="steppers"><button type="button" class="ib" data-dir="-1" aria-label="줄이기" tabindex="-1"><i data-i="minus" class="ico"></i></button><button type="button" class="ib" data-dir="1" aria-label="늘리기" tabindex="-1"><i data-i="plus" class="ico"></i></button></span></div>
+            </div>
+            <div class="field-wrap" data-key="mime">
+              <label class="field-label" for="mime">허용 형식</label>
+              <input class="box mono" id="mime" value="image/*, application/pdf" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+        </fieldset>
+        <div class="field-wrap" data-key="webhook">
+          <label class="field-label" for="webhook">웹훅 주소</label>
+          <div class="box composite"><span class="affix pre">https://</span><input class="bare mono" id="webhook" value="hooks.example.com/blog" autocomplete="off" spellcheck="false"></div>
+          <div class="reveal open hint-row"><div><p id="webhook-hint">비워 두면 알리지 않습니다. https://는 붙여 넣어도 알아서 뺍니다.</p></div></div>
+        </div>
+        <div class="field-wrap" data-key="secret">
+          <label class="field-label" for="secret">서명 키</label>
+          <div class="box composite"><input class="bare mono" id="secret" type="password" placeholder="12자 이상" autocomplete="new-password" spellcheck="false"><button type="button" class="ib eye" id="eye" aria-label="서명 키 보기" aria-pressed="false"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/><path class="cut" pathLength="1" d="m3 3 18 18"/><path class="slash" pathLength="1" d="m3 3 18 18"/></svg></button></div>
+          <div class="reveal open hint-row"><div><p id="secret-hint">웹훅 요청에 서명합니다. 비워 두면 서명하지 않습니다.</p></div></div>
+          <div class="reveal caps" id="caps"><div><p role="status"><i data-i="warn" class="ico"></i>Caps Lock이 켜져 있습니다.</p></div></div>
+        </div>
+      </div>
+    </section>
+  </form>
+
+  <section class="panel" aria-labelledby="opt-h">
+    <h2 id="opt-h">옵션</h2>
+    <div class="toggles">
+      <label class="toggle"><input type="checkbox" id="opt-slow"> 느리게 보기 <small>× 4</small></label>
+      <label class="toggle"><input type="checkbox" id="opt-grow" checked> 포커스 링 자라남 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-shake" checked> 잘못된 칸 흔들림 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-roll" checked> 변경 수 굴러감 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-flash" checked> 되돌린 칸 깜빡임 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-guard" checked> 나갈 때 저장 줄로 알림 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-fail"> 서버 오류 흉내</label>
+      <label class="toggle"><input type="checkbox" id="opt-reduce"> 동작 줄이기 흉내</label>
+    </div>
+    <p class="hint">"나갈 때 저장 줄로 알림"을 끄면 PgBase처럼 확인 대화상자가 뜹니다. "서버 오류 흉내"를 켜면 저장이 실패하고 저장 줄이 위험 색으로 남습니다.</p>
+    <div class="row">
+      <span class="hint">테마</span>
+      <div class="seg" role="group" aria-label="테마">
+        <button type="button" data-theme-set="" aria-pressed="true">시스템</button>
+        <button type="button" data-theme-set="light" aria-pressed="false">라이트</button>
+        <button type="button" data-theme-set="dark" aria-pressed="false">다크</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="savebar" id="bar" data-state="hidden" role="region" aria-label="저장" inert>
+  <span class="sb-icon" aria-hidden="true"><span class="dot"></span><i data-i="spin" class="ico sb-spin"></i><svg viewBox="0 0 24 24" class="ico sb-ok"><path pathLength="1" d="M20 6 9 17l-5-5"/></svg><i data-i="alert" class="ico sb-bad"></i></span>
+  <span class="sb-text" id="sb-text" aria-live="polite"></span>
+  <span class="sb-actions">
+    <button type="button" class="btn ghost" id="leave-anyway" hidden>버리고 이동</button>
+    <button type="button" class="btn" id="revert">되돌리기</button>
+    <button type="button" class="btn primary" id="save" aria-keyshortcuts="Meta+S Control+S"><span class="label">저장</span><kbd id="k-save">⌘S</kbd><i data-i="spin" class="ico busy"></i></button>
+  </span>
+</div>
+
+<script>
+const root = document.documentElement, body = document.body;
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const opt = (id) => document.getElementById("opt-" + id).checked;
+const still = () => root.classList.contains("reduce") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+// The CSS durations are calc() expressions, so JS keeps the same base values and applies the slow-motion factor itself.
+const ms = (base) => base * (opt("slow") ? 4 : 1);
+const OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+const MAC = /Mac|iP/.test(navigator.platform);
+const I = {
+  back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  minus: '<path d="M5 12h14"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  warn: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+  spin: '<path d="M21 12a9 9 0 1 1-6.22-8.56"/>',
+};
+const svg = (name, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[name]}</svg>`;
+$$("i[data-i]").forEach((i) => (i.outerHTML = svg(i.dataset.i, i.className)));
+$("#k-search").textContent = MAC ? "⌘K" : "Ctrl K";
+$("#k-save").textContent = MAC ? "⌘S" : "Ctrl S";
+
+const esc = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const log = (html) => { $("#log").innerHTML = `<span class="swap">${html}</span>`; };
+const rise = (el) => { if (!el) return; el.classList.remove("swap"); void el.offsetWidth; el.classList.add("swap"); };
+function shake(el) {
+  if (!opt("shake") || still()) return;
+  el.getAnimations().filter((a) => a.id === "shake").forEach((a) => a.cancel());
+  // transform, not translate: the SaveBar's own entrance runs on translate and must not be overridden.
+  el.animate([{ transform: "none" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "translateX(2px)" }, { transform: "none" }], { duration: ms(320), easing: OUT, id: "shake" });
+}
+
+/* ---------- Fields: registry, values, validation ---------- */
+const form = $("#form"), wraps = $$("#form .field-wrap[data-key]");
+const ctl = (w) => $("input, textarea:not(.mirror), button.select", w);
+const selects = {};
+const get = (w) => { const c = ctl(w); return c.matches(".select") ? c.dataset.value : c.value; };
+const set = (w, v) => { const c = ctl(w); c.matches(".select") ? selects[c.id](v, true) : (c.value = v); };
+const values = () => Object.fromEntries(wraps.map((w) => [w.dataset.key, get(w)]));
+const dirtyCount = () => wraps.filter((w) => get(w) !== initial[w.dataset.key]).length;
+
+const range = (v, lo, hi) => (v === "" ? "값을 입력하세요." : +v < lo || +v > hi ? `${lo}에서 ${hi} 사이로 입력하세요.` : "");
+const RULES = {
+  slug: (v) => (!v.trim() ? "프로젝트 주소를 입력하세요." : !/^[a-z][a-z0-9-]*$/.test(v) ? "영문 소문자로 시작하고 소문자·숫자·-만 쓸 수 있습니다." : ""),
+  desc: (v) => (v.length > 200 ? `200자를 넘었습니다. ${v.length - 200}자를 줄이세요.` : ""),
+  perPage: (v) => range(v, 5, 100),
+  maxSize: (v) => range(v, 1, 100),
+  webhook: (v) => (v && !/^[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/.test(v) ? "주소 형식이 아닙니다. 예: hooks.example.com/blog" : ""),
+  secret: (v) => (v && v.length < 12 ? `12자 이상이어야 합니다. 지금 ${v.length}자입니다.` : ""),
+};
+// Each validated field gets an error row right under its box, and describes itself by error and hint.
+for (const w of wraps) {
+  const key = w.dataset.key, c = ctl(w), hint = $(".hint-row p", w);
+  if (RULES[key]) $(".box", w).insertAdjacentHTML("afterend", `<div class="reveal err"><div><p id="${key}-err" role="alert"></p></div></div>`);
+  c.setAttribute("aria-describedby", [RULES[key] && `${key}-err`, hint?.id].filter(Boolean).join(" "));
+}
+function showError(w, msg) {
+  const err = $(".err", w);
+  if (!err) return;
+  const p = $("p", err), on = !!msg;
+  // A second message replaces the first with a small rise instead of closing and reopening the row.
+  if (on && p.textContent !== msg) { const was = err.classList.contains("open"); p.textContent = msg; if (was) rise(p); }
+  err.classList.toggle("open", on);
+  $(".hint-row", w)?.classList.toggle("open", !on);
+  w.toggleAttribute("data-invalid", on);
+  ctl(w).setAttribute("aria-invalid", String(on));
+}
+function validate(w, show) {
+  const msg = RULES[w.dataset.key]?.(get(w)) || "";
+  if (show || w.hasAttribute("data-invalid")) showError(w, msg);
+  return msg;
+}
+function focusField(w) {
+  const c = ctl(w);
+  c.focus({ preventScroll: true });
+  c.scrollIntoView({ behavior: still() ? "auto" : "smooth", block: "center" });
+}
+
+form.addEventListener("input", (e) => {
+  const w = e.target.closest(".field-wrap[data-key]");
+  if (!w) return;
+  const c = e.target;
+  if (c.getAttribute("role") === "spinbutton") { const d = c.value.replace(/\D/g, ""); if (d !== c.value) c.value = d; }
+  if (w.dataset.key === "webhook" && /^https?:\/\//i.test(c.value)) c.value = c.value.replace(/^https?:\/\//i, "");
+  // Errors appear on blur; once shown, they follow the typing so they clear the moment the value is fixed.
+  if (w.hasAttribute("data-invalid")) validate(w, true);
+  steppers.forEach((f) => f());
+  changed();
+});
+form.addEventListener("focusout", (e) => {
+  const w = e.target.closest(".field-wrap[data-key]");
+  if (w && !w.contains(e.relatedTarget)) validate(w, true);
+});
+form.addEventListener("submit", (e) => { e.preventDefault(); save(); });
+// Buttons inside a box (reveal, clear, steppers) keep the focus in the input, so blur checks and caps state don't fire.
+$$(".box .ib").forEach((b) => b.addEventListener("pointerdown", (e) => e.preventDefault()));
+
+/* ---------- Select: button + listbox popover; focus stays on the button (aria-activedescendant) ---------- */
+const OPTIONS = { visibility: [["private", "비공개"], ["team", "팀만"], ["public", "전체 공개"]], sort: [["latest", "최신순"], ["oldest", "오래된 순"], ["popular", "인기순"], ["title", "제목순"]] };
+let typed = "", typedAt = 0;
+const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const initialOf = (t) => { const c = t.charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ""; };
+// Typeahead: letters typed within 600ms build a prefix; a lone Hangul consonant matches a label's first syllable (ㅈ → 전체 공개).
+function typeahead(key, opts, at) {
+  typed = (performance.now() - typedAt < 600 ? typed : "") + key.toLowerCase();
+  typedAt = performance.now();
+  const fits = (o) => { const t = o.textContent.trim().toLowerCase(); return t.startsWith(typed) || (typed.length === 1 && initialOf(t) === typed); };
+  return opts.find((o, i) => i > at && fits(o)) || opts.find(fits);
+}
+function place(btn, lb, rows) {
+  const a = btn.getBoundingClientRect(), st = lb.style, need = rows * 40 + 8;
+  const room = { below: innerHeight - a.bottom - 12, above: a.top - 12 };
+  const below = room.below >= need || room.below >= room.above;
+  st.left = `${Math.max(8, a.left)}px`;
+  st.width = `${a.width}px`;
+  st.top = below ? `${a.bottom + 4}px` : "";
+  st.bottom = below ? "" : `${innerHeight - a.top + 4}px`;
+  st.maxHeight = `${Math.max(120, below ? room.below : room.above)}px`;
+  st.transformOrigin = `left ${below ? "top" : "bottom"}`;
+  lb.dataset.side = below ? "below" : "above";
+}
+for (const btn of $$("button.select")) {
+  const lb = document.createElement("div"), val = $(".val", btn);
+  lb.className = "listbox";
+  lb.id = btn.id + "-list";
+  lb.popover = "auto";
+  lb.setAttribute("role", "listbox");
+  lb.setAttribute("aria-labelledby", btn.id + "-l");
+  lb.innerHTML = OPTIONS[btn.id].map(([v, t]) => `<div class="opt" role="option" id="${lb.id}-${v}" data-value="${v}" aria-selected="false"><span class="name">${t}</span>${svg("check", "ico check")}</div>`).join("");
+  document.body.append(lb);
+  btn.setAttribute("popovertarget", lb.id);
+  btn.setAttribute("aria-controls", lb.id);
+  const opts = [...lb.children];
+  let active = null;
+  const isOpen = () => lb.matches(":popover-open");
+  const chosen = () => opts.find((o) => o.dataset.value === btn.dataset.value);
+  const activate = (o) => {
+    opts.forEach((x) => x.classList.toggle("active", x === o));
+    active = o;
+    o ? btn.setAttribute("aria-activedescendant", o.id) : btn.removeAttribute("aria-activedescendant");
+    o?.scrollIntoView({ block: "nearest" });
+  };
+  // The chosen label swaps in with a small rise (Stratum keeps PgBase's keyed "settle in").
+  selects[btn.id] = (v, animate) => {
+    btn.dataset.value = v;
+    const t = opts.find((x) => x.dataset.value === v).textContent;
+    if (val.textContent !== t) { val.textContent = t; if (animate) rise(val); }
+  };
+  const choose = (o) => {
+    const was = btn.dataset.value;
+    selects[btn.id](o.dataset.value, true);
+    if (isOpen()) lb.hidePopover();
+    if (was !== o.dataset.value) btn.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  lb.addEventListener("beforetoggle", (e) => {
+    if (e.newState !== "open") return;
+    opts.forEach((o) => o.setAttribute("aria-selected", String(o === chosen())));
+    place(btn, lb, opts.length);
+  });
+  lb.addEventListener("toggle", (e) => { const on = e.newState === "open"; btn.setAttribute("aria-expanded", String(on)); activate(on ? chosen() : null); });
+  lb.addEventListener("pointerdown", (e) => e.preventDefault());
+  lb.addEventListener("pointermove", (e) => { const o = e.target.closest(".opt"); if (o && o !== active) activate(o); });
+  lb.addEventListener("click", (e) => { const o = e.target.closest(".opt"); if (o) choose(o); });
+  btn.addEventListener("keydown", (e) => {
+    const i = opts.indexOf(active || chosen()), at = (n) => opts[Math.max(0, Math.min(opts.length - 1, n))];
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return isOpen() ? activate(at(i + (e.key === "ArrowDown" ? 1 : -1))) : lb.showPopover({ source: btn }); }
+    if ((e.key === "Home" || e.key === "End") && isOpen()) { e.preventDefault(); return activate(at(e.key === "Home" ? 0 : opts.length - 1)); }
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); return isOpen() ? choose(active || chosen()) : lb.showPopover({ source: btn }); }
+    if (e.key === "Tab" && isOpen()) return lb.hidePopover();
+    if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const hit = typeahead(e.key, opts, i);
+      // Closed, it changes the value in place like a native select; open, it only moves the highlight.
+      if (hit) { e.preventDefault(); isOpen() ? activate(hit) : choose(hit); }
+    }
+  });
+  // Space activates a button on keyup; the keydown above already handled it.
+  btn.addEventListener("keyup", (e) => { if (e.key === " ") e.preventDefault(); });
+  addEventListener("scroll", () => isOpen() && place(btn, lb, opts.length), { passive: true });
+  addEventListener("resize", () => isOpen() && place(btn, lb, opts.length));
+}
+
+/* ---------- Textarea: eased auto-grow measured on a hidden mirror, so the live element's transition is never reset ---------- */
+const desc = $("#desc"), count = $("#desc-count"), LIMIT = +desc.dataset.limit;
+const mirror = desc.cloneNode();
+mirror.removeAttribute("id");
+mirror.tabIndex = -1;
+mirror.setAttribute("aria-hidden", "true");
+mirror.classList.add("mirror");
+desc.after(mirror);
+const MIN = 84, MAX = 240;
+function grow() {
+  mirror.style.width = `${desc.offsetWidth}px`;
+  mirror.value = desc.value || " ";
+  const h = mirror.scrollHeight + 2;
+  desc.style.height = `${Math.min(MAX, Math.max(MIN, h))}px`;
+  desc.style.overflowY = h > MAX ? "auto" : "hidden";
+}
+let tone = "";
+function counter() {
+  const n = desc.value.length, next = n > LIMIT ? "over" : n >= LIMIT * 0.8 ? "warn" : "";
+  count.textContent = `${n} / ${LIMIT}`;
+  count.className = "aside " + next;
+  // The counter gives a small pop when it changes tone (normal → warning → danger).
+  if (next !== tone && !still()) count.animate([{ scale: 1.18 }, { scale: 1 }], { duration: ms(320), easing: "cubic-bezier(0.34, 1.32, 0.64, 1)" });
+  tone = next;
+}
+desc.addEventListener("input", () => { grow(); counter(); });
+addEventListener("resize", grow);
+
+/* ---------- Search: ⌘K anywhere, "/" outside fields; the clear button pops in once there is text ---------- */
+const q = $("#q"), sb = $("#sb");
+function filter() {
+  const term = q.value.trim().toLowerCase();
+  sb.classList.toggle("has", !!q.value);
+  let hits = 0;
+  for (const sec of $$(".form-section")) {
+    const head = $("header", sec).textContent.toLowerCase().includes(term);
+    // A field matches by its own text; a section whose title matches keeps all its fields only if none matched by name.
+    const own = $$(".field-wrap", sec).map((w) => !term || w.textContent.toLowerCase().includes(term));
+    const all = head && !own.some(Boolean);
+    let any = false;
+    $$(".field-wrap", sec).forEach((w, i) => { const hit = own[i] || all; w.classList.toggle("dim", !hit); if (hit) { any = true; hits++; } });
+    $("header", sec).classList.toggle("dim", !!term && !any);
+  }
+  log(term ? (hits ? `<b>${hits}</b>개 설정이 "${esc(q.value.trim())}"와 맞습니다` : "맞는 설정이 없습니다") : "");
+}
+q.addEventListener("input", filter);
+q.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { if (q.value) { e.preventDefault(); q.value = ""; filter(); } else q.blur(); }
+  if (e.key === "Enter") { const w = $$(".form-section .field-wrap").find((x) => !x.classList.contains("dim")); if (w && q.value) { e.preventDefault(); focusField(w); } }
+});
+$("#clear").addEventListener("click", () => { q.value = ""; filter(); q.focus(); });
+sb.addEventListener("pointerdown", (e) => { if (e.target === sb) { e.preventDefault(); q.focus(); } });
+
+/* ---------- Password: reveal keeps the caret where it was; caps lock shows a warning row ---------- */
+const secret = $("#secret"), eye = $("#eye"), caps = $("#caps");
+eye.addEventListener("click", () => {
+  const on = eye.getAttribute("aria-pressed") !== "true", [s, e] = [secret.selectionStart, secret.selectionEnd];
+  eye.setAttribute("aria-pressed", String(on));
+  secret.type = on ? "text" : "password";
+  if (document.activeElement === secret) secret.setSelectionRange(s, e);
+});
+const capsTrack = (e) => caps.classList.toggle("open", !!e.getModifierState?.("CapsLock"));
+secret.addEventListener("keydown", capsTrack);
+secret.addEventListener("keyup", capsTrack);
+secret.addEventListener("blur", () => caps.classList.remove("open"));
+
+/* ---------- Number: steppers with press-and-hold repeat, arrow keys, and a tick on each change ---------- */
+const steppers = [];
+for (const box of $$(".num-box")) {
+  const input = $("input", box), [dec, inc] = $$("[data-dir]", box);
+  const lo = +input.dataset.min, hi = +input.dataset.max, size = +input.dataset.step;
+  let hold = 0;
+  const update = () => {
+    const v = input.value === "" ? NaN : +input.value;
+    dec.setAttribute("aria-disabled", String(v <= lo));
+    inc.setAttribute("aria-disabled", String(v >= hi));
+    input.setAttribute("aria-valuenow", input.value);
+  };
+  steppers.push(update);
+  const tick = (dir) => {
+    input.getAnimations().forEach((a) => a.cancel());
+    // The new value rises in from the side it is moving toward; reduced motion keeps only the fade.
+    input.animate(still() ? [{ opacity: 0.4 }, { opacity: 1 }] : [{ translate: `0 ${dir * 7}px`, opacity: 0.2 }, { translate: "0 0", opacity: 1 }], { duration: ms(180), easing: OUT, fill: "backwards" });
+  };
+  const step = (dir, by = 1) => {
+    const base = input.value === "" ? +initial[input.id] : +input.value;
+    const next = Math.max(lo, Math.min(hi, base + dir * size * by));
+    if (String(next) === input.value) return false;
+    input.value = next;
+    tick(dir);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  };
+  const stop = () => clearTimeout(hold);
+  for (const b of [dec, inc]) {
+    b.addEventListener("pointerdown", (e) => {
+      if (e.button) return;
+      input.focus({ preventScroll: true });
+      b.setPointerCapture(e.pointerId);
+      stop();
+      const dir = +b.dataset.dir;
+      let n = 0;
+      // Hold: one step now, a pause, then repeats that speed up after eight steps; stops at the limit.
+      const again = () => { if (!step(dir)) return; n++; hold = setTimeout(again, ms(n < 8 ? 90 : 40)); };
+      if (step(dir)) hold = setTimeout(again, ms(400));
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => b.addEventListener(t, stop));
+  }
+  input.addEventListener("blur", stop);
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    step(e.key === "ArrowUp" ? 1 : -1, e.shiftKey ? 10 : 1);
+  });
+}
+
+/* ---------- Copy (inline field + button) ---------- */
+$("#copy").addEventListener("click", async (e) => {
+  const b = e.currentTarget, label = $(".label", b);
+  try { await navigator.clipboard.writeText($("#cid").value); } catch {}
+  b.dataset.copied = "";
+  if (label.textContent !== "복사함") { label.textContent = "복사함"; rise(label); }
+  clearTimeout(b.t);
+  b.t = setTimeout(() => { delete b.dataset.copied; label.textContent = "복사"; rise(label); }, ms(1400));
+});
+
+/* ---------- SaveBar: one state (hidden / dirty / saving / saved / error) and one timer every change cancels ---------- */
+const bar = $("#bar"), text = $("#sb-text"), saveBtn = $("#save"), revertBtn = $("#revert"), anyway = $("#leave-anyway");
+let initial = values(), state = "hidden", guard = false, timer = 0, shown = 0, fresh = false;
+const LINES = {
+  dirty: `저장하지 않은 변경 <b class="num"></b>건`,
+  guard: `변경 <b class="num"></b>건을 저장하지 않아 이동하지 않았습니다. 저장하거나 버리고 이동하세요.`,
+  saving: "저장하는 중…",
+  saved: "저장했습니다",
+  error: `저장하지 못했습니다. 서버가 응답하지 않습니다 (503). 변경 <b class="num"></b>건은 그대로 있습니다.`,
+};
+function roll(el, n, prev) {
+  if (!opt("roll") || still()) { el.innerHTML = `<span>${n}</span>`; return; }
+  el.querySelectorAll(".out").forEach((s) => s.remove());
+  const old = el.lastElementChild, next = document.createElement("span"), d = n > prev ? 1 : -1;
+  next.textContent = n;
+  el.append(next);
+  // More changes roll the digit up, fewer roll it down; the old digit leaves first and faster.
+  if (old) { old.classList.add("out"); old.setAttribute("aria-hidden", "true"); old.animate([{ translate: "0 0", opacity: 1 }, { translate: `0 ${-d * 100}%`, opacity: 0 }], { duration: ms(120), easing: "cubic-bezier(0.5, 0, 0.75, 0)", fill: "forwards" }).finished.then(() => old.remove(), () => {}); }
+  next.animate([{ translate: `0 ${d * 100}%`, opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: ms(320), easing: OUT, fill: "backwards" });
+}
+function render() {
+  bar.dataset.state = state;
+  if (state !== "hidden") delete bar.dataset.was;
+  bar.inert = state === "hidden";
+  if (state === "hidden") {
+    // Hand focus back before the bar goes inert, so it never falls to <body>.
+    if (bar.contains(document.activeElement)) $("#form-h").focus({ preventScroll: true });
+    return; // the last line stays while the bar slides away
+  }
+  const n = dirtyCount(), key = guard && state !== "saving" ? "guard" : state;
+  // A bar that just rose gets its line in place (it is already moving); a state change inside a shown bar rises the new line.
+  if (text.dataset.key !== key || fresh) {
+    text.innerHTML = `<span class="line">${LINES[key]}</span>`;
+    const num = $(".num", text);
+    if (num) num.innerHTML = `<span>${n}</span>`;
+    if (!fresh) rise(text.firstElementChild);
+    text.dataset.key = key;
+  } else if ($(".num", text) && n !== shown) roll($(".num", text), n, shown);
+  fresh = false;
+  shown = n;
+  revertBtn.disabled = state === "saving";
+  saveBtn.setAttribute("aria-busy", String(state === "saving"));
+  const label = $(".label", saveBtn), want = state === "error" ? "다시 시도" : "저장";
+  if (label.textContent !== want) { label.textContent = want; rise(label); }
+  anyway.hidden = key !== "guard";
+}
+function setState(s) {
+  clearTimeout(timer);
+  if (state === "hidden" && s !== "hidden") fresh = true;
+  if (s === "hidden" && state !== "hidden") bar.dataset.was = state;
+  state = s;
+  render();
+}
+function changed() {
+  const n = dirtyCount();
+  if (state !== "saving") guard = false;
+  if (state === "saving") return render();
+  if (n && (state === "hidden" || state === "saved")) return setState("dirty");
+  if (!n && (state === "dirty" || state === "error")) return setState("hidden");
+  render();
+}
+function save() {
+  if (state === "saving" || !dirtyCount()) return;
+  const bad = wraps.filter((w) => validate(w, true));
+  if (bad.length) {
+    bad.forEach((w) => shake($(".box", w)));
+    focusField(bad[0]);
+    log(`<b>${bad.length}</b>개 칸을 고쳐야 저장할 수 있습니다`);
+    return;
+  }
+  guard = false;
+  const snap = values();
+  setState("saving");
+  timer = setTimeout(() => {
+    guard = false; // a leave attempt during saving is answered by the result itself
+    if (opt("fail")) return setState("error");
+    initial = snap;
+    setState("saved");
+    timer = setTimeout(() => setState(dirtyCount() ? "dirty" : "hidden"), ms(1400));
+  }, ms(900));
+}
+function restore(flash) {
+  const back = wraps.filter((w) => get(w) !== initial[w.dataset.key]);
+  back.forEach((w) => set(w, initial[w.dataset.key]));
+  wraps.forEach((w) => showError(w, ""));
+  grow(); counter(); steppers.forEach((f) => f());
+  if (flash && opt("flash")) back.forEach((w, i) => {
+    const box = $(".box", w);
+    box.classList.remove("flash");
+    void box.offsetWidth;
+    box.style.animationDelay = `${ms(40 * i)}ms`;
+    box.classList.add("flash");
+    box.addEventListener("animationend", () => box.classList.remove("flash"), { once: true });
+  });
+  guard = false;
+  changed();
+  return back.length;
+}
+saveBtn.addEventListener("click", save);
+revertBtn.addEventListener("click", () => { const n = restore(true); log(`<b>${n}</b>개 칸을 되돌렸습니다`); });
+
+// Leaving with unsaved edits: the SaveBar says so in place and shakes (Stratum); without the option, a confirm dialog (PgBase).
+const leave = () => log("프로젝트 목록으로 이동했습니다 <b>(흉내)</b>");
+$("#leave").addEventListener("click", (e) => {
+  e.preventDefault();
+  if (!dirtyCount()) return leave();
+  if (!opt("guard")) { if (confirm("저장하지 않은 변경이 있습니다. 버리고 이동할까요?")) { restore(false); leave(); } return; }
+  guard = true;
+  render();
+  shake(bar);
+});
+anyway.addEventListener("click", () => { restore(false); leave(); });
+addEventListener("beforeunload", (e) => { if (dirtyCount()) e.preventDefault(); });
+
+document.addEventListener("keydown", (e) => {
+  const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+  if (mod && k === "s") { e.preventDefault(); return save(); }
+  if (mod && k === "k") { e.preventDefault(); q.focus(); q.select(); return; }
+  if (e.key === "/" && !mod && !e.altKey && !e.target.closest?.("input, textarea, [role=combobox], [contenteditable]")) { e.preventDefault(); q.focus(); q.select(); }
+});
+
+/* ---------- Options ---------- */
+document.getElementById("opt-slow").addEventListener("change", (e) => root.style.setProperty("--slow", e.target.checked ? 4 : 1));
+for (const name of ["grow", "shake", "roll", "flash", "guard"]) document.getElementById("opt-" + name).addEventListener("change", (e) => body.classList.toggle(name, e.target.checked));
+document.getElementById("opt-reduce").addEventListener("change", (e) => root.classList.toggle("reduce", e.target.checked));
+$$("[data-theme-set]").forEach((b) => b.addEventListener("click", () => {
+  b.dataset.themeSet ? (root.dataset.theme = b.dataset.themeSet) : delete root.dataset.theme;
+  $$("[data-theme-set]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+}));
+
+grow(); counter(); steppers.forEach((f) => f());
+</script>
+</body>
+</html>

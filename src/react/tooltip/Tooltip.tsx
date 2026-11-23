@@ -1,0 +1,294 @@
+import { Children, cloneElement, useCallback, useEffect, useRef, type HTMLAttributes, type ReactElement, type Ref } from "react";
+import { focusIsQuiet } from "../internal/focus.js";
+import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
+import { mergeRefs } from "../internal/refs.js";
+import type { OpenProps } from "../popover/place.js";
+
+export type Placement = "top" | "bottom" | "left" | "right";
+type Config = { content: string; shortcut?: string; placement: Placement; disabled?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void };
+
+// One shared bubble for every Tooltip. It waits DELAY on first hover; once one has shown, a neighbouring anchor shows
+// at once and the bubble glides there (warm-up) until WARM ms after it last hid. GRACE keeps it up across a gap.
+const DELAY = 500, GRACE = 100, WARM = 600, LONG_PRESS = 450, TOUCH_HOLD = 1500, GAP = 8, EDGE = 8;
+const configs = new WeakMap<HTMLElement, { current: Config }>();
+let tip: HTMLElement | null = null;
+let tipText: HTMLElement, tipKbd: HTMLElement, tipArrow: HTMLElement;
+let tipFor: HTMLElement | null = null;
+let shown = false, byKey = false, hiddenAt = -Infinity, openTimer = 0, closeTimer = 0, pressTimer = 0;
+// Something else that answers Escape: a modal dialog, or a menu or popover (a hint popover is the bubble itself).
+const LAYERS = 'dialog:modal, [popover]:not([popover="manual"], [popover="hint"]):popover-open';
+
+/** Tells an anchor's owner its bubble came or went, unless the owner set that state through `open` itself. */
+function report(t: HTMLElement | null, on: boolean) {
+  const c = t && configs.get(t)?.current;
+  if (c && c.open !== on) c.onOpenChange?.(on);
+}
+let muted: HTMLElement | null = null, pressed: HTMLElement | null = null;
+
+function bubble(): HTMLElement {
+  if (tip) return tip;
+  tip = document.createElement("div");
+  tip.className = "tooltip";
+  tip.id = "st-tooltip";
+  tip.setAttribute("role", "tooltip");
+  // The anchor carries the text (its name, or aria-describedby, which still reads hidden text); the floating copy
+  // stays out of the reading order and out of landmark checks.
+  tip.setAttribute("aria-hidden", "true");
+  // `hint` never closes an open menu or popover; where it is missing, `manual` doesn't either.
+  const probe = document.createElement("div");
+  probe.setAttribute("popover", "hint");
+  tip.setAttribute("popover", probe.popover === "hint" ? "hint" : "manual");
+  tip.innerHTML = '<span class="tooltip-inner"><span class="tooltip-text"></span><kbd></kbd></span><span class="tooltip-arrow"></span>';
+  tipText = tip.querySelector(".tooltip-text")!;
+  tipKbd = tip.querySelector("kbd")!;
+  tipArrow = tip.querySelector(".tooltip-arrow")!;
+  // The browser may close a hint itself (light dismiss); state follows the event.
+  tip.addEventListener("toggle", (e) => {
+    if ((e as Event & { newState?: string }).newState === "closed") settle();
+  });
+  // Escape puts the tooltip away. When it came with keyboard focus (or nothing else is open) that is all this Escape
+  // does, so a popover around it stays open until the next one; a bubble that only follows the pointer lets the
+  // Escape through to the dialog or popover it was meant for.
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !shown) return;
+    const own = byKey || !document.querySelector(LAYERS);
+    muted = tipFor;
+    hide();
+    if (!own) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+  addEventListener("scroll", hide, { capture: true, passive: true });
+  addEventListener("resize", hide);
+  document.body.append(tip);
+  return tip;
+}
+
+function settle() {
+  if (tipFor?.getAttribute("aria-describedby") === tip?.id) tipFor?.removeAttribute("aria-describedby");
+  const was = shown ? tipFor : null;
+  if (shown) hiddenAt = performance.now();
+  shown = false;
+  tipFor = null;
+  report(was, false);
+}
+
+/** Puts the bubble on its preferred side, flips when that side lacks room, keeps it inside the viewport, and points the arrow at the anchor's centre. */
+function placeTip(t: HTMLElement, want: Placement) {
+  const el = tip!;
+  const a = t.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  const room = { top: a.top - EDGE, bottom: innerHeight - a.bottom - EDGE, left: a.left - EDGE, right: innerWidth - a.right - EDGE };
+  const flip = { top: "bottom", bottom: "top", left: "right", right: "left" } as const;
+  const need = (s: Placement) => (s === "top" || s === "bottom" ? h : w) + GAP;
+  const other = flip[want];
+  const side = room[want] >= need(want) ? want : room[other] >= need(other) ? other : room[want] >= room[other] ? want : other;
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi));
+  let x: number, y: number;
+  if (side === "top" || side === "bottom") {
+    x = clamp(a.left + a.width / 2 - w / 2, EDGE, innerWidth - w - EDGE);
+    y = side === "top" ? a.top - GAP - h : a.bottom + GAP;
+    const ax = clamp(a.left + a.width / 2 - x, 12, w - 12);
+    tipArrow.style.left = `${ax}px`;
+    tipArrow.style.top = "";
+    el.style.transformOrigin = `${ax}px ${side === "top" ? "100%" : "0"}`;
+  } else {
+    x = side === "left" ? a.left - GAP - w : a.right + GAP;
+    y = clamp(a.top + a.height / 2 - h / 2, EDGE, innerHeight - h - EDGE);
+    const ay = clamp(a.top + a.height / 2 - y, 10, h - 10);
+    tipArrow.style.top = `${ay}px`;
+    tipArrow.style.left = "";
+    el.style.transformOrigin = `${side === "left" ? "100%" : "0"} ${ay}px`;
+  }
+  el.dataset.side = side;
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+}
+
+function fill(t: HTMLElement, c: Config) {
+  tipText.textContent = c.content;
+  tipKbd.textContent = c.shortcut ?? "";
+  // Icon buttons are already named by the same text; only a different text is worth announcing.
+  if (c.content !== t.getAttribute("aria-label") && !t.hasAttribute("aria-describedby")) t.setAttribute("aria-describedby", tip!.id);
+}
+
+function show(t: HTMLElement, key = false) {
+  clearTimeout(openTimer);
+  clearTimeout(closeTimer);
+  const c = configs.get(t)?.current;
+  if (!c || c.disabled) return;
+  const el = bubble();
+  const wasOpen = shown;
+  const was = shown ? tipFor : null;
+  byKey = key;
+  // Glide only from an open bubble on the same side; a first show (or a change of side) starts in place.
+  el.toggleAttribute("data-glide", wasOpen && !reducedMotion());
+  if (tipFor !== t) {
+    if (tipFor?.getAttribute("aria-describedby") === el.id) tipFor.removeAttribute("aria-describedby");
+    fill(t, c);
+    if (wasOpen) animateOnce(tipText, "swap", [{ opacity: 0 }, { opacity: 1 }], { duration: duration("--dur-fast"), easing: easing("--ease-out") });
+  }
+  if (!wasOpen) el.showPopover();
+  shown = true;
+  tipFor = t;
+  const before = el.dataset.side;
+  placeTip(t, c.placement);
+  if (before !== el.dataset.side) el.removeAttribute("data-glide");
+  if (was !== t) {
+    report(was, false);
+    report(t, true);
+  }
+}
+
+/** A show the user asked for: a controlled tooltip only reports it and waits for its `open` prop. */
+function want(t: HTMLElement, key: boolean) {
+  const c = configs.get(t)?.current;
+  if (c?.open === undefined) show(t, key);
+  else if (!c.open) c.onOpenChange?.(true);
+}
+
+function hide() {
+  clearTimeout(openTimer);
+  clearTimeout(closeTimer);
+  if (!shown || !tip) return;
+  tip.hidePopover();
+  settle();
+}
+
+const warm = () => shown || performance.now() - hiddenAt < WARM;
+const blocked = (t: HTMLElement) => muted === t || !!configs.get(t)?.current.disabled || t.getAttribute("aria-expanded") === "true";
+
+/** `key`: shown by keyboard focus (at once, and it owns the next Escape). */
+function enter(t: HTMLElement, key: boolean) {
+  clearTimeout(closeTimer);
+  if (blocked(t) || (tipFor === t && shown)) return;
+  clearTimeout(openTimer);
+  if (key || warm()) want(t, key);
+  else openTimer = window.setTimeout(() => want(t, false), DELAY);
+}
+
+function leave(t: HTMLElement) {
+  clearTimeout(openTimer);
+  if (muted === t) muted = null;
+  if (tipFor === t) closeTimer = window.setTimeout(hide, GRACE);
+}
+
+function attach(t: HTMLElement): () => void {
+  const off = () => !!configs.get(t)?.current.disabled;
+  const on: [string, (e: never) => void, boolean?][] = [
+    ["pointerenter", (e: PointerEvent) => e.pointerType !== "touch" && enter(t, false)],
+    ["pointerleave", (e: PointerEvent) => e.pointerType !== "touch" && leave(t)],
+    // Pressing the anchor puts its tooltip away until the pointer leaves: the action is the point now.
+    ["pointerdown", (e: PointerEvent) => {
+      if (e.pointerType !== "touch") {
+        muted = t;
+        return hide();
+      }
+      clearTimeout(pressTimer);
+      // A disabled tooltip leaves touch alone: no long press, so the next click and the context menu go through.
+      if (off()) return;
+      pressTimer = window.setTimeout(() => {
+        if (off()) return;
+        pressed = t;
+        want(t, false);
+      }, LONG_PRESS);
+    }],
+    ["pointerup", release],
+    ["pointercancel", release],
+    ["contextmenu", (e: PointerEvent) => (pressed === t || (e.pointerType === "touch" && !off())) && e.preventDefault()],
+    // A long press only shows the tooltip; it doesn't also press the button (or open its popover).
+    ["click", (e: MouseEvent) => {
+      if (pressed !== t) return;
+      pressed = null;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true],
+    // Keyboard focus shows it at once; a click's focus, or focus handed back by a closing menu, doesn't.
+    ["focus", () => !focusIsQuiet() && t.matches(":focus-visible") && enter(t, true)],
+    ["blur", () => {
+      if (tipFor === t) hide();
+      if (muted === t) muted = null;
+    }],
+  ];
+  function release() {
+    clearTimeout(pressTimer);
+    if (pressed === t) closeTimer = window.setTimeout(hide, TOUCH_HOLD);
+  }
+  for (const [type, fn, capture] of on) t.addEventListener(type, fn as EventListener, capture);
+  return () => {
+    for (const [type, fn, capture] of on) t.removeEventListener(type, fn as EventListener, capture);
+    if (tipFor === t) hide();
+    if (muted === t) muted = null;
+    if (pressed === t) pressed = null;
+  };
+}
+
+export interface TooltipProps extends Omit<HTMLAttributes<HTMLElement>, "content" | "children">, OpenProps {
+  /** The text shown in the bubble. */
+  content: string;
+  /** A shortcut hint shown beside the text ("⌘K"). */
+  shortcut?: string;
+  /** Preferred side; it flips when that side lacks room. */
+  placement?: Placement;
+  /** One element that takes a ref (a button, a link). Other props given to Tooltip are passed on to it. */
+  children: ReactElement;
+  ref?: Ref<HTMLElement>;
+  /** Never shows (and hides if showing), e.g. where the label is already on screen. */
+  disabled?: boolean;
+}
+
+/**
+ * Describes its child in a small bubble: after a 500ms hover, at once on keyboard focus, or on a long press. Once one
+ * tooltip is showing, its neighbours show without waiting and the bubble glides between them. Escape hides it.
+ * There is one bubble, so one tooltip shows at a time: a controlled `open` tooltip gives way (reporting false) when
+ * another one shows.
+ */
+export function Tooltip({ content, shortcut, placement = "top", disabled, open, defaultOpen, onOpenChange, children, ref, ...rest }: TooltipProps) {
+  const anchor = useRef<HTMLElement | null>(null);
+  const bound = useRef<{ el: HTMLElement; off: () => void } | null>(null);
+  const config = useRef<Config>({ content, shortcut, placement });
+  config.current = { content, shortcut, placement, disabled, open, onOpenChange };
+
+  // Listeners follow the child's element: a new element (the child swapped, or re-rendered as another tag) is
+  // attached and the old one let go. The merged ref below is new every render, so React hands it null and then the
+  // same element on each commit; only a null that is still there a microtask later lets go.
+  const bind = useCallback(() => {
+    const t = anchor.current;
+    if (bound.current?.el === t) return;
+    bound.current?.off();
+    bound.current = null;
+    if (!t) return;
+    configs.set(t, config);
+    bound.current = { el: t, off: attach(t) };
+  }, []);
+  const setAnchor = useCallback((node: HTMLElement | null) => {
+    anchor.current = node;
+    if (node) bind();
+    else queueMicrotask(bind);
+  }, [bind]);
+
+  useEffect(() => {
+    const t = anchor.current;
+    if (t && open === undefined && defaultOpen) show(t);
+  }, []);
+  // Controlled: the bubble follows `open`. Disabled wins over both.
+  useEffect(() => {
+    const t = anchor.current;
+    if (!t) return;
+    const mine = tipFor === t && shown;
+    if (disabled || open === false) {
+      if (mine) hide();
+    } else if (open && !mine) show(t);
+  }, [open, disabled]);
+  // A label that changes while its bubble is up (a toggle's "켜기" → "끄기") updates in place.
+  useEffect(() => {
+    const t = anchor.current;
+    if (t && tipFor === t && shown) {
+      fill(t, config.current);
+      placeTip(t, placement);
+    }
+  }, [content, shortcut, placement]);
+
+  const child = Children.only(children) as ReactElement<Record<string, unknown>>;
+  // `title` would show the browser's own tooltip on top of this one.
+  return cloneElement(child, { ...rest, title: undefined, ref: mergeRefs(child.props.ref as Ref<HTMLElement>, ref, setAnchor) });
+}

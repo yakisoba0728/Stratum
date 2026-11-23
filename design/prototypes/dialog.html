@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stratum Dialog</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* Stratum tokens (same names as the Pencil variables; colours stay as PgBase's light-dark()/color-mix() source). */
+:root {
+  color-scheme: light dark;
+  --font-sans: "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  --text-sm: 13px; --leading-sm: 18px; --text-base: 14px; --leading-base: 22px; --text-title: 18px; --leading-title: 26px;
+  --radius-xs: 3px; --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+  --control-md: 40px; --control-sm: 34px;
+  --modal-w: 480px; --modal-w-lg: 560px;
+
+  --slow: 1; /* demo only: slow-motion multiplier */
+  --dur-fast: calc(120ms * var(--slow));
+  --dur: calc(180ms * var(--slow));
+  --dur-slow: calc(320ms * var(--slow));
+  --stagger: calc(32ms * var(--slow));
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --rise: 6px; --drop: 12px; --scale-from: 0.96; --press: 0.96; --shake: 4px;
+
+  --color-accent: light-dark(#336791, #8db4dc);
+  --color-accent-text: light-dark(#fff, #101214);
+  --color-accent-hover: color-mix(in srgb, var(--color-accent), light-dark(#000, #fff) 10%);
+  --color-accent-active: color-mix(in srgb, var(--color-accent), light-dark(#000, #fff) 20%);
+  --color-focus-ring: color-mix(in srgb, var(--color-accent), transparent 70%);
+  --color-success: light-dark(#1d7a4a, #5cc28b);
+  --color-success-soft: color-mix(in srgb, var(--color-success), var(--color-surface) 88%);
+  --color-danger: light-dark(#b42335, #f07c86);
+  --color-danger-text: light-dark(#fff, #101214);
+  --color-danger-hover: color-mix(in srgb, var(--color-danger), light-dark(#000, #fff) 10%);
+  --color-danger-active: color-mix(in srgb, var(--color-danger), light-dark(#000, #fff) 20%);
+  --color-danger-soft: color-mix(in srgb, var(--color-danger), var(--color-surface) 90%);
+  --color-bg: color-mix(in oklab, var(--color-accent) 5%, light-dark(#edeff2, #0d0e10));
+  --color-surface: light-dark(#fff, #16171a);
+  --color-surface-raised: light-dark(#fff, #1d1f23);
+  --color-surface-1: color-mix(in oklab, var(--color-accent) 2%, light-dark(#f4f5f7, #202226));
+  --color-surface-2: color-mix(in oklab, var(--color-accent) 3%, light-dark(#ebedf0, #282a2f));
+  --color-surface-3: color-mix(in oklab, var(--color-accent) 3%, light-dark(#dfe2e6, #33363c));
+  --color-line: light-dark(rgb(16 24 40 / 9%), rgb(255 255 255 / 8.5%));
+  --color-text: light-dark(#1b1e23, #e8e9eb);
+  --color-text-hint: light-dark(#5d636b, #9da2aa);
+  --color-border-control: color-mix(in srgb, var(--color-text-hint), var(--color-surface) 30%);
+  --color-backdrop: light-dark(rgb(16 22 32 / 22%), rgb(0 0 0 / 50%));
+  --color-shadow-near: light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 35%));
+  --color-shadow-far: light-dark(rgb(16 24 40 / 10%), rgb(0 0 0 / 50%));
+  --shadow-2: 0 0 0 1px var(--color-line), 0 2px 4px var(--color-shadow-near), 0 16px 40px -12px var(--color-shadow-far);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { :root { --rise: 0px; --drop: 0px; --scale-from: 1; --press: 1; --shake: 0px; } }
+:root.reduce { --rise: 0px; --drop: 0px; --scale-from: 1; --press: 1; --shake: 0px; }
+
+/* Animatable mask edges for the scrolling body. */
+@property --fade-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100dvh; background: var(--color-bg); color: var(--color-text); font: var(--text-base) / var(--leading-base) var(--font-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; }
+h1, h2, p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* Demo page */
+.page { max-width: 880px; margin: 0 auto; padding: 48px 16px; display: grid; gap: 28px; }
+.eyebrow { font: 500 12px/18px var(--font-mono); letter-spacing: 1px; color: var(--color-text-hint); }
+.page h1 { font-size: 28px; line-height: 36px; font-weight: 600; }
+.lead { color: var(--color-text-hint); max-width: 640px; }
+.panel { display: grid; gap: 16px; padding: 20px; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); }
+.panel h2 { font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: 500; color: var(--color-text-hint); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 16px; }
+.toggle { display: flex; align-items: center; gap: 10px; min-height: var(--control-sm); cursor: pointer; }
+.toggle small { color: var(--color-text-hint); font-size: var(--text-sm); }
+.tag { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint); }
+input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--color-accent); }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius-md); background: var(--color-surface-2); }
+.seg button { height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-hint); cursor: pointer; transition: background var(--dur), color var(--dur); }
+.seg button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 2px var(--color-shadow-near); }
+
+/* Button */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--control-md); padding: 0 20px; border: 0; border-radius: var(--radius-md); background: var(--color-accent); color: var(--color-accent-text); font-weight: 600; white-space: nowrap; cursor: pointer; box-shadow: 0 1px 1px var(--color-shadow-near);
+  transition: background var(--dur) var(--ease-out), color var(--dur), opacity var(--dur), box-shadow var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring); }
+.btn:hover { background: var(--color-accent-hover); box-shadow: 0 1px 2px var(--color-shadow-near), 0 4px 10px -4px color-mix(in srgb, var(--color-accent), transparent 55%); }
+.btn:active:not(:disabled, [aria-busy="true"]) { scale: var(--press); background: var(--color-accent-active); box-shadow: none; transition-duration: var(--dur-fast); }
+.btn-secondary { background: var(--color-surface-2); color: var(--color-text); box-shadow: none; }
+.btn-secondary:hover { background: var(--color-surface-3); box-shadow: none; }
+.btn-secondary:active:not(:disabled) { background: color-mix(in srgb, var(--color-surface-3), var(--color-text) 8%); }
+.btn-danger { background: var(--color-danger); color: var(--color-danger-text); }
+.btn-danger:hover { background: var(--color-danger-hover); box-shadow: 0 1px 2px var(--color-shadow-near), 0 4px 10px -4px color-mix(in srgb, var(--color-danger), transparent 55%); }
+.btn-danger:active:not(:disabled) { background: var(--color-danger-active); }
+.btn:disabled { opacity: 0.45; box-shadow: none; cursor: default; }
+.btn:disabled:not(.btn-secondary, [aria-busy="true"]) { background: var(--color-surface-2); color: var(--color-text); }
+.btn[aria-busy="true"] { opacity: 1; cursor: progress; }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn .spin { animation: spin calc(var(--dur-slow) * 3) linear infinite, pop var(--dur-slow) var(--ease-spring); }
+.btn .label { display: inline-block; }
+.btn .label.swap { animation: rise-in var(--dur) var(--ease-out); }
+.btn[data-copied] svg { color: var(--color-success); animation: pop var(--dur-slow) var(--ease-spring); }
+
+/* Field */
+.field { display: grid; gap: 6px; }
+.field-label { color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: 500; }
+.field-control { display: block; width: 100%; height: var(--control-md); padding: 0 12px; border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background: var(--color-surface); outline: 0 solid transparent;
+  transition: border-color var(--dur) var(--ease-out), outline-color var(--dur) var(--ease-out), outline-width var(--dur) var(--ease-out); }
+.field-control.mono { font-family: var(--font-mono); font-size: var(--text-sm); }
+.field-control:hover:not(:focus, [aria-invalid="true"]) { border-color: var(--color-text-hint); }
+.field-control:focus { border-color: var(--color-accent); outline: 3px solid var(--color-focus-ring); outline-offset: 0; }
+.field-control[aria-invalid="true"] { border-color: var(--color-danger); }
+.field-control[data-match="true"] { border-color: var(--color-success); }
+.field-hint { font-size: var(--text-sm); line-height: var(--leading-sm); color: var(--color-text-hint); }
+.field-error { font-size: var(--text-sm); line-height: var(--leading-sm); color: var(--color-danger); animation: reveal var(--dur) var(--ease-out); }
+
+/* Dialog shell. Placement is spelled out here instead of relying on the UA's :modal rules, which stop applying the
+   moment close() runs: the exit transition then plays on a panel that keeps its place, size and column layout. */
+.modal {
+  position: fixed; inset: 0; margin: auto;
+  flex-direction: column;
+  width: min(100vw - 32px, var(--modal-w));
+  height: fit-content;
+  max-height: calc(100dvh - 48px);
+  padding: 0; border: 0; border-radius: var(--radius-lg);
+  background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-2);
+  overflow: hidden;
+  transform-origin: var(--origin, 50% 50%);
+}
+.modal[open] { display: flex; }
+.modal.lg { width: min(100vw - 32px, var(--modal-w-lg)); }
+
+/* Open: backdrop fades in, the panel grows from a little below and smaller on a spring.
+   Close: the panel sinks back faster; the backdrop lifts a beat later so the panel visibly leaves first. */
+.modal {
+  transition: opacity var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in), display var(--dur) allow-discrete, overlay var(--dur) allow-discrete;
+}
+.modal::backdrop { background: var(--color-backdrop); transition: opacity var(--dur) var(--ease-out); }
+.modal:not([open]), .modal:not([open])::backdrop { opacity: 0; }
+.modal:not([open]) { scale: var(--scale-from); translate: 0 calc(var(--drop) / 2); }
+.modal[open]::backdrop { transition-duration: var(--dur-slow); }
+.modal[open] {
+  transition-property: opacity, scale, translate, display, overlay;
+  transition-duration: var(--dur), var(--dur-slow), var(--dur-slow), var(--dur-slow), var(--dur-slow);
+  transition-timing-function: var(--ease-out), var(--ease-spring), var(--ease-emph), linear, linear;
+}
+@starting-style {
+  .modal[open], .modal[open]::backdrop { opacity: 0; }
+  .modal[open] { scale: var(--scale-from); translate: 0 var(--drop); }
+}
+
+.modal-body {
+  display: grid; gap: 16px; padding: 24px; overflow-y: auto; overscroll-behavior: contain; min-height: 0;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%);
+  transition: --fade-top var(--dur) var(--ease-out), --fade-bottom var(--dur) var(--ease-out);
+}
+.modal-body.fade-top { --fade-top: 28px; }
+.modal-body.fade-bottom { --fade-bottom: 28px; }
+.modal-text { display: grid; gap: 8px; }
+.modal-title { font-size: var(--text-title); line-height: var(--leading-title); font-weight: 600; text-wrap: balance; }
+.modal-text p { color: var(--color-text-hint); white-space: pre-wrap; text-wrap: pretty; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 24px 24px; flex: none; transition: box-shadow var(--dur) var(--ease-out), padding var(--dur) var(--ease-out); }
+/* Pinned actions get a hairline once the body scrolls under them. */
+.modal.scrolls .modal-actions { padding-top: 16px; box-shadow: 0 -1px 0 var(--color-line); }
+.tone { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; background: var(--color-danger-soft); color: var(--color-danger); --tone: var(--color-danger); }
+.tone svg { width: 18px; height: 18px; }
+.tone.ok { background: var(--color-success-soft); color: var(--color-success); --tone: var(--color-success); }
+.secret-row { display: flex; gap: 8px; align-items: stretch; }
+.secret { flex: 1; min-width: 0; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-surface-1); font: var(--text-sm) / var(--leading-sm) var(--font-mono); word-break: break-all; }
+
+/* Busy: a thin indeterminate line runs along the top edge while the work is in flight. */
+.modal.busy::before {
+  content: ""; position: absolute; inset: 0 auto auto 0; width: 36%; height: 2px; border-radius: 0 2px 2px 0;
+  background: var(--color-accent); animation: indeterminate calc(var(--dur-slow) * 4) var(--ease-emph) infinite;
+}
+
+/* Proposal: the content fills in top to bottom while the panel settles. */
+.stagger .modal[open] .modal-body > *, .stagger .modal[open] .modal-actions {
+  animation: rise-in var(--dur) var(--ease-out) backwards;
+  animation-delay: calc(var(--stagger) * 1.25 + var(--i, 0) * var(--stagger));
+}
+.stagger .modal[open] .tone { animation: pop var(--dur-slow) var(--ease-spring) backwards; animation-delay: calc(var(--stagger) * 2); }
+/* Proposal: details. The tone icon sends out one soft ring; a success tick draws itself. */
+.extras .modal[open] .tone::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  animation: ring calc(var(--dur-slow) * 2.5) var(--ease-out) calc(var(--dur-slow) * 0.6) both;
+}
+.extras .modal[open] .tone.ok path { stroke-dasharray: 24; animation: draw calc(var(--dur-slow) * 1.25) var(--ease-out) calc(var(--dur) * 0.8) both; }
+.extras .field-control.shake { animation: shake var(--dur-slow) var(--ease-out); }
+.extras .btn.unlocked { animation: bump var(--dur-slow) var(--ease-spring); }
+
+/* Proposal: on a phone the dialog becomes a bottom sheet, edge-attached, so ease-emph and no spring. */
+@media (max-width: 520px) {
+  .sheet .modal { inset: auto 0 0; width: 100vw; max-width: 100vw; margin: 0; border-radius: 14px 14px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); transform-origin: 50% 100%; }
+  .sheet .modal::after { content: ""; position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--color-surface-3); }
+  .sheet .modal:not([open]) { scale: 1; translate: 0 100%; transition-duration: var(--dur), var(--dur), var(--dur), var(--dur), var(--dur); }
+  .sheet .modal[open] { transition-timing-function: var(--ease-out), linear, var(--ease-emph), linear, linear; }
+  @starting-style { .sheet .modal[open] { scale: 1; translate: 0 100%; } }
+  .sheet .modal-body { padding-top: 28px; }
+  .sheet .modal-actions { flex-direction: column-reverse; }
+  .sheet .modal-actions .btn { width: 100%; }
+}
+
+/* Reduced motion: only fades, quickly. */
+:root.reduce .modal, :root.reduce .modal::backdrop { transition-duration: var(--dur-fast) !important; }
+:root.reduce .modal *, :root.reduce .modal *::after, :root.reduce .modal::before { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .modal, .modal::backdrop { transition-duration: var(--dur-fast) !important; }
+  .modal *, .modal *::after, .modal::before { animation: none !important; }
+}
+
+@keyframes rise-in { from { opacity: 0; translate: 0 var(--rise); } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes pop { from { opacity: 0; scale: 0.6; } }
+@keyframes bump { 40% { scale: 1.04; } }
+@keyframes reveal { from { opacity: 0; translate: 0 calc(-1 * var(--rise)); } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone), transparent 55%); } to { box-shadow: 0 0 0 12px color-mix(in srgb, var(--tone), transparent 100%); } }
+@keyframes draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes shake { 20% { translate: calc(-1 * var(--shake)) 0; } 40% { translate: var(--shake) 0; } 60% { translate: calc(-0.6 * var(--shake)) 0; } 80% { translate: calc(0.4 * var(--shake)) 0; } }
+@keyframes indeterminate { from { translate: -100% 0; } to { translate: 280% 0; } }
+</style>
+</head>
+<body class="stagger extras sheet">
+<main class="page">
+  <header style="display:grid;gap:8px">
+    <span class="eyebrow">STRATUM · DIALOG PROTOTYPE</span>
+    <h1>Dialog</h1>
+    <p class="lead">동작 사양 프로토타입입니다. 실제 컴포넌트는 src/react에 있고, 둘이 다르면 코드가 기준입니다.<br>버튼을 눌러 열고 닫아 보세요. 바깥을 누르거나 Esc로 닫힙니다. 느리게 보기를 켜면 4배 느려집니다. Stratum에서 새로 넣은 동작(PgBase 이후 추가)은 모두 기본으로 켜져 있고, 아래에서 하나씩 꺼 보며 비교할 수 있습니다.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="open-h">
+    <h2 id="open-h">열기</h2>
+    <div class="row">
+      <button class="btn btn-secondary" data-open="confirm">확인</button>
+      <button class="btn btn-secondary" data-open="danger">위험</button>
+      <button class="btn btn-secondary" data-open="typed">이름 입력</button>
+      <button class="btn btn-secondary" data-open="busy">작업 중</button>
+      <button class="btn btn-secondary" data-open="task">작업 (넓게)</button>
+      <button class="btn btn-secondary" data-open="long">긴 내용</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="opt-h">
+    <h2 id="opt-h">옵션</h2>
+    <div class="toggles">
+      <label class="toggle"><input type="checkbox" id="opt-slow"> 느리게 보기 <small>× 4</small></label>
+      <label class="toggle"><input type="checkbox" id="opt-stagger" checked> 내용 순차 등장 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-extras" checked> 세부 효과 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-morph" checked> 높이·내용 전환 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-origin" checked> 누른 버튼 쪽에서 열기 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-nudge" checked> 닫기 거절 시 튕김 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-sheet" checked> 폰에서 아래 시트 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-reduce"> 동작 줄이기 흉내</label>
+    </div>
+    <p class="field-hint">세부 효과: 위험 아이콘의 퍼지는 링, 완료 체크가 그려지는 효과, 틀린 입력에 칸 흔들림, 입력이 맞으면 삭제 버튼이 톡, 작업 중 위쪽 진행선, 복사 확인.</p>
+    <div class="row" style="align-items:center;gap:12px">
+      <span class="field-hint">테마</span>
+      <div class="seg" role="group" aria-label="테마">
+        <button data-theme-set="" aria-pressed="true">시스템</button>
+        <button data-theme-set="light" aria-pressed="false">라이트</button>
+        <button data-theme-set="dark" aria-pressed="false">다크</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog class="modal" id="dlg" aria-labelledby="dlg-title"></dialog>
+
+<template id="icons">
+  <svg data-i="alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+  <svg data-i="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+  <svg data-i="copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+  <svg data-i="spin" class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg>
+</template>
+
+<script>
+const root = document.documentElement, body = document.body, dlg = document.getElementById("dlg");
+const icon = (name) => document.getElementById("icons").content.querySelector(`[data-i="${name}"]`).outerHTML;
+const opt = (id) => document.getElementById("opt-" + id).checked;
+const still = () => root.classList.contains("reduce") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+// The CSS durations are calc() expressions, so JS keeps the same base values and applies the slow-motion factor itself.
+const ms = (v) => ({ "--dur-fast": 120, "--dur": 180, "--dur-slow": 320 })[v] * (opt("slow") ? 4 : 1);
+const EMPH = "cubic-bezier(0.05, 0.7, 0.1, 1)", IN = "cubic-bezier(0.5, 0, 0.75, 0)";
+let busy = false;
+
+const kinds = {
+  confirm: { title: "바뀐 일정을 공개할까요?", msg: "공개하면 팀원 모두가 바로 새 일정을 봅니다. 공개 전 일정은 기록에 남습니다.", confirm: ["공개", "btn"] },
+  danger: { tone: true, title: "파일 3개를 삭제할까요?", msg: "삭제한 파일은 되돌릴 수 없습니다. 이 파일을 첨부한 일정과 댓글에서는 첨부가 빠집니다.", confirm: ["삭제", "btn btn-danger"] },
+  typed: { tone: true, title: "acme-studio 프로젝트를 삭제할까요?", msg: "작업 1,284개와 파일 312개가 함께 지워지며 되돌릴 수 없습니다.", typed: "acme-studio", confirm: ["프로젝트 삭제", "btn btn-danger"] },
+  busy: { title: "백업을 만들까요?", msg: "프로젝트의 문서와 파일을 하나의 보관 파일로 묶습니다. 몇 분 걸릴 수 있습니다.", confirm: ["백업 만들기", "btn"], working: "백업 만드는 중", work: true },
+  task: { lg: true, title: "서비스 토큰 만들기", msg: "외부 서버가 API를 호출할 때 쓰는 토큰입니다. 값은 만든 직후 한 번만 보여 줍니다.", form: true, confirm: ["토큰 만들기", "btn"], working: "만드는 중", work: true },
+  long: { title: "결제 설정 변경 7건을 적용할까요?", msg: "적용하면 다음 청구부터 바로 새 설정을 씁니다. 아래 변경이 한 번에 적용되고, 중간에 실패하면 아무것도 적용되지 않습니다.\n\n" + ["Team 요금제 좌석을 24개에서 30개로 늘립니다. 늘어난 좌석은 이번 달 남은 기간만큼 청구됩니다.", "결제 실패 알림을 관리자 2명에게도 보냅니다.", "청구서를 받는 주소를 billing@acme.example로 바꿉니다. 지난 청구서는 예전 주소에 그대로 남습니다.", "공개 링크 2개를 로그인한 팀원 전용으로 좁힙니다.", "금액을 소수점 둘째 자리까지 표시합니다. 이미 보낸 청구서는 그대로 유지됩니다.", "첨부 파일의 최대 크기를 20MB에서 50MB로 올립니다.", "활동 기록을 90일 지난 것부터 정리하도록 바꿉니다. 정리된 기록은 백업에만 남습니다."].map((s, i) => `• ${s}\n   영향: 팀원 ${[24, 2, 3, 18, 24, 9, 24][i]}명, 프로젝트 ${[2, 1, 1, 2, 3, 1, 4][i]}개. 반영까지 ${["바로", "1분 미만", "약 4분", "바로", "약 2분", "바로", "백그라운드"][i]}.`).join("\n") + "\n\n적용 전 설정은 기록에 남아 언제든 비교할 수 있습니다.", confirm: ["7건 적용", "btn"] },
+};
+
+// Restarts a CSS animation class on an element (removing and re-adding it in the same frame would not replay it).
+function replay(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  el.addEventListener("animationend", () => el.classList.remove(cls), { once: true });
+}
+
+// Animates the panel from its old height to the new one after `change` runs (FLIP on height only).
+function morph(change) {
+  const from = dlg.getBoundingClientRect().height;
+  change();
+  if (!opt("morph") || still()) return edges();
+  const to = dlg.getBoundingClientRect().height;
+  if (Math.abs(to - from) <= 1) return edges();
+  // The body overflows mid-animation, so only check for pinned actions once the height has settled.
+  dlg.animate([{ height: from + "px" }, { height: to + "px" }], { duration: ms("--dur-slow"), easing: EMPH }).finished.then(edges, edges);
+}
+// Swaps the dialog's content: the old content fades out quickly, then the panel resizes as the new content fills in.
+async function swap(change) {
+  if (opt("morph") && !still()) {
+    const parts = [...dlg.querySelectorAll(".modal-body, .modal-actions")];
+    await Promise.all(parts.map((p) => p.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms("--dur-fast"), easing: IN, fill: "forwards" }).finished));
+    morph(() => { change(); parts.forEach((p) => p.getAnimations().forEach((a) => a.cancel())); });
+    // The actions row is reused rather than replaced, so its CSS entrance would not replay: bring it in by hand, last.
+    dlg.querySelector(".modal-actions").animate([{ opacity: 0, translate: "0 var(--rise)" }, { opacity: 1, translate: "0 0" }], { duration: ms("--dur"), delay: ms("--dur"), easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" });
+  } else morph(change);
+}
+// Pinned-actions hairline and soft fade edges, from the body's scroll position.
+function edges() {
+  const b = dlg.querySelector(".modal-body");
+  if (!b) return;
+  const overflow = b.scrollHeight > b.clientHeight + 1;
+  dlg.classList.toggle("scrolls", overflow);
+  b.classList.toggle("fade-top", overflow && b.scrollTop > 2);
+  b.classList.toggle("fade-bottom", overflow && b.scrollTop + b.clientHeight < b.scrollHeight - 2);
+}
+// Refused close (busy): a small spring nudge instead of closing.
+function nudge() {
+  if (!opt("nudge") || still()) return;
+  dlg.animate([{ scale: 1 }, { scale: 1.015 }, { scale: 1 }], { duration: ms("--dur"), easing: "cubic-bezier(0.34, 1.32, 0.64, 1)", composite: "replace" });
+}
+
+function render(kind) {
+  const k = kinds[kind];
+  dlg.className = "modal" + (k.lg ? " lg" : "");
+  let i = 0;
+  const n = () => `style="--i:${i++}"`;
+  dlg.innerHTML = `
+    <div class="modal-body">
+      ${k.tone ? `<div class="tone" ${n()}>${icon("alert")}</div>` : ""}
+      <div class="modal-text" ${n()}><h2 class="modal-title" id="dlg-title">${k.title}</h2><p>${k.msg}</p></div>
+      ${k.typed ? `<div class="field" ${n()}><label class="field-label" for="typed">확인하려면 <b>${k.typed}</b>를 입력하세요</label><input class="field-control mono" id="typed" autocomplete="off" spellcheck="false" autofocus><div class="slot"></div></div>` : ""}
+      ${k.form ? `<div class="field" ${n()}><label class="field-label" for="tk-name">이름</label><input class="field-control" id="tk-name" value="billing-worker"><span class="field-hint">목록에서 토큰을 구별하는 이름입니다.</span></div>
+                  <div class="field" ${n()}><label class="field-label" for="tk-scope">권한</label><input class="field-control" id="tk-scope" value="읽기 전용"><span class="field-hint">만든 뒤에는 바꿀 수 없습니다.</span></div>` : ""}
+    </div>
+    <div class="modal-actions" ${n()}>
+      <button class="btn btn-secondary" data-act="cancel" ${k.typed ? "" : "autofocus"}>취소</button>
+      <button class="${k.confirm[1]}" data-act="confirm" ${k.typed ? "disabled" : ""}><span class="label">${k.confirm[0]}</span></button>
+    </div>`;
+  dlg.querySelector(".modal-body").addEventListener("scroll", edges, { passive: true });
+  const typed = dlg.querySelector("#typed");
+  if (typed) {
+    const ok = dlg.querySelector('[data-act="confirm"]');
+    typed.addEventListener("input", () => {
+      const match = typed.value.trim() === k.typed;
+      if (match && ok.disabled && opt("extras") && !still()) replay(ok, "unlocked");
+      ok.disabled = !match;
+      typed.dataset.match = String(match);
+      if (typed.getAttribute("aria-invalid")) morph(() => { typed.removeAttribute("aria-invalid"); dlg.querySelector(".slot").innerHTML = ""; });
+    });
+    typed.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.isComposing) return;
+      if (typed.value.trim() === k.typed) return close();
+      if (opt("extras")) replay(typed, "shake");
+      if (!typed.getAttribute("aria-invalid")) morph(() => { typed.setAttribute("aria-invalid", "true"); dlg.querySelector(".slot").innerHTML = `<div class="field-error">입력한 이름이 ${k.typed}와 다릅니다.</div>`; });
+    });
+  }
+  dlg.querySelector('[data-act="cancel"]').onclick = () => close();
+  dlg.querySelector('[data-act="confirm"]').onclick = () => (k.work ? work(kind) : close());
+}
+
+function work(kind) {
+  const k = kinds[kind];
+  const ok = dlg.querySelector('[data-act="confirm"]');
+  busy = true;
+  ok.setAttribute("aria-busy", "true");
+  ok.disabled = true;
+  ok.insertAdjacentHTML("afterbegin", icon("spin"));
+  const label = ok.querySelector(".label");
+  label.textContent = k.working + "…";
+  replay(label, "swap");
+  if (opt("extras")) dlg.classList.add("busy");
+  dlg.querySelectorAll(".modal-body input").forEach((x) => (x.disabled = true));
+  setTimeout(() => { busy = false; dlg.classList.remove("busy"); done(kind); }, 1600 * (opt("slow") ? 2 : 1));
+}
+function done(kind) {
+  const secret = kind === "task";
+  swap(() => {
+    dlg.querySelector(".modal-body").innerHTML = `
+      <div class="tone ok" style="--i:0">${icon("check")}</div>
+      <div class="modal-text" style="--i:1"><h2 class="modal-title" id="dlg-title">${secret ? "토큰을 만들었습니다" : "백업을 만들었습니다"}</h2>
+      <p>${secret ? "이 값은 다시 볼 수 없습니다. 지금 안전한 곳에 복사해 두세요." : "backup-20261123-1452.tar.zst · 48.2 MB"}</p></div>
+      ${secret ? `<div class="secret-row" style="--i:2"><div class="secret" id="secret">stk_live_7f3a9c2e41b84d0f9a6e5c1b2d3f4a5b6c7d8e9f0a1b</div></div>` : ""}`;
+    dlg.querySelector(".modal-actions").innerHTML = `${secret ? `<button class="btn btn-secondary" data-act="copy">${icon("copy")}<span class="label">복사</span></button>` : ""}<button class="btn" data-act="cancel" autofocus><span class="label">완료</span></button>`;
+    dlg.querySelector('[data-act="cancel"]').onclick = () => close();
+    dlg.querySelector('[data-act="cancel"]').focus();
+    const copy = dlg.querySelector('[data-act="copy"]');
+    if (copy) copy.onclick = () => copySecret(copy);
+  });
+}
+async function copySecret(btn) {
+  const text = document.getElementById("secret").textContent;
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {
+    const r = document.createRange(); r.selectNodeContents(document.getElementById("secret"));
+    getSelection().removeAllRanges(); getSelection().addRange(r);
+    ok = document.execCommand("copy");
+  }
+  btn.querySelector("svg").outerHTML = icon(ok ? "check" : "copy");
+  const label = btn.querySelector(".label");
+  label.textContent = ok ? "복사됨" : "복사 실패";
+  replay(label, "swap");
+  btn.toggleAttribute("data-copied", ok);
+  clearTimeout(btn._t);
+  btn._t = setTimeout(() => { btn.querySelector("svg").outerHTML = icon("copy"); label.textContent = "복사"; replay(label, "swap"); btn.removeAttribute("data-copied"); }, 1600);
+}
+function close() { if (busy) return nudge(); dlg.close(); }
+
+dlg.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
+// Backdrop click closes; a drag that starts inside (text selection) does not.
+let downOutside = false;
+const outside = (e) => { const r = dlg.getBoundingClientRect(); return e.target === dlg && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+dlg.addEventListener("pointerdown", (e) => { downOutside = outside(e); });
+dlg.addEventListener("click", (e) => { if (downOutside && outside(e)) close(); downOutside = false; });
+
+function open(kind, trigger) {
+  // A dialog still leaving finishes at once, so a quick reopen never renders into a fading panel.
+  dlg.getAnimations().forEach((a) => a.finish());
+  render(kind);
+  dlg.style.removeProperty("--origin");
+  dlg.showModal();
+  // Grow toward the button that opened it: the scale origin points at the trigger, clamped to the panel.
+  if (trigger && opt("origin")) {
+    const d = dlg.getBoundingClientRect(), t = trigger.getBoundingClientRect();
+    const x = Math.min(Math.max(t.left + t.width / 2 - d.left, 0), d.width), y = Math.min(Math.max(t.top + t.height / 2 - d.top, 0), d.height);
+    dlg.style.setProperty("--origin", `${x}px ${y}px`);
+  }
+  requestAnimationFrame(edges);
+}
+
+document.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => open(b.dataset.open, b)));
+document.getElementById("opt-slow").addEventListener("change", (e) => root.style.setProperty("--slow", e.target.checked ? 4 : 1));
+for (const name of ["stagger", "extras", "sheet"]) document.getElementById("opt-" + name).addEventListener("change", (e) => body.classList.toggle(name, e.target.checked));
+document.getElementById("opt-reduce").addEventListener("change", (e) => root.classList.toggle("reduce", e.target.checked));
+document.querySelectorAll("[data-theme-set]").forEach((b) => b.addEventListener("click", () => {
+  b.dataset.themeSet ? (root.dataset.theme = b.dataset.themeSet) : delete root.dataset.theme;
+  document.querySelectorAll("[data-theme-set]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+}));
+</script>
+</body>
+</html>

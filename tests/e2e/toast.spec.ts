@@ -1,0 +1,341 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+// Toast clocks are real (5s, 8s with an action), so these tests wait in real time. Timings are measured inside the
+// page (born, started leaving, pointer in/out), so a busy machine slows the test without making it flaky.
+test.setTimeout(45_000);
+
+type Life = { born: number; left?: number; kf: Keyframe[][]; restTop: number };
+type Card = { text: string; top: number; bottom: number; w: number; ph: number; scale: string; y: number; op: number; hidden: boolean; delay?: number };
+type Frame = { t: number; cards: Card[] };
+type W = { __life: Record<string, Life>; __hover: { in: number; out?: number }[]; __rec: Frame[] };
+
+test.beforeEach(async ({ page }) => {
+  // Cut the dev server's HMR socket: other files changing mid-test would otherwise reload the page and its clocks.
+  await page.routeWebSocket(/./, () => {});
+  await page.goto("/#toast");
+  await page.evaluate(() => document.fonts.ready);
+  // Tracks each toast (by text): when it was first shown, its first keyframes, and when it started leaving.
+  await page.evaluate(() => {
+    const w = window as unknown as W;
+    w.__life = {};
+    w.__hover = [];
+    new MutationObserver(() => {
+      const now = performance.now();
+      for (const c of document.querySelectorAll<HTMLElement>(".toast")) {
+        const text = c.querySelector(".toast-message")!.textContent!;
+        const host = c.parentElement!.getBoundingClientRect();
+        w.__life[text] ??= { born: now, kf: c.getAnimations().map((a) => (a.effect as KeyframeEffect).getKeyframes()), restTop: host.bottom - c.offsetHeight };
+        if (c.hasAttribute("data-leaving")) w.__life[text].left ??= now;
+      }
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-leaving"] });
+    document.addEventListener("pointerover", (e) => {
+      const inside = !!(e.target as Element).closest(".toaster");
+      const last = w.__hover.at(-1);
+      if (inside && (!last || last.out !== undefined)) w.__hover.push({ in: performance.now() });
+      if (!inside && last && last.out === undefined) last.out = performance.now();
+    });
+  });
+});
+
+// A real click that is never retried: under heavy load a retried locator.click() can fire a button twice.
+async function press(page: Page, testId: string) {
+  const b = (await page.getByTestId(testId).boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+}
+const live = (page: Page) => page.locator(".toast:not([data-leaving])");
+const card = (page: Page, text: string) => page.locator(".toast:not([data-leaving])", { hasText: text });
+const life = (page: Page, text: string) => page.evaluate((t) => (window as unknown as W).__life[t], text);
+/** How long a toast's clock actually ran: from shown to leaving, minus the time the pointer was over the stack. */
+const unpaused = (page: Page, text: string) =>
+  page.evaluate((t) => {
+    const w = window as unknown as W;
+    const l = w.__life[t];
+    const held = w.__hover.reduce((s, h) => s + Math.max(0, Math.min(h.out ?? l.left!, l.left!) - Math.max(h.in, l.born)), 0);
+    return l.left! - l.born - held;
+  }, text);
+
+// Samples every card on every animation frame, started before the input so first frames count. It keeps going until
+// `ms` after the input took effect (the number of cards changed, or the pointer entered the stack), up to 20s.
+async function record(page: Page, ms: number) {
+  await page.evaluate((ms) => {
+    const w = window as unknown as W;
+    w.__rec = [];
+    const t0 = performance.now();
+    const count = document.querySelectorAll(".toast").length;
+    let since = Infinity;
+    const loop = () => {
+      w.__rec.push({
+        t: performance.now(),
+        cards: [...document.querySelectorAll<HTMLElement>(".toast")].map((c) => {
+          const r = c.getBoundingClientRect();
+          const cs = getComputedStyle(c);
+          const tr = cs.translate === "none" ? [] : cs.translate.split(" ");
+          const move = c.getAnimations().find((a) => (a as CSSTransition).transitionProperty === "translate");
+          return {
+            text: c.querySelector(".toast-message")!.textContent!,
+            top: r.top,
+            bottom: r.bottom,
+            w: c.offsetWidth,
+            ph: c.querySelector<HTMLElement>(".toast-message")!.offsetHeight,
+            scale: cs.scale,
+            y: parseFloat(tr[1] ?? "0"),
+            op: parseFloat(cs.opacity),
+            hidden: c.hasAttribute("data-hidden"),
+            delay: move ? Number(move.effect!.getTiming().delay) : undefined,
+          };
+        }),
+      });
+      const now = performance.now();
+      if (since === Infinity && (w.__rec.at(-1)!.cards.length !== count || w.__hover.length)) since = now;
+      if (now - since < ms && now - t0 < 20_000) requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }, ms);
+}
+const recorded = (page: Page) => page.evaluate(() => (window as unknown as W).__rec);
+const recordingDone = (page: Page) => page.waitForFunction(() => { const r = (window as unknown as W).__rec; return r.length > 1 && performance.now() - r.at(-1)!.t > 100; }, null, { timeout: 25_000 });
+
+test("enters from below the viewport's bottom edge and lands", async ({ page }) => {
+  const vh = page.viewportSize()!.height;
+  await record(page, 1200);
+  await press(page, "saved");
+  await recordingDone(page);
+  const l = await life(page, "저장했습니다.");
+  // The entry starts with the card fully below the bottom edge…
+  const from = l.kf.flat().find((k) => String(k.transform).startsWith("translateY"))!;
+  expect(l.restTop + parseFloat(String(from.transform).slice(11))).toBeGreaterThanOrEqual(vh);
+  const frames = (await recorded(page)).filter((f) => f.cards.length);
+  const first = frames[0].cards[0];
+  const rest = frames.at(-1)!.cards[0];
+  // …the first frames show it there (or, if the machine dropped frames, still on its way up)…
+  if (frames[0].t - l.born < 20) expect(first.top).toBeGreaterThanOrEqual(vh);
+  expect(first.top).toBeGreaterThan(rest.top + 4);
+  // …and it travels up through the viewport to rest above the edge.
+  expect(rest.bottom).toBeLessThanOrEqual(vh - 20);
+  expect(frames.some((f) => f.cards[0].top < vh && f.cards[0].top > rest.top + 4)).toBe(true);
+});
+
+test("an older card is pushed back a beat after the new one arrives", async ({ page }) => {
+  await press(page, "saved");
+  await page.waitForTimeout(800);
+  await record(page, 1200);
+  await press(page, "info");
+  await recordingDone(page);
+  const frames = await recorded(page);
+  const born = (await life(page, "초대를 보냈습니다. 수락하면 알려 드릴게요.")).born;
+  const older = (f: Frame) => f.cards.find((c) => c.text === "저장했습니다.")!;
+  // The push waits ~60ms: its transition carries the delay, and nothing moves in the first frames.
+  expect(frames.some((f) => older(f)?.delay === 60)).toBe(true);
+  for (const f of frames.filter((f) => f.cards.length === 2 && f.t - born < 30)) {
+    expect(older(f).y).toBe(0);
+    expect(older(f).scale).toMatch(/^(1|none)$/);
+  }
+  // Then it settles behind, smaller and higher.
+  const end = older(frames.at(-1)!);
+  expect(end.y).toBeCloseTo(-8, 2);
+  expect(Number(end.scale)).toBeCloseTo(0.95, 3);
+});
+
+test("hover fans out every card at its own height; widths and line counts never change mid-flight", async ({ page }) => {
+  await press(page, "burst");
+  await expect(live(page)).toHaveCount(5);
+  await press(page, "long");
+  await expect(live(page)).toHaveCount(6);
+  await page.waitForTimeout(300);
+  const before = new Map(await page.$$eval(".toast-message", (ps) => ps.map((p) => [p.textContent!, (p as HTMLElement).offsetHeight] as [string, number])));
+  await record(page, 1000);
+  const box = (await card(page, "다음 주 일정이").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 10, { steps: 4 });
+  const hoverIn = () => page.evaluate(() => (window as unknown as W).__hover[0]?.in ?? Infinity);
+  await recordingDone(page);
+  const from = (await hoverIn()) - 50;
+  const frames = (await recorded(page)).filter((f) => f.t >= from);
+  for (const f of frames)
+    for (const c of f.cards) {
+      expect(c.w).toBe(420);
+      expect(c.ph).toBe(before.get(c.text));
+    }
+  // Sampled mid-flight: some frame has a card between its pile spot and its fanned-out spot.
+  const y = (f: Frame, text: string) => f.cards.find((c) => c.text === text)!.y;
+  const [a, z] = [frames[0], frames.at(-1)!];
+  expect(frames.some((f) => f.cards.some((c) => Math.abs(c.y - y(a, c.text)) > 2 && Math.abs(c.y - y(z, c.text)) > 2))).toBe(true);
+  // All six are shown (not just three), at their own heights, without overlap and inside the viewport.
+  const end = frames.at(-1)!.cards.toSorted((a, b) => a.top - b.top);
+  expect(end).toHaveLength(6);
+  for (const c of end) {
+    expect(c.hidden).toBe(false);
+    expect(c.op).toBe(1);
+    expect(c.top).toBeGreaterThanOrEqual(0);
+  }
+  for (let i = 1; i < end.length; i++) expect(end[i].top).toBeGreaterThanOrEqual(end[i - 1].bottom - 0.5);
+  expect(new Set(end.map((c) => Math.round(c.bottom - c.top))).size).toBeGreaterThan(1);
+});
+
+test("hovering pauses; leaving resumes from the time left, not a fresh 5s", async ({ page }) => {
+  await press(page, "saved");
+  await page.waitForTimeout(1500);
+  const box = (await card(page, "저장했습니다.").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(4500);
+  await expect(live(page)).toHaveCount(1);
+  await page.mouse.move(5, 5);
+  await expect(live(page)).toHaveCount(0, { timeout: 8000 });
+  const [l, hover] = await page.evaluate(() => [(window as unknown as W).__life["저장했습니다."], (window as unknown as W).__hover[0]] as const);
+  // It outlived its 5s because of the hover…
+  expect(l.left! - l.born).toBeGreaterThan(5000 + 3000);
+  expect(hover.out! - hover.in).toBeGreaterThan(4000);
+  // …and its clock ran 5s in total: the time before the hover plus the rest after it (a reset would add ~1.5s).
+  const ran = await unpaused(page, "저장했습니다.");
+  expect(ran).toBeGreaterThan(4700);
+  expect(ran).toBeLessThan(5600);
+});
+
+test("an older toast expires alone; one with an action stays 8s", async ({ page }) => {
+  await press(page, "saved");
+  await page.waitForTimeout(1000);
+  await press(page, "undo");
+  await expect(card(page, "저장했습니다.")).toHaveCount(0, { timeout: 8000 });
+  await expect(card(page, "파일 3개를 휴지통으로 옮겼습니다.")).toHaveCount(1);
+  await expect(live(page)).toHaveCount(0, { timeout: 8000 });
+  const saved = await life(page, "저장했습니다.");
+  const undo = await life(page, "파일 3개를 휴지통으로 옮겼습니다.");
+  expect(saved.left! - saved.born).toBeGreaterThan(4900);
+  expect(saved.left! - saved.born).toBeLessThan(5600);
+  expect(undo.left! - undo.born).toBeGreaterThan(7900);
+  expect(undo.left! - undo.born).toBeLessThan(8600);
+});
+
+test("when the newest expires, every toast leaves together", async ({ page }) => {
+  await press(page, "undo");
+  await page.waitForTimeout(1000);
+  await press(page, "saved");
+  await expect(live(page)).toHaveCount(0, { timeout: 8000 });
+  const saved = await life(page, "저장했습니다.");
+  const undo = await life(page, "파일 3개를 휴지통으로 옮겼습니다.");
+  expect(saved.left! - saved.born).toBeGreaterThan(4900);
+  expect(saved.left! - saved.born).toBeLessThan(5600);
+  // The older one had ~3s left and went with it.
+  expect(Math.abs(undo.left! - saved.left!)).toBeLessThan(50);
+  expect(undo.left! - undo.born).toBeLessThan(7500);
+  await expect(page.locator(".toast")).toHaveCount(0, { timeout: 2000 });
+});
+
+test("a toast is visible and clickable over an open modal, and an earlier one keeps its clock", async ({ page }) => {
+  await press(page, "saved");
+  await press(page, "open-modal");
+  await expect(page.locator("dialog")).toHaveJSProperty("open", true);
+  await expect(page.locator("dialog .toaster")).toHaveCount(1);
+  await expect(card(page, "저장했습니다.")).toBeVisible();
+  // The host is a labelled region, not a live region; the card it carried in was already read out and comes back
+  // non-live, so moving doesn't repeat it.
+  await expect(page.locator("dialog .toaster")).toHaveAttribute("role", "region");
+  await expect(page.locator("dialog .toaster")).not.toHaveAttribute("aria-live");
+  await expect(card(page, "저장했습니다.")).toHaveAttribute("aria-live", "off");
+  await press(page, "modal-toast");
+  const fresh = card(page, "링크를 복사했습니다.");
+  await expect(fresh).toBeVisible();
+  await expect(fresh).toHaveAttribute("role", "status");
+  await expect(fresh).not.toHaveAttribute("aria-live");
+  await page.waitForTimeout(600);
+  const box = (await fresh.boundingBox())!;
+  const hit = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".toast"), [box.x + box.width / 2, box.y + box.height / 2]);
+  expect(hit).toBe(true);
+  await fresh.getByRole("button", { name: "열기" }).click();
+  await expect(card(page, "새 탭에서 열었습니다.")).toBeVisible();
+  // Closing the modal (Esc, with the pointer still over the stack) moves the host back out; nothing disappears.
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog")).toHaveJSProperty("open", false);
+  await expect(page.locator("body > .toaster")).toHaveCount(1);
+  await expect(card(page, "새 탭에서 열었습니다.")).toBeVisible();
+  await page.mouse.move(5, 5);
+  // The earlier toast kept its clock through both moves (it is older, so it leaves alone, ~5s of unpaused time).
+  await expect(card(page, "저장했습니다.")).toHaveCount(0, { timeout: 8000 });
+  const ran = await unpaused(page, "저장했습니다.");
+  expect(ran).toBeGreaterThan(4700);
+  expect(ran).toBeLessThan(5600);
+});
+
+test("swipe: a short slow drag springs back, a far drag dismisses", async ({ page }) => {
+  await press(page, "saved");
+  await page.waitForTimeout(800);
+  const c = card(page, "저장했습니다.");
+  const box = (await c.boundingBox())!;
+  const x = box.x + box.width / 2 - 40;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) {
+    await page.mouse.move(x + i * 5, y);
+    await page.waitForTimeout(25);
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  await expect(c).toHaveCount(1);
+  expect(await c.evaluate((el) => getComputedStyle(el).translate)).toMatch(/^(0px|none)$/);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 200, y, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.locator(".toast")).toHaveCount(0, { timeout: 1000 });
+});
+
+test("loading turns into its result in place", async ({ page }) => {
+  await press(page, "promise");
+  const c = page.locator(".toast");
+  await expect(c).toHaveAttribute("data-tone", "loading");
+  const handle = await c.elementHandle();
+  await expect(c).toHaveAttribute("data-tone", "success", { timeout: 3000 });
+  await expect(c).toHaveText("파일 3개를 올렸습니다.");
+  expect(await handle!.evaluate((el) => el.isConnected)).toBe(true);
+  await press(page, "promise-fail");
+  await expect(page.getByRole("alert")).toHaveText("결제에 실패했습니다. 잠시 뒤 다시 시도하세요.", { timeout: 3000 });
+});
+
+test("reduced motion: no travel, only a fade, and clocks still run", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await record(page, 1200);
+  await press(page, "saved");
+  await expect(live(page)).toHaveCount(0, { timeout: 8000 });
+  const l = await life(page, "저장했습니다.");
+  expect(l.left! - l.born).toBeGreaterThan(4900);
+  // Its only entry animation is an opacity fade.
+  expect(l.kf.flat().every((k) => !("transform" in k) && !("translate" in k))).toBe(true);
+  expect(l.kf.flat().some((k) => k.opacity === "0" || k.opacity === 0)).toBe(true);
+  const frames = (await recorded(page)).filter((f) => f.cards.length);
+  for (const f of frames) expect(Math.abs(f.cards[0].top - frames[0].cards[0].top)).toBeLessThan(1);
+});
+
+test("no axe violations with toasts showing", async ({ page }) => {
+  await press(page, "error");
+  await press(page, "undo");
+  await press(page, "saved");
+  await page.waitForTimeout(800);
+  const r = await new AxeBuilder({ page }).include("main").include(".toaster").analyze();
+  expect(r.violations.map((v) => v.id)).toEqual([]);
+});
+
+test("the message can be selected with a double-click, and a drag still swipes", async ({ page }) => {
+  await press(page, "long");
+  await page.waitForTimeout(800);
+  const msg = card(page, "다음 주 일정이").locator(".toast-message");
+  const b = (await msg.boundingBox())!;
+  await page.mouse.dblclick(b.x + 30, b.y + 10);
+  expect((await page.evaluate(() => getSelection()?.toString() ?? "")).trim().length).toBeGreaterThan(0);
+  await expect(card(page, "다음 주 일정이")).toHaveCount(1);
+});
+
+test("a keyboard dismissal moves focus to the next toast's close button, then back to where it came from", async ({ page }) => {
+  await press(page, "saved");
+  await press(page, "info");
+  await expect(live(page)).toHaveCount(2);
+  const origin = page.getByTestId("info");
+  await origin.focus();
+  await live(page).first().getByRole("button", { name: "닫기" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(live(page)).toHaveCount(1);
+  await expect(card(page, "초대를 보냈습니다.").getByRole("button", { name: "닫기" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(live(page)).toHaveCount(0);
+  await expect(origin).toBeFocused();
+});

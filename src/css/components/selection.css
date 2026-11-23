@@ -1,0 +1,99 @@
+/* Selection: checkbox, radio, switch and their groups (from design/prototypes/selection.html).
+   The native input sits invisibly over the drawn control, so focus, Space, arrow keys and form data stay native; the drawn
+   parts follow it through `.choice-input + …` selectors. The tick draws itself, the indeterminate bar grows from the
+   centre, the radio dot lands on a spring, the switch knob slides on a soft spring and stretches while pressed.
+   Focus ring grows out of the edge, keyboard only. Reduced motion: colour and opacity only. */
+.check, .radio, .switch {
+  --stretch: 4px;
+  position: relative; display: inline-flex; align-items: flex-start; gap: 10px;
+  min-height: var(--control-sm); padding: 6px 0;
+  cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur) var(--ease-out);
+}
+/* The input lies over the drawn control only, so a link inside the label (terms, details) stays clickable. */
+.choice-input { position: absolute; z-index: var(--z-raised); left: 0; top: 8px; width: var(--check); height: var(--check); margin: 0; opacity: 0; cursor: inherit; }
+.choice-text { display: grid; flex: 1; min-width: 0; }
+.choice-text > .field-hint { transition: color var(--dur) var(--ease-out); }
+:is(.check, .radio, .switch):has(> .choice-input:disabled) { color: var(--color-text-hint); cursor: default; }
+
+/* Focus ring: transparent at the edge, grows 2px out when the input is keyboard-focused. */
+.check-box, .radio-ring, .switch-track { outline: 2px solid transparent; outline-offset: 0; }
+.choice-input:focus-visible + :is(.check-box, .radio-ring, .switch-track) { outline-color: var(--color-accent); outline-offset: 2px; }
+
+/* Checkbox */
+.check-box {
+  position: relative; flex: none; width: var(--check); height: var(--check); margin-top: 2px;
+  border: 1.5px solid var(--color-border-control); border-radius: var(--radius-xs); background: var(--color-surface);
+  transition: background var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring),
+    opacity var(--dur) var(--ease-out), outline-offset var(--dur) var(--ease-out), outline-color var(--dur-fast) var(--ease-out);
+}
+.check-box > svg { position: absolute; inset: -1.5px; width: var(--check); height: var(--check); fill: none; stroke: var(--color-accent-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.check-tick { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--dur-fast) var(--ease-in), opacity var(--dur-fast) var(--ease-in); }
+.check-bar { transform-box: fill-box; transform-origin: center; scale: 0 1; opacity: 0; transition: scale var(--dur-fast) var(--ease-in), opacity var(--dur-fast) var(--ease-in); }
+.check:hover > .choice-input:not(:disabled, :checked, :indeterminate) + .check-box { border-color: var(--color-text-hint); }
+.check:active > .choice-input:not(:disabled) + .check-box { scale: var(--press); transition-duration: var(--dur), var(--dur), var(--dur-fast); }
+.choice-input:is(:checked, :indeterminate) + .check-box { border-color: var(--color-accent); background: var(--color-accent); }
+.check:hover > .choice-input:not(:disabled):is(:checked, :indeterminate) + .check-box { border-color: var(--color-accent-hover); background: var(--color-accent-hover); }
+/* The tick starts a beat after the fill, so it draws onto a box that is already coloured. */
+.choice-input:checked:not(:indeterminate) + .check-box .check-tick { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset var(--dur-slow) var(--ease-out) calc(var(--dur-fast) / 3), opacity var(--dur-fast) var(--ease-out); }
+.choice-input:indeterminate + .check-box .check-bar { scale: 1 1; opacity: 1; transition: scale var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+.choice-input[aria-invalid="true"]:not(:checked) + :is(.check-box, .radio-ring) { border-color: var(--color-danger); background: var(--color-danger-soft); }
+
+/* Radio: the ring takes the accent, the dot lands on a spring and leaves quickly. */
+.radio-ring {
+  position: relative; flex: none; width: var(--check); height: var(--check); margin-top: 2px;
+  border: 1.5px solid var(--color-border-control); border-radius: 50%; background: var(--color-surface);
+  transition: border-color var(--dur) var(--ease-out), background var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring),
+    opacity var(--dur) var(--ease-out), outline-offset var(--dur) var(--ease-out), outline-color var(--dur-fast) var(--ease-out);
+}
+.radio-ring::after {
+  content: ""; position: absolute; inset: 0; margin: auto; width: var(--dot); height: var(--dot); border-radius: 50%;
+  background: var(--color-accent); scale: 0; opacity: 0;
+  transition: scale var(--dur-fast) var(--ease-in), opacity var(--dur-fast) var(--ease-in);
+}
+.radio:hover > .choice-input:not(:disabled, :checked) + .radio-ring { border-color: var(--color-text-hint); }
+.radio:active > .choice-input:not(:disabled) + .radio-ring { scale: var(--press); transition-duration: var(--dur), var(--dur), var(--dur-fast); }
+.choice-input:checked + .radio-ring { border-color: var(--color-accent); }
+.choice-input:checked + .radio-ring::after { scale: 1; opacity: 1; transition: scale var(--dur-slow) var(--ease-spring), opacity var(--dur-fast) var(--ease-out); }
+.radio:has(> .choice-input:checked) .field-hint { color: var(--color-text); }
+
+/* Switch: md 36×20, sm 28×16. The knob is always a light disc (--color-knob) so it reads on the off track in dark. */
+.switch { --w: 36px; --h: 20px; --k: 16px; --pad: 2px; --travel: calc(var(--w) - var(--k) - 2 * var(--pad)); align-items: center; }
+.switch-sm { --w: 28px; --h: 16px; --k: 12px; }
+.switch > .choice-input { top: 50%; width: var(--w); height: var(--h); margin-top: calc(var(--h) / -2); }
+.switch[data-label-position="start"] > .choice-text { order: -1; }
+.switch[data-label-position="start"] > .choice-input { left: auto; right: 0; }
+.switch-track {
+  position: relative; flex: none; width: var(--w); height: var(--h); border-radius: 999px; background: var(--color-border-control);
+  transition: background var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out), outline-offset var(--dur) var(--ease-out), outline-color var(--dur-fast) var(--ease-out);
+}
+.switch-knob {
+  position: absolute; top: var(--pad); left: var(--pad); width: var(--k); height: var(--k); border-radius: 999px;
+  background: var(--color-knob); box-shadow: 0 1px 2px var(--color-shadow-far);
+  transition: translate var(--dur-slow) var(--ease-spring), width var(--dur) var(--ease-out);
+}
+.switch:hover > .choice-input:not(:disabled, :checked) + .switch-track { background: var(--color-text-hint); }
+.choice-input:checked + .switch-track { background: var(--color-accent); }
+.switch:hover > .choice-input:not(:disabled):checked + .switch-track { background: var(--color-accent-hover); }
+.choice-input:checked + .switch-track > .switch-knob { translate: var(--travel) 0; }
+/* While pressed the knob widens toward the side it will travel to; when on it grows leftward, so the translate gives way. */
+.switch:active > .choice-input:not(:disabled) + .switch-track > .switch-knob { width: calc(var(--k) + var(--stretch)); }
+.switch:active > .choice-input:not(:disabled):checked + .switch-track > .switch-knob { translate: calc(var(--travel) - var(--stretch)) 0; }
+
+/* Disabled (or disabled by a parent switch): the control fades instead of snapping. */
+.choice-input:disabled + :is(.check-box, .radio-ring, .switch-track) { opacity: var(--disabled-opacity); }
+
+/* Groups: a fieldset with a legend; an optional select-all parent above indented children. */
+.choice-group { display: grid; min-width: 0; margin: 0; padding: 0; border: 0; }
+.choice-group > legend { padding: 0; margin-bottom: 8px; }
+.choice-items { display: grid; }
+.choice-group[data-orientation="horizontal"] > .choice-items { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.check-all { display: flex; border-bottom: 1px solid var(--color-line); margin-bottom: 2px; }
+.choice-group:has(> .check-all) > .choice-items { padding-left: 28px; }
+.check-count { margin-left: auto; padding-left: 12px; font: var(--text-xs) / var(--text-base--line-height) var(--font-mono); color: var(--color-text-hint); animation: st-rise-in var(--dur) var(--ease-out); }
+.choice-group > :is(.field-hint, .field-error) { margin-top: 4px; }
+
+@media (prefers-reduced-motion: reduce) { .check, .radio, .switch { --stretch: 0px; } }
+/* Test/demo hook (<html data-motion="reduce">): the same as the OS setting for these controls. */
+:root[data-motion="reduce"] :is(.check, .radio, .switch) { --stretch: 0px; --press: 1; }
+:root[data-motion="reduce"] :is(.check, .radio, .switch, .choice-group) :is(*, *::before, *::after) { transition-duration: 0.01ms !important; transition-delay: 0ms !important; animation-duration: 0.01ms !important; }

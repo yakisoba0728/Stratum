@@ -1,0 +1,143 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Button } from "../button/index.js";
+import { useControllable } from "../internal/controllable.js";
+import { animateOnce, duration, easing, replayClass } from "../internal/motion.js";
+import { Dialog, type DialogProps } from "./Dialog.js";
+
+export interface ConfirmDialogProps extends Omit<DialogProps, "children" | "title"> {
+  title: ReactNode;
+  description?: ReactNode;
+  /** Extra body content between the description and the actions (a list of what changes, a summary…). */
+  children?: ReactNode;
+  confirmLabel?: ReactNode;
+  cancelLabel?: ReactNode;
+  /** Confirm button label while onConfirm's promise runs (defaults to confirmLabel). */
+  busyLabel?: ReactNode;
+  tone?: "default" | "danger";
+  /** Confirm stays disabled until exactly this phrase is typed (surrounding spaces ignored). */
+  requireText?: string;
+  requireTextLabel?: ReactNode;
+  mismatchMessage?: ReactNode;
+  /** Shown when onConfirm's promise rejects without an Error message of its own. */
+  errorMessage?: ReactNode;
+  /** Return a promise to keep the dialog open and busy until it settles; a rejection shows its message and re-enables. */
+  onConfirm?: () => unknown;
+  /** When set, a successful confirm swaps the content for this instead of closing. */
+  success?: { title: ReactNode; description?: ReactNode; children?: ReactNode; closeLabel?: ReactNode };
+}
+
+const isThenable = (v: unknown): v is PromiseLike<unknown> => typeof (v as PromiseLike<unknown> | null)?.then === "function";
+
+/** A Dialog that asks one question: title, description, cancel + confirm, optionally typed-phrase gated and async. */
+export function ConfirmDialog({
+  open: openProp, defaultOpen = false, onOpenChange: onOpenChangeProp, title, description, children, confirmLabel = "확인", cancelLabel = "취소", busyLabel, tone = "default",
+  requireText, requireTextLabel, mismatchMessage = "입력한 문구가 일치하지 않습니다.", errorMessage = "작업을 마치지 못했습니다. 다시 시도해 주세요.",
+  onConfirm, success, dismissible = true, ...rest
+}: ConfirmDialogProps) {
+  const [open, onOpenChange] = useControllable(openProp, defaultOpen, onOpenChangeProp);
+  const [typed, setTyped] = useState("");
+  const [invalid, setInvalid] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ReactNode>(null);
+  const [done, setDone] = useState(false);
+  // Reset on open, never on close: the exit animation must play on unchanged content.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) { setTyped(""); setInvalid(false); setBusy(false); setError(null); setDone(false); }
+  }
+  const body = useRef<HTMLDivElement>(null);
+  const confirmBtn = useRef<HTMLButtonElement>(null);
+  const doneBtn = useRef<HTMLButtonElement>(null);
+  const fieldId = useId();
+  const matches = requireText === undefined || typed.trim() === requireText;
+
+  useEffect(() => { if (done) doneBtn.current?.focus(); }, [done]);
+
+  const confirm = async () => {
+    if (busy || !matches) return;
+    setError(null);
+    try {
+      const result = onConfirm?.();
+      if (isThenable(result)) { setBusy(true); await result; }
+    } catch (e) {
+      setBusy(false);
+      setError(e instanceof Error && e.message ? e.message : errorMessage);
+      // Enter in the phrase field (disabled while busy) dropped focus; give it to the button so the retry is one key away.
+      if (document.activeElement === document.body) requestAnimationFrame(() => confirmBtn.current?.focus());
+      return;
+    }
+    if (!success) { setBusy(false); onOpenChange(false); return; }
+    setBusy(true); // stays busy through the fade so a second click or Escape can't land mid-swap
+    // Swap: the old content fades out quickly, then the new content fills in while the panel morphs its height.
+    const parts = body.current?.parentElement?.querySelectorAll(":scope > .dialog-body, :scope > .dialog-actions") ?? [];
+    await Promise.all([...parts].map((p) => animateOnce(p, "swap", [{ opacity: 1 }, { opacity: 0 }], { duration: duration("--dur-fast"), easing: easing("--ease-in"), fill: "forwards" })?.finished.catch(() => {})));
+    setBusy(false);
+    setDone(true);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    if (matches) return void confirm();
+    replayClass(e.currentTarget, "shake");
+    setInvalid(true);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} role="alertdialog" dismissible={dismissible && !busy} aria-busy={busy || undefined} {...rest}>
+      {done && success ? (
+        <>
+          <Dialog.Body key="done" ref={body}>
+            <Dialog.Icon tone="success" />
+            <Dialog.Title>{success.title}</Dialog.Title>
+            {success.description && <Dialog.Description>{success.description}</Dialog.Description>}
+            {success.children}
+          </Dialog.Body>
+          <Dialog.Actions key="done-actions">
+            <Button ref={doneBtn} onClick={() => onOpenChange(false)}>{success.closeLabel ?? "완료"}</Button>
+          </Dialog.Actions>
+        </>
+      ) : (
+        <>
+          <Dialog.Body ref={body}>
+            {tone === "danger" && <Dialog.Icon tone="danger" />}
+            <Dialog.Title>{title}</Dialog.Title>
+            {description && <Dialog.Description>{description}</Dialog.Description>}
+            {children}
+            {requireText !== undefined && (
+              <div className="field">
+                <label className="field-label" htmlFor={fieldId}>
+                  {requireTextLabel ?? <>확인하려면 <b className="mono">{requireText}</b> 문구를 입력하세요</>}
+                </label>
+                <input
+                  id={fieldId} className="field-control mono" value={typed} disabled={busy}
+                  autoComplete="off" autoCapitalize="off" spellCheck={false} data-autofocus
+                  aria-invalid={invalid || undefined} aria-describedby={invalid ? `${fieldId}-error` : undefined}
+                  data-match={typed.trim() === requireText || undefined}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v.trim() === requireText && !matches && confirmBtn.current) replayClass(confirmBtn.current, "unlocked");
+                    setTyped(v);
+                    setInvalid(false);
+                  }}
+                  onKeyDown={onKeyDown}
+                />
+                {invalid && <div className="field-error" id={`${fieldId}-error`}>{mismatchMessage}</div>}
+              </div>
+            )}
+            {error && <p className="field-error" role="alert">{error}</p>}
+          </Dialog.Body>
+          <Dialog.Actions>
+            <Button variant="secondary" disabled={busy} data-autofocus={requireText === undefined || undefined} onClick={() => onOpenChange(false)}>
+              {cancelLabel}
+            </Button>
+            <Button ref={confirmBtn} variant={tone === "danger" ? "danger" : "primary"} loading={busy} disabled={!matches} onClick={confirm}>
+              {busy ? (busyLabel ?? confirmLabel) : confirmLabel}
+            </Button>
+          </Dialog.Actions>
+        </>
+      )}
+    </Dialog>
+  );
+}

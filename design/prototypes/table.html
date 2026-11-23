@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stratum Table</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* shortcut: tokens are copied from dialog.html / tabs.html / toast.html; move the prototypes onto one shared stylesheet once the package exists. */
+:root {
+  color-scheme: light dark;
+  --font-sans: "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  --text-xs: 12px; --text-sm: 13px; --leading-sm: 18px; --text-base: 14px; --leading-base: 22px; --text-title: 18px; --leading-title: 26px;
+  --radius-xs: 3px; --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+  --control-md: 40px; --control-sm: 34px; --control-xs: 28px; --check: 18px; --chip: 24px;
+  --row: 48px; --row-head: 40px; --foot: 52px;
+  --slow: 1;
+  --dur-fast: calc(120ms * var(--slow));
+  --dur: calc(180ms * var(--slow));
+  --dur-slow: calc(320ms * var(--slow));
+  --m-fast: var(--dur-fast); --m: var(--dur); --m-slow: var(--dur-slow);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --rise: 6px; --press: 0.96;
+
+  --color-accent: light-dark(#336791, #8db4dc);
+  --color-accent-text: light-dark(#fff, #101214);
+  --color-accent-hover: color-mix(in srgb, var(--color-accent), light-dark(#000, #fff) 10%);
+  --color-accent-soft: color-mix(in srgb, var(--color-accent), var(--color-surface) 88%);
+  --color-accent-faint: color-mix(in srgb, var(--color-accent), var(--color-surface) 95%);
+  --color-success: light-dark(#1d7a4a, #5cc28b);
+  --color-warning: light-dark(#a35c00, #e3a548);
+  --color-danger: light-dark(#b42335, #f07c86);
+  --color-danger-text: light-dark(#fff, #101214);
+  --color-danger-hover: color-mix(in srgb, var(--color-danger), light-dark(#000, #fff) 10%);
+  --color-danger-soft: color-mix(in srgb, var(--color-danger), var(--color-surface) 90%);
+  --color-bg: color-mix(in oklab, var(--color-accent) 5%, light-dark(#edeff2, #0d0e10));
+  --color-surface: light-dark(#fff, #16171a);
+  --color-surface-raised: light-dark(#fff, #1d1f23);
+  --color-surface-1: color-mix(in oklab, var(--color-accent) 2%, light-dark(#f4f5f7, #202226));
+  --color-surface-2: color-mix(in oklab, var(--color-accent) 3%, light-dark(#ebedf0, #282a2f));
+  --color-surface-3: color-mix(in oklab, var(--color-accent) 3%, light-dark(#dfe2e6, #33363c));
+  --color-line: light-dark(rgb(16 24 40 / 9%), rgb(255 255 255 / 8.5%));
+  --color-hover: color-mix(in srgb, var(--color-text), transparent 94%);
+  --color-text: light-dark(#1b1e23, #e8e9eb);
+  --color-text-hint: light-dark(#5d636b, #9da2aa);
+  --color-border-control: light-dark(#8e9297, #75787f);
+  --color-shadow-near: light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 35%));
+  --color-shadow-far: light-dark(rgb(16 24 40 / 10%), rgb(0 0 0 / 50%));
+  --shadow-2: 0 0 0 1px var(--color-line), 0 2px 4px var(--color-shadow-near), 0 16px 40px -12px var(--color-shadow-far);
+
+  /* Row tints are translucent, laid over the surface, so sticky cells stay opaque in every state. */
+  --tint-hover: var(--color-hover);
+  --tint-checked: color-mix(in srgb, var(--color-accent), transparent 94%);
+  --tint-checked-hover: color-mix(in srgb, var(--color-accent), transparent 90%);
+  --tint-current: color-mix(in srgb, var(--color-accent), transparent 86%);
+  --tint-arrive: color-mix(in srgb, var(--color-accent), transparent 72%);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { :root { --m-fast: 0s; --m: 0s; --m-slow: 0s; --rise: 0px; --press: 1; } }
+:root.reduce { --m-fast: 0s; --m: 0s; --m-slow: 0s; --rise: 0px; --press: 1; }
+@property --tint { syntax: "<color>"; inherits: true; initial-value: transparent; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100dvh; background: var(--color-bg); color: var(--color-text); font: var(--text-base) / var(--leading-base) var(--font-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; }
+h1, h2, p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+svg { flex: none; }
+.ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Demo page */
+.page { max-width: 880px; margin: 0 auto; padding: 48px 16px 80px; display: grid; gap: 28px; }
+.eyebrow { font: 500 12px/18px var(--font-mono); letter-spacing: 1px; color: var(--color-text-hint); }
+.page h1 { font-size: 28px; line-height: 36px; font-weight: 600; }
+.lead { color: var(--color-text-hint); max-width: 640px; }
+.card { position: relative; min-width: 0; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); overflow: hidden; isolation: isolate; }
+.card-head { display: grid; gap: 12px; padding: 16px 24px 0; }
+.hint { color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm); }
+.toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 16px; padding: 20px; }
+.toggle { display: flex; align-items: center; gap: 10px; min-height: var(--control-sm); cursor: pointer; }
+.toggle small { color: var(--color-text-hint); font-size: var(--text-sm); }
+.tag { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint); }
+.toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-accent); }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius-md); background: var(--color-surface-2); }
+.seg button { height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-hint); cursor: pointer; transition: background var(--dur), color var(--dur); }
+.seg button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 2px var(--color-shadow-near); }
+
+/* Buttons (the Button component: primary / secondary / transparent / danger, sm) */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--control-sm); padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: var(--color-surface-2); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out), scale var(--m-slow) var(--ease-spring); }
+.btn:hover { background: var(--color-surface-3); }
+.btn:active { scale: var(--press); transition-duration: var(--dur), var(--dur), var(--m-fast); }
+.btn.primary { background: var(--color-accent); color: var(--color-accent-text); }
+.btn.primary:hover { background: var(--color-accent-hover); }
+.btn.danger { background: var(--color-danger); color: var(--color-danger-text); }
+.btn.danger:hover { background: var(--color-danger-hover); }
+.btn.ghost { background: transparent; color: var(--color-text-hint); }
+.btn.ghost:hover { background: var(--color-hover); color: var(--color-text); }
+.icon-btn { display: inline-grid; place-items: center; flex: none; width: var(--control-sm); height: var(--control-sm); padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-hint); cursor: pointer;
+  transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out), scale var(--m-slow) var(--ease-spring); }
+.icon-btn.xs { width: var(--control-xs); height: var(--control-xs); }
+.icon-btn:hover:not(:disabled) { background: var(--color-hover); color: var(--color-text); }
+.icon-btn:active:not(:disabled) { scale: var(--press); }
+.icon-btn:disabled { opacity: 0.45; cursor: default; }
+.icon-btn.spinning svg { animation: spin calc(var(--dur-slow) * 2.5) linear infinite; }
+:root.reduce .icon-btn.spinning svg { animation: none; }
+@media (prefers-reduced-motion: reduce) { .icon-btn.spinning svg { animation: none; } }
+
+/* Toolbar: search, status filter chips, refresh, new record. */
+.toolbar { display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 16px; border-bottom: 1px solid var(--color-line); }
+.search { position: relative; display: flex; align-items: center; width: 240px; height: var(--control-sm); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border-control); transition: box-shadow var(--dur) var(--ease-out); }
+.search:hover { box-shadow: inset 0 0 0 1px var(--color-text-hint); }
+.search:focus-within { box-shadow: inset 0 0 0 1.5px var(--color-accent), 0 0 0 3px color-mix(in srgb, var(--color-accent), transparent 78%); }
+.search > svg { position: absolute; left: 10px; color: var(--color-text-hint); pointer-events: none; }
+.search input { flex: 1; min-width: 0; height: 100%; padding: 0 30px 0 34px; border: 0; background: none; outline: 0; font-size: var(--text-sm); }
+.search input::placeholder { color: var(--color-text-hint); }
+.search input::-webkit-search-cancel-button { display: none; }
+.search .clear { position: absolute; right: 3px; width: 28px; height: 28px; opacity: 0; scale: 0.8; pointer-events: none; transition: opacity var(--dur-fast) var(--ease-out), scale var(--m) var(--ease-spring), background var(--dur), color var(--dur); }
+.search.filled .clear { opacity: 1; scale: 1; pointer-events: auto; }
+.chips { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.fchip { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--color-text-hint); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; cursor: pointer; box-shadow: inset 0 0 0 1px var(--color-line);
+  transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out); }
+.fchip:hover { background: var(--color-hover); color: var(--color-text); }
+.fchip[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent), transparent 70%); }
+.fchip b { font: 500 var(--text-xs) / 1 var(--font-mono); font-variant-numeric: tabular-nums; opacity: 0.8; }
+.toolbar .spacer { flex: 1; }
+
+/* The grid. Rows are divs on one shared column template (not <tr>), so a row can collapse to zero height. */
+.viewport { position: relative; }
+.scroller { height: calc(var(--row-head) + var(--row) * 9); overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scroll-padding-top: var(--row-head); }
+.grid { --cols: 52px 128px minmax(280px, 1fr) 148px 112px 96px 156px 52px; --w-check: 52px; min-width: 1024px; font-variant-numeric: tabular-nums; }
+.head, .row, .srow { display: grid; grid-template-columns: var(--cols); }
+.cell { display: flex; align-items: center; min-width: 0; height: var(--row); padding: 0 16px; white-space: nowrap; overflow: hidden;
+  background: linear-gradient(var(--tint), var(--tint)), var(--color-surface); }
+.cell > .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.c-check { position: sticky; left: 0; z-index: 1; justify-content: center; padding: 0; }
+.c-id { position: sticky; left: var(--w-check); z-index: 1; transition: box-shadow var(--dur) var(--ease-out); box-shadow: inset -1px 0 0 var(--color-line); font: var(--text-sm) / 1 var(--font-mono); color: var(--color-text-hint); }
+.c-num { justify-content: flex-end; font-family: var(--font-mono); font-size: var(--text-sm); }
+.c-act { justify-content: center; padding: 0; }
+/* Scrolled sideways: the pinned columns cast a soft edge over the cells sliding under them. */
+.scroller.sx .c-id { box-shadow: inset -1px 0 0 var(--color-line), 8px 0 12px -8px var(--color-shadow-far); }
+
+.head { position: sticky; top: 0; z-index: 3; transition: box-shadow var(--dur) var(--ease-out); }
+.head .cell { height: var(--row-head); color: var(--color-text-hint); font-size: var(--text-sm); font-weight: 500; box-shadow: inset 0 -1px 0 var(--color-line); }
+.head .c-id { box-shadow: inset 0 -1px 0 var(--color-line), inset -1px 0 0 var(--color-line); font: inherit; }
+.scroller.sx .head .c-id { box-shadow: inset 0 -1px 0 var(--color-line), inset -1px 0 0 var(--color-line), 8px 0 12px -8px var(--color-shadow-far); }
+.scroller.sy .head { box-shadow: 0 6px 10px -8px var(--color-shadow-far); }
+.sort { display: inline-flex; align-items: center; gap: 4px; height: 28px; margin: 0 -6px; padding: 0 6px; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; cursor: pointer; transition: color var(--dur), background var(--dur); }
+.sort:hover { color: var(--color-text); background: var(--color-hover); }
+.c-num .sort { flex-direction: row-reverse; }
+.sort svg { width: 14px; height: 14px; color: var(--color-accent); opacity: 0; rotate: 0deg;
+  transition: opacity var(--dur) var(--ease-out), rotate var(--m-slow) var(--ease-spring); }
+.sort:hover svg { opacity: 0.45; color: var(--color-text-hint); }
+[aria-sort] .sort { color: var(--color-text); }
+[aria-sort] .sort svg { opacity: 1; color: var(--color-accent); }
+[aria-sort="descending"] .sort svg { rotate: 180deg; }
+
+.rows { position: relative; }
+.row { position: relative; height: var(--row); overflow: clip; cursor: pointer; outline: 0;
+  --tint: transparent; transition: --tint var(--dur) var(--ease-out); }
+.row > .cell { box-shadow: inset 0 -1px 0 var(--color-line); }
+.row > .c-id { box-shadow: inset 0 -1px 0 var(--color-line), inset -1px 0 0 var(--color-line); }
+.scroller.sx .row > .c-id { box-shadow: inset 0 -1px 0 var(--color-line), inset -1px 0 0 var(--color-line), 8px 0 12px -8px var(--color-shadow-far); }
+.row:hover { --tint: var(--tint-hover); }
+.row[aria-selected="true"] { --tint: var(--tint-checked); }
+.row[aria-selected="true"]:hover { --tint: var(--tint-checked-hover); }
+.row[aria-current="true"] { --tint: var(--tint-current); }
+/* The open row carries an accent edge too, so it reads as current and not merely checked. */
+.row[aria-current="true"] > .c-check { box-shadow: inset 0 -1px 0 var(--color-line), inset 2px 0 0 var(--color-accent); }
+.row:focus-visible > .cell { box-shadow: inset 0 2px 0 var(--color-accent), inset 0 -2px 0 var(--color-accent); }
+.row:focus-visible > .c-check { box-shadow: inset 2px 2px 0 var(--color-accent), inset 0 -2px 0 var(--color-accent); }
+.row:focus-visible > .c-act { box-shadow: inset -2px 2px 0 var(--color-accent), inset 0 -2px 0 var(--color-accent); }
+.row.leaving { pointer-events: none; }
+.row.arrived { animation: wash calc(var(--dur-slow) * 4) var(--ease-out); }
+.c-title .txt { font-weight: 500; }
+.c-date { gap: 6px; }
+.c-date .hint { font-size: var(--text-xs); }
+.c-act .icon-btn { opacity: 0; translate: 3px 0; transition: opacity var(--dur) var(--ease-out), translate var(--dur) var(--ease-out), background var(--dur), color var(--dur); }
+.row:hover .c-act .icon-btn, .row:focus-within .c-act .icon-btn, .row[aria-current="true"] .c-act .icon-btn { opacity: 1; translate: 0 0; }
+.c-act .icon-btn:hover { color: var(--color-danger); background: var(--color-danger-soft); }
+@media (hover: none) { .c-act .icon-btn { opacity: 0.6; translate: 0 0; } }
+
+/* Chips: status (tone wash + hairline + tone text, PgBase), relation (neutral, with an initial). */
+.chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: var(--chip); padding: 0 8px; border-radius: var(--radius-sm); background: var(--color-surface-2); font-size: var(--text-sm); font-weight: 500; line-height: 1; white-space: nowrap; overflow: hidden; }
+.chip[data-tone] { background: color-mix(in srgb, var(--tone), var(--color-surface) 88%); color: var(--tone); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone), transparent 76%); }
+.chip[data-tone]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+[data-tone="success"] { --tone: var(--color-success); }
+[data-tone="warning"] { --tone: var(--color-warning); }
+[data-tone="danger"] { --tone: var(--color-danger); }
+[data-tone="neutral"] { --tone: var(--color-text-hint); }
+.chip.rel { padding-left: 3px; color: var(--color-text); }
+.chip.rel i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-surface-3); color: var(--color-text-hint); font: 600 10px/1 var(--font-sans); font-style: normal; }
+
+/* Checkbox (the Checkbox component; the native input sits invisibly over the drawn box). */
+.check { position: relative; display: grid; place-items: center; width: 100%; height: 100%; cursor: pointer; user-select: none; }
+.check > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.box { position: relative; width: var(--check); height: var(--check); border: 1.5px solid var(--color-border-control); border-radius: var(--radius-xs); background: var(--color-surface); pointer-events: none;
+  transition: background var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), scale var(--m-slow) var(--ease-spring), opacity var(--dur); }
+.box svg { position: absolute; inset: -1.5px; width: var(--check); height: var(--check); fill: none; stroke: var(--color-accent-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.tick { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--m-fast) var(--ease-in), opacity var(--dur-fast) var(--ease-in); }
+.bar { transform-box: fill-box; transform-origin: center; scale: 0 1; opacity: 0; transition: scale var(--m-fast) var(--ease-in), opacity var(--dur-fast) var(--ease-in); }
+.check:hover > input:not(:disabled, :checked, :indeterminate) + .box { border-color: var(--color-text-hint); }
+.check:active > input:not(:disabled) + .box { scale: var(--press); }
+input:checked + .box, input:indeterminate + .box { border-color: var(--color-accent); background: var(--color-accent); }
+input:checked:not(:indeterminate) + .box .tick { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset var(--m-slow) var(--ease-out) calc(var(--dur-fast) / 3), opacity var(--dur-fast) var(--ease-out); }
+input:indeterminate + .box .bar { scale: 1 1; opacity: 1; transition: scale var(--m) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+input:disabled + .box { opacity: 0.45; }
+input:focus-visible + .box { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* Loading: skeleton rows on the same grid, with a slow sheen passing over them. */
+.skel { display: none; }
+.loading .rows { display: none; }
+.loading .skel { display: block; }
+.skel .cell { box-shadow: inset 0 -1px 0 var(--color-line); }
+.skel .c-id { box-shadow: inset 0 -1px 0 var(--color-line), inset -1px 0 0 var(--color-line); }
+.bone { height: 12px; width: var(--w, 60%); border-radius: var(--radius-sm); background: var(--color-surface-2); }
+.bone.box-b { width: 16px; height: 16px; }
+.bone.pill { height: 20px; border-radius: var(--radius-sm); }
+.c-num .bone { margin-left: auto; }
+.skel .bone { background: linear-gradient(90deg, var(--color-surface-2) 0 40%, var(--color-surface-1) 50%, var(--color-surface-2) 60% 100%) 0 0 / 300% 100% fixed; animation: sheen calc(var(--dur-slow) * 4.5) linear infinite; }
+:root.reduce .skel .bone { animation: none; }
+@media (prefers-reduced-motion: reduce) { .skel .bone { animation: none; } }
+
+/* Empty state: sits over the body under the header; fades in once leaving rows have folded away. */
+.empty { position: absolute; inset: var(--row-head) 0 0; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 24px; text-align: center; opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out), visibility 0s var(--dur-fast); translate: 0 calc(var(--rise) * -1); }
+.empty.on { opacity: 1; visibility: visible; translate: 0 0; pointer-events: auto; transition: opacity var(--dur-slow) var(--ease-out) var(--empty-wait, 0ms), translate var(--dur-slow) var(--ease-out) var(--empty-wait, 0ms), visibility 0s; }
+.empty .mark { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 6px; border-radius: 50%; background: var(--color-surface-2); color: var(--color-text-hint); }
+.empty .mark svg { width: 20px; height: 20px; }
+.empty strong { font-weight: 600; }
+.empty .btn { margin-top: 10px; }
+
+/* Footer: counts and pages. */
+.foot { display: flex; align-items: center; gap: 12px; height: var(--foot); padding: 0 12px 0 16px; border-top: 1px solid var(--color-line); color: var(--color-text-hint); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.foot b { color: var(--color-text); font-weight: 600; }
+.foot .spacer { flex: 1; }
+.pages { display: flex; align-items: center; gap: 2px; }
+.pages span { padding: 0 8px; }
+
+/* Selection bar: slides up from under the card's bottom edge over the footer; leaves faster than it came. */
+.selbar { position: absolute; inset: auto 0 0; z-index: 5; display: flex; align-items: center; gap: 8px; height: var(--foot); padding: 0 12px 0 16px; background: var(--color-surface-raised); box-shadow: 0 -1px 0 var(--color-line), 0 -10px 24px -14px var(--color-shadow-far);
+  translate: 0 calc(100% + 16px); visibility: hidden;
+  transition: translate var(--dur) var(--ease-in), opacity var(--dur) var(--ease-in), visibility 0s var(--dur); }
+.selbar.on { translate: 0 0; visibility: visible; transition: translate var(--dur-slow) var(--ease-emph), opacity var(--dur) var(--ease-out), visibility 0s; }
+:root.reduce .selbar { translate: 0 0; opacity: 0; }
+:root.reduce .selbar.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .selbar { translate: 0 0; opacity: 0; } .selbar.on { opacity: 1; } }
+.selbar .count { display: flex; align-items: center; font-weight: 600; white-space: nowrap; }
+.roll { display: inline-grid; overflow: hidden; color: var(--color-accent); font-variant-numeric: tabular-nums; }
+.roll > span { grid-area: 1 / 1; text-align: right; }
+.selbar .spacer { flex: 1; }
+
+/* Notice: a toast-like bar floating above the footer (undo after a delete, "opened" feedback). */
+.note { position: absolute; left: 50%; bottom: calc(var(--foot) + 12px); z-index: 6; display: flex; align-items: center; gap: 8px; width: min(420px, 100% - 24px); min-height: 44px; padding: 6px 6px 6px 16px; overflow: hidden; border-radius: var(--radius-lg); background: var(--color-surface-raised); box-shadow: var(--shadow-2);
+  translate: -50% 12px; opacity: 0; visibility: hidden;
+  transition: translate var(--dur) var(--ease-in), opacity var(--dur) var(--ease-in), visibility 0s var(--dur); }
+.note.on { translate: -50% 0; opacity: 1; visibility: visible; transition: translate var(--dur-slow) var(--ease-emph), opacity var(--dur) var(--ease-out), visibility 0s; }
+:root.reduce .note { translate: -50% 0; }
+@media (prefers-reduced-motion: reduce) { .note { translate: -50% 0; } }
+.note p { flex: 1; min-width: 0; font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note .undo { flex: none; height: var(--control-xs); padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-accent); font-size: var(--text-sm); font-weight: 600; cursor: pointer; transition: background var(--dur); }
+.note .undo:hover { background: var(--color-accent-soft); }
+.note .undo[hidden] { display: none; }
+.note::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--color-accent); opacity: 0.6; transform-origin: left; scale: 0 1; }
+.note.timed::after { animation: drain var(--life) linear forwards; }
+
+@media (max-width: 599px) {
+  .toolbar { flex-wrap: wrap; padding: 12px; }
+  /* Search, refresh and "new" share the first line; the status chips get a scrolling line of their own. */
+  .search { flex: 1; width: auto; min-width: 0; }
+  .chips { flex-basis: 100%; order: 1; margin: 0 -12px; padding: 0 12px; }
+  .toolbar .spacer { display: none; }
+  .grid { --cols: 44px 108px 200px 132px 100px 80px 136px 48px; --w-check: 44px; min-width: 0; width: max-content; }
+  .cell { padding: 0 12px; }
+  .c-act, .c-check { padding: 0; }
+  .foot .per { display: none; }
+  .selbar .btn .lbl { display: none; }
+  .selbar .btn { width: var(--control-sm); padding: 0; }
+}
+
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes drain { from { scale: 1 1; } to { scale: 0 1; } }
+@keyframes wash { from { --tint: var(--tint-arrive); } }
+</style>
+</head>
+<body>
+<main class="page">
+  <header style="display:grid;gap:8px">
+    <span class="eyebrow">STRATUM · TABLE PROTOTYPE</span>
+    <h1>Table</h1>
+    <p class="lead">동작 사양 프로토타입입니다. 실제 컴포넌트는 src/react에 있고, 둘이 다르면 코드가 기준입니다.<br>머리글을 눌러 정렬하면 행이 새 자리로 미끄러집니다. 검색하거나 상태 칩을 누르면 빠지는 행은 접히고 들어오는 행은 펼쳐집니다. 체크박스는 Shift를 누른 채 누르면 범위로 고르고, 표에서 ↑·↓로 현재 행을 옮기며 Space로 고르고 Enter로 엽니다. 옆으로 밀면 체크·번호 열과 머리글이 제자리에 남습니다.</p>
+  </header>
+
+  <section class="card" aria-labelledby="posts-h" id="card">
+    <h2 id="posts-h" hidden>문서</h2>
+    <div class="toolbar">
+      <label class="search" id="search-wrap">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="q" placeholder="제목, 작성자, 번호 검색" aria-label="문서 검색" autocomplete="off">
+        <button class="icon-btn xs clear" id="q-clear" type="button" aria-label="검색 지우기" tabindex="-1"><svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </label>
+      <div class="chips" role="group" aria-label="상태로 거르기" id="chips"></div>
+      <span class="spacer"></span>
+      <button class="icon-btn" id="refresh" aria-label="새로 고침"><svg class="ico" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
+      <button class="btn primary new" id="new"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>새 문서</button>
+    </div>
+    <div class="viewport">
+      <div class="scroller" id="scroller">
+        <div class="grid" role="grid" aria-label="문서" aria-multiselectable="true" id="grid">
+          <div class="head" role="row" id="head"></div>
+          <div class="rows" role="rowgroup" id="rows"></div>
+          <div class="skel" aria-hidden="true" id="skel"></div>
+        </div>
+      </div>
+      <div class="empty" id="empty" role="status"></div>
+    </div>
+    <div class="foot">
+      <span id="shown"></span>
+      <span class="spacer"></span>
+      <span class="per">페이지당 50개</span>
+      <div class="pages"><button class="icon-btn xs" disabled aria-label="이전 페이지"><svg class="ico" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><span>1 / 1</span><button class="icon-btn xs" disabled aria-label="다음 페이지"><svg class="ico" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+    </div>
+    <div class="selbar" id="selbar" role="region" aria-label="선택한 문서">
+      <span class="count"><span class="roll" id="sel-n"><span>0</span></span>개 선택됨</span>
+      <span class="spacer"></span>
+      <button class="btn" id="sel-export"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span class="lbl">내보내기</span></button>
+      <button class="btn danger" id="sel-delete"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg><span class="lbl">삭제</span></button>
+      <button class="icon-btn" id="sel-clear" aria-label="선택 해제"><svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="note" id="note" role="status" aria-live="polite"><p></p><button class="undo" hidden>실행 취소</button></div>
+  </section>
+
+  <section class="card" aria-labelledby="opt-h">
+    <div class="card-head"><h2 class="hint" id="opt-h" style="font-weight:500">옵션</h2></div>
+    <div class="toggles">
+      <label class="toggle"><input type="checkbox" id="opt-slow"> 느리게 보기 <small>× 4</small></label>
+      <label class="toggle"><input type="checkbox" id="opt-flip" checked> 정렬할 때 행 미끄러짐 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-fold" checked> 접히며 빠지고 펼쳐지며 들어옴 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-roll" checked> 선택 개수 넘김 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-reduce"> 동작 줄이기 흉내</label>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;padding:0 20px 20px">
+      <span class="hint">테마</span>
+      <div class="seg" role="group" aria-label="테마">
+        <button data-theme-set="" aria-pressed="true">시스템</button>
+        <button data-theme-set="light" aria-pressed="false">라이트</button>
+        <button data-theme-set="dark" aria-pressed="false">다크</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const root = document.documentElement;
+const $ = (s) => document.querySelector(s);
+const opt = (id) => document.getElementById("opt-" + id).checked;
+const still = () => root.classList.contains("reduce") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ms = (base) => base * (opt("slow") ? 4 : 1);
+const OUT = "cubic-bezier(0.22, 1, 0.36, 1)", IN = "cubic-bezier(0.5, 0, 0.75, 0)", EMPH = "cubic-bezier(0.05, 0.7, 0.1, 1)";
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const svg = (d, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const I = {
+  up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  searchX: '<path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+};
+const box = '<span class="box"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="tick" pathLength="1" d="M5 9.4 7.7 12 13 6.2"/><path class="bar" d="M5.5 9h7"/></svg></span>';
+
+// ---- Data: 40 posts --------------------------------------------------------------------------------------------
+const TITLES = ["첫 글을 올립니다", "출시 전에 확인할 것", "릴리스 노트 v0.5", "팀 소개 페이지 초안", "회의록 정리 기준", "백업 주기를 하루로 바꿨습니다", "인증 메일 문구 다듬기", "자주 쓰는 단축키 모음", "공유 드라이브 정리", "요금제 좌석 늘리기",
+  "새 팀원 온보딩 안내", "검색 결과 개선 메모", "가입 흐름 개선 회고", "결제 실패 재시도 정책", "다크 모드 색 대비 점검", "모바일 표 스크롤 실험", "11월 장애 보고서", "일정 자동 추천 실험", "주간 작업 현황", "결제 카드 교체 안내",
+  "사진 업로드 크기 제한", "청구서 내보내기 형식", "간편 로그인 추가하기", "다국어 문구 관리", "느린 화면 찾는 법", "이메일 템플릿 미리보기", "댓글 멘션 사용 예시", "이전 버전으로 되돌리기", "접근성 점검 목록", "새 대시보드 시안",
+  "팀원 초대 기능 설계", "활동 기록 보관 기간", "방문자 급증 대응 기록", "배포 체크리스트", "파일 이름 규칙", "읽기 전용 모드 도입", "주간 업데이트 12호", "운영 매뉴얼 개정", "오래된 파일 정리", "연말 점검 일정 공지"];
+const AUTHORS = ["김하늘", "이도윤", "박서연", "최민준", "정유나", "한지우"];
+const STATUS = { published: ["공유됨", "success"], review: ["검토 중", "warning"], draft: ["초안", "neutral"], flagged: ["보류", "danger"] };
+const STATUS_ORDER = ["published", "review", "draft", "flagged"];
+const NOW = new Date("2026-11-23T15:00:00").getTime();
+let seed = 20261123;
+const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+const hex = () => Math.floor(rnd() * 0xffffff).toString(16).padStart(6, "0");
+let data = TITLES.map((title, i) => {
+  const r = rnd();
+  return { id: "doc_" + hex(), title, author: AUTHORS[Math.floor(rnd() * AUTHORS.length)], status: r < 0.55 ? "published" : r < 0.75 ? "review" : r < 0.92 ? "draft" : "flagged",
+    views: Math.round(Math.pow(rnd(), 2.2) * 48000) + 12, created: NOW - Math.round((i * 19 + rnd() * 18) * 3600e3) };
+});
+const byId = (id) => data.find((r) => r.id === id);
+
+function when(t) {
+  const d = new Date(t), h = Math.round((NOW - t) / 3600e3);
+  const rel = h < 1 ? "방금" : h < 24 ? `${h}시간 전` : `${Math.round(h / 24)}일 전`;
+  return [`${d.getMonth() + 1}월 ${d.getDate()}일`, rel];
+}
+
+// ---- State ------------------------------------------------------------------------------------------------------
+const COLS = [
+  { key: null, label: "", cls: "c-check" },
+  { key: "id", label: "번호", cls: "c-id" },
+  { key: "title", label: "제목", cls: "c-title" },
+  { key: "author", label: "작성자", cls: "c-rel" },
+  { key: "status", label: "상태", cls: "c-status" },
+  { key: "views", label: "조회수", cls: "c-num" },
+  { key: "created", label: "작성일", cls: "c-date" },
+  { key: null, label: "", cls: "c-act" },
+];
+let sort = { key: "created", dir: -1 }, query = "", status = "all", loading = false;
+const deleted = new Set(), selected = new Set();
+let current = null, anchor = null;
+const els = new Map(); // id -> row element (including rows still folding away)
+
+function visibleIds() {
+  const q = query.trim().toLowerCase();
+  const cmp = {
+    id: (a, b) => a.id.localeCompare(b.id), title: (a, b) => a.title.localeCompare(b.title, "ko"), author: (a, b) => a.author.localeCompare(b.author, "ko"),
+    status: (a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status), views: (a, b) => a.views - b.views, created: (a, b) => a.created - b.created,
+  }[sort.key];
+  return data
+    .filter((r) => !deleted.has(r.id) && (status === "all" || r.status === status) && (!q || r.id.includes(q) || r.title.toLowerCase().includes(q) || r.author.includes(q)))
+    .sort((a, b) => sort.dir * cmp(a, b) || b.created - a.created)
+    .map((r) => r.id);
+}
+const live = () => [...rowsEl.children].filter((el) => !el.classList.contains("leaving"));
+
+// ---- Building ---------------------------------------------------------------------------------------------------
+const rowsEl = $("#rows"), head = $("#head"), scroller = $("#scroller"), grid = $("#grid");
+head.innerHTML = COLS.map((c) => {
+  if (c.cls === "c-check") return `<div class="cell c-check" role="columnheader"><label class="check"><input type="checkbox" id="all" aria-label="보이는 문서 모두 선택">${box}</label></div>`;
+  if (!c.key) return `<div class="cell ${c.cls}" role="columnheader" aria-label="동작"></div>`;
+  return `<div class="cell ${c.cls}" role="columnheader" data-key="${c.key}"><button class="sort" type="button">${esc(c.label)}${svg(I.up)}</button></div>`;
+}).join("");
+const allBox = $("#all");
+
+function makeRow(r) {
+  const el = document.createElement("div");
+  const [day, rel] = when(r.created), [label, tone] = STATUS[r.status];
+  el.className = "row";
+  el.setAttribute("role", "row");
+  el.tabIndex = -1;
+  el.dataset.id = r.id;
+  el.innerHTML = `<div class="cell c-check" role="gridcell"><label class="check"><input type="checkbox" class="pick" aria-label="${esc(r.title)} 선택" tabindex="-1">${box}</label></div>`
+    + `<div class="cell c-id" role="gridcell"><span class="txt">${r.id}</span></div>`
+    + `<div class="cell c-title" role="gridcell"><span class="txt" title="${esc(r.title)}">${esc(r.title)}</span></div>`
+    + `<div class="cell c-rel" role="gridcell"><span class="chip rel"><i>${esc(r.author[0])}</i>${esc(r.author)}</span></div>`
+    + `<div class="cell c-status" role="gridcell"><span class="chip" data-tone="${tone}">${label}</span></div>`
+    + `<div class="cell c-num" role="gridcell">${r.views.toLocaleString("ko-KR")}</div>`
+    + `<div class="cell c-date" role="gridcell"><span>${day}</span><span class="hint">${rel}</span></div>`
+    + `<div class="cell c-act" role="gridcell"><button class="icon-btn xs del" type="button" aria-label="${esc(r.title)} 삭제" tabindex="-1">${svg(I.trash)}</button></div>`;
+  return el;
+}
+
+// ---- Reconcile: every change (sort, filter, delete, undo, new) goes through here -----------------------------------
+// Measure where each row is *now* (mid-animation included), cancel what is running, put the DOM in the new order
+// with leaving rows kept beside the row they followed, measure again, then glide / fold / unfold from there.
+// Rapid input therefore restarts each row from its current place and never stacks animations.
+let tok = 0;
+function render({ arrive, quiet } = {}) {
+  const next = visibleIds(), nextSet = new Set(next);
+  const fold = !quiet && opt("fold") && !still(), flip = !quiet && opt("flip") && !still();
+  const old = [...rowsEl.children];
+  const first = new Map(old.map((el) => { const b = el.getBoundingClientRect(); return [el, { top: b.top, h: b.height, op: +getComputedStyle(el).opacity }]; }));
+  old.forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+  const focused = rowsEl.contains(document.activeElement) ? document.activeElement : null;
+
+  // Leaving rows follow the staying row they were under.
+  const after = new Map();
+  let prev = null;
+  for (const el of old) {
+    if (nextSet.has(el.dataset.id)) prev = el.dataset.id;
+    else (after.get(prev) || after.set(prev, []).get(prev)).push(el);
+  }
+  const seq = [...(after.get(null) || [])];
+  for (const id of next) {
+    if (!els.has(id)) els.set(id, makeRow(byId(id)));
+    seq.push(els.get(id), ...(after.get(id) || []));
+  }
+  seq.forEach((el, i) => { if (rowsEl.children[i] !== el) rowsEl.insertBefore(el, rowsEl.children[i] || null); });
+  if (focused && document.activeElement !== focused && focused.isConnected) focused.focus({ preventScroll: true });
+
+  const enter = [], leave = [], stay = [];
+  for (const el of seq) {
+    const f = first.get(el);
+    if (!nextSet.has(el.dataset.id)) {
+      el.classList.add("leaving");
+      el.setAttribute("aria-hidden", "true");
+      if (!fold) { el.remove(); els.delete(el.dataset.id); continue; }
+      leave.push([el, f]);
+      el.style.height = f.h + "px";
+    } else if (!f || el.classList.contains("leaving")) {
+      el.classList.remove("leaving");
+      el.removeAttribute("aria-hidden");
+      const h0 = fold ? (f ? f.h : 0) : 48;
+      enter.push([el, h0, f ? f.op : 0]);
+      el.style.height = h0 + "px";
+    } else stay.push([el, f]);
+  }
+  // Second measure, with entering rows at their start height and leaving rows at their current one.
+  const moves = flip ? stay.map(([el, f]) => [el, f.top - el.getBoundingClientRect().top]).filter(([, dy]) => Math.abs(dy) > 0.5) : [];
+  [...enter, ...leave].forEach(([el]) => (el.style.height = ""));
+
+  moves.forEach(([el, dy]) => el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: ms(Math.min(460, 300 + Math.abs(dy) / 12)), easing: OUT }));
+  if (!quiet) enter.forEach(([el, h0, op0]) => {
+    if (fold) el.animate([{ height: h0 + "px" }, { height: "48px" }], { duration: ms(280), easing: OUT, fill: "backwards" });
+    el.animate([{ opacity: op0 }, { opacity: 1 }], { duration: ms(still() ? 180 : 240), delay: fold && !op0 ? ms(60) : 0, easing: OUT, fill: "backwards" });
+  });
+  leave.forEach(([el, f]) => {
+    const id = el.dataset.id, t = (el._tok = ++tok);
+    const a = el.animate([{ height: f.h + "px", opacity: f.op }, { opacity: 0, offset: 0.55 }, { height: "0px", opacity: 0 }], { duration: ms(220), easing: OUT, fill: "forwards" });
+    const done = () => { if (el._tok === t && el.classList.contains("leaving")) { el.remove(); if (els.get(id) === el) els.delete(id); } };
+    a.finished.then(done, () => {});
+    setTimeout(done, ms(220) + 120); // canvas / hidden tabs may never finish the animation
+  });
+  const el = arrive && els.get(arrive);
+  if (el) {
+    el.classList.remove("arrived"); void el.offsetWidth; el.classList.add("arrived");
+    setTimeout(() => el.classList.remove("arrived"), ms(1300));
+  }
+
+  if (current && !nextSet.has(current)) current = null;
+  for (const id of [...selected]) if (!nextSet.has(id)) selected.delete(id);
+  sync(next, leave.length && fold);
+}
+
+// Selection, current row, header, footer, empty state.
+function sync(next = live().map((el) => el.dataset.id), waitForFold) {
+  for (const el of live()) {
+    const id = el.dataset.id, on = selected.has(id);
+    el.setAttribute("aria-selected", String(on));
+    el.querySelector(".pick").checked = on;
+    id === current ? el.setAttribute("aria-current", "true") : el.removeAttribute("aria-current");
+  }
+  const rows = live();
+  rows.forEach((el) => (el.tabIndex = -1));
+  const focusable = rows.find((el) => el.dataset.id === current) || rows[0];
+  if (focusable) focusable.tabIndex = 0;
+
+  const n = next.filter((id) => selected.has(id)).length;
+  allBox.checked = n > 0 && n === next.length;
+  allBox.indeterminate = n > 0 && n < next.length;
+  allBox.disabled = loading || !next.length;
+  head.querySelectorAll("[data-key]").forEach((c) => {
+    if (c.dataset.key === sort.key) c.setAttribute("aria-sort", sort.dir > 0 ? "ascending" : "descending");
+    else c.removeAttribute("aria-sort");
+  });
+  setCount(n);
+  $("#selbar").classList.toggle("on", n > 0);
+  const total = data.length - [...deleted].filter((id) => byId(id)).length;
+  $("#shown").innerHTML = next.length === total ? `전체 <b>${total}</b>개` : `<b>${next.length}</b>개 표시 · 전체 ${total}개`;
+  renderChips();
+
+  const empty = $("#empty");
+  const isEmpty = !loading && !next.length;
+  if (isEmpty) {
+    const searching = query.trim() || status !== "all";
+    empty.innerHTML = searching
+      ? `<span class="mark">${svg(I.searchX)}</span><strong>맞는 문서가 없습니다</strong><span class="hint">${query.trim() ? `‘${esc(query.trim())}’와 ` : ""}맞는 문서를 찾지 못했습니다. 제목, 작성자, 번호로 찾습니다.</span><button class="btn" data-reset>검색 지우기</button>`
+      : `<span class="mark">${svg(I.inbox)}</span><strong>문서가 없습니다</strong><span class="hint">첫 문서를 만들어 보세요.</span><button class="btn primary" data-new>새 문서</button>`;
+    empty.style.setProperty("--empty-wait", waitForFold ? ms(140) + "ms" : "0ms");
+  }
+  empty.classList.toggle("on", isEmpty);
+}
+
+// The selected count rolls: the old number leaves upward and the new one comes from below (reversed when it drops).
+let shownCount = 0;
+function setCount(n) {
+  const roll = $("#sel-n");
+  if (n === shownCount || n === 0) { if (n) roll.firstElementChild.textContent = n; return; }
+  const up = n > shownCount;
+  shownCount = n;
+  roll.getAnimations({ subtree: true }).forEach((a) => a.finish());
+  [...roll.children].slice(0, -1).forEach((s) => s.remove());
+  const old = roll.firstElementChild, neu = document.createElement("span");
+  neu.textContent = n;
+  if (!opt("roll") || still() || !$("#selbar").classList.contains("on")) { old.replaceWith(neu); return; }
+  roll.append(neu);
+  const d = up ? 1 : -1;
+  neu.animate([{ transform: `translateY(${d * 70}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: ms(220), easing: OUT, fill: "backwards" });
+  old.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-d * 70}%)`, opacity: 0 }], { duration: ms(160), easing: IN, fill: "forwards" }).finished.then(() => old.remove(), () => {});
+  setTimeout(() => old.isConnected && roll.children.length > 1 && old.remove(), ms(160) + 100);
+}
+
+function renderChips() {
+  const counts = { all: 0 };
+  data.forEach((r) => { if (!deleted.has(r.id)) { counts.all++; counts[r.status] = (counts[r.status] || 0) + 1; } });
+  const html = [["all", "전체"], ...STATUS_ORDER.map((k) => [k, STATUS[k][0]])].map(([k, l]) => `<button class="fchip" data-status="${k}" aria-pressed="${k === status}">${l}<b>${counts[k] || 0}</b></button>`).join("");
+  const chips = $("#chips");
+  if (chips.innerHTML !== html) chips.innerHTML = html;
+}
+
+// ---- Notice (undo / opened) -------------------------------------------------------------------------------------
+const note = $("#note");
+let noteTimer = 0, undoIds = null;
+function notify(msg, undo) {
+  clearTimeout(noteTimer);
+  undoIds = undo || null;
+  const p = note.querySelector("p"), wasOn = note.classList.contains("on");
+  p.textContent = msg;
+  note.querySelector(".undo").hidden = !undo;
+  const life = ms(undo ? 6000 : 2600);
+  note.style.setProperty("--life", life + "ms");
+  note.classList.remove("timed"); void note.offsetWidth; note.classList.add("timed");
+  note.classList.add("on");
+  if (wasOn && !still()) p.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: ms(180), easing: OUT, fill: "backwards" });
+  noteTimer = setTimeout(hideNote, life);
+}
+function hideNote() { clearTimeout(noteTimer); note.classList.remove("on"); undoIds = null; }
+note.querySelector(".undo").addEventListener("click", () => {
+  const ids = undoIds;
+  hideNote();
+  if (!ids) return;
+  ids.forEach((id) => deleted.delete(id));
+  render();
+});
+
+function remove(ids) {
+  if (!ids.length) return;
+  ids.forEach((id) => { deleted.add(id); selected.delete(id); });
+  render();
+  // Deletes made while the undo bar is still up join it, so one "실행 취소" brings them all back.
+  const group = undoIds ? [...undoIds, ...ids] : ids;
+  notify(group.length === 1 ? `‘${byId(group[0]).title}’ 문서를 삭제했습니다.` : `문서 ${group.length}개를 삭제했습니다.`, group);
+}
+function open(id) {
+  current = id;
+  sync();
+  // A pending undo outranks the "opened" hint; replacing it would lose the deleted rows.
+  if (!undoIds) notify(`‘${byId(id).title}’ 문서를 엽니다.`);
+}
+
+// ---- Loading ----------------------------------------------------------------------------------------------------
+$("#skel").innerHTML = Array.from({ length: 9 }, (_, i) => {
+  const w = (a, b) => `style="--w:${a + ((i * 37 + b) % 30)}%"`;
+  return `<div class="srow"><div class="cell c-check"><span class="bone box-b"></span></div><div class="cell c-id"><span class="bone" ${w(55, 3)}></span></div><div class="cell"><span class="bone" ${w(45, 11)}></span></div><div class="cell"><span class="bone pill" ${w(50, 7)}></span></div><div class="cell"><span class="bone pill" style="--w:64px"></span></div><div class="cell c-num"><span class="bone" ${w(40, 5)}></span></div><div class="cell"><span class="bone" ${w(50, 13)}></span></div><div class="cell"></div></div>`;
+}).join("");
+let loadTimer = 0;
+function refresh() {
+  clearTimeout(loadTimer);
+  loading = true;
+  grid.classList.add("loading");
+  $("#refresh").classList.add("spinning");
+  $("#empty").classList.remove("on");
+  allBox.disabled = true;
+  loadTimer = setTimeout(() => {
+    loading = false;
+    grid.classList.remove("loading");
+    $("#refresh").classList.remove("spinning");
+    stagger();
+    sync();
+  }, ms(900));
+}
+// Rows come in top to bottom, one short step apart (capped, so a long list doesn't trickle in).
+function stagger() {
+  live().forEach((el, i) => {
+    el.getAnimations().forEach((a) => a.cancel());
+    el.animate(still() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: ms(240), delay: ms(Math.min(i, 8) * 30), easing: OUT, fill: "backwards" });
+  });
+}
+
+// ---- Events -----------------------------------------------------------------------------------------------------
+head.addEventListener("click", (e) => {
+  const c = e.target.closest("[data-key]");
+  if (!c) return;
+  const key = c.dataset.key;
+  sort = { key, dir: sort.key === key ? -sort.dir : key === "views" || key === "created" ? -1 : 1 };
+  render();
+});
+allBox.addEventListener("change", () => {
+  const ids = live().map((el) => el.dataset.id);
+  const on = !ids.every((id) => selected.has(id));
+  ids.forEach((id) => (on ? selected.add(id) : selected.delete(id)));
+  anchor = null;
+  sync();
+});
+// Shift-click must not select text across the rows.
+rowsEl.addEventListener("mousedown", (e) => { if (e.shiftKey) e.preventDefault(); });
+rowsEl.addEventListener("click", (e) => {
+  const row = e.target.closest(".row");
+  if (!row || row.classList.contains("leaving")) return;
+  const id = row.dataset.id;
+  if (e.target.closest(".del")) return remove([id]);
+  const pick = e.target.closest(".pick");
+  if (pick) {
+    const on = pick.checked, ids = live().map((el) => el.dataset.id);
+    if (e.shiftKey && anchor && ids.includes(anchor)) {
+      const [a, b] = [ids.indexOf(anchor), ids.indexOf(id)].sort((x, y) => x - y);
+      ids.slice(a, b + 1).forEach((x) => (on ? selected.add(x) : selected.delete(x)));
+    } else on ? selected.add(id) : selected.delete(id);
+    anchor = id;
+    current = id;
+    return sync();
+  }
+  if (e.target.closest(".check")) return;
+  open(id);
+  row.focus({ preventScroll: true });
+});
+rowsEl.addEventListener("keydown", (e) => {
+  const rows = live();
+  if (!rows.length) return;
+  const at = rows.findIndex((el) => el.dataset.id === current);
+  const to = { ArrowDown: at < 0 ? 0 : at + 1, ArrowUp: at < 0 ? 0 : at - 1, Home: 0, End: rows.length - 1 }[e.key];
+  if (to !== undefined) {
+    e.preventDefault();
+    const el = rows[Math.max(0, Math.min(rows.length - 1, to))];
+    current = el.dataset.id;
+    sync();
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
+    return;
+  }
+  if (e.target.matches("input, button")) return;
+  const row = e.target.closest(".row");
+  if (!row) return;
+  if (e.key === " ") {
+    e.preventDefault();
+    const id = row.dataset.id;
+    selected.has(id) ? selected.delete(id) : selected.add(id);
+    anchor = current = id;
+    sync();
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    open(row.dataset.id);
+  } else if (e.key === "Delete" || e.key === "Backspace") {
+    e.preventDefault();
+    remove([row.dataset.id]);
+    live()[0]?.focus({ preventScroll: true });
+  }
+});
+rowsEl.addEventListener("focusin", (e) => { if (e.target.classList.contains("row") && !current) { current = e.target.dataset.id; sync(); } });
+
+let qTimer = 0;
+$("#q").addEventListener("input", (e) => {
+  query = e.target.value;
+  $("#search-wrap").classList.toggle("filled", !!query);
+  clearTimeout(qTimer);
+  qTimer = setTimeout(render, 60); // one reconcile per short burst of typing
+});
+function resetFilters() {
+  query = ""; status = "all";
+  $("#q").value = "";
+  $("#search-wrap").classList.remove("filled");
+  render();
+}
+$("#q-clear").addEventListener("click", () => { resetFilters(); $("#q").focus(); });
+$("#chips").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-status]");
+  if (!b || b.dataset.status === status) return;
+  status = b.dataset.status;
+  render();
+});
+$("#empty").addEventListener("click", (e) => {
+  if (e.target.closest("[data-reset]")) resetFilters();
+  if (e.target.closest("[data-new]")) createRecord();
+});
+let made = 0;
+function createRecord() {
+  const r = { id: "doc_" + hex(), title: ["새 글 초안", "제목 없는 글", "회의록 정리"][made++ % 3], author: "김하늘", status: "draft", views: 0, created: NOW + made * 60e3 };
+  data.unshift(r);
+  // The new record must be visible: drop a search or status filter that would hide it.
+  if (status !== "all" && status !== "draft") status = "all";
+  query = "";
+  $("#q").value = "";
+  $("#search-wrap").classList.remove("filled");
+  render({ arrive: r.id });
+  current = r.id;
+  sync();
+  const el = els.get(r.id);
+  if (el) {
+    el.focus({ preventScroll: true });
+    // Bring it into view only after the other rows have made room.
+    setTimeout(() => el.isConnected && el.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" }), ms(120));
+  }
+}
+$("#new").addEventListener("click", createRecord);
+$("#refresh").addEventListener("click", refresh);
+$("#sel-clear").addEventListener("click", () => { selected.clear(); anchor = null; sync(); });
+$("#sel-delete").addEventListener("click", () => remove(live().map((el) => el.dataset.id).filter((id) => selected.has(id))));
+$("#sel-export").addEventListener("click", () => notify(`문서 ${selected.size}개를 CSV로 내보냈습니다.`));
+scroller.addEventListener("scroll", () => {
+  scroller.classList.toggle("sy", scroller.scrollTop > 0);
+  scroller.classList.toggle("sx", scroller.scrollLeft > 0);
+}, { passive: true });
+
+document.getElementById("opt-slow").addEventListener("change", (e) => root.style.setProperty("--slow", e.target.checked ? 4 : 1));
+document.getElementById("opt-reduce").addEventListener("change", (e) => root.classList.toggle("reduce", e.target.checked));
+document.querySelectorAll("[data-theme-set]").forEach((b) => b.addEventListener("click", () => {
+  b.dataset.themeSet ? (root.dataset.theme = b.dataset.themeSet) : delete root.dataset.theme;
+  document.querySelectorAll("[data-theme-set]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+}));
+
+render({ quiet: true });
+stagger();
+</script>
+</body>
+</html>

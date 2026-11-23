@@ -1,0 +1,33 @@
+/* Base: body defaults, focus, selection and the shared keyframes every component uses. Kept small on purpose:
+   with Tailwind, Preflight does the reset; without it, stratum.css adds a minimal one (reset.css). */
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: var(--text-base) / var(--text-base--line-height) var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+/* Korean breaks between words, not inside them; a run too long for its line (an id, a URL) still wraps. */
+:root:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+::selection { background: var(--color-selection); }
+code, kbd, samp, .mono { font-family: var(--font-mono); }
+table, .mono { font-variant-numeric: tabular-nums; }
+
+/* The one reduced-motion rule: everything changes at once (tokens also zero the travel distances).
+   `<html data-motion="reduce">` zeroes the same distance tokens (tokens.css); each component handles its own timing for it. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
+  }
+}
+
+@keyframes st-fade-in { from { opacity: 0; } }
+@keyframes st-rise-in { from { opacity: 0; translate: 0 var(--rise); } }
+@keyframes st-reveal { from { opacity: 0; translate: 0 calc(-1 * var(--rise)); } }
+@keyframes st-pop { from { opacity: 0; scale: 0.6; } }
+@keyframes st-float-in { from { opacity: 0; translate: 0 var(--drop); scale: var(--scale-from); } }
+@keyframes st-spin { to { rotate: 360deg; } }
+@keyframes st-shake { 20% { translate: -4px 0; } 40% { translate: 4px 0; } 60% { translate: -2.4px 0; } 80% { translate: 1.6px 0; } }
+@keyframes st-tick { from { opacity: 0; translate: 0 calc(-1 * var(--rise)); } }

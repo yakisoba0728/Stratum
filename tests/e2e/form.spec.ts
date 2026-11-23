@@ -1,0 +1,399 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/#form");
+  await page.evaluate(() => document.fonts.ready);
+});
+
+/** Records an expression on the first match every frame for `ms`, while `act` runs: samples mid-animation without timing races. */
+async function record<T = number>(page: Page, selector: string, read: string, ms: number, act: () => Promise<unknown>) {
+  const done = page.evaluate(
+    ([sel, src, dur]) =>
+      new Promise<unknown[]>((resolve) => {
+        const fn = new Function("el", `return ${src}`) as (el: Element) => unknown;
+        const out: unknown[] = [];
+        const start = performance.now();
+        const tick = () => {
+          const el = document.querySelector(sel as string);
+          if (el) out.push(fn(el));
+          if (performance.now() - start < (dur as number)) requestAnimationFrame(tick);
+          else resolve(out);
+        };
+        tick();
+      }),
+    [selector, read, ms] as const,
+  );
+  await act();
+  return (await done) as T[];
+}
+const settle = (page: Page) =>
+  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
+const bar = (page: Page) => page.getByTestId("savebar");
+const listbox = (page: Page, testId: string) => page.locator(`[data-testid=${testId}] ~ [role=listbox]`);
+const isOpen = (page: Page, testId: string) => listbox(page, testId).evaluate((el) => el.matches(":popover-open"));
+// How far the bar sits below its docked place (16px above the viewport's bottom edge).
+const barY = "el.getBoundingClientRect().bottom - (innerHeight - 16)";
+
+test("the focus ring grows out of the edge", async ({ page }) => {
+  const widths = await record(page, "[data-testid=slug]", "parseFloat(getComputedStyle(el).outlineWidth)", 800, () => page.getByTestId("slug").focus());
+  expect(widths.some((w) => w > 0.2 && w < 2.8)).toBe(true);
+  await expect.poll(() => page.getByTestId("slug").evaluate((el) => getComputedStyle(el).outlineWidth)).toBe("3px");
+  // The label takes the accent while its field has focus.
+  const label = page.locator(".field-label", { hasText: "프로젝트 주소" });
+  await expect.poll(() => label.evaluate((el) => getComputedStyle(el).color)).toBe(await page.evaluate(() => {
+    const p = document.createElement("span");
+    p.style.color = "var(--color-accent)";
+    document.body.append(p);
+    const c = getComputedStyle(p).color;
+    p.remove();
+    return c;
+  }));
+});
+
+test("the textarea grows with its text, eased (sampled while typing)", async ({ page }) => {
+  const about = page.getByTestId("about");
+  await about.click();
+  await page.keyboard.press("ControlOrMeta+End");
+  const start = (await about.boundingBox())!.height;
+  const heights = await record(page, "[data-testid=about]", "el.getBoundingClientRect().height", 1900, async () => {
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("준비물");
+      await page.waitForTimeout(180);
+    }
+  });
+  const end = heights.at(-1)!;
+  expect(end).toBeGreaterThan(start + 40);
+  // Continuous: many distinct in-between heights, never shrinking while lines are added.
+  const distinct = new Set(heights.map((h) => Math.round(h)));
+  expect(distinct.size).toBeGreaterThan(6);
+  for (let i = 1; i < heights.length; i++) expect(heights[i]).toBeGreaterThanOrEqual(heights[i - 1] - 0.5);
+  // The counter follows the length.
+  await expect(page.locator(".field-count").first()).toHaveText(/^\d+ \/ 200$/);
+});
+
+test("Select: a click opens the listbox under the trigger; keyboard picks; the value swaps in and the chevron turns", async ({ page }) => {
+  const trigger = page.getByTestId("visibility");
+  await trigger.click();
+  await expect.poll(() => isOpen(page, "visibility")).toBe(true);
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(trigger).toBeFocused();
+  await settle(page);
+  const t = (await trigger.boundingBox())!;
+  const l = (await listbox(page, "visibility").boundingBox())!;
+  expect(l.y).toBeGreaterThan(t.y + t.height - 1);
+  expect(Math.abs(l.width - t.width)).toBeLessThan(2);
+  expect(await trigger.locator(".menu-chevron").evaluate((el) => getComputedStyle(el).rotate)).toBe("180deg");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("option", { name: "전체 공개" })).toHaveAttribute("data-active", "");
+  await page.keyboard.press("Home");
+  await expect(page.getByRole("option", { name: "비공개" })).toHaveAttribute("data-active", "");
+  await page.keyboard.press("End");
+  const swapped = await record<string>(page, "[data-testid=visibility] .select-value", "el.textContent + '|' + getComputedStyle(el).opacity", 250, () => page.keyboard.press("Enter"));
+  await expect(trigger).toHaveText("전체 공개");
+  expect(swapped.some((s) => s.startsWith("전체 공개|") && Number(s.split("|")[1]) < 0.98)).toBe(true);
+  await expect.poll(() => isOpen(page, "visibility")).toBe(false);
+  await expect(trigger).toBeFocused();
+  // Escape closes without choosing.
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(() => isOpen(page, "visibility")).toBe(true);
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Escape");
+  await expect.poll(() => isOpen(page, "visibility")).toBe(false);
+  await expect(trigger).toHaveText("전체 공개");
+  // A real click on an option.
+  await trigger.click();
+  await page.getByRole("option", { name: "팀만" }).click();
+  await expect(trigger).toHaveText("팀만");
+});
+
+test("Select typeahead with real typing: closed it changes the value, open it moves the highlight", async ({ page }) => {
+  const trigger = page.getByTestId("lang");
+  await trigger.focus();
+  await page.keyboard.type("e");
+  await expect(trigger).toHaveText("English");
+  await expect.poll(() => isOpen(page, "lang")).toBe(false);
+  await page.keyboard.press("Enter");
+  await expect.poll(() => isOpen(page, "lang")).toBe(true);
+  await page.keyboard.type("ni");
+  await expect(page.getByRole("option", { name: "日本語" })).toHaveAttribute("data-active", "");
+  await page.keyboard.press("Enter");
+  await expect(trigger).toHaveText("日本語");
+});
+
+test("Select reopened during its close fade doesn't blink", async ({ page, browserName }) => {
+  const trigger = page.getByTestId("digest");
+  await trigger.scrollIntoViewIfNeeded();
+  const t = (await trigger.boundingBox())!;
+  const read = "[getComputedStyle(el).display, Number(getComputedStyle(el).opacity)]";
+  const sel = "[data-testid=digest] ~ [role=listbox]";
+  let samples: [string, number][] = [];
+  let stayedUp = false;
+  // Close, then reopen mid-fade with raw mouse clicks. A loaded machine can outlast the 120ms fade between the clicks,
+  // so Chromium gets a few tries to land the reopen inside it.
+  for (let attempt = 0; attempt < 4 && !stayedUp; attempt++) {
+    await page.mouse.click(t.x + 20, t.y + t.height / 2);
+    await expect.poll(() => isOpen(page, "digest")).toBe(true);
+    await page.waitForTimeout(450);
+    samples = await record<[string, number]>(page, sel, read, 500, async () => {
+      await page.mouse.click(t.x + 20, t.y + t.height / 2);
+      await page.waitForTimeout(30);
+      await page.mouse.click(t.x + 20, t.y + t.height / 2);
+    });
+    expect(await isOpen(page, "digest")).toBe(true);
+    stayedUp = samples.every(([d]) => d !== "none");
+    if (browserName !== "chromium") break;
+    if (!stayedUp) {
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(300);
+    }
+  }
+  if (browserName === "chromium") expect(stayedUp).toBe(true); // the engine with an exit fade must exercise the check
+  if (stayedUp) {
+    // A blink would drop the panel back to transparent when it reopens; it turns around from where it was instead.
+    expect(Math.min(...samples.map(([, o]) => o))).toBeGreaterThan(0.2);
+    for (let i = 1; i < samples.length; i++) expect(samples[i][1]).toBeGreaterThan(samples[i - 1][1] - 0.35);
+  } else test.info().annotations.push({ type: "note", description: "listbox was hidden between close and reopen (no exit fade)" });
+  await expect.poll(() => listbox(page, "digest").evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
+});
+
+test("number: press and hold repeats, speeds up and stops at the limit; focus stays in the input", async ({ page }) => {
+  const input = page.getByTestId("daily");
+  const inc = page.getByRole("button", { name: "늘리기" }).first();
+  await inc.scrollIntoViewIfNeeded();
+  const box = (await inc.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const values = await record<string>(page, "[data-testid=daily]", "el.value", 2200, async () => {
+    await page.mouse.down();
+    await page.waitForTimeout(2000);
+    await page.mouse.up();
+  });
+  const nums = values.map(Number);
+  expect(new Set(nums).size).toBeGreaterThan(8); // repeated, not a single step
+  expect(Math.max(...nums)).toBe(100);
+  for (let i = 1; i < nums.length; i++) expect(nums[i]).toBeGreaterThanOrEqual(nums[i - 1]);
+  await expect(input).toHaveValue("100");
+  await expect(inc).toHaveAttribute("aria-disabled", "true");
+  await expect(input).toBeFocused();
+  // A tick: the value slides in when it changes.
+  const moved = await record<string>(page, "[data-testid=daily]", "getComputedStyle(el).translate", 250, () => page.keyboard.press("ArrowDown"));
+  expect(moved.some((t) => t !== "none" && t !== "0px")).toBe(true);
+  await expect(input).toHaveValue("95");
+});
+
+test("buttons inside a box keep the focus in its input (reveal, clear)", async ({ page }) => {
+  const secret = page.getByTestId("secret");
+  await secret.click();
+  await page.keyboard.type("abcdef");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await page.getByRole("button", { name: "서명 키 보기" }).click();
+  await expect(secret).toBeFocused();
+  await expect(secret).toHaveAttribute("type", "text");
+  expect(await secret.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd])).toEqual([4, 4]);
+  await page.keyboard.type("X");
+  await expect(secret).toHaveValue("abcdXef");
+
+  const search = page.getByTestId("search");
+  await search.click();
+  await page.keyboard.type("서명");
+  await expect(page.getByTestId("log")).toContainText("1개 설정");
+  const clear = page.locator(".field-search").first().getByRole("button", { name: "검색어 지우기" });
+  const pop = await record<number>(page, ".field-search .field-clear", "Number(getComputedStyle(el).scale)", 200, async () => {});
+  expect(pop.at(-1)).toBeCloseTo(1, 1);
+  await clear.click();
+  await expect(search).toHaveValue("");
+  await expect(search).toBeFocused();
+});
+
+test("search: / and ⌘K / Ctrl+K focus it; Escape clears, then leaves", async ({ page }) => {
+  await page.locator("h1").click();
+  await page.keyboard.press("/");
+  await expect(page.getByTestId("search")).toBeFocused();
+  await page.keyboard.type("알림");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("search")).toHaveValue("");
+  await expect(page.getByTestId("search")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("search")).not.toBeFocused();
+  await page.getByTestId("slug").focus();
+  await page.keyboard.press("/");
+  await expect(page.getByTestId("slug")).toBeFocused(); // "/" types in a field
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(page.getByTestId("search")).toBeFocused();
+});
+
+test("SaveBar slides up on the first change, the count rolls, 되돌리기 restores and blinks each box", async ({ page }) => {
+  await expect(bar(page)).toHaveAttribute("data-state", "hidden");
+  await page.getByTestId("slug").click();
+  const ys = await record(page, "[data-testid=savebar]", barY, 900, () => page.keyboard.type("-2"));
+  await expect(bar(page)).toHaveAttribute("data-state", "dirty");
+  expect(ys[0]).toBeGreaterThan(40);
+  expect(ys.some((y) => y > 2 && y < ys[0] - 2)).toBe(true); // mid-slide
+  await expect.poll(() => bar(page).evaluate((el) => Math.round(el.getBoundingClientRect().bottom - (innerHeight - 16)))).toBe(0);
+  await expect(bar(page)).toContainText("저장하지 않은 변경 1건");
+
+  await page.getByTestId("maxSize").focus();
+  const rolled = await record<number>(page, "[data-testid=savebar] .savebar-num", "el.children.length", 600, () => page.keyboard.press("ArrowUp"));
+  expect(Math.max(...rolled)).toBe(2); // the old digit leaves while the new one arrives
+  await expect(bar(page)).toContainText("저장하지 않은 변경 2건");
+
+  const flashed = await record<string>(page, "[data-testid=slug]", "el.classList.contains('field-flash') + '|' + getComputedStyle(el).backgroundColor", 700, () =>
+    page.getByRole("button", { name: "되돌리기" }).click(),
+  );
+  expect(flashed.some((f) => f.startsWith("true"))).toBe(true);
+  await expect(page.getByTestId("slug")).toHaveValue("spring-offsite");
+  await expect(page.getByTestId("maxSize")).toHaveValue("10");
+  await expect(page.getByTestId("log")).toHaveText("2개 칸을 되돌렸습니다");
+  await expect(bar(page)).toHaveAttribute("data-state", "hidden");
+  await expect(bar(page)).toHaveText(/변경 2건/); // the last line stays while it slides away
+  await expect.poll(() => bar(page).evaluate((el) => getComputedStyle(el).visibility)).toBe("hidden");
+});
+
+test("⌘S / Ctrl+S saves: saving → tick → slides away", async ({ page }) => {
+  await page.getByTestId("webhook").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type("/v2");
+  await expect(bar(page)).toHaveAttribute("data-state", "dirty");
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(bar(page)).toHaveAttribute("data-state", "saving");
+  await expect(bar(page).getByRole("button", { name: /저장/ })).toHaveAttribute("aria-busy", "true");
+  await expect(bar(page)).toHaveAttribute("data-state", "saved");
+  await expect(bar(page)).toContainText("저장했습니다");
+  await expect(bar(page)).toHaveAttribute("data-state", "hidden", { timeout: 4000 });
+  await expect(bar(page)).toHaveAttribute("data-was", "saved"); // the tick stays while it leaves
+  await expect(page.getByTestId("webhook")).toBeFocused();
+  await expect(page.locator("code").first()).toHaveText("spring-offsite");
+});
+
+test("a failed save keeps the bar in the error tone with 다시 시도", async ({ page }) => {
+  await page.getByTestId("fail").check();
+  await page.getByTestId("slug").fill("autumn-offsite");
+  await page.getByTestId("slug").press("ControlOrMeta+s");
+  await expect(bar(page)).toHaveAttribute("data-state", "error", { timeout: 4000 });
+  await expect(bar(page)).toContainText("저장하지 못했습니다 (503)");
+  await expect(bar(page).getByRole("button", { name: /다시 시도/ })).toBeVisible();
+  await page.getByTestId("fail").uncheck();
+  await bar(page).getByRole("button", { name: /다시 시도/ }).click();
+  await expect(bar(page)).toHaveAttribute("data-state", "saved", { timeout: 4000 });
+  await expect(page.locator("code").first()).toHaveText("autumn-offsite");
+});
+
+test("an invalid field blocks the save: it gets focus, its error eases open and its box shakes once", async ({ page }) => {
+  await page.getByTestId("maxSize").click();
+  await page.keyboard.press("ArrowUp");
+  const slug = page.getByTestId("slug");
+  await slug.fill("Bad Slug");
+  await page.getByTestId("search").focus();
+  // Blur already shows the error under the box; its row eases open.
+  const err = page.locator(".field", { has: slug }).locator(".field-reveal[data-tone=danger]");
+  await expect(err).toHaveAttribute("data-open");
+  await slug.fill("Bad Slug!");
+  await page.getByTestId("about").focus();
+  const shakes = await record<string>(page, "[data-testid=slug]", "getComputedStyle(el).transform", 800, () => page.keyboard.press("ControlOrMeta+s"));
+  expect(shakes.some((t) => t !== "none" && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(t))).toBe(true);
+  await expect(slug).toBeFocused();
+  await expect(slug).toHaveAttribute("aria-invalid", "true");
+  await expect(bar(page)).toHaveAttribute("data-state", "dirty"); // not saving
+  // Fixing the value clears the error as you type.
+  await slug.fill("good-slug");
+  await expect(slug).not.toHaveAttribute("aria-invalid");
+  await expect(err).not.toHaveAttribute("data-open");
+});
+
+test("guard: leaving with changes shakes the bar and offers 버리고 이동", async ({ page }) => {
+  await page.getByTestId("slug").fill("winter-offsite");
+  await expect(bar(page)).toHaveAttribute("data-state", "dirty");
+  await settle(page);
+  await page.getByTestId("leave").focus();
+  const shake = await record<string>(page, "[data-testid=savebar]", "getComputedStyle(el).transform", 800, () => page.keyboard.press("Enter"));
+  expect(shake.some((t) => t !== "none" && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(t))).toBe(true);
+  await expect(bar(page)).toContainText("이동하지 않았습니다");
+  await page.getByRole("button", { name: "버리고 이동" }).click();
+  await expect(page.getByTestId("log")).toContainText("버리고 프로젝트 목록으로");
+  await expect(page.getByTestId("slug")).toHaveValue("spring-offsite");
+  await expect(bar(page)).toHaveAttribute("data-state", "hidden");
+});
+
+test("reduced motion: no travel — the bar fades in place, the ring starts at full width", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const ys = await record(page, "[data-testid=savebar]", barY + " + '|' + getComputedStyle(el).opacity", 300, async () => {
+    await page.getByTestId("slug").click();
+    await page.keyboard.type("x");
+  });
+  const shownFrames = (ys as unknown as string[]).map((s) => s.split("|").map(Number)).filter(([, o]) => o > 0);
+  for (const [y] of shownFrames) expect(Math.abs(y)).toBeLessThan(1);
+  await expect(bar(page)).toHaveAttribute("data-state", "dirty");
+  const widths = await record(page, "[data-testid=webhook]", "parseFloat(getComputedStyle(el.closest('.field-control')).outlineWidth)", 200, () => page.getByTestId("webhook").click());
+  expect(widths.at(-1)).toBe(3);
+  expect(widths.filter((w) => w > 0 && w < 3)).toEqual([]);
+});
+
+test("no axe violations: at rest, with an error, an open Select and the SaveBar up", async ({ page }) => {
+  await settle(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.getByTestId("slug").fill("Bad Slug");
+  await page.getByTestId("about").focus();
+  await page.getByTestId("visibility").click();
+  await expect.poll(() => isOpen(page, "visibility")).toBe(true);
+  await settle(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await page.getByTestId("leave").click();
+  await expect(bar(page)).toContainText("이동하지 않았습니다");
+  await settle(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+});
+
+test("closed hint, error and caps-lock rows leave the accessibility tree once collapsed", async ({ page }) => {
+  const slug = page.getByTestId("slug");
+  const field = page.locator(".field", { has: slug });
+  const hint = field.getByText("영문 소문자로 시작하고");
+  const errRow = field.locator(".field-reveal[data-tone=danger] p");
+  // At rest: the hint shows, the (empty) error row is hidden.
+  await expect(hint).toBeVisible();
+  await expect(errRow).toBeHidden();
+  await slug.fill("Bad Slug");
+  await page.getByTestId("search").focus();
+  await expect(field.getByRole("alert")).toBeVisible();
+  // The hint gives way: once its row has collapsed its text is out of the tree.
+  await expect(hint).toBeHidden();
+  expect(await field.ariaSnapshot()).not.toContain("영문 소문자로 시작하고");
+  // Fixed: the error row collapses, keeps its last text on screen meanwhile, and then leaves the tree too.
+  await slug.fill("good-slug");
+  await expect(errRow).toBeHidden();
+  expect(await field.ariaSnapshot()).not.toMatch(/alert|일치/);
+  // Caps Lock: the warning's text is only in the tree while it is on.
+  const secret = page.getByTestId("secret");
+  const caps = page.locator(".field", { has: secret }).locator(".field-reveal[data-tone=warning] p");
+  await expect(caps).toBeHidden();
+  await secret.focus();
+  await secret.evaluate((el) => {
+    const e = new KeyboardEvent("keydown", { key: "A", bubbles: true });
+    Object.defineProperty(e, "getModifierState", { value: (k: string) => k === "CapsLock" });
+    el.dispatchEvent(e);
+  });
+  await expect(caps).toBeVisible();
+  await page.getByTestId("about").focus();
+  await expect(caps).toBeHidden();
+});
+
+test("the textarea re-measures when its own width changes (no window resize), so its height stays right", async ({ page }) => {
+  const about = page.getByTestId("about");
+  await about.fill("가나다라마바사아자차카타파하 ".repeat(12));
+  await page.waitForTimeout(400);
+  const wide = (await about.boundingBox())!.height;
+  // Narrower box, same window: the text wraps onto more lines and the height follows (with no ResizeObserver loop).
+  await page.evaluate(() => {
+    const w = window as unknown as { __errs: string[] };
+    w.__errs = [];
+    addEventListener("error", (e) => w.__errs.push(e.message));
+  });
+  await about.evaluate((el) => void ((el.closest(".field") as HTMLElement).style.maxWidth = "240px"));
+  await expect.poll(async () => (await about.boundingBox())!.height).toBeGreaterThan(wide + 20);
+  const mirror = page.locator("[data-testid=about] ~ .field-mirror");
+  await expect.poll(() => mirror.evaluate((m) => m.getBoundingClientRect().width)).toBeCloseTo(await about.evaluate((el) => el.getBoundingClientRect().width), 0);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as unknown as { __errs: string[] }).__errs)).toEqual([]);
+});

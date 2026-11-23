@@ -1,0 +1,134 @@
+/* SplitView (from design/prototypes/splitview.html): a list beside a detail pane.
+   The slot (the pane's place beside the list) animates its width between 0 and --splitview-w, so the list reflows on
+   every frame instead of jumping, and a reversal mid-way turns around from the current width. The pane inside is at
+   least --splitview-w wide and pinned to the slot's leading edge, so while the slot grows or shrinks it slides in from
+   / out to the right edge without squeezing its content. Open: ease-emph, slow; close: ease-in, faster.
+   The slot keeps its layout through the exit (only width and visibility change), and is inert while closed.
+   The edge is a resize handle (role=separator): a hairline that thickens to accent with a grip on hover, focus or drag.
+   ≤900px: a full-screen sheet that slides in from the right (keep transformed or `contain`ed ancestors off the root,
+   they would trap the fixed sheet). Reduced motion: no width or slide travel, everything changes at once.
+   Markup: .splitview > .splitview-list + .splitview-scrim + .splitview-slot > (.splitview-handle, .splitview-clip >
+   .splitview-pane > .splitview-header, .splitview-body, .splitview-footer). */
+.splitview { position: relative; display: flex; height: 100%; min-height: 0; }
+.splitview[data-resizing] { cursor: col-resize; user-select: none; }
+
+/* A container, so rows can drop columns as the list narrows (`@container (max-width: …)`). */
+.splitview-list { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; container: splitview-list / inline-size; }
+
+.splitview-slot {
+  position: relative; flex: none; width: 0; z-index: var(--z-pane);
+  box-shadow: var(--shadow-1); visibility: hidden;
+  transition: width var(--dur) var(--ease-in), visibility 0s var(--dur);
+}
+.splitview[data-state="open"] .splitview-slot {
+  width: var(--splitview-w); visibility: visible;
+  transition: width var(--dur-slow) var(--ease-emph), visibility 0s;
+}
+.splitview[data-resizing] .splitview-slot { transition: none; }
+.splitview-clip { position: absolute; inset: 0; overflow: hidden; }
+.splitview-pane {
+  position: absolute; inset: 0 auto 0 0; width: max(100%, var(--splitview-w));
+  display: flex; flex-direction: column; background: var(--color-surface); color: var(--color-text); outline: 0;
+}
+/* A form wrapping body and footer keeps them in the pane's column. */
+.splitview-pane > form { display: contents; }
+
+/* Resize handle: its grab area reaches 5px each way over the one line between list and pane. */
+.splitview-handle { position: absolute; top: 0; bottom: 0; left: -5px; z-index: var(--z-raised); width: 10px; cursor: col-resize; touch-action: none; outline: 0; }
+.splitview-handle::after {
+  content: ""; position: absolute; inset: 0 auto 0 5px; width: 1px; background: var(--color-line);
+  transition: background-color var(--dur) var(--ease-out), width var(--dur) var(--ease-out), translate var(--dur) var(--ease-out);
+}
+.splitview-grip {
+  position: absolute; top: 50%; left: 2px; width: 6px; height: 28px; margin-top: -14px; border-radius: 3px;
+  background: var(--color-accent); box-shadow: 0 0 0 2px var(--color-surface); opacity: 0; scale: 1 0.5;
+  transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-out);
+}
+.splitview-handle:is(:hover, :focus-visible)::after, .splitview[data-resizing] .splitview-handle::after { width: 2px; translate: -0.5px 0; background: var(--color-accent); }
+.splitview-handle:is(:hover, :focus-visible) .splitview-grip, .splitview[data-resizing] .splitview-grip { opacity: 1; scale: 1 1; }
+.splitview[data-resizing] .splitview-grip { scale: 1 1.25; }
+
+/* Header: back (phone), title + subtitle, ↑ / ↓, extra actions, close. */
+.splitview-header { display: flex; align-items: center; gap: 4px; flex: none; height: var(--pane-header); padding: 0 8px 0 20px; box-shadow: inset 0 -1px 0 var(--color-line); }
+.splitview-back { display: none; }
+.splitview-titles { display: flex; align-items: baseline; gap: 10px; flex: 1; min-width: 0; margin-right: 8px; }
+.splitview-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 600; }
+.splitview-subtitle { flex: none; color: var(--color-text-hint); font: var(--text-xs) / var(--text-xs--line-height) var(--font-mono); }
+.splitview-sep { width: 1px; height: 20px; margin: 0 4px; background: var(--color-line); }
+
+.splitview-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 28px; }
+
+/* Footer: actions on the end, a status on the start. The confirmation row takes the same place on a warning wash. */
+.splitview-footer {
+  position: relative; flex: none; padding: 12px 16px; overflow: hidden;
+  background: var(--color-surface); box-shadow: 0 -1px 0 var(--color-line);
+  transition: background-color var(--dur) var(--ease-out);
+}
+.splitview-footer[data-asking] { background: var(--color-warning-soft); }
+.splitview-footer-main, .splitview-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.splitview-footer > [hidden] { display: none; }
+.splitview-ask-text { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; min-width: 0; font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; }
+.splitview-ask-text > svg { flex: none; width: var(--icon-sm); height: var(--icon-sm); color: var(--color-warning); }
+/* A repeated close / move while asking: the row shakes (and a refused close shakes the actions). */
+.splitview-footer.splitview-shake > :not([hidden]) { animation: st-shake var(--dur-slow) var(--ease-out); }
+
+/* Save state: a dot and a line of text; the dot pulses when the number of changes moves. */
+.splitview-status { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; min-width: 0; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; font-variant-numeric: tabular-nums; transition: color var(--dur) var(--ease-out); }
+.splitview-status-dot { flex: none; width: var(--dot); height: var(--dot); border-radius: 50%; background: var(--color-border-control); transition: background-color var(--dur) var(--ease-out), box-shadow var(--dur-slow) var(--ease-out); }
+.splitview-status[data-state="dirty"] { color: var(--color-text); }
+.splitview-status[data-state="dirty"] .splitview-status-dot {
+  background: var(--color-warning); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning), transparent 78%);
+  animation: splitview-pulse calc(var(--dur-slow) * 2) var(--ease-out);
+}
+.splitview-status[data-state="saved"] { color: var(--color-success); }
+.splitview-status[data-state="saved"] .splitview-status-dot { background: var(--color-success); }
+
+/* A changed field (`.field[data-changed]`) carries a small warning mark beside its label. */
+.splitview-pane .field-label::after {
+  content: ""; flex: none; width: 6px; height: 6px; margin-left: 2px; border-radius: 50%; background: var(--color-warning);
+  opacity: 0; scale: 0; transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
+}
+.splitview-pane .field[data-changed] .field-label::after { opacity: 1; scale: 1; }
+
+.splitview-scrim { display: none; }
+
+/* Phone: the pane is a full-screen sheet attached to the right edge; back closes it, a swipe right too. It layers above
+   the page (and an app shell's top bar) but under an app shell's drawer and its backdrop, which can open over it. */
+@media (max-width: 900px) {
+  .splitview-scrim {
+    display: block; position: fixed; inset: 0; z-index: calc(var(--z-sheet, 26) - 1); background: var(--color-backdrop);
+    opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--dur) var(--ease-in), visibility 0s var(--dur);
+  }
+  .splitview[data-state="open"] .splitview-scrim { opacity: 1; visibility: visible; transition: opacity var(--dur-slow) var(--ease-out), visibility 0s; }
+  .splitview-slot {
+    position: fixed; inset: 0; z-index: var(--z-sheet, 26); width: auto; translate: 100% 0;
+    box-shadow: -1px 0 0 var(--color-line), -12px 0 32px -8px var(--color-shadow-far);
+    transition: translate var(--dur) var(--ease-in), visibility 0s var(--dur);
+  }
+  .splitview[data-state="open"] .splitview-slot { width: auto; translate: 0 0; transition: translate var(--dur-slow) var(--ease-emph), visibility 0s; }
+  .splitview[data-swiping] :is(.splitview-slot, .splitview-scrim) { transition: none; }
+  .splitview[data-swiping] .splitview-pane { user-select: none; }
+  .splitview[data-settling] .splitview-slot { transition: translate var(--dur) var(--ease-out), visibility 0s var(--dur); }
+  .splitview[data-settling] .splitview-scrim { transition: opacity var(--dur) var(--ease-out), visibility 0s var(--dur); }
+  /* Vertical scrolling stays with the browser; horizontal moves are the swipe. */
+  .splitview-pane { inset: 0; width: auto; padding-bottom: env(safe-area-inset-bottom, 0px); touch-action: pan-y; }
+  .splitview-body { padding: 16px 16px 28px; touch-action: pan-y; }
+  .splitview-handle { display: none; }
+  .splitview-header { padding-left: 8px; }
+  .splitview-back { display: inline-grid; }
+  .splitview-close, .splitview-sep, .splitview-subtitle { display: none; }
+  .splitview-ask-text { flex-basis: 100%; }
+}
+
+/* Reduced motion: base.css makes every change instant under the media query; the test switch needs the same here. */
+/* Pseudo-elements can't go inside :is(), so they are listed on their own. */
+:root[data-motion="reduce"] :is(.splitview-slot, .splitview-scrim, .splitview-grip, .splitview-footer, .splitview-status, .splitview-status-dot),
+:root[data-motion="reduce"] .splitview-handle::after, :root[data-motion="reduce"] .splitview-pane .field-label::after {
+  transition-duration: 0.01ms !important; transition-delay: 0s !important;
+}
+:root[data-motion="reduce"] :is(.splitview-status-dot, .splitview-footer > *) { animation: none !important; }
+
+@keyframes splitview-pulse {
+  from { scale: 1.25; box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-warning), transparent 40%); }
+  60% { scale: 1; box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-warning), transparent 100%); }
+}

@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stratum Shell</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* shortcut: tokens are copied from table.html / overlay.html; move the prototypes onto one shared stylesheet once the package exists. */
+:root {
+  color-scheme: light dark;
+  --font-sans: "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  --text-xs: 12px; --text-sm: 13px; --leading-sm: 18px; --text-base: 14px; --leading-base: 22px; --text-title: 18px; --leading-title: 26px; --text-display: 24px; --leading-display: 32px;
+  --radius-xs: 3px; --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+  --control-md: 40px; --control-sm: 34px; --control-xs: 28px; --chip: 24px; --row: 48px; --row-head: 40px;
+  /* Shell metrics (PgBase). The phone bar is 56px (Stratum). */
+  --nav: 240px; --nav-item: 38px; --nav-sub: 34px; --rail: 64px; --header: 64px; --bar: 56px;
+
+  --slow: 1;
+  --dur-fast: calc(120ms * var(--slow));
+  --dur: calc(180ms * var(--slow));
+  --dur-slow: calc(320ms * var(--slow));
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --nudge: 4px; --scale-from: 0.96; --press: 0.96;
+
+  --color-accent: light-dark(#336791, #8db4dc);
+  --color-accent-text: light-dark(#fff, #101214);
+  --color-accent-hover: color-mix(in srgb, var(--color-accent), light-dark(#000, #fff) 10%);
+  --color-success: light-dark(#1d7a4a, #5cc28b);
+  --color-warning: light-dark(#a35c00, #e3a548);
+  --color-danger: light-dark(#b42335, #f07c86);
+  --color-bg: color-mix(in oklab, var(--color-accent) 5%, light-dark(#edeff2, #0d0e10));
+  --color-surface: light-dark(#fff, #16171a);
+  --color-surface-raised: light-dark(#fff, #1d1f23);
+  --color-surface-1: color-mix(in oklab, var(--color-accent) 2%, light-dark(#f4f5f7, #202226));
+  --color-surface-2: color-mix(in oklab, var(--color-accent) 3%, light-dark(#ebedf0, #282a2f));
+  --color-surface-3: color-mix(in oklab, var(--color-accent) 3%, light-dark(#dfe2e6, #33363c));
+  --color-line: light-dark(rgb(16 24 40 / 9%), rgb(255 255 255 / 8.5%));
+  --color-hover: color-mix(in srgb, var(--color-text), transparent 94%);
+  --color-text: light-dark(#1b1e23, #e8e9eb);
+  --color-text-hint: light-dark(#5d636b, #9da2aa);
+  --color-text-disabled: light-dark(#a3a8ae, #5c6068);
+  --color-backdrop: light-dark(rgb(16 22 32 / 22%), rgb(0 0 0 / 50%));
+  --color-shadow-near: light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 35%));
+  --color-shadow-far: light-dark(rgb(16 24 40 / 10%), rgb(0 0 0 / 50%));
+  --color-tooltip: light-dark(#24272d, #3b3f46);
+  --color-tooltip-text: light-dark(#f4f5f7, #eceef0);
+  --color-tooltip-hint: light-dark(#a9aeb6, #b3b8c0);
+  --color-tooltip-kbd: light-dark(#3b3f46, #4b5058);
+  --shadow-2: 0 0 0 1px var(--color-line), 0 2px 4px var(--color-shadow-near), 0 16px 40px -12px var(--color-shadow-far);
+  /* The current nav item: PgBase's accent tint over the canvas, with a 2px accent edge. */
+  --nav-current: color-mix(in srgb, var(--color-accent), var(--color-bg) 86%);
+  --nav-current-text: color-mix(in srgb, var(--color-accent), var(--color-text) 35%);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { :root { --nudge: 0px; --scale-from: 1; --press: 1; } }
+:root.reduce { --nudge: 0px; --scale-from: 1; --press: 1; }
+
+/* The highlight's two edges, animatable one after the other (like the tabs underline, on the other axis). */
+@property --t { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --b { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--color-bg); color: var(--color-text); font: var(--text-base) / var(--leading-base) var(--font-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }
+h1, h2, p, ol { margin: 0; }
+ol { padding: 0; list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.no-trans, .no-trans * { transition: none !important; }
+
+/* ---------- Shell grid: the column eases between full width and the rail ---------- */
+.app { --navw: var(--nav); display: grid; grid-template-columns: var(--navw) minmax(0, 1fr); height: 100dvh; transition: grid-template-columns var(--dur-slow) var(--ease-emph); }
+.app.rail { --navw: var(--rail); }
+
+/* ---------- Navigation ---------- */
+.nav { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--color-bg); border-right: 1px solid var(--color-line); }
+/* Everything in the column keeps a fixed left inset: icons sit at x 24–40 (centre 32 = the rail's centre), so they never move. */
+.nav-top { display: flex; align-items: center; gap: 10px; height: var(--header); padding: 0 10px 0 20px; flex: none; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; border-radius: var(--radius-sm); font-size: var(--text-title); font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+.mark { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: var(--radius-md); background: var(--color-accent); color: var(--color-accent-text); font-size: 13px; font-weight: 700; }
+.icon-btn.nav-close { display: none; margin-left: auto; }
+
+.nav-search { padding: 0 10px 8px; flex: none; }
+.search { position: relative; display: flex; align-items: center; height: var(--control-sm); padding-left: 14px; border-radius: var(--radius-md); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); color: var(--color-text-hint); cursor: text; overflow: hidden; transition: box-shadow var(--dur) var(--ease-out); }
+.search:hover { box-shadow: inset 0 0 0 1px var(--color-border-control, var(--color-text-hint)); }
+.search:focus-within { box-shadow: inset 0 0 0 1.5px var(--color-accent), 0 0 0 3px color-mix(in srgb, var(--color-accent), transparent 78%); }
+.search input { flex: 1; min-width: 0; height: 100%; padding: 0 8px 0 10px; border: 0; background: none; outline: 0; color: var(--color-text); font-size: var(--text-sm); }
+.search input::placeholder { color: var(--color-text-hint); }
+kbd { flex: none; margin-right: 7px; padding: 0 5px; border-radius: var(--radius-xs); background: var(--color-surface-2); color: var(--color-text-hint); font: 500 11px/18px var(--font-mono); }
+
+.nav-scroll { position: relative; flex: 1; min-height: 0; overflow: hidden auto; padding: 4px 10px 12px; scrollbar-width: thin; }
+.sec + .sec { margin-top: 12px; }
+.sec-head { position: relative; display: flex; align-items: center; width: 100%; height: 28px; padding: 0 8px 0 14px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-text-hint); font-size: var(--text-xs); line-height: 18px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color var(--dur) var(--ease-out); }
+.sec-head:hover { color: var(--color-text); }
+.sec-head .chev { margin-left: auto; }
+.sec-head:focus-visible, .item:focus-visible { outline-offset: -2px; }
+/* In the rail a section label becomes a short centred hairline, in the same 28px row, so nothing below moves. */
+.sec-head::after { content: ""; position: absolute; left: 12px; width: 20px; top: 50%; height: 1px; background: var(--color-line); opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+.chev { width: 14px; height: 14px; transition: rotate var(--dur-slow) var(--ease-out), opacity var(--dur) var(--ease-out); }
+[aria-expanded="false"] > .chev { rotate: -90deg; }
+
+.box { overflow: hidden; }
+.box.closed { height: 0; visibility: hidden; }
+.item { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; width: 100%; height: var(--nav-item); padding: 0 8px 0 14px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text); font-size: var(--text-base); white-space: nowrap; overflow: hidden; cursor: pointer; text-align: left;
+  transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out); }
+.item .ico { color: var(--color-text-hint); transition: color var(--dur) var(--ease-out); }
+.item:hover { background: var(--color-hover); }
+.glide .nav-scroll .item:hover { background: transparent; }
+.item:active:not([aria-disabled="true"]) { background: color-mix(in srgb, var(--color-text), transparent 91%); transition-duration: var(--dur-fast); }
+.item[aria-current="page"] { color: var(--nav-current-text); font-weight: 600; }
+.item[aria-current="page"] .ico { color: var(--color-accent); }
+.item[aria-disabled="true"] { color: var(--color-text-disabled); cursor: default; }
+.item[aria-disabled="true"] .ico { color: var(--color-text-disabled); }
+.item[aria-disabled="true"]:hover { background: transparent; }
+.item.dim { opacity: 0.35; }
+.label { min-width: 0; overflow: hidden; }
+.count, .soon { margin-left: auto; flex: none; padding: 0 6px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint); font: 400 var(--text-xs) / 18px var(--font-mono); font-variant-numeric: tabular-nums; }
+.item[aria-current="page"] .count { background: color-mix(in srgb, var(--color-accent), transparent 84%); color: var(--nav-current-text); }
+.soon { font-family: var(--font-sans); }
+.item.parent .chev { margin-left: auto; color: var(--color-text-hint); }
+/* Nested items: denser, labels aligned with the parent's label, a guide under the parent's icon. */
+.sub { position: relative; }
+.sub::before { content: ""; position: absolute; left: 21px; top: 4px; bottom: 4px; width: 1px; background: var(--color-line); }
+.sub .item { height: var(--nav-sub); padding-left: 42px; font-size: var(--text-sm); }
+
+/* One highlight for the current item: it glides between items and decelerates into place (no overshoot).
+   Elastic (Stratum): the edge on the side it moves toward leads; the other follows a beat later. */
+.nav-ind, .nav-hov { position: absolute; z-index: 0; left: 10px; right: 10px; top: 0; border-radius: var(--radius-md); pointer-events: none; opacity: 0; }
+.nav-ind { translate: 0 var(--t); height: calc(var(--b) - var(--t)); background: var(--nav-current); box-shadow: inset 2px 0 0 var(--color-accent);
+  transition: --t var(--dur-slow) var(--ease-out) var(--dt, 0ms), --b var(--dur-slow) var(--ease-out) var(--db, 0ms), opacity var(--dur) var(--ease-out); }
+.nav-hov { translate: 0 var(--hy, 0); height: var(--hh, 0); background: var(--color-hover);
+  transition: translate var(--dur) var(--ease-out), height var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+.nav-ind.on, .nav-hov.on { opacity: 1; }
+.nav-ind.jump, .nav-hov.jump { transition: opacity var(--dur) var(--ease-out); }
+
+.nav-foot { display: grid; gap: 2px; padding: 8px 10px; border-top: 1px solid var(--color-line); flex: none; }
+.avatar { display: grid; place-items: center; width: 24px; height: 24px; margin-left: -4px; margin-right: -4px; flex: none; border-radius: 50%; background: var(--color-surface-3); color: var(--color-text-hint); font-size: 11px; font-weight: 600; }
+.nav-foot .item[aria-current="page"] { background: var(--nav-current); box-shadow: inset 2px 0 0 var(--color-accent); }
+.who { display: grid; min-width: 0; line-height: 16px; }
+.who small { color: var(--color-text-hint); font-size: 11px; }
+/* The rail toggle's arrow turns over instead of swapping icons. */
+.flip { transform-box: fill-box; transform-origin: center; transition: rotate var(--dur-slow) var(--ease-out); }
+.rail .flip { rotate: 180deg; }
+
+/* Rail: labels clip and fade first (fast), and come back once there is room (a beat later). */
+.app.rail :is(.label, .count, .soon, .chev, .search input, .search kbd, .who) { opacity: 0; transition: opacity var(--dur-fast) var(--ease-in); }
+.app.rail .sec-head { pointer-events: none; }
+.app.rail .sec-head::after { opacity: 1; transition-delay: var(--dur-fast); }
+:is(.label, .count, .soon, .chev, .search input, .search kbd, .who) { transition: opacity var(--dur) var(--ease-out) var(--dur-fast); }
+.item.parent .chev, .sec-head .chev { transition: rotate var(--dur-slow) var(--ease-out), opacity var(--dur) var(--ease-out) var(--dur-fast); }
+.app.rail :is(.item.parent .chev, .sec-head .chev) { transition: rotate var(--dur-slow) var(--ease-out), opacity var(--dur-fast) var(--ease-in); }
+.app.rail .search { cursor: pointer; }
+
+/* ---------- Main ---------- */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--color-surface); overflow: hidden; }
+.topbar { display: none; }
+.page-top { position: relative; flex: none; box-shadow: inset 0 -1px 0 var(--color-line); }
+.page-head { position: relative; padding: 20px 32px 16px; }
+.head-text { display: grid; gap: 6px; }
+.crumbs { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm); white-space: nowrap; }
+.crumbs li { display: flex; align-items: center; gap: 6px; }
+.crumbs li + li::before { content: ""; width: 12px; height: 12px; background: currentColor; opacity: 0.6;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat; }
+.crumbs a { border-radius: var(--radius-xs); transition: color var(--dur) var(--ease-out); }
+.crumbs a:hover { color: var(--color-text); }
+.crumbs [aria-current] { color: var(--color-text); font-weight: 500; }
+.title-row { display: flex; align-items: center; gap: 12px; min-height: var(--control-sm); }
+.title-row h1 { min-width: 0; font-size: var(--text-display); line-height: var(--leading-display); font-weight: 700; letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform-origin: 0 100%; }
+.actions { display: flex; gap: 8px; margin-left: auto; flex: none; }
+.desc { color: var(--color-text-hint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ghost { pointer-events: none; }
+
+.ptabs { position: relative; display: flex; gap: 4px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; }
+.ptabs:empty { display: none; }
+.ptab { display: inline-flex; align-items: center; height: 40px; padding: 0 12px; border: 0; background: none; color: var(--color-text-hint); font-weight: 500; white-space: nowrap; cursor: pointer; transition: color var(--dur) var(--ease-out); }
+.ptab:hover, .ptab[aria-selected="true"] { color: var(--color-text); }
+.ptab:focus-visible { outline-offset: -2px; }
+.pind { position: absolute; left: 0; bottom: 0; height: 2px; width: var(--pw, 0); translate: var(--px, 0) 0; border-radius: 2px 2px 0 0; background: var(--color-accent); pointer-events: none;
+  transition: translate calc(var(--dur-slow) * 0.9) var(--ease-out), width calc(var(--dur-slow) * 0.9) var(--ease-out); }
+.pind.jump { transition: none; }
+
+.content { flex: 1; min-height: 0; overflow: auto; padding: 24px 32px 40px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--control-sm); padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: var(--color-surface-2); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring); }
+.btn:hover { background: var(--color-surface-3); }
+.btn:active { scale: var(--press); transition-duration: var(--dur), var(--dur-fast); }
+.btn.primary { padding-left: 8px; background: var(--color-accent); color: var(--color-accent-text); font-weight: 600; box-shadow: 0 1px 1px var(--color-shadow-near); }
+.btn.primary:hover { background: var(--color-accent-hover); }
+.btn .ico { width: 18px; height: 18px; }
+.icon-btn { display: inline-grid; place-items: center; flex: none; width: var(--control-sm); height: var(--control-sm); padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-hint); cursor: pointer;
+  transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring); }
+.icon-btn:hover { background: var(--color-hover); color: var(--color-text); }
+.icon-btn:active { scale: var(--press); }
+.icon-btn .ico { width: 18px; height: 18px; }
+.icon-btn.primary { background: var(--color-accent); color: var(--color-accent-text); }
+
+/* Content: a static records table (table.html's look, none of its sorting). */
+.tcard { border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); overflow: hidden; font-variant-numeric: tabular-nums; }
+.tr { display: grid; grid-template-columns: var(--cols); align-items: center; height: var(--row); box-shadow: inset 0 -1px 0 var(--color-line); transition: background var(--dur) var(--ease-out); }
+.tr:last-child { box-shadow: none; }
+.tr.th { height: var(--row-head); color: var(--color-text-hint); font-size: var(--text-sm); font-weight: 500; }
+.tr:not(.th):hover { background: var(--color-hover); }
+.td { min-width: 0; padding: 0 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td.mono { color: var(--color-text-hint); font: var(--text-sm) / 1 var(--font-mono); }
+.td.num { text-align: right; font-family: var(--font-mono); font-size: var(--text-sm); }
+.td.strong { font-weight: 500; }
+.td.hint { color: var(--color-text-hint); font-size: var(--text-sm); }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: var(--chip); padding: 0 8px; border-radius: var(--radius-sm); font-size: var(--text-sm); font-weight: 500; line-height: 1; white-space: nowrap;
+  background: color-mix(in srgb, var(--tone), var(--color-surface) 88%); color: var(--tone); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone), transparent 76%); }
+.chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+[data-tone="success"] { --tone: var(--color-success); }
+[data-tone="warning"] { --tone: var(--color-warning); }
+[data-tone="danger"] { --tone: var(--color-danger); }
+[data-tone="neutral"] { --tone: var(--color-text-hint); }
+
+/* ---------- Tooltip (overlay.html's shared tooltip, always to the right of the rail) ---------- */
+.tip { position: fixed; inset: auto; margin: 0; padding: 5px 8px; border: 0; border-radius: var(--radius-md); width: max-content; overflow: visible;
+  background: var(--color-tooltip); color: var(--color-tooltip-text); font: 500 var(--text-xs) / 18px var(--font-sans);
+  box-shadow: 0 2px 4px var(--color-shadow-near), 0 8px 20px -6px var(--color-shadow-far); pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete; }
+.tip:popover-open { display: flex; align-items: center; gap: 8px; transition-duration: var(--dur-fast), var(--dur), var(--dur), 0s, 0s; transition-timing-function: var(--ease-out); }
+.tip.glide:popover-open { transition-property: opacity, translate, scale, display, overlay, top; transition-duration: var(--dur-fast), var(--dur), var(--dur), 0s, 0s, var(--dur); }
+.tip:not(:popover-open) { opacity: 0; translate: calc(-1 * var(--nudge)) 0; scale: var(--scale-from); }
+@starting-style { .tip:popover-open { opacity: 0; translate: calc(-1 * var(--nudge)) 0; scale: var(--scale-from); } }
+.tip { transform-origin: 0 50%; }
+.tip kbd { margin: 0; background: var(--color-tooltip-kbd); color: var(--color-tooltip-hint); line-height: 16px; }
+.tip kbd:empty { display: none; }
+.tip::before { content: ""; position: absolute; right: 100%; top: 50%; width: 6px; height: 12px; margin-top: -6px; background: inherit; clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+.tip .swap { animation: fade-in var(--dur-fast) var(--ease-out); }
+
+/* ---------- Options (floating, so the shell fills the viewport) ---------- */
+.fab { position: fixed; right: 16px; bottom: 16px; z-index: 30; display: inline-flex; align-items: center; gap: 6px; height: var(--control-sm); padding: 0 12px 0 10px; border: 0; border-radius: 999px; background: var(--color-surface-raised); box-shadow: var(--shadow-2); font-size: var(--text-sm); font-weight: 500; cursor: pointer; transition: scale var(--dur-slow) var(--ease-spring); }
+.fab:active { scale: var(--press); }
+.opts { position: fixed; inset: auto 16px 60px auto; margin: 0; width: min(320px, calc(100vw - 32px)); padding: 8px 16px 16px; border: 0; border-radius: var(--radius-lg); background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-2); transform-origin: 100% 100%;
+  transition: opacity var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete; }
+.opts:popover-open { transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring), display 0s, overlay 0s; }
+.opts:not(:popover-open) { opacity: 0; scale: var(--scale-from); }
+@starting-style { .opts:popover-open { opacity: 0; scale: var(--scale-from); } }
+.opts h2 { padding: 8px 0 4px; color: var(--color-text-hint); font-size: var(--text-sm); font-weight: 500; }
+.toggle { display: flex; align-items: center; gap: 10px; min-height: var(--control-sm); font-size: var(--text-sm); cursor: pointer; }
+.toggle small { color: var(--color-text-hint); }
+.toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-accent); }
+.tag { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint); }
+.seg { display: inline-flex; padding: 3px; gap: 2px; margin-top: 8px; border-radius: var(--radius-md); background: var(--color-surface-2); }
+.seg button { height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-hint); font-size: var(--text-sm); cursor: pointer; transition: background var(--dur), color var(--dur); }
+.seg button[aria-pressed="true"] { background: light-dark(var(--color-surface), var(--color-surface-3)); color: var(--color-text); box-shadow: 0 1px 2px var(--color-shadow-near); }
+
+/* ---------- ≤ 900px: off-canvas drawer, a top bar, a large title that shrinks into it ---------- */
+.scrim { display: none; }
+@media (max-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .nav { position: fixed; inset: 0 auto 0 0; z-index: 20; width: min(280px, 85vw); translate: -100% 0; touch-action: pan-y;
+    transition: translate var(--dur) var(--ease-in), box-shadow var(--dur) var(--ease-in); }
+  .app.open .nav { translate: 0 0; box-shadow: var(--shadow-2); transition: translate var(--dur-slow) var(--ease-emph), box-shadow var(--dur-slow) var(--ease-out); }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 19; padding: 0; border: 0; background: var(--color-backdrop); opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease-in); }
+  .app.open .scrim { opacity: 1; pointer-events: auto; transition: opacity var(--dur-slow) var(--ease-out); }
+  .app.dragging :is(.nav, .scrim) { transition: none !important; }
+  .nav-scroll { touch-action: pan-y; }
+  .icon-btn.nav-close { display: inline-grid; }
+  #railBtn { display: none; }
+  .nav-top { padding-right: 8px; }
+  .item { height: 44px; }
+  .sub .item { height: 40px; }
+
+  .main { --p: 0; --q: 0; display: block; overflow: auto; overscroll-behavior: contain; }
+  .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px; height: var(--bar); padding: 0 8px; background: var(--color-surface); box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--color-line), transparent calc(100% - var(--line-on, 0) * 100%)); }
+  .topbar .bar-title { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: var(--q); translate: 0 calc((1 - var(--q)) * 4px); }
+  .main.snap .bar-title { transition: opacity var(--dur) var(--ease-out), translate var(--dur) var(--ease-out); }
+  .page-top { box-shadow: none; }
+  .page-head { padding: 4px 16px 12px; }
+  .title-row h1 { font-size: 28px; line-height: 36px; scale: calc(1 - var(--p) * 0.22); opacity: calc(1 - var(--p) * 0.9); }
+  .main.snap .title-row h1 { scale: 1; opacity: 1; }
+  .actions { display: none; }
+  .desc { white-space: normal; }
+  .ptabs { padding: 0 4px; box-shadow: inset 0 -1px 0 var(--color-line); }
+  .content { overflow: visible; padding: 16px 16px 96px; }
+  .tr { grid-template-columns: var(--cols-sm); }
+  .td.h { display: none; }
+}
+:root.reduce .nav-ind, :root.reduce .nav-hov { transition-property: opacity !important; }
+:root.reduce :is(.app, .chev, .flip, .pind) { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .nav-ind, .nav-hov { transition-property: opacity !important; }
+  :is(.app, .chev, .flip, .pind) { transition: none !important; }
+}
+@media (max-width: 900px) {
+  :root.reduce .nav { translate: 0 0; opacity: 0; transition: opacity var(--dur) var(--ease-in); }
+  :root.reduce .app.open .nav { opacity: 1; transition: opacity var(--dur-slow) var(--ease-out); }
+  :root.reduce .title-row h1 { scale: 1; }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+  .nav { translate: 0 0; opacity: 0; transition: opacity var(--dur) var(--ease-in); }
+  .app.open .nav { opacity: 1; transition: opacity var(--dur-slow) var(--ease-out); }
+  .title-row h1 { scale: 1; }
+}
+@keyframes fade-in { from { opacity: 0; } }
+</style>
+</head>
+<body class="glide">
+<div class="app" id="app">
+  <aside class="nav" id="nav" aria-label="주 메뉴">
+    <div class="nav-top">
+      <a class="brand" href="#home" data-page="home"><span class="mark" aria-hidden="true">S</span><span class="label">Stratum</span></a>
+      <button class="icon-btn nav-close" id="closeBtn" aria-label="메뉴 닫기" data-icon="x"></button>
+    </div>
+    <div class="nav-search">
+      <label class="search" id="searchBox" data-tip="검색" data-kbd="⌘K"><svg class="ico" data-icon="search"></svg><input id="search" type="search" placeholder="검색 또는 이동" aria-label="메뉴 검색" autocomplete="off"><kbd>⌘K</kbd></label>
+    </div>
+    <div class="nav-scroll" id="navScroll"><i class="nav-hov" id="hov" aria-hidden="true"></i><i class="nav-ind" id="ind" aria-hidden="true"></i></div>
+    <div class="nav-foot">
+      <a class="item" href="#account" data-page="account" data-tip="김하늘 · 내 계정"><span class="avatar" aria-hidden="true">김</span><span class="who">김하늘<small>haneul@acme.kr</small></span></a>
+      <button class="item" id="railBtn" data-tip="사이드바 펼치기" data-kbd="⌘\"><svg class="ico" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path class="flip" d="m16 15-3-3 3-3"/></svg><span class="label">사이드바 접기</span></button>
+    </div>
+  </aside>
+  <button class="scrim" id="scrim" tabindex="-1" aria-label="메뉴 닫기"></button>
+  <main class="main" id="main">
+    <div class="topbar">
+      <button class="icon-btn" id="menuBtn" aria-label="메뉴 열기" aria-controls="nav" aria-expanded="false" data-icon="menu"></button>
+      <span class="bar-title" id="barTitle" aria-hidden="true"></span>
+      <button class="icon-btn primary" id="barAction" data-icon="plus"></button>
+    </div>
+    <div class="page-top">
+      <header class="page-head" id="head"><div class="head-text" id="headText"></div></header>
+      <div class="ptabs" id="tabs" role="tablist" aria-label="보기"></div>
+    </div>
+    <div class="content" id="content"></div>
+  </main>
+</div>
+
+<button class="fab" id="fab" popovertarget="opts"><svg class="ico" data-icon="sliders"></svg>옵션</button>
+<div class="opts" id="opts" popover aria-label="옵션">
+  <h2>옵션</h2>
+  <p style="max-width: 260px; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm);">동작 사양 프로토타입입니다. 실제 컴포넌트는 src/react에 있고, 둘이 다르면 코드가 기준입니다.</p>
+  <label class="toggle"><input type="checkbox" id="opt-slow"> 느리게 보기 <small>× 4</small></label>
+  <label class="toggle"><input type="checkbox" id="opt-elastic" checked> 늘어나는 현재 표시 <span class="tag">Stratum</span></label>
+  <label class="toggle"><input type="checkbox" id="opt-glide" checked> 미끄러지는 hover · 툴팁 <span class="tag">Stratum</span></label>
+  <label class="toggle"><input type="checkbox" id="opt-stagger" checked> 행 차례로 등장 <span class="tag">Stratum</span></label>
+  <label class="toggle"><input type="checkbox" id="opt-shrink" checked> 큰 제목 줄어들기 (폰) <span class="tag">Stratum</span></label>
+  <label class="toggle"><input type="checkbox" id="opt-reduce"> 동작 줄이기 흉내</label>
+  <div class="seg" id="theme" role="group" aria-label="테마">
+    <button data-v="" aria-pressed="true">시스템</button><button data-v="light" aria-pressed="false">라이트</button><button data-v="dark" aria-pressed="false">다크</button>
+  </div>
+</div>
+<div class="tip" id="tip" role="tooltip"><span class="tip-text"></span><kbd></kbd></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const root = document.documentElement, app = $("#app"), nav = $("#nav"), scroller = $("#navScroll"), ind = $("#ind"), hov = $("#hov");
+const main = $("#main"), head = $("#head"), headText = $("#headText"), tabsEl = $("#tabs"), content = $("#content");
+const menuBtn = $("#menuBtn"), scrim = $("#scrim"), search = $("#search"), railBtn = $("#railBtn");
+const opt = (id) => document.getElementById("opt-" + id).checked;
+const still = () => root.classList.contains("reduce") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ms = (base) => base * (opt("slow") ? 4 : 1);
+const OUT = "cubic-bezier(0.22, 1, 0.36, 1)", IN = "cubic-bezier(0.5, 0, 0.75, 0)";
+const phone = matchMedia("(max-width: 900px)");
+const isPhone = () => phone.matches;
+const railOn = () => app.classList.contains("rail");
+const isOpen = () => app.classList.contains("open");
+
+/* ---------- Icons (lucide) ---------- */
+const ICONS = {
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  activity: '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  blocks: '<rect width="7" height="7" x="14" y="3" rx="1"/><path d="M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3"/>',
+  home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+  card: '<rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/>',
+  bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  menu: '<path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  sliders: '<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+};
+const svg = (name, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+$$("[data-icon]").forEach((el) => { if (el.tagName === "svg") { el.setAttribute("viewBox", "0 0 24 24"); el.innerHTML = ICONS[el.dataset.icon]; } else el.innerHTML = svg(el.dataset.icon); });
+
+/* ---------- Navigation model ---------- */
+const NAV = [
+  { label: "작업 공간", items: [
+    { id: "home", label: "홈", icon: "home" },
+    { label: "프로젝트", icon: "folder", children: [["web", "웹사이트 개편", "12"], ["app", "모바일 앱", "8"], ["brand", "브랜드 가이드", "3"], ["roadmap", "2027 로드맵", "5"]] },
+    { id: "calendar", label: "일정", icon: "calendar" },
+  ] },
+  { label: "팀", items: [
+    { id: "members", label: "팀원", icon: "users", count: "24" },
+    { id: "roles", label: "역할과 권한", icon: "shield" },
+    { id: "sso", label: "SSO", icon: "lock", disabled: true },
+  ] },
+  { label: "관리", items: [
+    { id: "billing", label: "결제", icon: "card" },
+    { id: "alerts", label: "알림", icon: "bell", count: "3" },
+    { id: "activity", label: "활동 기록", icon: "activity" },
+  ] },
+  { label: "시스템", items: [
+    { id: "settings", label: "설정", icon: "settings" },
+    { id: "apps", label: "연동", icon: "blocks" },
+  ] },
+];
+const link = ({ id, label, icon, count, disabled }) => disabled
+  ? `<a class="item" aria-disabled="true" data-tip="${label} · 준비 중" tabindex="-1">${svg(icon)}<span class="label">${label}</span><span class="soon">준비 중</span></a>`
+  : `<a class="item" href="#${id}" data-page="${id}" data-tip="${label}" tabindex="-1">${icon ? svg(icon) : ""}<span class="label">${label}</span>${count ? `<span class="count">${count}</span>` : ""}</a>`;
+scroller.insertAdjacentHTML("beforeend", NAV.map((sec) => `<section class="sec">
+  <button class="sec-head" aria-expanded="true" tabindex="-1"><span class="label">${sec.label}</span>${svg("chev", "ico chev")}</button>
+  <div class="box">${sec.items.map((it) => it.children
+    ? `<button class="item parent" aria-expanded="true" data-tip="${it.label}" tabindex="-1">${svg(it.icon)}<span class="label">${it.label}</span>${svg("chev", "ico chev")}</button><div class="box sub">${it.children.map(([id, label, count]) => link({ id, label, count })).join("")}</div>`
+    : link(it)).join("")}</div>
+</section>`).join(""));
+$$(".box").forEach((b) => (b._open = true));
+
+/* ---------- Collapsible boxes: sections open in the rail, nested lists close in the rail ---------- */
+const shown = (box) => (box.classList.contains("sub") ? box._open && !railOn() : box._open || railOn());
+
+// Measures the nav as it will be once running height animations end (a click mid-collapse aims at the final spot).
+function finalLayout(fn) {
+  const runs = scroller.getAnimations({ subtree: true }).filter((a) => a.playState === "running" && a.effect?.target?.classList.contains("box"));
+  const saved = runs.map((a) => a.currentTime);
+  runs.forEach((a) => { a.pause(); a.currentTime = a.effect.getComputedTiming().endTime; });
+  try { return fn(); } finally { runs.forEach((a, i) => { a.currentTime = saved[i]; a.play(); }); }
+}
+
+// Applies every box's open state. Each height eases from where it is now; the highlight travels with the same
+// duration and curve (no elastic lag), so it stays glued to its item while items below a group slide.
+function sync(animate = true) {
+  const boxes = $$(".box", scroller);
+  const from = boxes.map((b) => b.getBoundingClientRect().height);
+  boxes.forEach((b) => b.getAnimations().forEach((a) => a.cancel()));
+  boxes.forEach((b) => { const v = shown(b); b.classList.toggle("closed", !v); b.inert = !v; });
+  const to = boxes.map((b) => (b.classList.contains("closed") ? 0 : b.scrollHeight));
+  place(animate ? "sync" : "jump");
+  if (animate && !still()) boxes.forEach((b, i) => {
+    if (Math.abs(from[i] - to[i]) > 0.5) b.animate([{ height: from[i] + "px", visibility: "visible" }, { height: to[i] + "px", visibility: "visible" }], { duration: ms(320), easing: OUT });
+  });
+  hoverOff();
+}
+
+/* ---------- Current-item highlight ---------- */
+function target() {
+  const cur = $('.item[aria-current="page"]', scroller);
+  if (!cur) return null;
+  const sec = cur.closest(".sec").querySelector(":scope > .box");
+  if (sec.classList.contains("closed")) return null;
+  const sub = cur.closest(".sub");
+  return sub && sub.classList.contains("closed") ? sub.previousElementSibling : cur;
+}
+const yOf = (el) => finalLayout(() => el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop);
+function place(mode) {
+  const el = target(), wasOn = ind.classList.contains("on");
+  if (!el) { ind.classList.remove("on"); return; }
+  const top = yOf(el), h = el.offsetHeight, prev = parseFloat(ind.style.getPropertyValue("--t")) || 0;
+  const jump = mode === "jump" || !wasOn || still();
+  const lag = mode !== "sync" && opt("elastic") ? ms(40) : 0;
+  ind.style.setProperty("--dt", top > prev ? lag + "ms" : "0ms");
+  ind.style.setProperty("--db", top > prev ? "0ms" : lag + "ms");
+  ind.classList.toggle("jump", jump);
+  ind.style.setProperty("--t", top + "px");
+  ind.style.setProperty("--b", top + h + "px");
+  ind.classList.add("on");
+  if (jump) { getComputedStyle(ind).getPropertyValue("--t"); ind.classList.remove("jump"); }
+}
+
+/* ---------- Hover shade: glides between items, fades where the pointer enters and leaves ---------- */
+function hoverOn(it) {
+  if (!opt("glide")) return;
+  const visible = parseFloat(getComputedStyle(hov).opacity) > 0.05;
+  const jump = !visible || still();
+  hov.classList.toggle("jump", jump);
+  hov.style.setProperty("--hy", yOf(it) + "px");
+  hov.style.setProperty("--hh", it.offsetHeight + "px");
+  hov.classList.add("on");
+  if (jump) { getComputedStyle(hov).translate; hov.classList.remove("jump"); }
+}
+function hoverOff() { hov.classList.remove("on"); }
+scroller.addEventListener("pointerover", (e) => {
+  const it = e.target.closest(".item");
+  if (it && it.getAttribute("aria-disabled") !== "true" && !it.closest(".box.closed")) hoverOn(it); else hoverOff();
+});
+scroller.addEventListener("pointerleave", hoverOff);
+scroller.addEventListener("scroll", hoverOff, { passive: true });
+
+/* ---------- Pages ---------- */
+const pick = (a, i) => a[i % a.length];
+const chip = (tone, t) => `<span class="chip" data-tone="${tone}">${t}</span>`;
+const people = ["김하늘", "이도윤", "박서준", "최유나", "정민재", "한지우"];
+const days = ["11월 23일", "11월 22일", "11월 21일", "11월 20일", "11월 18일", "11월 15일", "11월 12일"];
+const col = (cls, html) => ({ cls, html });
+const SM = "minmax(0, 1fr) auto";
+const state = (i) => chip(...pick([["success", "완료"], ["warning", "진행 중"], ["neutral", "대기"], ["warning", "검토"], ["danger", "막힘"]], i));
+const tasks = ["첫 화면 시안 정리", "로그인 흐름 다시 보기", "가격 페이지 문구", "온보딩 체크리스트", "알림 설정 화면", "접근성 점검", "다크 모드 색 맞추기", "출시 공지 초안", "사용성 테스트 일정", "아이콘 세트 교체", "결제 오류 문구", "팀 초대 메일", "검색 결과 화면", "도움말 링크 정리", "성능 측정 기준", "회고 준비"];
+const project = (id, title, desc, n, prefix) => ({ crumb: ["작업 공간", "프로젝트"], title, desc, act: ["공유", "새 작업"], tabs: ["작업", "일정", "파일", "설정"], cols: "120px minmax(180px, 1fr) 120px 104px 112px", sm: SM, head: ["번호", "작업", "담당", "상태", "마감"], n,
+  row: (i) => [col("mono h", `${prefix}-${112 - i}`), col("strong", pick(tasks, i + id.length)), col("h", pick(people, i)), col("", state(i)), col("hint h", pick(days, i))] });
+const PAGES = {
+  home: { crumb: ["작업 공간"], title: "홈", desc: "이번 주에 맡은 작업과 마감이 가까운 일입니다.", act: ["보기 설정", "새 작업"], cols: "minmax(200px, 1fr) 140px 104px 112px", sm: SM, head: ["작업", "프로젝트", "상태", "마감"], n: 12,
+    row: (i) => [col("strong", pick(tasks, i * 3)), col("hint h", pick(["웹사이트 개편", "모바일 앱", "브랜드 가이드", "2027 로드맵"], i)), col("", state(i + 1)), col("hint h", pick(["오늘", "내일", "11월 26일", "11월 28일", "12월 2일"], i))] },
+  web: project("web", "웹사이트 개편", "새 정보 구조와 디자인으로 회사 사이트를 바꿉니다 · 12월 20일 출시.", 16, "WEB"),
+  app: project("app", "모바일 앱", "iOS · Android 앱 2.0 · 베타 테스트 중입니다.", 12, "APP"),
+  brand: project("brand", "브랜드 가이드", "로고 · 색 · 글꼴 사용 규칙을 한곳에 모읍니다.", 8, "BRD"),
+  roadmap: project("roadmap", "2027 로드맵", "내년 분기별 목표와 우선순위를 정합니다.", 10, "MAP"),
+  calendar: { crumb: ["작업 공간"], title: "일정", desc: "팀 전체 회의와 마감 일정입니다.", act: ["구독", "일정 추가"], cols: "minmax(200px, 1fr) 120px 112px 140px", sm: SM, head: ["일정", "날짜", "시간", "장소"], n: 9,
+    row: (i) => [col("strong", pick(["주간 계획 회의", "디자인 리뷰", "1:1 · 이도윤", "베타 피드백 공유", "분기 회고", "채용 면접", "고객 인터뷰", "출시 점검", "팀 점심"], i)), col("hint", pick(days, i)), col("mono h", pick(["10:00", "14:00", "16:30", "11:00"], i)), col("hint h", pick(["회의실 A", "온라인", "3층 라운지", "회의실 B"], i))] },
+  members: { crumb: ["팀"], title: "팀원", desc: "24명 · 초대 대기 2명.", act: ["내보내기", "팀원 초대"], cols: "160px minmax(200px, 1fr) 112px 104px 120px", sm: SM, head: ["이름", "이메일", "역할", "상태", "마지막 접속"], n: 14,
+    row: (i) => [col("strong", pick(people, i)), col("hint h", `${pick(["haneul", "doyun", "seojun", "yuna", "minjae", "jiwoo"], i)}${i > 5 ? i : ""}@acme.kr`), col("h", pick(["관리자", "편집자", "멤버", "멤버", "게스트"], i)), col("", chip(...(i % 7 === 3 ? ["neutral", "초대됨"] : ["success", "활성"]))), col("hint h", pick(["방금", "1시간 전", "어제", "3일 전"], i))] },
+  roles: { crumb: ["팀"], title: "역할과 권한", desc: "역할마다 볼 수 있는 것과 바꿀 수 있는 것을 정합니다.", act: ["비교", "역할 추가"], cols: "160px minmax(200px, 1fr) 96px", sm: SM, head: ["역할", "설명", "구성원"], n: 4,
+    row: (i) => [col("strong", pick(["관리자", "편집자", "멤버", "게스트"], i)), col("hint h", pick(["결제와 설정까지 모두", "프로젝트 만들기와 편집", "맡은 프로젝트에서 작업", "공유받은 것만 보기"], i)), col("num", `${pick([2, 5, 15, 2], i)}`)] },
+  billing: { crumb: ["관리"], title: "결제", desc: "Team 요금제 · 좌석 24개 · 다음 결제일 12월 1일.", act: ["요금제 바꾸기", "결제 수단 추가"], icon: "card", cols: "140px minmax(160px, 1fr) 120px 104px 112px", sm: SM, head: ["청구서", "기간", "금액", "상태", "날짜"], n: 10,
+    row: (i) => [col("mono h", `INV-2026-${String(11 - i).padStart(2, "0")}`), col("", `2026년 ${((10 - i + 12) % 12) + 1}월`), col("num", `₩${(432000 - (i % 3) * 18000).toLocaleString("ko-KR")}`), col("", chip(...(i === 0 ? ["neutral", "예정"] : i === 4 ? ["danger", "실패"] : ["success", "결제됨"]))), col("hint h", pick(days, i))] },
+  alerts: { crumb: ["관리"], title: "알림", desc: "읽지 않은 알림 3개.", act: ["모두 읽음", "알림 설정"], icon: "bell", cols: "minmax(220px, 1fr) 140px 104px", sm: SM, head: ["알림", "보낸 곳", "시각"], n: 10,
+    row: (i) => [col(i < 3 ? "strong" : "", pick(["이도윤 님이 작업을 맡겼습니다", "결제 카드가 곧 만료됩니다", "‘가격 페이지 문구’에 댓글 2개", "베타 빌드가 준비됐습니다", "최유나 님이 팀에 들어왔습니다", "주간 요약이 도착했습니다"], i)), col("hint h", pick(["웹사이트 개편", "결제", "모바일 앱", "팀"], i)), col("hint", pick(["방금", "12분 전", "1시간 전", "어제"], i))] },
+  activity: { crumb: ["관리"], title: "활동 기록", desc: "최근 30일 · 누가 무엇을 바꿨는지 남깁니다.", act: ["내보내기", "새로 고침"], icon: "refresh", cols: "112px 120px minmax(200px, 1fr) 140px", sm: SM, head: ["시각", "사람", "동작", "대상"], n: 16,
+    row: (i) => [col("mono h", `14:${String(59 - i * 3).padStart(2, "0")}`), col("", pick(people, i)), col("hint", pick(["작업 상태를 바꿈", "파일을 올림", "팀원을 초대함", "권한을 바꿈", "댓글을 남김"], i)), col("hint h", pick(["웹사이트 개편", "모바일 앱", "팀", "브랜드 가이드"], i))] },
+  settings: { crumb: ["시스템"], title: "설정", desc: "작업 공간 전체에 적용되는 값입니다.", act: ["되돌리기", "변경 저장"], cols: "200px minmax(200px, 1fr)", sm: SM, head: ["항목", "값"], n: 8,
+    row: (i) => [col("strong", pick(["작업 공간 이름", "주소", "기본 언어", "시간대", "주 시작 요일", "2단계 인증", "가입 허용", "보관 기간"], i)), col("hint", pick(["Acme", "acme.stratum.app", "한국어", "Asia/Seoul", "월요일", "모두 필수", "초대한 사람만", "1년"], i))] },
+  apps: { crumb: ["시스템"], title: "연동", desc: "다른 서비스와 주고받는 연결입니다.", act: ["문서", "연동 추가"], cols: "minmax(200px, 1fr) 140px 112px", sm: SM, head: ["서비스", "연결한 사람", "상태"], n: 5,
+    row: (i) => [col("strong", pick(["Slack", "Google 캘린더", "GitHub", "Figma", "Zapier"], i)), col("hint h", pick(people, i)), col("", chip(...pick([["success", "연결됨"], ["success", "연결됨"], ["warning", "다시 인증"], ["success", "연결됨"], ["neutral", "꺼짐"]], i)))] },
+  account: { crumb: ["계정"], title: "김하늘", desc: "haneul@acme.kr · 관리자", act: ["로그아웃", "프로필 저장"], cols: "200px minmax(200px, 1fr)", sm: SM, head: ["항목", "값"], n: 5,
+    row: (i) => [col("strong", pick(["이름", "이메일", "역할", "2단계 인증", "마지막 로그인"], i)), col("hint", pick(["김하늘", "haneul@acme.kr", "관리자", "켜짐 · 인증 앱", "오늘 09:12 · 서울"], i))] },
+};
+// The project pages' other tabs (the page-tabs slot).
+const TAB_SETS = {
+  "일정": [["단계", "기간"], [["기획", "11월 4일 – 11월 15일"], ["디자인", "11월 18일 – 12월 6일"], ["개발", "12월 9일 – 12월 17일"], ["출시", "12월 20일"]]],
+  "파일": [["이름", "크기"], [["시안_v3.fig", "12.4 MB"], ["요구사항.pdf", "820 KB"], ["회의록_1121.md", "4 KB"]]],
+  "설정": [["항목", "값"], [["공개 범위", "팀 전체"], ["알림", "담당자에게만"], ["보관", "사용 안 함"]]],
+};
+
+function tableHtml(p, tab) {
+  let headRow = p.head, rows = Array.from({ length: p.n }, (_, i) => p.row(i)), cols = p.cols;
+  if (tab && TAB_SETS[tab]) {
+    [headRow, rows] = TAB_SETS[tab]; cols = "180px minmax(200px, 1fr)";
+    rows = rows.map(([a, b]) => [col("strong", a), col("hint", b)]);
+  }
+  return `<div class="tcard" style="--cols:${cols};--cols-sm:${p.sm}"><div class="tr th" role="row">${headRow.map((h, k) => `<div class="td ${(rows[0]?.[k]?.cls ?? "").split(" ").filter((c) => c === "h" || c === "num").join(" ")}">${h}</div>`).join("")}</div>${rows.map((r) => `<div class="tr" role="row">${r.map((c) => `<div class="td ${c.cls}">${c.html}</div>`).join("")}</div>`).join("")}</div>`;
+}
+
+// Fades and lifts a freshly rendered block in; its rows follow one after another (Stratum).
+function enter(el, rows) {
+  const lift = still() ? "0 0" : "0 8px";
+  el.animate([{ opacity: 0, translate: lift }, { opacity: 1, translate: "0 0" }], { duration: ms(280), delay: ms(40), easing: OUT, fill: "backwards" });
+  if (!still() && opt("stagger")) rows.slice(0, 12).forEach((r, i) =>
+    r.animate([{ opacity: 0, translate: "0 6px" }, { opacity: 1, translate: "0 0" }], { duration: ms(240), delay: ms(70 + i * 22), easing: OUT, fill: "backwards" }));
+}
+
+let current = "web", tab = "작업";
+function renderBody(animate) {
+  content.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+  const p = PAGES[current];
+  content.innerHTML = `${tableHtml(p, p.tabs && tab)}`;
+  if (animate) enter(content, $$(".tr:not(.th)", content));
+}
+function renderPage(animate) {
+  const p = PAGES[current];
+  // Whatever is still moving settles first, so rapid switching never stacks; at most one outgoing title stays.
+  const op = getComputedStyle(headText).opacity;
+  [headText, tabsEl].forEach((el) => el.getAnimations({ subtree: true }).forEach((a) => a.cancel()));
+  $$(".ghost", head).forEach((g) => g.remove());
+  if (animate) {
+    const ghost = headText.cloneNode(true);
+    ghost.removeAttribute("id"); ghost.classList.add("ghost"); ghost.setAttribute("aria-hidden", "true"); ghost.inert = true;
+    Object.assign(ghost.style, { position: "absolute", left: headText.offsetLeft + "px", top: headText.offsetTop + "px", width: headText.offsetWidth + "px" });
+    head.append(ghost);
+    ghost.animate([{ opacity: op, translate: "0 0" }, { opacity: 0, translate: still() ? "0 0" : "0 -4px" }], { duration: ms(120), easing: IN, fill: "forwards" }).finished.then(() => ghost.remove(), () => {});
+  }
+  headText.innerHTML = `<ol class="crumbs" aria-label="위치">${p.crumb.map((c) => `<li><a href="#">${c}</a></li>`).join("")}<li aria-current="page">${p.title}</li></ol>
+    <div class="title-row"><h1>${p.title}</h1><div class="actions"><button class="btn">${p.act[0]}</button><button class="btn primary">${svg(p.icon || "plus")}${p.act[1]}</button></div></div>
+    <p class="desc">${p.desc}</p>`;
+  $("#barTitle").textContent = p.title;
+  $("#barAction").setAttribute("aria-label", p.act[1]);
+  tab = "작업";
+  tabsEl.innerHTML = p.tabs ? p.tabs.map((t) => `<button class="ptab" role="tab" aria-selected="${t === tab}" tabindex="${t === tab ? 0 : -1}">${t}</button>`).join("") + '<i class="pind" aria-hidden="true"></i>' : "";
+  if (p.tabs) underline(true);
+  if (animate) {
+    const rise = still() ? "0 0" : "0 6px";
+    headText.animate([{ opacity: 0, translate: rise }, { opacity: 1, translate: "0 0" }], { duration: ms(240), delay: ms(60), easing: OUT, fill: "backwards" });
+    if (p.tabs) tabsEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms(240), delay: ms(60), easing: OUT, fill: "backwards" });
+  }
+  main.scrollTop = 0; content.scrollTop = 0;
+  renderBody(animate);
+  measureTitle();
+}
+
+// Page tabs: one underline slides to the chosen tab; the body swaps.
+function underline(jump) {
+  const sel = $('.ptab[aria-selected="true"]', tabsEl), u = $(".pind", tabsEl);
+  if (!sel || !u) return;
+  u.classList.toggle("jump", !!jump || still());
+  u.style.setProperty("--px", sel.offsetLeft + "px");
+  u.style.setProperty("--pw", sel.offsetWidth + "px");
+  if (jump) { getComputedStyle(u).translate; u.classList.remove("jump"); }
+}
+tabsEl.addEventListener("click", (e) => {
+  const t = e.target.closest(".ptab");
+  if (!t || t.textContent === tab) return;
+  tab = t.textContent;
+  $$(".ptab", tabsEl).forEach((x) => { x.setAttribute("aria-selected", String(x === t)); x.tabIndex = x === t ? 0 : -1; });
+  underline(false);
+  renderBody(true);
+});
+tabsEl.addEventListener("keydown", (e) => {
+  const all = $$(".ptab", tabsEl), at = all.findIndex((x) => x.getAttribute("aria-selected") === "true");
+  const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: all.length - 1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  const t = all[(to + all.length) % all.length];
+  t.focus(); t.click();
+});
+
+/* ---------- Going somewhere ---------- */
+function setRoving(el) {
+  $$(".item, .sec-head", scroller).forEach((x) => (x.tabIndex = x === el ? 0 : -1));
+}
+function go(id) {
+  if (!PAGES[id]) return;
+  if (isPhone()) setDrawer(false);
+  if (id === current) return;
+  current = id;
+  $$(".item[data-page]", nav).forEach((a) => (a.dataset.page === id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  const cur = $('.item[aria-current="page"]', scroller);
+  if (cur) setRoving(cur);
+  place();
+  renderPage(true);
+}
+nav.addEventListener("click", (e) => {
+  if (swallowClick) { swallowClick = false; e.preventDefault(); return; }
+  const headBtn = e.target.closest(".sec-head, .item.parent");
+  if (headBtn) {
+    const box = headBtn.nextElementSibling;
+    if (railOn() && headBtn.classList.contains("parent")) {
+      // In the rail the nested list is folded away: the parent opens the collection you were in, or the first one.
+      const inside = $('.item[aria-current="page"]', box);
+      return go(inside ? inside.dataset.page : $(".item", box).dataset.page);
+    }
+    box._open = !box._open;
+    headBtn.setAttribute("aria-expanded", String(box._open));
+    return sync(true);
+  }
+  const a = e.target.closest("a.item, a.brand");
+  if (a) { e.preventDefault(); if (a.getAttribute("aria-disabled") !== "true") go(a.dataset.page); }
+});
+railBtn.addEventListener("click", () => setRail(!app.classList.contains("rail")));
+$("#closeBtn").addEventListener("click", () => setDrawer(false));
+
+// Keyboard: ↑/↓ (Home/End) move focus through what is visible; Enter opens (native for links and buttons).
+const focusables = () => $$(".item, .sec-head", scroller).filter((el) => !el.closest(".box.closed") && el.getAttribute("aria-disabled") !== "true" && !el.classList.contains("dim") && !(railOn() && el.classList.contains("sec-head")));
+scroller.addEventListener("keydown", (e) => {
+  const list = focusables(), at = list.indexOf(document.activeElement);
+  const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: list.length - 1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  const el = list[Math.max(0, Math.min(list.length - 1, to))];
+  if (el) { setRoving(el); el.focus(); el.scrollIntoView({ block: "nearest" }); }
+});
+scroller.addEventListener("focusin", (e) => { const el = e.target.closest(".item, .sec-head"); if (el) setRoving(el); });
+
+/* ---------- Rail ---------- */
+let railPref = false;
+function setRail(on) {
+  if (isPhone()) return;
+  railPref = on;
+  app.classList.toggle("rail", on);
+  railBtn.dataset.tip = on ? "사이드바 펼치기" : "사이드바 접기";
+  $(".label", railBtn).textContent = on ? "사이드바 펼치기" : "사이드바 접기";
+  railBtn.setAttribute("aria-expanded", String(!on));
+  hideTip();
+  sync(true);
+}
+
+/* ---------- Search (⌘K) ---------- */
+function openSearch() {
+  if (isPhone()) setDrawer(true);
+  else if (railOn()) setRail(false);
+  search.focus();
+  search.select();
+}
+$("#searchBox").addEventListener("pointerdown", (e) => { if (railOn()) { e.preventDefault(); openSearch(); } });
+search.addEventListener("input", () => {
+  const q = search.value.trim().toLowerCase();
+  $$(".item[data-page]", scroller).forEach((a) => a.classList.toggle("dim", !!q && !a.textContent.toLowerCase().includes(q)));
+  $$(".item.parent", scroller).forEach((p) => p.classList.toggle("dim", !!q && !$$(".item", p.nextElementSibling).some((a) => !a.classList.contains("dim"))));
+});
+search.addEventListener("keydown", (e) => {
+  const first = $$(".item[data-page]", scroller).find((a) => !a.classList.contains("dim") && !a.closest(".box.closed"));
+  if (e.key === "Enter" && first && search.value) { e.preventDefault(); go(first.dataset.page); }
+  if (e.key === "ArrowDown" && first) { e.preventDefault(); setRoving(first); first.focus(); }
+  if (e.key === "Escape" && search.value) { e.stopPropagation(); search.value = ""; search.dispatchEvent(new Event("input")); }
+});
+
+/* ---------- Drawer (≤ 900px) ---------- */
+function setDrawer(open) {
+  if (!isPhone()) open = false;
+  if (isOpen() === open) return;
+  const hadFocus = nav.contains(document.activeElement) || [document.body, scrim].includes(document.activeElement);
+  app.classList.toggle("open", open);
+  menuBtn.setAttribute("aria-expanded", String(open));
+  main.inert = open;
+  nav.inert = !open;
+  if (open) (target() || focusables()[0])?.focus({ preventScroll: true });
+  else if (hadFocus) menuBtn.focus({ preventScroll: true });
+}
+menuBtn.addEventListener("click", () => setDrawer(true));
+scrim.addEventListener("click", () => setDrawer(false));
+document.addEventListener("keydown", (e) => {
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); return openSearch(); }
+  if (mod && e.key === "\\") { e.preventDefault(); return setRail(!app.classList.contains("rail")); }
+  if (!isOpen()) return;
+  if (e.key === "Escape") { e.preventDefault(); return setDrawer(false); }
+  if (e.key !== "Tab") return;
+  // Focus stays inside the open drawer.
+  const f = $$("a[href], button:not(:disabled), input", nav).filter((el) => el.tabIndex >= 0 && !el.closest("[inert]") && el.getClientRects().length);
+  const first = f[0], last = f.at(-1);
+  if (!nav.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+
+// Swipe left on the open drawer: it follows the finger, the backdrop thins with it; past a third (or a flick) it closes,
+// otherwise it springs back. Removing the drag styles hands the current position to the CSS transition.
+let drag = null, swallowClick = false;
+nav.addEventListener("pointerdown", (e) => { if (isOpen() && e.button === 0) drag = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, on: false, vx: 0, lx: e.clientX, lt: e.timeStamp }; });
+nav.addEventListener("pointermove", (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.on) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+    if (dx > -8) return;
+    drag.on = true; nav.setPointerCapture(e.pointerId); app.classList.add("dragging"); hoverOff();
+  }
+  drag.vx = (e.clientX - drag.lx) / Math.max(1, e.timeStamp - drag.lt); drag.lx = e.clientX; drag.lt = e.timeStamp;
+  drag.dx = Math.min(0, dx);
+  nav.style.translate = `${drag.dx}px 0`;
+  scrim.style.opacity = String(Math.max(0, 1 + drag.dx / nav.offsetWidth));
+});
+const endDrag = () => {
+  const d = drag; drag = null;
+  if (!d?.on) return;
+  swallowClick = true; setTimeout(() => (swallowClick = false), 0);
+  getComputedStyle(nav).translate;
+  app.classList.remove("dragging");
+  nav.style.translate = ""; scrim.style.opacity = "";
+  if (d.dx < -nav.offsetWidth / 3 || d.vx < -0.5) setDrawer(false);
+};
+nav.addEventListener("pointerup", endDrag);
+nav.addEventListener("pointercancel", endDrag);
+
+// Crossing the breakpoint: no drawer, no inert main, nothing animates for that frame.
+phone.addEventListener("change", () => {
+  app.classList.add("no-trans");
+  if (isOpen()) { app.classList.remove("open"); menuBtn.setAttribute("aria-expanded", "false"); }
+  // The drawer always shows labels; the rail comes back on the way out.
+  app.classList.toggle("rail", railPref && !isPhone());
+  main.inert = false; nav.inert = isPhone();
+  hideTip(); sync(false); measureTitle(); underline(true);
+  requestAnimationFrame(() => requestAnimationFrame(() => app.classList.remove("no-trans")));
+});
+
+/* ---------- Phone: the large title shrinks under the bar, the compact title takes over (Stratum) ---------- */
+let titleEnd = 1, ticking = false;
+function measureTitle() { const h1 = $("h1", headText); titleEnd = h1 ? Math.max(1, h1.offsetTop + h1.offsetHeight) : 1; onScroll(); }
+function onScroll() {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => {
+    ticking = false;
+    const s = isPhone() ? main.scrollTop : 0, p = Math.min(1, Math.max(0, s / titleEnd));
+    const shrink = opt("shrink") && !still();
+    main.classList.toggle("snap", !shrink);
+    main.style.setProperty("--p", p.toFixed(3));
+    main.style.setProperty("--q", (shrink ? Math.min(1, Math.max(0, (p - 0.7) / 0.3)) : p >= 1 ? 1 : 0).toFixed(3));
+    main.style.setProperty("--line-on", s > 0 ? 1 : 0);
+  });
+}
+main.addEventListener("scroll", onScroll, { passive: true });
+
+/* ---------- Tooltip (rail only): waits on first hover, then glides between items (Stratum warm-up) ---------- */
+const tip = $("#tip"), tipText = $(".tip-text", tip), tipKbd = $("kbd", tip), DELAY = 450, WARM = 400, GRACE = 80;
+tip.popover = "manual";
+let tipFor = null, openT = 0, closeT = 0, hiddenAt = -Infinity;
+const tipOpen = () => tip.matches(":popover-open");
+function showTip(t) {
+  clearTimeout(openT); clearTimeout(closeT);
+  const wasOpen = tipOpen();
+  tip.classList.toggle("glide", wasOpen && opt("glide") && !still());
+  if (tipFor !== t) { tipText.textContent = t.dataset.tip; tipKbd.textContent = t.dataset.kbd || ""; if (wasOpen) { tipText.classList.remove("swap"); void tipText.offsetWidth; tipText.classList.add("swap"); } }
+  if (!wasOpen) tip.showPopover();
+  tipFor = t;
+  const r = t.getBoundingClientRect();
+  tip.style.left = nav.getBoundingClientRect().right + 8 + "px";
+  tip.style.top = Math.round(r.top + r.height / 2 - tip.offsetHeight / 2) + "px";
+}
+function hideTip() { clearTimeout(openT); clearTimeout(closeT); if (tipOpen()) { tip.hidePopover(); hiddenAt = performance.now(); } tipFor = null; }
+const tipFrom = (e) => railOn() && e.target.closest?.("[data-tip]");
+nav.addEventListener("pointerover", (e) => {
+  const t = tipFrom(e);
+  if (!t || e.pointerType === "touch") return;
+  clearTimeout(closeT);
+  if (tipFor === t) return;
+  clearTimeout(openT);
+  if (tipOpen() || performance.now() - hiddenAt < WARM) showTip(t); else openT = setTimeout(() => showTip(t), DELAY);
+});
+nav.addEventListener("pointerout", (e) => { const t = tipFrom(e); if (t && !t.contains(e.relatedTarget)) { clearTimeout(openT); closeT = setTimeout(hideTip, GRACE); } });
+nav.addEventListener("pointerdown", hideTip);
+nav.addEventListener("focusin", (e) => { const t = tipFrom(e); if (t && t.matches(":focus-visible")) showTip(t); });
+nav.addEventListener("focusout", () => { closeT = setTimeout(hideTip, GRACE); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && tipOpen()) hideTip(); });
+
+/* ---------- Options ---------- */
+$("#opt-slow").addEventListener("change", (e) => root.style.setProperty("--slow", e.target.checked ? 4 : 1));
+$("#opt-reduce").addEventListener("change", (e) => { root.classList.toggle("reduce", e.target.checked); onScroll(); });
+$("#opt-glide").addEventListener("change", (e) => { document.body.classList.toggle("glide", e.target.checked); hoverOff(); });
+$("#opt-shrink").addEventListener("change", onScroll);
+$("#theme").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  $$("#theme button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  b.dataset.v ? (root.dataset.theme = b.dataset.v) : delete root.dataset.theme;
+});
+
+/* ---------- Start ---------- */
+$('.item[data-page="web"]', scroller).setAttribute("aria-current", "page");
+setRoving($('.item[data-page="web"]', scroller));
+nav.inert = isPhone();
+renderPage(false);
+sync(false);
+document.fonts?.ready.then(() => { place("jump"); underline(true); measureTitle(); });
+// Only the tab row needs re-measuring on resize; nav item positions never depend on the column's width.
+new ResizeObserver(() => underline(true)).observe(tabsEl);
+addEventListener("resize", measureTitle);
+</script>
+</body>
+</html>

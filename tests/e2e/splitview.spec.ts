@@ -1,0 +1,407 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+const INBOX = "[data-testid=inbox]";
+const TEAM = "[data-testid=team]";
+test.describe.configure({ timeout: 60_000 });
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/#splitview");
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator(`${INBOX} [role=option]`).first()).toBeVisible();
+});
+
+const row = (page: Page, i: number, root = INBOX) => page.locator(`${root} [role=option]`).nth(i);
+const state = (page: Page, root = INBOX) => page.locator(root).getAttribute("data-state");
+const pane = (page: Page, root = INBOX) => page.locator(`${root} .splitview-pane`);
+const handle = (page: Page) => page.locator(INBOX).getByRole("separator", { name: "상세 칸 너비" });
+const width = (page: Page, sel: string) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().width);
+
+/** Ten times slower (the CSS and the JS that reads the tokens), so a late frame on a busy machine is a small step. */
+const slow = (page: Page) =>
+  page.evaluate(() => {
+    const s = document.documentElement.style;
+    s.setProperty("--dur-fast", "1200ms");
+    s.setProperty("--dur", "1800ms");
+    s.setProperty("--dur-slow", "3200ms");
+  });
+
+type Frame = { t: number; list: number; slot: number; x: number; op: number };
+/** Records the list width, the slot width and the slot's left edge on every frame until `frames()` is called. */
+const record = (page: Page, root = INBOX) =>
+  page.evaluate((root) => {
+    const w = window as unknown as { __f: Frame[]; __rec: boolean };
+    w.__f = [];
+    w.__rec = true;
+    const list = document.querySelector(`${root} .splitview-list`)!, slot = document.querySelector(`${root} .splitview-slot`)!;
+    const tick = (t: number) => {
+      if (!w.__rec) return;
+      const s = slot.getBoundingClientRect();
+      const head = document.querySelector(`${root} .splitview-header`);
+      w.__f.push({ t, list: list.getBoundingClientRect().width, slot: s.width, x: s.left, op: head ? +getComputedStyle(head).opacity : -1 });
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }, root);
+const frames = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __f: Frame[]; __rec: boolean };
+    w.__rec = false;
+    return w.__f;
+  }) as Promise<Frame[]>;
+const maxStep = (v: number[]) => Math.max(0, ...v.slice(1).map((x, i) => Math.abs(x - v[i])));
+/** Time from the first change to the frame that reaches the final value. */
+const travelTime = (f: Frame[]) => {
+  const start = f.findIndex((x) => Math.abs(x.list - f[0].list) > 0.5);
+  const end = f.findIndex((x) => Math.abs(x.list - f.at(-1)!.list) < 0.5);
+  return f[end].t - f[Math.max(0, start - 1)].t;
+};
+
+test("opens from the right edge while the list narrows on every frame; closing is faster; focus goes in and back", async ({ page }) => {
+  const full = await width(page, `${INBOX} .splitview-list`);
+  await slow(page);
+  await record(page);
+  await row(page, 2).click();
+  await expect(pane(page)).toBeFocused();
+  await page.waitForTimeout(3600);
+  const open = await frames(page);
+  const paneW = await width(page, `${INBOX} .splitview-slot`);
+  expect(paneW).toBeGreaterThan(380);
+  const lists = open.map((f) => f.list);
+  expect(lists[0]).toBeCloseTo(full, 0);
+  expect(lists.at(-1)!).toBeCloseTo(full - paneW, 0);
+  // Continuous: many in-between widths, never wider again, no step of a third of the trip.
+  expect(lists.filter((w) => w < full - 8 && w > full - paneW + 8).length).toBeGreaterThan(5);
+  expect(lists.every((w, i) => i === 0 || w <= lists[i - 1] + 0.5)).toBe(true);
+  expect(maxStep(lists), JSON.stringify(lists.map(Math.round))).toBeLessThan(paneW / 2);
+  // The pane slides with the edge at its full width (its content never squeezes).
+  expect(await width(page, `${INBOX} .splitview-pane`)).toBeCloseTo(paneW, 0);
+  await expect(pane(page)).toHaveAccessibleName("팀원 초대 링크가 만료됐어요");
+
+  await record(page);
+  await page.keyboard.press("Escape");
+  // Mid-exit the pane keeps its content and width (the app has already cleared its item).
+  await page.waitForTimeout(400);
+  expect(await state(page)).toBe("closed");
+  await expect(page.locator(`${INBOX} .splitview-title`)).toHaveText("팀원 초대 링크가 만료됐어요");
+  expect(await width(page, `${INBOX} .splitview-pane`)).toBeCloseTo(paneW, 0);
+  await page.waitForTimeout(1800);
+  const close = await frames(page);
+  const back = close.map((f) => f.list);
+  expect(back.at(-1)!).toBeCloseTo(full, 0);
+  expect(back.every((w, i) => i === 0 || w >= back[i - 1] - 0.5)).toBe(true);
+  expect(back.filter((w) => w < full - 8 && w > full - paneW + 8).length).toBeGreaterThan(3);
+  expect(maxStep(back), JSON.stringify(back.map(Math.round))).toBeLessThan(paneW / 2);
+  expect(travelTime(close)).toBeLessThan(travelTime(open) * 0.8);
+  expect(await state(page)).toBe("closed");
+  await expect(row(page, 2)).toBeFocused();
+});
+
+test("rapid open / close / open turns around from the current width, with no jump", async ({ page }) => {
+  await slow(page);
+  const full = await width(page, `${INBOX} .splitview-list`);
+  // The mouse, not locator.click: that waits for the row to stop moving, i.e. for the animation to end.
+  const r = (await row(page, 4).boundingBox())!;
+  const click = () => page.mouse.click(r.x + 40, r.y + r.height / 2);
+  await record(page);
+  await click();
+  await page.waitForTimeout(600);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(1000);
+  await click();
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(1000);
+  await click();
+  await page.waitForTimeout(3600);
+  const f = await frames(page);
+  const lists = f.map((x) => x.list);
+  const paneW = full - lists.at(-1)!;
+  expect(await state(page)).toBe("open");
+  expect(paneW).toBeGreaterThan(380);
+  expect(maxStep(lists), JSON.stringify(lists.map(Math.round))).toBeLessThan(paneW / 2);
+  // It turned around mid-way each time (narrowed, widened before closing fully, narrowed, widened, narrowed).
+  const dirs = lists.slice(1).map((w, i) => w - lists[i]).filter((d) => Math.abs(d) > 0.3).map(Math.sign);
+  const turns = dirs.slice(1).filter((d, i) => d !== dirs[i]).length;
+  expect(turns, JSON.stringify(lists.map(Math.round))).toBeGreaterThanOrEqual(4);
+  expect(Math.max(...lists)).toBeLessThanOrEqual(full + 0.5);
+  // A reopen mid-exit keeps the content on screen: the header never fades back down.
+  const ops = f.map((x) => x.op).filter((o) => o >= 0);
+  expect(ops.slice(1).filter((o, i) => o < ops[i] - 0.05)).toEqual([]);
+});
+
+test("dragging the edge resizes within min / max; double-click eases back to the default", async ({ page }) => {
+  await row(page, 0).click();
+  await page.waitForTimeout(500);
+  const box = (await page.locator(INBOX).boundingBox())!;
+  const h = (await handle(page).boundingBox())!;
+  const start = Number(await handle(page).getAttribute("aria-valuenow"));
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(h.x + h.width / 2 - 60, h.y + h.height / 2, { steps: 4 });
+  // The edge follows the pointer (no jump to it): 60px left is 60px wider.
+  expect(Number(await handle(page).getAttribute("aria-valuenow"))).toBeCloseTo(start + 60, -1);
+  await page.mouse.move(box.x + 20, h.y + h.height / 2, { steps: 6 });
+  const max = Math.round(box.width - 320);
+  await expect(handle(page)).toHaveAttribute("aria-valuenow", String(max));
+  await expect(handle(page)).toHaveAttribute("aria-valuemax", String(max));
+  expect(await width(page, `${INBOX} .splitview-list`)).toBeCloseTo(320, 0);
+  await page.mouse.move(box.x + box.width - 10, h.y + h.height / 2, { steps: 6 });
+  await expect(handle(page)).toHaveAttribute("aria-valuenow", "380");
+  await page.mouse.up();
+  expect(await width(page, `${INBOX} .splitview-slot`)).toBeCloseTo(380, 0);
+
+  await slow(page);
+  await record(page);
+  const h2 = (await handle(page).boundingBox())!;
+  await page.mouse.dblclick(h2.x + h2.width / 2, h2.y + h2.height / 2);
+  await page.waitForTimeout(3600);
+  const f = (await frames(page)).map((x) => x.slot);
+  await expect(handle(page)).toHaveAttribute("aria-valuenow", String(start));
+  expect(f.at(-1)!).toBeCloseTo(start, 0);
+  expect(f.filter((w) => w > 388 && w < start - 8).length).toBeGreaterThan(3);
+  expect(maxStep(f)).toBeLessThan((start - 380) / 2);
+});
+
+test("keyboard: the separator is in the tab order; ←/→ step, Shift ×4, Home / End", async ({ page }) => {
+  await row(page, 0).click();
+  await expect(pane(page)).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(handle(page)).toBeFocused();
+  const start = Number(await handle(page).getAttribute("aria-valuenow"));
+  await page.keyboard.press("ArrowLeft");
+  await expect(handle(page)).toHaveAttribute("aria-valuenow", String(start + 24));
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect(handle(page)).toHaveAttribute("aria-valuenow", String(start + 24 - 96));
+  await expect(handle(page)).toHaveAttribute("aria-valuetext", `${start + 24 - 96}px`);
+  // APG: Home → the minimum, End → the maximum.
+  await page.keyboard.press("Home");
+  await expect(handle(page)).toHaveAttribute("aria-valuenow", "380");
+  await page.keyboard.press("End");
+  await expect(handle(page)).toHaveAttribute("aria-valuenow", (await handle(page).getAttribute("aria-valuemax"))!);
+  await page.waitForTimeout(500);
+  expect(await width(page, `${INBOX} .splitview-list`)).toBeCloseTo(320, 0);
+});
+
+test("J / K and the arrows move, sliding the content in the travel direction; focus returns to the item open at close", async ({ page }) => {
+  await row(page, 1).click();
+  await slow(page);
+  await page.keyboard.press("j");
+  await page.waitForTimeout(50);
+  const down = await page.locator(`${INBOX} .splitview-titles`).evaluate((el) => parseFloat(getComputedStyle(el).translate.split(" ")[1] ?? "0"));
+  expect(down).toBeGreaterThan(0);
+  await expect(pane(page)).toHaveAccessibleName("팀원 초대 링크가 만료됐어요");
+  await expect(row(page, 2)).toHaveAttribute("aria-current", "true");
+  await page.locator(INBOX).getByRole("button", { name: "이전 항목" }).click();
+  await page.waitForTimeout(50);
+  const up = await page.locator(`${INBOX} .splitview-titles`).evaluate((el) => parseFloat(getComputedStyle(el).translate.split(" ")[1] ?? "0"));
+  expect(up).toBeLessThan(0);
+  await expect(pane(page)).toHaveAccessibleName("비밀번호 재설정 메일이 오지 않아요");
+  await page.keyboard.press("j");
+  await page.keyboard.press("j");
+  await expect(pane(page)).toHaveAccessibleName("영수증 회사명 변경 요청");
+  await page.keyboard.press("Escape");
+  await expect(row(page, 3)).toBeFocused();
+  // After a click on a non-focusable part of the list (focus on <body>) Escape still reaches this instance.
+  await row(page, 0).click();
+  await page.locator(INBOX).getByRole("heading", { name: "문의" }).click();
+  await page.keyboard.press("Escape");
+  expect(await state(page)).toBe("closed");
+  // Escape belongs to the instance in use: opening the team pane leaves the inbox alone.
+  await row(page, 0).click();
+  await row(page, 0, TEAM).click();
+  await page.keyboard.press("Escape");
+  expect(await state(page, TEAM)).toBe("closed");
+  expect(await state(page)).toBe("open");
+  await expect(row(page, 0, TEAM)).toBeFocused();
+});
+
+test("unsaved changes: closing or moving asks in the footer, a repeat shakes, discard goes ahead", async ({ page }) => {
+  await row(page, 0).click();
+  const title = page.locator(INBOX).getByLabel("제목");
+  await title.click();
+  await page.keyboard.type(" (중복)");
+  await expect(page.locator(`${INBOX} .splitview-status`)).toHaveText("저장하지 않은 변경 1건");
+  await expect(page.locator(`${INBOX} .field[data-changed]`)).toHaveCount(1);
+  const close = page.locator(INBOX).getByRole("button", { name: "닫기", exact: true });
+  await close.click();
+  const alert = page.locator(INBOX).getByRole("alert");
+  await expect(alert).toHaveText(/버리고 닫을까요/);
+  await expect(page.locator(INBOX).getByRole("button", { name: "계속 편집" })).toBeFocused();
+  expect(await state(page)).toBe("open");
+  await page.waitForTimeout(400);
+  await close.click();
+  await expect(page.locator(`${INBOX} .splitview-footer`)).toHaveClass(/splitview-shake/);
+  // A move asks too (the question follows the latest attempt).
+  await page.keyboard.press("j");
+  await expect(alert).toHaveText(/다른 항목으로/);
+  await page.locator(INBOX).getByRole("button", { name: "버리고 이동" }).click();
+  await expect(pane(page)).toHaveAccessibleName("비밀번호 재설정 메일이 오지 않아요");
+  await expect(row(page, 0)).toContainText("결제가 두 번 청구됐어요");
+
+  // Escape asks, Escape again keeps editing (focus back in the field), then discard closes.
+  await page.locator(INBOX).getByLabel("내용").fill("수정");
+  await page.keyboard.press("Escape");
+  await expect(alert).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(`${INBOX} .splitview-ask`)).toBeHidden();
+  await expect(page.locator(INBOX).getByLabel("내용")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.locator(INBOX).getByRole("button", { name: "버리고 닫기" }).click();
+  expect(await state(page)).toBe("closed");
+  await expect(row(page, 1)).toBeFocused();
+});
+
+test("save: busy, then a tick; the list row takes the new value", async ({ page }) => {
+  await row(page, 5).click();
+  await page.locator(INBOX).getByLabel("제목").fill("요금제 변경 일할 계산");
+  const save = page.locator(INBOX).getByRole("button", { name: "저장" });
+  await save.click();
+  await expect(save).toHaveAttribute("aria-busy", "true");
+  await expect(page.locator(`${INBOX} .splitview-status`)).toHaveText("저장하는 중…");
+  // Closing is refused while it saves.
+  await page.keyboard.press("Escape");
+  expect(await state(page)).toBe("open");
+  await expect(page.locator(`${INBOX} .splitview-status`)).toHaveText("저장했습니다");
+  await expect(save.locator("svg")).toBeVisible();
+  await expect(row(page, 5)).toContainText("요금제 변경 일할 계산");
+  await expect(pane(page)).toHaveAccessibleName("요금제 변경 일할 계산");
+});
+
+test.describe("phone (390×800)", () => {
+  test.use({ viewport: { width: 390, height: 800 } });
+  const sheet = (page: Page) => page.locator(`${INBOX} .splitview-slot`);
+  const swipe = async (page: Page, dx: number, pause = 0) => {
+    const t = (await page.locator(`${INBOX} .splitview-title`).boundingBox())!;
+    await page.mouse.move(t.x + 10, t.y + t.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(t.x + 10 + dx, t.y + t.height / 2, { steps: 8 });
+    if (pause) await page.waitForTimeout(pause);
+    await page.mouse.up();
+  };
+
+  test("the pane is a full-screen sheet with a back button; swipe right closes, a short one settles back", async ({ page }) => {
+    await row(page, 0).click();
+    await page.waitForTimeout(600);
+    expect(await sheet(page).boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 800 });
+    const dlg = page.getByRole("dialog", { name: "결제가 두 번 청구됐어요" });
+    await expect(dlg).toBeVisible();
+    await expect(dlg).toHaveAttribute("aria-modal", "true");
+    await expect(page.locator(INBOX).getByRole("button", { name: "목록으로" })).toBeVisible();
+    await expect(page.locator(INBOX).getByRole("button", { name: "닫기", exact: true })).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    // Mid-swipe the sheet follows the finger.
+    const t = (await page.locator(`${INBOX} .splitview-title`).boundingBox())!;
+    await page.mouse.move(t.x + 10, t.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(t.x + 130, t.y + 10, { steps: 8 });
+    expect((await sheet(page).boundingBox())!.x).toBeCloseTo(110, -1);
+    await page.waitForTimeout(300);
+    await page.mouse.move(t.x + 70, t.y + 10, { steps: 4 });
+    await page.waitForTimeout(300);
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    expect(await state(page)).toBe("open");
+    expect((await sheet(page).boundingBox())!.x).toBe(0);
+
+    await swipe(page, 240);
+    await page.waitForTimeout(500);
+    expect(await state(page)).toBe("closed");
+    await expect(row(page, 0)).toBeFocused();
+
+    await row(page, 1).click();
+    await page.waitForTimeout(500);
+    await page.locator(INBOX).getByRole("button", { name: "목록으로" }).click();
+    await page.waitForTimeout(500);
+    expect(await state(page)).toBe("closed");
+  });
+
+  test("with unsaved changes a swipe settles back and asks", async ({ page }) => {
+    await row(page, 0).click();
+    await page.waitForTimeout(500);
+    await page.locator(INBOX).getByLabel("제목").fill("바뀐 제목");
+    await swipe(page, 260);
+    await page.waitForTimeout(500);
+    expect(await state(page)).toBe("open");
+    expect((await sheet(page).boundingBox())!.x).toBe(0);
+    await expect(page.locator(INBOX).getByRole("alert")).toHaveText(/버리고 닫을까요/);
+  });
+
+  test("reduced motion: the swipe still closes; the sheet doesn't follow the finger", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await row(page, 0).click();
+    await page.waitForTimeout(300);
+    const t = (await page.locator(`${INBOX} .splitview-title`).boundingBox())!;
+    await page.mouse.move(t.x + 10, t.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(t.x + 250, t.y + 10, { steps: 8 });
+    expect((await sheet(page).boundingBox())!.x).toBe(0);
+    await page.mouse.up();
+    await expect.poll(() => state(page)).toBe("closed");
+    await expect(row(page, 0)).toBeFocused();
+  });
+});
+
+test("reduced motion: the list changes width at once, with no frames in between", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const full = await width(page, `${INBOX} .splitview-list`);
+  await record(page);
+  await row(page, 0).click();
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+  const lists = (await frames(page)).map((f) => f.list);
+  const end = Math.min(...lists);
+  expect(end).toBeLessThan(full - 300);
+  expect(lists.filter((w) => w > end + 2 && w < full - 2)).toEqual([]);
+  expect(lists.at(-1)!).toBeCloseTo(full, 0);
+});
+
+test("no axe violations: closed, open, asking, phone sheet", async ({ page, browserName }) => {
+  const check = async () => expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
+  await check();
+  await row(page, 0).click();
+  await page.waitForTimeout(500);
+  await check();
+  // shortcut: Firefox's content process crashes when axe runs (landmark-unique) after a field in the live pane has had
+  // focus; a static copy of the same markup does not. The asking state is checked in Chromium and WebKit only.
+  if (browserName !== "firefox") {
+    await page.locator(INBOX).getByLabel("제목").fill("변경");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    await check();
+    await page.locator(INBOX).getByRole("button", { name: "버리고 닫기" }).click();
+  } else await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 390, height: 800 });
+  await row(page, 2, TEAM).click();
+  await page.waitForTimeout(600);
+  await check();
+});
+
+test("Escape with a Select's listbox open in the pane closes only the listbox; the next one closes the pane", async ({ page }) => {
+  await row(page, 0, TEAM).click();
+  await expect(pane(page, TEAM)).toBeFocused();
+  const trigger = page.locator(TEAM).getByRole("combobox", { name: "팀" });
+  const list = page.locator(`[id="${await trigger.getAttribute("aria-controls")}"]`);
+  const listOpen = () => list.evaluate((el) => el.matches(":popover-open"));
+  await trigger.click();
+  await expect.poll(listOpen).toBe(true);
+  // Focus stays on the trigger (aria-activedescendant), so the key's target is outside the listbox.
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect.poll(listOpen).toBe(false);
+  expect(await state(page, TEAM)).toBe("open");
+  await expect(trigger).toBeFocused();
+  // J / K while it is open are the listbox's typeahead, not a move.
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(listOpen).toBe(true);
+  await page.keyboard.press("j");
+  expect(await state(page, TEAM)).toBe("open");
+  await expect(page.locator(TEAM).locator(".splitview-title")).toHaveText("김하늘");
+  await page.keyboard.press("Escape");
+  await expect.poll(listOpen).toBe(false);
+  await page.keyboard.press("Escape");
+  await expect.poll(() => state(page, TEAM)).toBe("closed");
+  await expect(row(page, 0, TEAM)).toBeFocused();
+});

@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stratum Overlay</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* shortcut: tokens are copied from menu.html; move the prototypes onto one shared stylesheet once the package exists. */
+:root {
+  color-scheme: light dark;
+  --font-sans: "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  --text-xs: 12px; --text-sm: 13px; --leading-sm: 18px; --text-base: 14px; --leading-base: 22px;
+  --radius-xs: 3px; --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+  --control-md: 40px; --control-sm: 34px; --control-xs: 28px; --pop-w: 300px;
+
+  --slow: 1;
+  --dur-fast: calc(120ms * var(--slow));
+  --dur: calc(180ms * var(--slow));
+  --dur-slow: calc(320ms * var(--slow));
+  --stagger: calc(32ms * var(--slow));
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --rise: 6px; --nudge: 4px; --scale-from: 0.96; --press: 0.96; --turn: 180deg;
+
+  --color-accent: light-dark(#336791, #8db4dc);
+  --color-accent-text: light-dark(#fff, #101214);
+  --color-accent-hover: light-dark(#2e5d83, #98bce0);
+  --color-accent-soft: color-mix(in srgb, var(--color-accent), var(--color-surface) 88%);
+  --color-danger: light-dark(#b42335, #f07c86);
+  --color-bg: color-mix(in oklab, var(--color-accent) 5%, light-dark(#edeff2, #0d0e10));
+  --color-surface: light-dark(#fff, #16171a);
+  --color-surface-raised: light-dark(#fff, #1d1f23);
+  --color-surface-1: color-mix(in oklab, var(--color-accent) 2%, light-dark(#f4f5f7, #202226));
+  --color-surface-2: color-mix(in oklab, var(--color-accent) 3%, light-dark(#ebedf0, #282a2f));
+  --color-surface-3: color-mix(in oklab, var(--color-accent) 3%, light-dark(#dfe2e6, #33363c));
+  --color-line: light-dark(rgb(16 24 40 / 9%), rgb(255 255 255 / 8.5%));
+  --color-hover: color-mix(in srgb, var(--color-text), transparent 94%);
+  --color-text: light-dark(#1b1e23, #e8e9eb);
+  --color-text-hint: light-dark(#5d636b, #9da2aa);
+  --color-border-control: light-dark(#8e9297, #75787f);
+  --color-backdrop: light-dark(rgb(16 22 32 / 22%), rgb(0 0 0 / 50%));
+  --color-shadow-near: light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 35%));
+  --color-shadow-far: light-dark(rgb(16 24 40 / 10%), rgb(0 0 0 / 50%));
+  /* Stratum: tooltips stay dark in both themes (lifted above the page in dark), so they never read as a panel. */
+  --color-tooltip: light-dark(#24272d, #3b3f46);
+  --color-tooltip-text: light-dark(#f4f5f7, #eceef0);
+  --color-tooltip-hint: light-dark(#a9aeb6, #b3b8c0);
+  --color-tooltip-kbd: light-dark(#3b3f46, #4b5058);
+  --shadow-2: 0 0 0 1px var(--color-line), 0 2px 4px var(--color-shadow-near), 0 16px 40px -12px var(--color-shadow-far);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { :root { --rise: 0px; --nudge: 0px; --scale-from: 1; --press: 1; --turn: 0deg; } }
+:root.reduce { --rise: 0px; --nudge: 0px; --scale-from: 1; --press: 1; --turn: 0deg; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100dvh; background: var(--color-bg); color: var(--color-text); font: var(--text-base) / var(--leading-base) var(--font-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+svg { flex: none; }
+
+/* Demo page */
+.page { max-width: 880px; margin: 0 auto; padding: 48px 16px 120px; display: grid; gap: 28px; }
+.eyebrow { font: 500 12px/18px var(--font-mono); letter-spacing: 1px; color: var(--color-text-hint); }
+.page h1 { font-size: 28px; line-height: 36px; font-weight: 600; }
+.lead { color: var(--color-text-hint); max-width: 640px; }
+.panel { display: grid; gap: 16px; padding: 20px; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); }
+.panel h2 { font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: 500; color: var(--color-text-hint); }
+.toolbar { display: flex; align-items: center; gap: 4px; }
+.toolbar .grow { flex: 1; }
+.toolbar .sep { width: 1px; height: 20px; margin: 0 4px; background: var(--color-line); }
+.hint { color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm); }
+.log { font: var(--text-sm) / var(--leading-sm) var(--font-mono); color: var(--color-text-hint); min-height: 18px; }
+.log b { color: var(--color-text); font-weight: 500; }
+.log span { display: inline-block; animation: rise-in var(--dur) var(--ease-out); }
+.toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 16px; }
+.toggle { display: flex; align-items: center; gap: 10px; min-height: var(--control-sm); cursor: pointer; }
+.toggle small { color: var(--color-text-hint); font-size: var(--text-sm); }
+.tag { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint); }
+input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--color-accent); }
+.statusbar { position: fixed; inset: auto 0 0; display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 16px; background: var(--color-surface); box-shadow: 0 -1px 0 var(--color-line); }
+.statusbar .grow { flex: 1; }
+
+.table-wrap { overflow-x: auto; border-radius: var(--radius-md); box-shadow: 0 0 0 1px var(--color-line); }
+table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+th, td { height: 40px; padding: 0 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--color-line); }
+th { color: var(--color-text-hint); font-weight: 500; background: var(--color-surface-1); }
+tr:last-child td { border-bottom: 0; }
+td code { font: var(--text-xs) / 18px var(--font-mono); color: var(--color-text-hint); }
+
+.form { display: grid; gap: 6px; max-width: 360px; }
+.label-row { display: flex; align-items: center; gap: 2px; font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: 500; }
+.input { height: var(--control-md); padding: 0 12px; border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background: var(--color-surface); font: inherit; color: inherit; }
+.input:focus { outline: 2px solid var(--color-accent); outline-offset: -1px; border-color: transparent; }
+.rails { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.rail { display: grid; gap: 4px; padding: 4px; border-radius: var(--radius-lg); background: var(--color-surface-1); }
+.rails p { flex: 1; text-align: center; }
+
+/* Triggers */
+.icon-btn { display: inline-grid; place-items: center; width: var(--control-sm); height: var(--control-sm); padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-hint); cursor: pointer; -webkit-touch-callout: none; user-select: none;
+  transition: background var(--dur) var(--ease-out), color var(--dur), scale var(--dur-slow) var(--ease-spring); }
+.icon-btn:hover, .icon-btn[aria-expanded="true"], .icon-btn[aria-pressed="true"] { background: var(--color-hover); color: var(--color-text); }
+.icon-btn[aria-expanded="true"] { background: var(--color-surface-3); }
+.icon-btn:active { scale: var(--press); transition-duration: var(--dur-fast); }
+.icon-btn svg { width: 18px; height: 18px; }
+.icon-btn.xs { width: var(--control-xs); height: var(--control-xs); border-radius: var(--radius-sm); }
+.icon-btn.xs svg { width: 16px; height: 16px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--control-sm); padding: 0 12px; border: 0; border-radius: var(--radius-md); background: var(--color-surface-2); font-size: var(--text-sm); font-weight: 500; cursor: pointer;
+  transition: background var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring); }
+.btn:hover { background: var(--color-surface-3); }
+.btn.primary { background: var(--color-accent); color: var(--color-accent-text); }
+.btn.primary:hover { background: var(--color-accent-hover); }
+.btn:active { scale: var(--press); transition-duration: var(--dur-fast); }
+
+/* Tooltip: one shared element. It fades and nudges out of its anchor; while open it glides to the next anchor (left/top). */
+.tip {
+  --from: 0 var(--nudge);
+  position: fixed; inset: auto; margin: 0; padding: 5px 8px; border: 0; border-radius: var(--radius-md);
+  width: max-content; max-width: min(260px, calc(100vw - 16px)); overflow: visible;
+  background: var(--color-tooltip); color: var(--color-tooltip-text); font: 500 var(--text-xs) / 18px var(--font-sans);
+  box-shadow: 0 2px 4px var(--color-shadow-near), 0 8px 20px -6px var(--color-shadow-far);
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete;
+}
+.tip:popover-open { display: flex; align-items: center; gap: 8px; transition-duration: var(--dur-fast), var(--dur), var(--dur), 0s, 0s; transition-timing-function: var(--ease-out); }
+.tip.glide:popover-open {
+  transition-property: opacity, translate, scale, display, overlay, left, top;
+  transition-duration: var(--dur-fast), var(--dur), var(--dur), 0s, 0s, var(--dur), var(--dur);
+}
+.tip[data-side="bottom"] { --from: 0 calc(-1 * var(--nudge)); }
+.tip[data-side="left"] { --from: var(--nudge) 0; }
+.tip[data-side="right"] { --from: calc(-1 * var(--nudge)) 0; }
+.tip:not(:popover-open) { opacity: 0; translate: var(--from); scale: var(--scale-from); }
+@starting-style { .tip:popover-open { opacity: 0; translate: var(--from); scale: var(--scale-from); } }
+.tip kbd { padding: 0 5px; border-radius: var(--radius-xs); background: var(--color-tooltip-kbd); color: var(--color-tooltip-hint); font: 500 11px/16px var(--font-mono); }
+.tip kbd:empty { display: none; }
+.tip .swap { animation: fade-in var(--dur-fast) var(--ease-out); }
+/* The arrow points at the anchor's centre (JS sets left/top), clamped inside the rounded corners. */
+.tip-arrow { position: absolute; background: inherit; }
+.tip[data-side="top"] .tip-arrow { top: 100%; width: 12px; height: 6px; margin-left: -6px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.tip[data-side="bottom"] .tip-arrow { bottom: 100%; width: 12px; height: 6px; margin-left: -6px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.tip[data-side="left"] .tip-arrow { left: 100%; width: 6px; height: 12px; margin-top: -6px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.tip[data-side="right"] .tip-arrow { right: 100%; width: 6px; height: 12px; margin-top: -6px; clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+.tip.glide .tip-arrow { transition: left var(--dur) var(--ease-out), top var(--dur) var(--ease-out); }
+
+/* Popover panel: grows out of its anchor from the nearest corner, lands on a spring; leaves faster, no spring (PgBase .popover). */
+.pop {
+  --shift: calc(-1 * var(--rise));
+  position: fixed; inset: auto; margin: 0;
+  width: var(--pop-w); max-width: calc(100vw - 16px);
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 0; border: 0; border-radius: var(--radius-lg);
+  background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-2);
+  transition: opacity var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete;
+}
+.pop:focus-visible { outline: 0; }
+.pop[data-side="above"] { --shift: var(--rise); }
+.pop:popover-open {
+  transition-duration: var(--dur), var(--dur-slow), var(--dur-slow), var(--dur), var(--dur);
+  transition-timing-function: var(--ease-out), var(--ease-spring), var(--ease-spring), linear, linear;
+}
+.pop:not(:popover-open) { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); }
+@starting-style { .pop:popover-open { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); } }
+.pop::backdrop { background: transparent; }
+.pop.sizing { overflow: hidden; }
+
+.pop-head { display: flex; align-items: center; gap: 8px; padding: 10px 8px 2px 16px; }
+.pop-head h3 { flex: 1; font-size: var(--text-base); line-height: var(--leading-base); font-weight: 600; }
+.pop-body { display: grid; padding: 4px 16px 12px; }
+.pop-body p { color: var(--color-text-hint); font-size: var(--text-sm); line-height: 20px; }
+.pop-body p + p, .pop-body p + ul { margin-top: 8px; }
+.pop-body ul { margin: 0; padding-left: 18px; color: var(--color-text-hint); font-size: var(--text-sm); line-height: 20px; }
+.pop-body code { font: var(--text-xs) / 18px var(--font-mono); color: var(--color-text); padding: 1px 4px; border-radius: var(--radius-xs); background: var(--color-surface-2); }
+.pop-body a { color: var(--color-accent); font-size: var(--text-sm); font-weight: 500; text-decoration: none; margin-top: 10px; }
+.pop-body a:hover { text-decoration: underline; }
+.pop-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--color-line); }
+.pop-foot .grow { flex: 1; }
+.check-row { display: flex; align-items: center; gap: 10px; min-height: var(--control-sm); cursor: pointer; }
+.check-row small { margin-left: auto; font: var(--text-xs) / 18px var(--font-mono); color: var(--color-text-hint); }
+.more-btn { display: flex; align-items: center; gap: 6px; height: var(--control-sm); margin: 2px -8px 0; padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-hint); font-size: var(--text-sm); cursor: pointer; transition: background var(--dur), color var(--dur); }
+.more-btn:hover { background: var(--color-hover); color: var(--color-text); }
+.more-btn svg { width: 16px; height: 16px; transition: rotate var(--dur-slow) var(--ease-spring); }
+.more-btn[aria-expanded="true"] svg { rotate: var(--turn); }
+.extra[hidden] { display: none; }
+
+/* Rows follow the panel in, a half step apart, capped at six. Transitions from @starting-style, not keyframes:
+   a popover reopened while it is still fading out keeps its rows visible instead of blanking them again.
+   The same rule fades in rows revealed by "더 보기" (display none → shown also starts from @starting-style). */
+.stagger .pop:popover-open :is(.pop-head, .pop-body > *, .pop-foot) { transition: opacity var(--dur) var(--ease-out) calc(var(--stagger) / 2 * min(var(--i, 0), 6)), background var(--dur), color var(--dur); }
+@starting-style { .stagger .pop:popover-open :is(.pop-head, .pop-body > *, .pop-foot) { opacity: 0; } }
+
+/* Stratum: on a phone the popover becomes a bottom sheet (same as menu.html). */
+@media (max-width: 520px) {
+  .sheet .pop { inset: auto 0 0 !important; width: 100vw; max-width: 100vw; max-height: 85dvh !important; padding-bottom: env(safe-area-inset-bottom, 0px); border-radius: 14px 14px 0 0; transform-origin: 50% 100% !important; }
+  .sheet .pop:not(:popover-open) { opacity: 1; scale: 1; translate: 0 100%; }
+  @starting-style { .sheet .pop:popover-open { opacity: 1; scale: 1; translate: 0 100%; } }
+  .sheet .pop:popover-open { transition-timing-function: var(--ease-out), var(--ease-emph), linear, linear, linear; }
+  .sheet .pop:not(:popover-open) { transition-duration: var(--dur); }
+  .sheet .pop::before { content: ""; display: block; width: 36px; height: 4px; margin: 6px auto 0; border-radius: 2px; background: var(--color-surface-3); }
+  .sheet .pop::backdrop { background: var(--color-backdrop); opacity: 0; transition: opacity var(--dur) var(--ease-out), display var(--dur) allow-discrete, overlay var(--dur) allow-discrete; }
+  .sheet .pop:popover-open::backdrop { opacity: 1; transition-duration: var(--dur-slow); }
+  @starting-style { .sheet .pop:popover-open::backdrop { opacity: 0; } }
+  .sheet .check-row { min-height: 44px; }
+  .sheet .pop-foot .btn { height: var(--control-md); flex: 1; }
+  .sheet .pop-foot .grow { display: none; }
+}
+
+/* Reduced motion: fades only, quicker; the tooltip jumps instead of gliding. */
+:root.reduce :is(.pop, .pop::backdrop, .tip) { transition-duration: var(--dur-fast) !important; }
+:root.reduce :is(.pop *, .tip *) { animation: none !important; transition-duration: 0s !important; }
+:root.reduce .tip.glide:popover-open { transition-property: opacity, translate, scale, display, overlay; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.pop, .pop::backdrop, .tip) { transition-duration: var(--dur-fast) !important; }
+  :is(.pop *, .tip *) { animation: none !important; transition-duration: 0s !important; }
+  .tip.glide:popover-open { transition-property: opacity, translate, scale, display, overlay; }
+}
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; translate: 0 var(--rise); } }
+</style>
+</head>
+<body class="stagger sheet">
+<main class="page">
+  <header style="display:grid;gap:8px">
+    <span class="eyebrow">STRATUM · OVERLAY PROTOTYPE</span>
+    <h1>Tooltip · Popover</h1>
+    <p class="lead">동작 사양 프로토타입입니다. 실제 컴포넌트는 src/react에 있고, 둘이 다르면 코드가 기준입니다.<br>아이콘 버튼에 마우스를 올리면 잠시 뒤 툴팁이 뜹니다. 한 번 뜬 뒤 옆 버튼으로 옮기면 기다리지 않고 툴팁이 미끄러져 따라옵니다. Tab으로 옮기면 바로 뜨고 Esc로 숨깁니다. 터치에서는 길게 누릅니다. 열 설정·도움말 버튼은 팝오버를 열고, 바깥을 누르거나 Esc를 누르면 닫히며 포커스는 버튼으로 돌아갑니다.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="rec-h">
+    <div class="toolbar">
+      <h2 id="rec-h" class="grow">웹사이트 개편 · 작업</h2>
+      <button class="icon-btn" data-icon="search" data-tip="검색" data-kbd="/"></button>
+      <button class="icon-btn" data-icon="filter" data-tip="필터" data-kbd="F"></button>
+      <button class="icon-btn" data-icon="refresh" data-tip="새로 고침" data-kbd="⌘R"></button>
+      <button class="icon-btn" data-icon="download" data-tip="CSV로 내보내기"></button>
+      <span class="sep"></span>
+      <button class="icon-btn" data-icon="columns" data-tip="열 설정" popovertarget="pop-cols" data-align="end"></button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th data-col="id">번호</th><th data-col="title">제목</th><th data-col="status">상태</th><th data-col="author">담당자</th><th data-col="created" hidden>만든 시각</th><th data-col="updated" hidden>수정 시각</th><th data-col="version" hidden>댓글</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="form-h">
+    <h2 id="form-h">새 프로젝트</h2>
+    <div class="form">
+      <div class="label-row"><label for="slug">프로젝트 주소</label><button class="icon-btn xs" data-icon="help" data-tip="프로젝트 주소란?" popovertarget="pop-help" data-align="start"></button></div>
+      <input class="input" id="slug" value="spring-campaign" autocomplete="off">
+      <span class="hint">프로젝트 링크에 쓰입니다.</span>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="rail-h">
+    <h2 id="rail-h">옆으로 뜨는 툴팁</h2>
+    <div class="rails">
+      <div class="rail">
+        <button class="icon-btn" data-icon="folder" data-tip="파일" data-tip-side="right"></button>
+        <button class="icon-btn" data-icon="users" data-tip="팀원" data-tip-side="right"></button>
+        <button class="icon-btn" data-icon="sliders" data-tip="설정" data-kbd="⌘," data-tip-side="right"></button>
+      </div>
+      <p class="hint">왼쪽 막대는 오른쪽으로, 오른쪽 막대는 왼쪽으로 뜹니다. 화면 끝에 닿으면 반대쪽으로 뒤집힙니다.</p>
+      <div class="rail">
+        <button class="icon-btn" data-icon="bell" data-tip="알림" data-tip-side="left"></button>
+        <button class="icon-btn" data-icon="help" data-tip="도움말" data-kbd="?" data-tip-side="left"></button>
+      </div>
+    </div>
+    <p class="log" id="log" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="opt-h">
+    <h2 id="opt-h">옵션</h2>
+    <div class="toggles">
+      <label class="toggle"><input type="checkbox" id="opt-slow"> 느리게 보기 <small>× 4</small></label>
+      <label class="toggle"><input type="checkbox" id="opt-warm" checked> 툴팁 이어 보기 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-stagger" checked> 내용 순차 등장</label>
+      <label class="toggle"><input type="checkbox" id="opt-resize" checked> 높이 부드럽게 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-sheet" checked> 폰에서 아래 시트 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-reduce"> 동작 줄이기 흉내</label>
+    </div>
+  </section>
+</main>
+
+<footer class="statusbar">
+  <span class="hint grow">상태 줄 · 툴팁은 아래를 원하지만 자리가 없어 위로 뒤집힙니다</span>
+  <button class="icon-btn" data-icon="monitor" data-tip="시스템 테마" data-theme-pick="system" data-tip-side="bottom" aria-pressed="true"></button>
+  <button class="icon-btn" data-icon="sun" data-tip="라이트" data-theme-pick="light" data-tip-side="bottom" aria-pressed="false"></button>
+  <button class="icon-btn" data-icon="moon" data-tip="다크" data-theme-pick="dark" data-tip-side="bottom" aria-pressed="false"></button>
+</footer>
+
+<div class="tip" id="tip" role="tooltip"><span class="tip-text"></span><kbd></kbd><i class="tip-arrow"></i></div>
+
+<div class="pop" id="pop-cols" popover="auto" role="dialog" aria-labelledby="cols-h">
+  <div class="pop-head" style="--i:0"><h3 id="cols-h">열 설정</h3><button class="icon-btn xs" data-icon="x" data-tip="닫기" popovertarget="pop-cols" popovertargetaction="hide"></button></div>
+  <div class="pop-body">
+    <label class="check-row" style="--i:1"><input type="checkbox" data-col-toggle="id" checked autofocus> id <small>text</small></label>
+    <label class="check-row" style="--i:2"><input type="checkbox" data-col-toggle="title" checked> 제목 <small>글</small></label>
+    <label class="check-row" style="--i:3"><input type="checkbox" data-col-toggle="status" checked> 상태 <small>선택</small></label>
+    <label class="check-row" style="--i:4"><input type="checkbox" data-col-toggle="author" checked> 담당자 <small>사람</small></label>
+    <label class="check-row extra" hidden><input type="checkbox" data-col-toggle="created"> 만든 시각 <small>날짜</small></label>
+    <label class="check-row extra" hidden><input type="checkbox" data-col-toggle="updated"> 수정 시각 <small>날짜</small></label>
+    <label class="check-row extra" hidden><input type="checkbox" data-col-toggle="version"> 댓글 <small>숫자</small></label>
+    <button class="more-btn" style="--i:5" aria-expanded="false"><span>열 3개 더 보기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  </div>
+  <div class="pop-foot" style="--i:6"><button class="btn" data-reset>기본값으로</button><span class="grow"></span><button class="btn primary" popovertarget="pop-cols" popovertargetaction="hide">완료</button></div>
+</div>
+
+<div class="pop" id="pop-help" popover="auto" role="dialog" aria-labelledby="help-h" tabindex="-1" autofocus>
+  <div class="pop-head" style="--i:0"><h3 id="help-h">프로젝트 주소</h3><button class="icon-btn xs" data-icon="x" data-tip="닫기" popovertarget="pop-help" popovertargetaction="hide"></button></div>
+  <div class="pop-body">
+    <p style="--i:1">프로젝트 링크에 들어가는 이름입니다. 팀원에게 공유한 뒤에는 바꾸기 어렵습니다.</p>
+    <ul style="--i:2"><li>영문 소문자, 숫자, 하이픈(-)만</li><li>3–48자, 하이픈으로 시작하거나 끝나지 않음</li></ul>
+    <p style="--i:3">예: <code>acme.example/p/spring-campaign</code></p>
+    <a href="#" style="--i:4">문서에서 더 보기</a>
+  </div>
+</div>
+
+<script>
+const root = document.documentElement, body = document.body;
+const opt = (id) => document.getElementById("opt-" + id).checked;
+const still = () => root.classList.contains("reduce") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ms = (base) => base * (opt("slow") ? 4 : 1);
+const I = {
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  filter: '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  columns: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  sliders: '<path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+};
+document.querySelectorAll("[data-icon]").forEach((b) => {
+  b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[b.dataset.icon]}</svg>`;
+  b.setAttribute("aria-label", b.dataset.tip);
+  if (b.dataset.kbd) b.setAttribute("aria-keyshortcuts", b.dataset.kbd.replace("⌘", "Meta+"));
+});
+const records = [["WEB-142", "첫 화면 시안 정리", "완료", "민지", "11-02 09:14", "11-20 18:02", 7], ["WEB-157", "로그인 흐름 다시 보기", "진행 중", "도윤", "11-09 13:40", "11-21 10:11", 3], ["WEB-163", "출시 공지 초안", "검토 중", "서연", "11-18 16:05", "11-22 08:47", 2]];
+const keys = ["id", "title", "status", "author", "created", "updated", "version"];
+document.getElementById("rows").innerHTML = records.map((r) => `<tr>${r.map((v, i) => `<td data-col="${keys[i]}" ${i > 3 ? "hidden" : ""}>${i ? v : `<code>${v}</code>`}</td>`).join("")}</tr>`).join("");
+function log(html) { document.getElementById("log").innerHTML = `<span>${html}</span>`; }
+
+/* ---------- Tooltip ---------- */
+// One shared tooltip. It waits DELAY on first hover; once one has shown, a neighbouring trigger shows at once and the
+// tooltip glides there (Stratum warm-up) until WARM ms after it last hid. GRACE keeps it up while the pointer crosses a gap.
+const DELAY = 500, GRACE = 100, WARM = 600, LONG_PRESS = 450, TOUCH_HOLD = 1500, GAP = 8, EDGE = 8;
+const tip = document.getElementById("tip"), tipText = tip.querySelector(".tip-text"), tipKbd = tip.querySelector("kbd"), tipArrow = tip.querySelector(".tip-arrow");
+tip.popover = (() => { const d = document.createElement("div"); d.popover = "hint"; return d.popover === "hint" ? "hint" : "manual"; })();
+let tipFor = null, openTimer = 0, closeTimer = 0, hiddenAt = -Infinity, muted = null, quietFocus = false, pressTimer = 0, pressed = null;
+const tipOpen = () => tip.matches(":popover-open");
+const warm = () => opt("warm") && (tipOpen() || performance.now() - hiddenAt < WARM);
+
+// Places the tooltip on its preferred side (below by default), flips when that side has no room, keeps it inside the viewport,
+// and points the arrow at the anchor's centre. It sits GAP away from the anchor, so it never covers the pointer on it.
+function placeTip(t) {
+  const a = t.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  const want = t.dataset.tipSide || "bottom";
+  const room = { top: a.top - EDGE, bottom: innerHeight - a.bottom - EDGE, left: a.left - EDGE, right: innerWidth - a.right - EDGE };
+  const flip = { top: "bottom", bottom: "top", left: "right", right: "left" };
+  const need = (s) => (s === "top" || s === "bottom" ? h : w) + GAP;
+  const side = room[want] >= need(want) ? want : room[flip[want]] >= need(flip[want]) ? flip[want] : room[want] >= room[flip[want]] ? want : flip[want];
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+  let x, y, ax, ay;
+  if (side === "top" || side === "bottom") {
+    x = clamp(a.left + a.width / 2 - w / 2, EDGE, innerWidth - w - EDGE);
+    y = side === "top" ? a.top - GAP - h : a.bottom + GAP;
+    ax = clamp(a.left + a.width / 2 - x, 12, w - 12);
+    tipArrow.style.left = `${ax}px`; tipArrow.style.top = "";
+    tip.style.transformOrigin = `${ax}px ${side === "top" ? "100%" : "0"}`;
+  } else {
+    x = side === "left" ? a.left - GAP - w : a.right + GAP;
+    y = clamp(a.top + a.height / 2 - h / 2, EDGE, innerHeight - h - EDGE);
+    ay = clamp(a.top + a.height / 2 - y, 10, h - 10);
+    tipArrow.style.top = `${ay}px`; tipArrow.style.left = "";
+    tip.style.transformOrigin = `${side === "left" ? "100%" : "0"} ${ay}px`;
+  }
+  tip.dataset.side = side;
+  tip.style.left = `${x}px`;
+  tip.style.top = `${y}px`;
+}
+
+function showTip(t) {
+  clearTimeout(openTimer); clearTimeout(closeTimer);
+  const wasOpen = tipOpen(), same = tipFor === t;
+  // Glide only from an open tooltip on the same side; a first show (or a change of side) starts in place.
+  const fresh = !wasOpen || !opt("warm") || still();
+  tip.classList.toggle("glide", !fresh);
+  if (!same) {
+    tipText.textContent = t.dataset.tip;
+    tipKbd.textContent = t.dataset.kbd || "";
+    if (wasOpen) { tipText.classList.remove("swap"); void tipText.offsetWidth; tipText.classList.add("swap"); }
+  }
+  if (!wasOpen) tip.showPopover();
+  tipFor = t;
+  const before = tip.dataset.side;
+  placeTip(t);
+  if (before !== tip.dataset.side) tip.classList.remove("glide");
+}
+function hideTip() { clearTimeout(openTimer); clearTimeout(closeTimer); if (tipOpen()) tip.hidePopover(); }
+tip.addEventListener("toggle", (e) => {
+  // The browser may close a hint itself (Escape, another popover); state follows the event, not our own flags.
+  if (e.newState === "closed") { tipFor = null; hiddenAt = performance.now(); }
+});
+
+const blocked = (t) => muted === t || t.getAttribute("aria-expanded") === "true";
+function enter(t, now) {
+  clearTimeout(closeTimer);
+  if (blocked(t) || (tipFor === t && tipOpen())) return;
+  clearTimeout(openTimer);
+  if (now || warm()) showTip(t);
+  else openTimer = setTimeout(() => showTip(t), DELAY);
+}
+function leave(t) {
+  clearTimeout(openTimer);
+  if (muted === t) muted = null;
+  if (tipFor === t) closeTimer = setTimeout(hideTip, GRACE);
+}
+
+const tipTriggers = [...document.querySelectorAll("[data-tip]")];
+for (const t of tipTriggers) {
+  t.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") enter(t, false); });
+  t.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") leave(t); });
+  // Pressing the trigger puts its tooltip away until the pointer leaves: the action is the point now.
+  t.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch") {
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => { pressed = t; showTip(t); log(`길게 누름 → <b>${t.dataset.tip}</b>`); }, LONG_PRESS);
+      return;
+    }
+    muted = t; hideTip();
+  });
+  const release = () => { clearTimeout(pressTimer); if (pressed === t) closeTimer = setTimeout(hideTip, TOUCH_HOLD); };
+  t.addEventListener("pointerup", release);
+  t.addEventListener("pointercancel", release);
+  t.addEventListener("contextmenu", (e) => { if (pressed === t || e.pointerType === "touch") e.preventDefault(); });
+  // A long press only shows the tooltip; it does not also press the button (or open its popover).
+  t.addEventListener("click", (e) => { if (pressed === t) { pressed = null; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  t.addEventListener("focus", () => {
+    if (quietFocus) { quietFocus = false; return; }
+    if (t.matches(":focus-visible")) enter(t, true);
+  });
+  t.addEventListener("blur", () => { if (tipFor === t) hideTip(); if (muted === t) muted = null; });
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && tipOpen()) { muted = tipFor; hideTip(); }
+}, true);
+addEventListener("scroll", hideTip, { capture: true, passive: true });
+addEventListener("resize", hideTip);
+
+/* ---------- Popover ---------- */
+// Places the panel beside its anchor: below when it fits, else above when that has more room; scales from the corner
+// nearest the anchor (PgBase placeNear). It runs before the panel shows, so it measures a hidden clone: rendering the
+// panel itself here would show its rows early and skip their @starting-style fade.
+function place(panel, button) {
+  const a = button.getBoundingClientRect(), st = panel.style, align = button.dataset.align || "end";
+  const probe = panel.cloneNode(true);
+  probe.removeAttribute("popover");
+  probe.querySelectorAll("[id], [autofocus]").forEach((x) => { x.removeAttribute("id"); x.removeAttribute("autofocus"); });
+  probe.removeAttribute("id"); probe.removeAttribute("autofocus");
+  probe.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;max-height:none";
+  body.append(probe);
+  const w = probe.offsetWidth, needed = probe.offsetHeight;
+  probe.remove();
+  const room = { below: innerHeight - a.bottom - 12, above: a.top - 12 };
+  const below = room.below >= needed || room.below >= room.above;
+  st.top = below ? `${a.bottom + 4}px` : "";
+  st.bottom = below ? "" : `${innerHeight - a.top + 4}px`;
+  panel.dataset.side = below ? "below" : "above";
+  st.transformOrigin = `${align === "end" ? "right" : "left"} ${below ? "top" : "bottom"}`;
+  st.maxHeight = `${Math.max(120, below ? room.below : room.above)}px`;
+  st.right = align === "end" ? `${Math.max(8, innerWidth - a.right)}px` : "";
+  st.left = align === "start" ? `${Math.max(8, Math.min(a.left, innerWidth - w - 8))}px` : "";
+}
+
+// Eases the panel between its old and new height when its content changes (Stratum). Measured px, not auto,
+// so it also works where interpolate-size is missing and respects the max-height place() set.
+function resize(panel, change) {
+  const from = panel.offsetHeight;
+  change();
+  const to = panel.offsetHeight;
+  if (!opt("resize") || still() || from === to) return;
+  panel.classList.add("sizing");
+  panel.getAnimations().filter((x) => x.id === "resize").forEach((x) => x.cancel());
+  const anim = panel.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: ms(320), easing: "cubic-bezier(0.05, 0.7, 0.1, 1)", id: "resize" });
+  anim.onfinish = () => panel.classList.remove("sizing");
+}
+
+for (const panel of document.querySelectorAll(".pop")) {
+  const button = document.querySelector(`[popovertarget="${panel.id}"]:not([popovertargetaction])`);
+  panel.addEventListener("beforetoggle", (e) => { if (e.newState === "open") { hideTip(); place(panel, button); } });
+  panel.addEventListener("toggle", (e) => {
+    const open = e.newState === "open";
+    button.setAttribute("aria-expanded", String(open));
+    if (open) return log(`팝오버 열림 → <b>${panel.querySelector("h3").textContent}</b>`);
+    // Light dismiss or Escape: hand focus back to the trigger if it was inside, without popping the trigger's tooltip.
+    if (!document.activeElement || document.activeElement === body || panel.contains(document.activeElement)) { quietFocus = true; button.focus({ preventScroll: true }); quietFocus = false; }
+  });
+}
+
+const cols = document.getElementById("pop-cols");
+cols.addEventListener("change", (e) => {
+  const key = e.target.dataset.colToggle;
+  if (!key) return;
+  document.querySelectorAll(`[data-col="${key}"]`).forEach((el) => (el.hidden = !e.target.checked));
+  log(`열 ${e.target.checked ? "보임" : "숨김"} → <b>${e.target.parentElement.firstChild.nextSibling.textContent.trim()}</b>`);
+});
+const more = cols.querySelector(".more-btn");
+more.addEventListener("click", () => {
+  const open = more.getAttribute("aria-expanded") !== "true";
+  resize(cols, () => {
+    cols.querySelectorAll(".extra").forEach((x) => (x.hidden = !open));
+    more.setAttribute("aria-expanded", String(open));
+    more.querySelector("span").textContent = open ? "시스템 열 접기" : "시스템 열 3개 더 보기";
+  });
+});
+cols.querySelector("[data-reset]").addEventListener("click", () => {
+  cols.querySelectorAll("[data-col-toggle]").forEach((c) => { c.checked = ["id", "title", "status", "author"].includes(c.dataset.colToggle); c.dispatchEvent(new Event("change", { bubbles: true })); });
+  log("열 설정 → <b>기본값</b>");
+});
+
+/* ---------- Theme and options ---------- */
+document.querySelectorAll("[data-theme-pick]").forEach((b) => b.addEventListener("click", () => {
+  const v = b.dataset.themePick;
+  v === "system" ? delete root.dataset.theme : (root.dataset.theme = v);
+  document.querySelectorAll("[data-theme-pick]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  log(`테마 → <b>${b.dataset.tip}</b>`);
+}));
+document.getElementById("opt-slow").addEventListener("change", (e) => root.style.setProperty("--slow", e.target.checked ? 4 : 1));
+for (const name of ["stagger", "sheet"]) document.getElementById("opt-" + name).addEventListener("change", (e) => body.classList.toggle(name, e.target.checked));
+document.getElementById("opt-reduce").addEventListener("change", (e) => root.classList.toggle("reduce", e.target.checked));
+</script>
+</body>
+</html>

@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stratum Selection</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* shortcut: tokens are copied from dialog.html; move the prototypes onto one shared stylesheet once the package exists. */
+:root {
+  color-scheme: light dark;
+  --font-sans: "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  --text-xs: 12px; --text-sm: 13px; --leading-sm: 18px; --text-base: 14px; --leading-base: 22px;
+  --radius-xs: 3px; --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+  --control-md: 40px; --control-sm: 34px; --check: 18px; --dot: 8px;
+
+  --slow: 1; /* demo only: slow-motion multiplier */
+  --dur-fast: calc(120ms * var(--slow));
+  --dur: calc(180ms * var(--slow));
+  --dur-slow: calc(320ms * var(--slow));
+  --stagger: calc(32ms * var(--slow));
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  /* Movement durations: reduced motion zeroes these, so only colour and opacity still fade. */
+  --m-fast: var(--dur-fast); --m: var(--dur); --m-slow: var(--dur-slow);
+  --rise: 6px; --press: 0.9; --btn-press: 0.96; --stretch: 4px;
+
+  --color-accent: light-dark(#336791, #8db4dc);
+  --color-accent-text: light-dark(#fff, #101214);
+  --color-accent-hover: color-mix(in srgb, var(--color-accent), light-dark(#000, #fff) 10%);
+  --color-accent-soft: color-mix(in srgb, var(--color-accent), var(--color-surface) 88%);
+  --color-danger: light-dark(#b42335, #f07c86);
+  --color-danger-soft: color-mix(in srgb, var(--color-danger), var(--color-surface) 90%);
+  --color-bg: color-mix(in oklab, var(--color-accent) 5%, light-dark(#edeff2, #0d0e10));
+  --color-surface: light-dark(#fff, #16171a);
+  --color-surface-1: color-mix(in oklab, var(--color-accent) 2%, light-dark(#f4f5f7, #202226));
+  --color-surface-2: color-mix(in oklab, var(--color-accent) 3%, light-dark(#ebedf0, #282a2f));
+  --color-surface-3: color-mix(in oklab, var(--color-accent) 3%, light-dark(#dfe2e6, #33363c));
+  --color-line: light-dark(rgb(16 24 40 / 9%), rgb(255 255 255 / 8.5%));
+  --color-hover: color-mix(in srgb, var(--color-text), transparent 94%);
+  --color-text: light-dark(#1b1e23, #e8e9eb);
+  --color-text-hint: light-dark(#5d636b, #9da2aa);
+  --color-border-control: color-mix(in srgb, var(--color-text-hint), var(--color-surface) 30%);
+  --color-thumb: light-dark(#fff, #363940);
+  /* Switch knob: always a light disc, so it reads on the grey off-track in dark mode too. */
+  --color-knob: light-dark(#fff, #e8e9eb);
+  --color-shadow-near: light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 35%));
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { :root { --m-fast: 0s; --m: 0s; --m-slow: 0s; --rise: 0px; --press: 1; --btn-press: 1; --stretch: 0px; } }
+:root.reduce { --m-fast: 0s; --m: 0s; --m-slow: 0s; --rise: 0px; --press: 1; --btn-press: 1; --stretch: 0px; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100dvh; background: var(--color-bg); color: var(--color-text); font: var(--text-base) / var(--leading-base) var(--font-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; }
+h1, h2, p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+
+/* Demo page */
+.page { max-width: 880px; margin: 0 auto; padding: 48px 16px; display: grid; gap: 28px; }
+.eyebrow { font: 500 12px/18px var(--font-mono); letter-spacing: 1px; color: var(--color-text-hint); }
+.page h1 { font-size: 28px; line-height: 36px; font-weight: 600; }
+.lead { color: var(--color-text-hint); max-width: 640px; }
+.panel { display: grid; gap: 16px; padding: 20px; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); }
+.panel h2, legend { padding: 0; font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: 500; color: var(--color-text-hint); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.hint { color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm); }
+.log { font: var(--text-sm) / var(--leading-sm) var(--font-mono); color: var(--color-text-hint); min-height: 18px; }
+.log b { color: var(--color-text); font-weight: 500; }
+.log span, .swap { display: inline-block; animation: rise-in var(--dur) var(--ease-out); }
+.toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
+.tag { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint); }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius-md); background: var(--color-surface-2); }
+.seg button { height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-hint); cursor: pointer; transition: background var(--dur), color var(--dur); }
+.seg button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 2px var(--color-shadow-near); }
+.btn { display: inline-flex; align-items: center; height: var(--control-sm); padding: 0 14px; border: 0; border-radius: var(--radius-md); background: var(--color-accent); color: var(--color-accent-text); font-weight: 600; cursor: pointer;
+  transition: background var(--dur) var(--ease-out), scale var(--m-slow) var(--ease-spring); }
+.btn:hover { background: var(--color-accent-hover); }
+.btn:active { scale: var(--btn-press); transition-duration: var(--dur-fast); }
+
+/* ---- Shared: the native input sits invisibly over the drawn control, so it keeps focus, Space and arrow keys. ---- */
+.check, .radio, .switch { position: relative; display: inline-flex; align-items: flex-start; gap: 10px; min-height: var(--control-sm); padding: 6px 0; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur) var(--ease-out); }
+.check > input, .radio > input, .switch > input { position: absolute; z-index: 1; left: 0; top: 8px; width: var(--check); height: var(--check); margin: 0; opacity: 0; cursor: inherit; }
+.check .text, .radio .text, .switch .text { display: grid; }
+.text small { color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm); transition: color var(--dur) var(--ease-out); }
+.check:has(input:disabled), .radio:has(input:disabled), .switch:has(input:disabled) { color: var(--color-text-hint); cursor: default; }
+
+/* Focus ring: grows out from the control's edge (Stratum); without "grow" it only fades in at its final offset. */
+.box, .ring, .track { outline: 2px solid transparent; outline-offset: 0; transition: outline-offset var(--m) var(--ease-out), outline-color var(--dur-fast) var(--ease-out); }
+body:not(.grow) :is(.box, .ring, .track) { outline-offset: 2px; }
+input:focus-visible + :is(.box, .ring, .track) { outline-color: var(--color-accent); outline-offset: 2px; }
+
+/* ---- Checkbox (PgBase box; Stratum draws the tick as a stroke and grows the bar from the centre) ---- */
+.box { position: relative; flex: none; width: var(--check); height: var(--check); margin-top: 2px; border: 1.5px solid var(--color-border-control); border-radius: var(--radius-xs); background: var(--color-surface);
+  transition: background var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), scale var(--m-slow) var(--ease-spring), opacity var(--dur) var(--ease-out), outline-offset var(--m) var(--ease-out), outline-color var(--dur-fast) var(--ease-out); }
+.box svg { position: absolute; inset: -1.5px; width: var(--check); height: var(--check); fill: none; stroke: var(--color-accent-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.tick { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--m-fast) var(--ease-in), opacity var(--dur-fast) var(--ease-in); }
+.bar { transform-box: fill-box; transform-origin: center; scale: 0 1; opacity: 0; transition: scale var(--m-fast) var(--ease-in), opacity var(--dur-fast) var(--ease-in); }
+label:hover > input:not(:disabled, :checked, :indeterminate) + .box { border-color: var(--color-text-hint); }
+label:active > input:not(:disabled) + .box { scale: var(--press); transition-duration: var(--dur), var(--dur), var(--dur-fast); }
+input:checked + .box, input[type="checkbox"]:indeterminate + .box { border-color: var(--color-accent); background: var(--color-accent); }
+label:hover > input:not(:disabled):is(:checked, :indeterminate) + .box { border-color: var(--color-accent-hover); background: var(--color-accent-hover); }
+/* The tick starts a beat after the fill, so it draws onto a box that is already coloured. */
+input:checked:not(:indeterminate) + .box .tick { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset var(--m-slow) var(--ease-out) calc(var(--dur-fast) / 3), opacity var(--dur-fast) var(--ease-out); }
+input:indeterminate + .box .bar { scale: 1 1; opacity: 1; transition: scale var(--m) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+input:disabled + .box { opacity: 0.45; }
+input[aria-invalid="true"]:not(:checked) + .box { border-color: var(--color-danger); background: var(--color-danger-soft); }
+:root.reduce .tick { stroke-dashoffset: 0 !important; }
+:root.reduce .bar { scale: 1 1 !important; }
+@media (prefers-reduced-motion: reduce) { .tick { stroke-dashoffset: 0 !important; } .bar { scale: 1 1 !important; } }
+
+/* ---- Radio (Stratum): the ring takes the accent, the dot lands on a spring and leaves quickly ---- */
+.ring { position: relative; flex: none; width: var(--check); height: var(--check); margin-top: 2px; border: 1.5px solid var(--color-border-control); border-radius: 50%; background: var(--color-surface);
+  transition: border-color var(--dur) var(--ease-out), scale var(--m-slow) var(--ease-spring), opacity var(--dur) var(--ease-out), outline-offset var(--m) var(--ease-out), outline-color var(--dur-fast) var(--ease-out); }
+.ring::after { content: ""; position: absolute; inset: 0; margin: auto; width: var(--dot); height: var(--dot); border-radius: 50%; background: var(--color-accent); scale: 0; opacity: 0;
+  transition: scale var(--m-fast) var(--ease-in), opacity var(--dur-fast) var(--ease-in); }
+label:hover > input:not(:disabled, :checked) + .ring { border-color: var(--color-text-hint); }
+label:active > input:not(:disabled) + .ring { scale: var(--press); transition-duration: var(--dur), var(--dur-fast); }
+input:checked + .ring { border-color: var(--color-accent); }
+input:checked + .ring::after { scale: 1; opacity: 1; transition: scale var(--m-slow) var(--ease-spring), opacity var(--dur-fast) var(--ease-out); }
+input:disabled + .ring { opacity: 0.45; }
+.radio:has(input:checked) .text small { color: var(--color-text); }
+
+/* ---- Switch (Stratum): knob slides on a soft spring, stretches while pressed, track colour cross-fades ---- */
+.switch { --w: 36px; --h: 20px; --k: 16px; --pad: 2px; --travel: calc(var(--w) - var(--k) - 2 * var(--pad)); align-items: center; }
+.switch.sm { --w: 28px; --h: 16px; --k: 12px; }
+.switch > input { top: 50%; width: var(--w); height: var(--h); margin-top: calc(var(--h) / -2); }
+.track { position: relative; flex: none; width: var(--w); height: var(--h); border-radius: 999px; background: var(--color-border-control);
+  transition: background var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out), outline-offset var(--m) var(--ease-out), outline-color var(--dur-fast) var(--ease-out); }
+.knob { position: absolute; top: var(--pad); left: var(--pad); width: var(--k); height: var(--k); border-radius: 999px; background: var(--color-knob); box-shadow: 0 1px 2px rgb(16 24 40 / 20%);
+  transition: translate var(--m-slow) var(--ease-spring), width var(--m) var(--ease-out); }
+label:hover input:not(:disabled, :checked) + .track { background: var(--color-text-hint); }
+input:checked + .track { background: var(--color-accent); }
+label:hover input:not(:disabled):checked + .track { background: var(--color-accent-hover); }
+input:checked + .track .knob { translate: var(--travel) 0; }
+/* While pressed the knob widens toward the side it will travel to; when on it grows leftward, so the translate gives way. */
+.stretch label:active input:not(:disabled) + .track .knob { width: calc(var(--k) + var(--stretch)); }
+.stretch label:active input:not(:disabled):checked + .track .knob { translate: calc(var(--travel) - var(--stretch)) 0; }
+input:disabled + .track { opacity: 0.45; }
+
+/* Settings card: the whole row is the switch's label. */
+.settings { display: grid; }
+.setting { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--color-line); cursor: pointer; transition: color var(--dur) var(--ease-out); }
+.setting:last-child { border-bottom: 0; }
+.setting .text { flex: 1; min-width: 0; display: grid; }
+.setting .switch { padding: 0; min-height: 0; }
+.setting:has(input:disabled) { color: var(--color-text-hint); cursor: default; }
+.sub { display: grid; padding: 0 0 8px 0; border-bottom: 1px solid var(--color-line); }
+
+/* Checkbox group: the parent's count changes with a short rise. */
+.group { display: grid; }
+.group legend { margin-bottom: 8px; }
+.group .parent { border-bottom: 1px solid var(--color-line); margin-bottom: 2px; }
+.group .kids { display: grid; padding-left: 28px; }
+.check .count { margin-left: auto; font: var(--text-xs) / var(--leading-base) var(--font-mono); color: var(--color-text-hint); }
+.check:has(.count) { display: flex; }
+.err { color: var(--color-danger); font-size: var(--text-sm); line-height: var(--leading-sm); animation: rise-in var(--dur) var(--ease-out); }
+
+@keyframes rise-in { from { opacity: 0; translate: 0 var(--rise); } }
+</style>
+</head>
+<body class="stretch pop grow shake cascade">
+<main class="page">
+  <header style="display:grid;gap:8px">
+    <span class="eyebrow">STRATUM · SELECTION PROTOTYPE</span>
+    <h1>Selection</h1>
+    <p class="lead">동작 사양 프로토타입입니다. 실제 컴포넌트는 src/react에 있고, 둘이 다르면 코드가 기준입니다.<br>스위치·체크박스·라디오를 눌러 보세요. 모두 실제 입력 요소라서 Tab으로 옮기고 Space로 바꾸며, 라디오 묶음 안에서는 화살표로 고릅니다. 스위치는 누르는 동안 손잡이가 살짝 늘어나고, 체크는 선으로 그려집니다.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="set-h">
+    <h2 id="set-h">설정 · 스위치</h2>
+    <div class="settings">
+      <label class="setting"><span class="text"><span>자동 백업</span><small class="hint" id="d-backup">매일 프로젝트 문서와 파일을 하나의 보관 파일로 묶습니다.</small></span>
+        <span class="switch"><input type="checkbox" role="switch" data-name="자동 백업" aria-describedby="d-backup" checked><span class="track"><span class="knob"></span></span></span></label>
+      <label class="setting"><span class="text"><span>이메일 알림</span><small class="hint" id="d-mail">아래 일이 생기면 관리자에게 메일을 보냅니다.</small></span>
+        <span class="switch"><input type="checkbox" role="switch" id="mail" data-name="이메일 알림" aria-describedby="d-mail" checked><span class="track"><span class="knob"></span></span></span></label>
+      <div class="sub" role="group" aria-label="알림 받을 일">
+        <label class="check"><input type="checkbox" class="dep" checked><span class="box"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="tick" pathLength="1" d="M5 9.4 7.7 12 13 6.2"/><path class="bar" d="M5.5 9h7"/></svg></span><span class="text">새 팀원 참여</span></label>
+        <label class="check"><input type="checkbox" class="dep"><span class="box"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="tick" pathLength="1" d="M5 9.4 7.7 12 13 6.2"/><path class="bar" d="M5.5 9h7"/></svg></span><span class="text">백업 완료</span></label>
+        <label class="check"><input type="checkbox" class="dep" checked><span class="box"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="tick" pathLength="1" d="M5 9.4 7.7 12 13 6.2"/><path class="bar" d="M5.5 9h7"/></svg></span><span class="text">로그인 5회 실패</span></label>
+      </div>
+      <label class="setting"><span class="text"><span>공개 가입 허용</span><small class="hint" id="d-signup">초대 링크가 없어도 누구나 팀에 참여 요청을 보낼 수 있습니다.</small></span>
+        <span class="switch"><input type="checkbox" role="switch" data-name="공개 가입 허용" aria-describedby="d-signup"><span class="track"><span class="knob"></span></span></span></label>
+      <label class="setting"><span class="text"><span>유지보수 모드</span><small class="hint" id="d-maint">소유자만 바꿀 수 있습니다.</small></span>
+        <span class="switch"><input type="checkbox" role="switch" aria-describedby="d-maint" disabled><span class="track"><span class="knob"></span></span></span></label>
+    </div>
+    <p class="log" id="log-set" aria-live="polite"></p>
+  </section>
+
+  <div class="cols">
+    <section class="panel">
+      <fieldset class="group">
+        <legend>내보낼 항목 · 체크박스</legend>
+        <label class="check parent"><input type="checkbox" id="all"><span class="box"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="tick" pathLength="1" d="M5 9.4 7.7 12 13 6.2"/><path class="bar" d="M5.5 9h7"/></svg></span><span class="text">모두 선택</span><span class="count" id="count"></span></label>
+        <div class="kids">
+          <label class="check"><input type="checkbox" name="col" value="members" checked><span class="box"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="tick" pathLength="1" d="M5 9.4 7.7 12 13 6.2"/><path class="bar" d="M5.5 9h7"/></svg></span><span class="text">팀원<small>124명</small></span></label>
+          <label class="check"><input type="checkbox" name="col" value="projects" checked><span class="box"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="tick" pathLength="1" d="M5 9.4 7.7 12 13 6.2"/><path class="bar" d="M5.5 9h7"/></svg></span><span class="text">프로젝트<small>32개</small></span></label>
+          <label class="check"><input type="checkbox" name="col" value="comments"><span class="box"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="tick" pathLength="1" d="M5 9.4 7.7 12 13 6.2"/><path class="bar" d="M5.5 9h7"/></svg></span><span class="text">댓글<small>4,021개</small></span></label>
+          <label class="check"><input type="checkbox" name="col" value="files"><span class="box"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="tick" pathLength="1" d="M5 9.4 7.7 12 13 6.2"/><path class="bar" d="M5.5 9h7"/></svg></span><span class="text">파일<small>87개</small></span></label>
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="panel">
+      <fieldset class="group" id="freq">
+        <legend>백업 주기 · 라디오</legend>
+        <label class="radio"><input type="radio" name="freq" value="매시간"><span class="ring"></span><span class="text">매시간<small>최근 24개를 보관합니다.</small></span></label>
+        <label class="radio"><input type="radio" name="freq" value="매일" checked><span class="ring"></span><span class="text">매일 03:00<small>최근 7개를 보관합니다.</small></span></label>
+        <label class="radio"><input type="radio" name="freq" value="매주"><span class="ring"></span><span class="text">매주 일요일<small>최근 4개를 보관합니다.</small></span></label>
+        <label class="radio"><input type="radio" name="freq" value="매월" disabled><span class="ring"></span><span class="text">매월<small>지금 요금제에서는 쓸 수 없습니다.</small></span></label>
+      </fieldset>
+      <p class="log" id="log-freq" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="req-h">
+    <h2 id="req-h">필수 동의 · 잘못된 값</h2>
+    <form id="form" novalidate style="display:grid;gap:8px;justify-items:start">
+      <label class="check" id="agree-label"><input type="checkbox" id="agree" required aria-describedby="agree-err"><span class="box"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="tick" pathLength="1" d="M5 9.4 7.7 12 13 6.2"/><path class="bar" d="M5.5 9h7"/></svg></span><span class="text">백업 파일을 외부 저장소로 보내는 데 동의합니다</span></label>
+      <p class="err" id="agree-err" hidden>동의해야 계속할 수 있습니다.</p>
+      <div class="row">
+        <button class="btn" type="submit">계속</button>
+        <label class="check"><input type="checkbox" disabled checked><span class="box"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="tick" pathLength="1" d="M5 9.4 7.7 12 13 6.2"/><path class="bar" d="M5.5 9h7"/></svg></span><span class="text">암호화 (항상 켜짐)</span></label>
+      </div>
+    </form>
+    <p class="log" id="log-req" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="opt-h">
+    <h2 id="opt-h">옵션</h2>
+    <div class="toggles">
+      <label class="switch sm"><input type="checkbox" role="switch" id="opt-slow"><span class="track"><span class="knob"></span></span><span class="text"><span>느리게 보기 <small>× 4</small></span></span></label>
+      <label class="switch sm"><input type="checkbox" role="switch" id="opt-stretch" checked><span class="track"><span class="knob"></span></span><span class="text"><span>누르면 손잡이 늘어남 <span class="tag">Stratum</span></span></span></label>
+      <label class="switch sm"><input type="checkbox" role="switch" id="opt-pop" checked><span class="track"><span class="knob"></span></span><span class="text"><span>켤 때 상자 톡 <span class="tag">Stratum</span></span></span></label>
+      <label class="switch sm"><input type="checkbox" role="switch" id="opt-grow" checked><span class="track"><span class="knob"></span></span><span class="text"><span>포커스 링 자라남 <span class="tag">Stratum</span></span></span></label>
+      <label class="switch sm"><input type="checkbox" role="switch" id="opt-shake" checked><span class="track"><span class="knob"></span></span><span class="text"><span>빠뜨리면 흔들림 <span class="tag">Stratum</span></span></span></label>
+      <label class="switch sm"><input type="checkbox" role="switch" id="opt-cascade" checked><span class="track"><span class="knob"></span></span><span class="text"><span>모두 선택 순차 전환 <span class="tag">Stratum</span></span></span></label>
+      <label class="switch sm"><input type="checkbox" role="switch" id="opt-reduce"><span class="track"><span class="knob"></span></span><span class="text"><span>동작 줄이기 흉내</span></span></label>
+    </div>
+    <div class="row" style="gap:12px">
+      <span class="hint">테마</span>
+      <div class="seg" role="group" aria-label="테마">
+        <button data-theme-set="" aria-pressed="true">시스템</button>
+        <button data-theme-set="light" aria-pressed="false">라이트</button>
+        <button data-theme-set="dark" aria-pressed="false">다크</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const root = document.documentElement, body = document.body;
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const opt = (id) => document.getElementById("opt-" + id).checked;
+const still = () => root.classList.contains("reduce") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+// The CSS durations are calc() expressions, so JS keeps the same base values and applies the slow-motion factor itself.
+const ms = (v) => ({ "--dur-fast": 120, "--dur": 180, "--dur-slow": 320, "--stagger": 32 })[v] * (opt("slow") ? 4 : 1);
+const SPRING = "cubic-bezier(0.34, 1.32, 0.64, 1)", OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+const log = (id, html) => { $(id).innerHTML = `<span>${html}</span>`; };
+
+// Stratum: a box that turns on gives a small pop; it only plays on a real change, never on page load.
+let ready = false; // the first sync() only sets the initial state; nothing animates on page load
+function pop(input) {
+  if (!ready || !opt("pop") || still()) return;
+  input.nextElementSibling.animate([{ scale: 0.86 }, { scale: 1 }], { duration: ms("--dur-slow"), easing: SPRING });
+}
+document.addEventListener("change", (e) => { if (e.target.matches(".check > input") && e.target.checked && e.target.id !== "all") pop(e.target); });
+
+// Switches: log the new value; the e-mail switch enables or disables the checkboxes under it.
+$$('.setting input[role="switch"]').forEach((s) => s.addEventListener("change", () => log("#log-set", `${s.dataset.name} → <b>${s.checked ? "켬" : "끔"}</b>`)));
+$("#mail").addEventListener("change", (e) => $$(".dep").forEach((d) => (d.disabled = !e.target.checked)));
+
+// Checkbox group: the parent shows all / some / none of its children.
+const all = $("#all"), kids = $$('[name="col"]'), count = $("#count");
+let timers = [];
+const showCount = () => { count.textContent = `${kids.filter((k) => k.checked).length} / ${kids.length}`; if (!ready) return; count.classList.remove("swap"); void count.offsetWidth; count.classList.add("swap"); };
+function sync() {
+  const n = kids.filter((k) => k.checked).length, was = all.checked || all.indeterminate;
+  all.checked = n === kids.length;
+  all.indeterminate = n > 0 && n < kids.length;
+  if (!was && n > 0) pop(all);
+  showCount();
+}
+kids.forEach((k) => k.addEventListener("change", () => { timers.forEach(clearTimeout); timers = []; sync(); }));
+all.addEventListener("change", () => {
+  timers.forEach(clearTimeout); timers = [];
+  const on = all.checked, todo = kids.filter((k) => k.checked !== on);
+  if (on) pop(all);
+  if (!opt("cascade") || still()) { todo.forEach((k) => (k.checked = on)); return sync(); }
+  // Stratum: the children follow the parent one stagger step apart; the parent already shows where they are going.
+  todo.forEach((k, i) => timers.push(setTimeout(() => { k.checked = on; if (on) pop(k); showCount(); if (i === todo.length - 1) sync(); }, ms("--stagger") * (i + 1))));
+});
+sync();
+ready = true;
+
+// Radio group: native arrow keys move the choice; we only report it.
+$("#freq").addEventListener("change", (e) => log("#log-freq", `백업 주기 → <b>${e.target.value}</b>`));
+
+// Required consent: an attempt without it marks the box invalid, explains why, and (Stratum) shakes the row once.
+const agree = $("#agree"), err = $("#agree-err");
+$("#form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (agree.checked) return log("#log-req", "<b>계속</b>합니다");
+  agree.setAttribute("aria-invalid", "true");
+  err.hidden = false;
+  err.style.animation = "none"; void err.offsetWidth; err.style.animation = "";
+  agree.focus();
+  if (opt("shake") && !still()) $("#agree-label").animate([{ translate: "0" }, { translate: "-4px" }, { translate: "4px" }, { translate: "-3px" }, { translate: "2px" }, { translate: "0" }], { duration: ms("--dur-slow"), easing: OUT });
+});
+agree.addEventListener("change", () => { if (agree.checked) { agree.removeAttribute("aria-invalid"); err.hidden = true; } });
+
+document.getElementById("opt-slow").addEventListener("change", (e) => root.style.setProperty("--slow", e.target.checked ? 4 : 1));
+for (const name of ["stretch", "pop", "grow", "shake", "cascade"]) document.getElementById("opt-" + name).addEventListener("change", (e) => body.classList.toggle(name, e.target.checked));
+document.getElementById("opt-reduce").addEventListener("change", (e) => root.classList.toggle("reduce", e.target.checked));
+document.querySelectorAll("[data-theme-set]").forEach((b) => b.addEventListener("click", () => {
+  b.dataset.themeSet ? (root.dataset.theme = b.dataset.themeSet) : delete root.dataset.theme;
+  document.querySelectorAll("[data-theme-set]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+}));
+</script>
+</body>
+</html>

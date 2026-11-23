@@ -1,0 +1,717 @@
+import {
+  createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore,
+  type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject,
+} from "react";
+import { cx } from "../internal/cx.js";
+import { animateOnce, duration, easing, reducedMotion, replayClass } from "../internal/motion.js";
+import { useControllable } from "../internal/controllable.js";
+import { topModal } from "../internal/layers.js";
+import { mergeRefs } from "../internal/refs.js";
+import { Button, IconButton } from "../button/index.js";
+
+// Same query as splitview.css: at or below it the pane is a full-screen sheet.
+const NARROW = "(max-width: 900px)";
+const MIN_LIST = 320;
+const STEP = 24;
+const INTERACTIVE = "a, button, input, select, textarea, label, [contenteditable]:not([contenteditable='false'])";
+const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
+/** A manual popover that is showing (the toast stack): it sits above the sheet, and its own keys don't include Escape. */
+const OVER = '[popover="manual"]:popover-open';
+/** A menu, listbox or popover that answers Escape itself (not the toast stack, not a tooltip). */
+const LAYER = '[popover]:not([popover="manual"], [popover="hint"]):popover-open';
+
+export interface SplitViewLabels {
+  close: string;
+  back: string;
+  prev: string;
+  next: string;
+  resize: string;
+  keepEditing: string;
+  discardClose: string;
+  discardSwitch: string;
+  askClose: string;
+  askSwitch: string;
+}
+const LABELS: SplitViewLabels = {
+  close: "닫기",
+  back: "목록으로",
+  prev: "이전 항목",
+  next: "다음 항목",
+  resize: "상세 칸 너비",
+  keepEditing: "계속 편집",
+  discardClose: "버리고 닫기",
+  discardSwitch: "버리고 이동",
+  askClose: "저장하지 않은 변경 사항을 버리고 닫을까요?",
+  askSwitch: "저장하지 않은 변경 사항을 버리고 다른 항목으로 옮길까요?",
+};
+
+type Kind = "close" | "switch";
+type Guard = (run: () => void) => void;
+
+export interface SplitViewNavigation<T> {
+  /** Position of `current` in `items` (-1 when nothing is open). */
+  index: number;
+  current: T | null;
+  prev: T | undefined;
+  next: T | undefined;
+  /** Shows `item`; goes through the SplitView's unsaved-changes guard when passed as its `navigation`. */
+  go: (item: T) => void;
+  /** null at the start / end of the list. */
+  goPrev: (() => void) | null;
+  goNext: (() => void) | null;
+  /** Filled in by the SplitView it is passed to. */
+  guard: RefObject<Guard | null>;
+}
+type NavLink = Pick<SplitViewNavigation<unknown>, "index" | "current" | "goPrev" | "goNext" | "guard">;
+
+/**
+ * Previous / next over a list for a SplitView. `items` are compared with `Object.is`, so pass ids when the objects are
+ * rebuilt. Pass the result as `<SplitView navigation>`: it then binds J / K, fills the pane header's ↑ / ↓ buttons,
+ * slides the content in the travel direction and routes every move through the unsaved-changes guard.
+ */
+export function useSplitViewNavigation<T>(items: readonly T[], current: T | null | undefined, onNavigate: (item: T) => void): SplitViewNavigation<T> {
+  const guard = useRef<Guard | null>(null);
+  const latest = useRef({ onNavigate, current });
+  useLayoutEffect(() => void (latest.current = { onNavigate, current }));
+  const go = useCallback((item: T) => {
+    if (Object.is(item, latest.current.current)) return;
+    const run = () => latest.current.onNavigate(item);
+    if (guard.current) guard.current(run);
+    else run();
+  }, []);
+  const index = current == null ? -1 : items.indexOf(current);
+  const prev = index > 0 ? items[index - 1] : undefined;
+  const next = index >= 0 && index < items.length - 1 ? items[index + 1] : undefined;
+  return {
+    index, current: current ?? null, prev, next, go, guard,
+    goPrev: index > 0 ? () => go(items[index - 1]) : null,
+    goNext: index >= 0 && index < items.length - 1 ? () => go(items[index + 1]) : null,
+  };
+}
+
+interface Ctx {
+  open: boolean;
+  narrow: boolean;
+  labels: SplitViewLabels;
+  ids: { pane: string; title: string };
+  width: number;
+  min: number;
+  max: number;
+  setWidth: (w: number) => void;
+  resetWidth: () => void;
+  attempt: (kind: Kind, run: () => void) => void;
+  requestClose: () => void;
+  setOpen: (open: boolean) => void;
+  asking: Kind | null;
+  keep: () => void;
+  discard: () => void;
+  hasTitle: boolean;
+  markTitle: (on: boolean) => void;
+  navigation?: NavLink;
+  refs: Record<"root" | "list" | "slot" | "scrim" | "pane" | "footer", RefObject<HTMLElement | null>> & { morphFrom: RefObject<number> };
+}
+const SplitViewContext = createContext<Ctx | null>(null);
+const useCtx = (part: string) => {
+  const ctx = useContext(SplitViewContext);
+  if (!ctx) throw new Error(`SplitView.${part} must be inside <SplitView>.`);
+  return ctx;
+};
+
+/** Inside a SplitView: its open state and the guarded actions, for custom rows or toolbars. */
+export function useSplitView() {
+  const { open, narrow, attempt, requestClose, asking, setOpen } = useCtx("useSplitView");
+  // `openPane` opens the pane (it reports through onOpenChange; an uncontrolled SplitView opens itself).
+  return { open, narrow, asking, requestClose, attempt: (run: () => void) => attempt("switch", run), openPane: () => setOpen(true) };
+}
+
+const subscribeNarrow = (cb: () => void) => {
+  const mq = matchMedia(NARROW);
+  mq.addEventListener?.("change", cb);
+  return () => mq.removeEventListener?.("change", cb);
+};
+const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => matchMedia(NARROW).matches, () => false);
+
+// Both guarded: engines (jsdom) without the pseudo-class throw.
+const inPopover = (el: Element | null) => {
+  try {
+    return !!el?.closest(":popover-open");
+  } catch {
+    return false;
+  }
+};
+const hasLayer = (root: Element) => {
+  try {
+    return !!root.querySelector(LAYER);
+  } catch {
+    return false;
+  }
+};
+const px = (el: Element, name: string) => parseFloat(getComputedStyle(el).getPropertyValue(name)) || 0;
+
+// The instance the user last pressed in or opened: keys typed with focus on <body> (after clicking a non-focusable
+// part of the page) go to it.
+let active: HTMLElement | null = null;
+
+// Scrolls the current item into view inside its own scroller (never the page).
+function reveal(el: HTMLElement, stop: HTMLElement | null) {
+  for (let s = el.parentElement; s && s !== stop; s = s.parentElement) {
+    if (s.scrollHeight <= s.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(s).overflowY)) continue;
+    const r = el.getBoundingClientRect(), b = s.getBoundingClientRect();
+    const d = r.top < b.top + 8 ? r.top - b.top - 8 : r.bottom > b.bottom - 8 ? r.bottom - b.bottom + 8 : 0;
+    if (d) s.scrollTo?.({ top: s.scrollTop + d, behavior: reducedMotion() ? "auto" : "smooth" });
+    return;
+  }
+}
+
+export interface SplitViewProps extends ComponentProps<"div"> {
+  /** Whether the pane is open (controlled); otherwise it starts at `defaultOpen` (open it with useSplitView().openPane). */
+  open?: boolean;
+  defaultOpen?: boolean;
+  /** Called with false when the user asks to close (Escape, close / back button, swipe) and nothing blocks it. */
+  onOpenChange?: (open: boolean) => void;
+  /** Pane width in px (controlled); otherwise it starts at `defaultSize` and the handle changes it. */
+  size?: number;
+  /** Default pane width in px; double-clicking the handle returns to it. Defaults to the `--peek-w` token. */
+  defaultSize?: number;
+  minSize?: number;
+  /** Upper bound in px; the list always keeps at least 320px. */
+  maxSize?: number;
+  onSizeChange?: (size: number) => void;
+  /** Unsaved changes in the pane: closing or moving to another item first asks in the pane footer. */
+  dirty?: boolean;
+  /** Called before every close request; return false to refuse it (the footer shakes), e.g. while a save runs. */
+  onRequestClose?: () => boolean | void;
+  /** Called when the user chooses to discard the changes, right before the close / move runs. */
+  onDiscard?: () => void;
+  /** The result of useSplitViewNavigation. */
+  navigation?: NavLink;
+  labels?: Partial<SplitViewLabels>;
+}
+
+/**
+ * List–detail layout. Compose with SplitView.List and SplitView.Pane (PaneHeader, PaneBody, PaneFooter). The pane opens
+ * from the right edge while the list narrows with it; the edge between them resizes. At ≤900px the pane is a
+ * full-screen sheet that slides in from the right and closes with the back button or a swipe to the right. Focus moves
+ * into the pane on open and returns to the list's current item (`aria-current`), else the opener, on close.
+ */
+function SplitViewRoot({
+  open: openProp, defaultOpen = false, onOpenChange, size, defaultSize, minSize = 380, maxSize, onSizeChange, dirty = false, onRequestClose, onDiscard,
+  navigation, labels: labelsProp, className, style, children, ref, ...rest
+}: SplitViewProps) {
+  const id = useId();
+  const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
+  const narrow = useNarrow();
+  const refs = {
+    root: useRef<HTMLElement | null>(null), list: useRef<HTMLElement | null>(null), slot: useRef<HTMLElement | null>(null),
+    scrim: useRef<HTMLElement | null>(null), pane: useRef<HTMLElement | null>(null), footer: useRef<HTMLElement | null>(null),
+    morphFrom: useRef(0),
+  };
+
+  // Width: the stored value is clamped on every render, so a smaller window narrows the pane without forgetting it.
+  const [fallback] = useState(() => (typeof window !== "undefined" && px(document.documentElement, "--peek-w")) || 540);
+  const base = defaultSize ?? fallback;
+  const [own, setOwn] = useState(base);
+  const [avail, setAvail] = useState(Infinity);
+  const max = Math.max(minSize, Math.min(maxSize ?? Infinity, avail - MIN_LIST));
+  const clamp = (w: number) => Math.round(Math.min(Math.max(w, minSize), max));
+  const width = clamp(size ?? own);
+  const setWidth = (w: number) => {
+    const v = clamp(w);
+    if (v === width) return;
+    setOwn(v);
+    onSizeChange?.(v);
+  };
+  useLayoutEffect(() => {
+    const el = refs.root.current!;
+    const measure = () => setAvail(el.clientWidth || Infinity);
+    measure();
+    if (typeof ResizeObserver !== "function") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Guard: with unsaved changes a close or move asks in the footer; asking again shakes it.
+  const [asking, setAsking] = useState<Kind | null>(null);
+  const pending = useRef<(() => void) | null>(null);
+  const back = useRef<Element | null>(null);
+  const restore = useRef(false);
+  const latest = useRef({ open, narrow, dirty, asking, setOpen, onRequestClose, onDiscard, navigation });
+  latest.current = { open, narrow, dirty, asking, setOpen, onRequestClose, onDiscard, navigation };
+  const [ctx] = useState(() => {
+    const shake = () => {
+      const f = refs.footer.current;
+      if (f && !reducedMotion()) replayClass(f, "splitview-shake");
+    };
+    const ask = (k: Kind | null) => {
+      refs.morphFrom.current = refs.footer.current?.offsetHeight ?? 0;
+      setAsking(k);
+    };
+    const attempt = (kind: Kind, run: () => void) => {
+      const l = latest.current;
+      if (kind === "close" && l.onRequestClose?.() === false) return shake();
+      // shortcut: without a PaneFooter there is nowhere to ask, so the action runs; render one when you pass `dirty`.
+      if (!l.open || !l.dirty || !refs.footer.current) return run();
+      pending.current = run;
+      if (!l.asking) back.current = document.activeElement;
+      if (l.asking !== kind) ask(kind);
+      if (l.asking) shake();
+    };
+    return {
+      attempt,
+      requestClose: () => attempt("close", () => latest.current.setOpen(false)),
+      keep: () => {
+        pending.current = null;
+        restore.current = true;
+        ask(null);
+      },
+      discard: () => {
+        const run = pending.current;
+        pending.current = null;
+        ask(null);
+        latest.current.onDiscard?.();
+        run?.(); // directly: `dirty` stays true until the app re-renders
+      },
+      ask,
+    };
+  });
+  // The changes went away (saved, reverted) or the pane closed: nothing left to ask about.
+  if (asking && (!dirty || !open)) {
+    setAsking(null);
+    if (open) restore.current = true;
+  }
+  useLayoutEffect(() => {
+    const pane = refs.pane.current;
+    if (asking) refs.footer.current?.querySelector<HTMLElement>("[data-splitview-keep]")?.focus({ preventScroll: true });
+    else if (restore.current) {
+      restore.current = false;
+      const b = back.current;
+      (b instanceof HTMLElement && b.isConnected && pane?.contains(b) ? b : pane)?.focus({ preventScroll: true });
+    }
+  }, [asking]);
+
+  const [hasTitle, setHasTitle] = useState(false);
+
+  // Focus: into the pane on open; back to the list's current item (else the opener) on close.
+  const opener = useRef<HTMLElement | null>(null);
+  const currentItem = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(open);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const el = refs.list.current?.querySelector<HTMLElement>("[aria-current]:not([aria-current='false'])");
+    if (el && el !== currentItem.current) reveal(el, refs.list.current);
+    if (el) currentItem.current = el;
+  });
+  useLayoutEffect(() => {
+    if (open === wasOpen.current) return;
+    wasOpen.current = open;
+    const a = document.activeElement;
+    if (open) {
+      active = refs.root.current;
+      if (!refs.slot.current?.contains(a)) opener.current = a instanceof HTMLElement && a !== document.body ? a : null;
+      refs.pane.current?.focus({ preventScroll: true });
+    } else if (!a || a === document.body || refs.slot.current?.contains(a)) {
+      [currentItem.current, opener.current].find((el) => el?.isConnected)?.focus({ preventScroll: true });
+    }
+  }, [open]);
+
+  // The sheet is modal: focus that wanders outside comes back to it, unless it went to an overlay above the sheet
+  // (an open popover outside it, e.g. the toast stack in the top layer).
+  useEffect(() => {
+    if (!open || !narrow) return;
+    const onFocus = (e: FocusEvent) => {
+      const slot = refs.slot.current;
+      // Nor while the sheet itself is inert: something modal above it (an AppShell drawer) has the focus.
+      if (slot && e.target instanceof Element && !slot.contains(e.target) && !e.target.closest(OVER) && !topModal() && !slot.closest("[inert]")) refs.pane.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener("focusin", onFocus);
+    return () => document.removeEventListener("focusin", onFocus);
+  }, [open, narrow]);
+
+  // Navigation moves go through the guard.
+  useLayoutEffect(() => {
+    if (!navigation) return;
+    const g = navigation.guard;
+    g.current = (run) => ctx.attempt("switch", run);
+    return () => void (g.current = null);
+  }, [navigation?.guard]);
+
+  // Escape closes (or, while asking, keeps editing); J / K move. Only for this instance: focus inside it, or on <body>
+  // after the user last pressed in it. A modal, an open popover or an IME composition gets the key first.
+  useEffect(() => {
+    const root = refs.root.current!;
+    const mark = () => (active = root);
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      const l = latest.current;
+      if (!l.open || e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || topModal()) return;
+      const t = e.target instanceof Element ? e.target : null;
+      // Focus in an overlay above the open sheet (the toast stack) still answers to the sheet.
+      const above = !!t && l.narrow && !root.contains(t) && !!t.closest(OVER);
+      const mine = t && t !== document.body ? root.contains(t) || above : active === root;
+      // A Select keeps focus on its trigger while its listbox is open, so an open layer anywhere inside counts too.
+      if (!mine || (!above && (inPopover(t) || hasLayer(root)))) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (l.asking) ctx.keep();
+        else ctx.requestClose();
+        return;
+      }
+      if (e.shiftKey || t?.closest(EDITABLE)) return;
+      const go = e.key === "j" || e.key === "J" ? l.navigation?.goNext : e.key === "k" || e.key === "K" ? l.navigation?.goPrev : undefined;
+      if (go) {
+        e.preventDefault();
+        go();
+      }
+    };
+    root.addEventListener("pointerdown", mark, true);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      root.removeEventListener("pointerdown", mark, true);
+      document.removeEventListener("keydown", onKey);
+      if (active === root) active = null;
+    };
+  }, []);
+
+  const value: Ctx = {
+    open, narrow, labels: { ...LABELS, ...labelsProp }, ids: { pane: `${id}-pane`, title: `${id}-title` },
+    width, min: minSize, max, setWidth, resetWidth: () => setWidth(base), setOpen,
+    attempt: ctx.attempt, requestClose: ctx.requestClose, asking, keep: ctx.keep, discard: ctx.discard,
+    hasTitle, markTitle: setHasTitle, navigation, refs,
+  };
+  return (
+    <div
+      ref={mergeRefs(refs.root, ref)}
+      className={cx("splitview", className)}
+      data-state={open ? "open" : "closed"}
+      style={{ ...style, "--splitview-w": `${width}px` } as CSSProperties}
+      {...rest}
+    >
+      <SplitViewContext value={value}>{children}</SplitViewContext>
+    </div>
+  );
+}
+
+/** The list side. It narrows while the pane opens; style its rows with `aria-current` on the open one. */
+function SplitViewList({ className, ref, ...rest }: ComponentProps<"div">) {
+  const ctx = useCtx("List");
+  return (
+    <div
+      ref={mergeRefs(ctx.refs.list, ref)}
+      className={cx("splitview-list", className)}
+      inert={(ctx.open && ctx.narrow) || undefined}
+      {...rest}
+    />
+  );
+}
+
+/** The detail side: the resize handle, the sliding surface and (≤900px) the sheet. Its content stays through the exit. */
+function SplitViewPane({
+  className, children, ref, id: idProp, role, "aria-label": ariaLabel, "aria-labelledby": labelledBy,
+  onPointerDown, onPointerMove, onPointerUp, onPointerCancel, ...rest
+}: ComponentProps<"section">) {
+  const ctx = useCtx("Pane");
+  const { open, narrow, refs, navigation: nav } = ctx;
+  const paneId = idProp ?? ctx.ids.pane;
+
+  // Content stays mounted (as last rendered while open) through the exit, then unmounts.
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
+  const kept = useRef<ReactNode>(children);
+  if (open) kept.current = children; // render-time write: the exit shows what was last on screen
+  useEffect(() => {
+    if (open) return;
+    const t = setTimeout(() => setMounted(false), Math.max(duration("--dur"), 100) + 50);
+    return () => clearTimeout(t);
+  }, [open]);
+
+  // A fresh open: the content settles a beat after the surface. A reopen mid-exit keeps what is on screen.
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    const pane = refs.pane.current;
+    if (first.current || !mounted || !pane) return void (first.current = false);
+    pane.querySelectorAll(".splitview-header, .splitview-body, .splitview-footer").forEach((el) =>
+      animateOnce(el, "enter", [{ opacity: 0 }, { opacity: 1 }], { duration: duration("--dur-slow"), delay: duration("--dur-fast") / 2, easing: easing("--ease-out"), fill: "backwards" }));
+  }, [mounted]);
+
+  // Another item: its content comes in from the side it lies on (from below for the next one).
+  const shown = useRef({ current: nav?.current, index: nav?.index ?? -1, open });
+  useLayoutEffect(() => {
+    const was = shown.current;
+    shown.current = { current: nav?.current, index: nav?.index ?? -1, open };
+    const pane = refs.pane.current;
+    if (!nav || !pane || !open || !was.open || Object.is(was.current, nav.current)) return;
+    const dir = Math.sign(nav.index - was.index) || 1, dy = dir * px(pane, "--drop");
+    const body = pane.querySelector<HTMLElement>(".splitview-body");
+    if (body) body.scrollTop = 0;
+    const parts = [pane.querySelector(".splitview-titles"), ...(body?.children ?? [])].filter(Boolean) as Element[];
+    parts.forEach((el, i) =>
+      animateOnce(el, "swap", [{ opacity: 0, translate: `0 ${dy * (i ? 1 : 0.6)}px` }, { opacity: 1, translate: "0 0" }],
+        { duration: duration("--dur-slow"), delay: i ? duration("--stagger") : 0, easing: easing("--ease-out"), fill: "backwards" }));
+  }, [nav?.current, open]);
+
+  // Resize handle: drag keeps the grab offset, so the edge never jumps to the pointer.
+  const grab = useRef<number | null>(null);
+  const onHandleDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    e.currentTarget.focus({ preventScroll: true });
+    grab.current = e.clientX - refs.slot.current!.getBoundingClientRect().left;
+    refs.root.current?.setAttribute("data-resizing", "");
+  };
+  const onHandleMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (grab.current === null) return;
+    ctx.setWidth(refs.root.current!.getBoundingClientRect().right - (e.clientX - grab.current));
+  };
+  const endDrag = () => {
+    if (grab.current === null) return;
+    grab.current = null;
+    refs.root.current?.removeAttribute("data-resizing");
+  };
+  const onHandleKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const d = e.key === "ArrowLeft" ? STEP : e.key === "ArrowRight" ? -STEP : 0;
+    if (d) ctx.setWidth(ctx.width + d * (e.shiftKey ? 4 : 1));
+    else if (e.key === "Home") ctx.setWidth(ctx.min); // APG: Home → min, End → max
+    else if (e.key === "End") { if (Number.isFinite(ctx.max)) ctx.setWidth(ctx.max); }
+    else return;
+    e.preventDefault();
+  };
+
+  // Phone sheet: swipe right to close. Short (or refused) swipes settle back. Reduced motion keeps the gesture; the
+  // sheet just doesn't follow the finger.
+  const swipe = useRef<{ x: number; y: number; id: number; on: boolean; pts: [number, number][] } | null>(null);
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const onSwipeDown = (e: PointerEvent<HTMLElement>) => {
+    if (!narrow || !open || e.button !== 0 || (e.target as Element).closest(INTERACTIVE)) return;
+    swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false, pts: [[e.clientX, e.timeStamp]] };
+  };
+  const onSwipeMove = (e: PointerEvent<HTMLElement>) => {
+    const s = swipe.current, slot = refs.slot.current, root = refs.root.current;
+    if (!s || e.pointerId !== s.id || !slot || !root) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) return void (swipe.current = null);
+      if (dx < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      s.on = true;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      root.removeAttribute("data-settling");
+      root.setAttribute("data-swiping", "");
+    }
+    s.pts.push([e.clientX, e.timeStamp]);
+    if (s.pts.length > 6) s.pts.shift();
+    if (reducedMotion()) return;
+    const x = Math.max(0, dx - 10);
+    slot.style.translate = `${x}px 0`;
+    if (refs.scrim.current) refs.scrim.current.style.opacity = String(1 - x / innerWidth);
+  };
+  const onSwipeEnd = (e: PointerEvent<HTMLElement>) => {
+    const s = swipe.current, root = refs.root.current;
+    swipe.current = null;
+    if (!s?.on || !root) return;
+    const [x0, t0] = s.pts[0];
+    const v = (e.clientX - x0) / Math.max(1, e.timeStamp - t0);
+    // A cancelled gesture (the browser took it over) always settles back.
+    const far = e.type === "pointerup" && (e.clientX - s.x > innerWidth * 0.35 || v > 0.5);
+    // From the finger's place: on out if the close goes ahead, back in if it is short or refused.
+    root.removeAttribute("data-swiping");
+    root.setAttribute("data-settling", "");
+    refs.slot.current?.style.removeProperty("translate");
+    refs.scrim.current?.style.removeProperty("opacity");
+    clearTimeout(settle.current);
+    settle.current = setTimeout(() => root.removeAttribute("data-settling"), duration("--dur") + 50);
+    if (far) ctx.requestClose();
+  };
+
+  const modal = open && narrow;
+  const named = !!ariaLabel || !!labelledBy || ctx.hasTitle;
+  return (
+    <>
+      <div className="splitview-scrim" ref={(n) => void (refs.scrim.current = n)} aria-hidden />
+      <div className="splitview-slot" ref={(n) => void (refs.slot.current = n)} inert={!open || undefined}>
+        <div
+          className="splitview-handle"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={ctx.labels.resize}
+          aria-controls={paneId}
+          aria-valuenow={ctx.width}
+          aria-valuetext={`${ctx.width}px`}
+          aria-valuemin={ctx.min}
+          aria-valuemax={Number.isFinite(ctx.max) ? ctx.max : undefined}
+          tabIndex={0}
+          onPointerDown={onHandleDown}
+          onPointerMove={onHandleMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onLostPointerCapture={endDrag}
+          onDoubleClick={ctx.resetWidth}
+          onKeyDown={onHandleKey}
+        >
+          <span className="splitview-grip" />
+        </div>
+        <div className="splitview-clip">
+          {/* The pane's own props come last: the sheet's role, focus target and swipe must not be replaced. */}
+          <section
+            {...rest}
+            ref={mergeRefs(refs.pane, ref)}
+            id={paneId}
+            className={cx("splitview-pane", className)}
+            tabIndex={-1}
+            role={modal ? "dialog" : (role ?? (named ? "region" : undefined))}
+            aria-modal={modal || undefined}
+            aria-label={ariaLabel}
+            aria-labelledby={labelledBy ?? (!ariaLabel && ctx.hasTitle ? ctx.ids.title : undefined)}
+            onPointerDown={(e) => { onPointerDown?.(e); onSwipeDown(e); }}
+            onPointerMove={(e) => { onPointerMove?.(e); onSwipeMove(e); }}
+            onPointerUp={(e) => { onPointerUp?.(e); onSwipeEnd(e); }}
+            onPointerCancel={(e) => { onPointerCancel?.(e); onSwipeEnd(e); }}
+          >
+            {mounted && (open ? children : kept.current)}
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}
+
+const icon = (d: ReactNode) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{d}</svg>
+);
+const Back = () => icon(<><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></>);
+const Up = () => icon(<path d="m18 15-6-6-6 6" />);
+const Down = () => icon(<path d="m6 9 6 6 6-6" />);
+const Close = () => icon(<><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>);
+const Alert = () => icon(<><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></>);
+
+export interface SplitViewPaneHeaderProps extends Omit<ComponentProps<"header">, "title"> {
+  /** The pane's accessible name. */
+  title: ReactNode;
+  /** A short id or detail beside the title (hidden on a phone). */
+  subtitle?: ReactNode;
+  /** Previous / next buttons; default to the SplitView's `navigation`. null disables one. */
+  onPrev?: (() => void) | null;
+  onNext?: (() => void) | null;
+  /** Extra actions (a menu button…) go between ↑ / ↓ and close. */
+  children?: ReactNode;
+}
+
+/** Title, subtitle, ↑ / ↓, extra actions and close; on a phone a back button instead of close. */
+function SplitViewPaneHeader({ title, subtitle, onPrev, onNext, className, children, ...rest }: SplitViewPaneHeaderProps) {
+  const ctx = useCtx("PaneHeader");
+  const { labels, markTitle } = ctx;
+  useLayoutEffect(() => {
+    markTitle(true);
+    return () => markTitle(false);
+  }, [markTitle]);
+  const own = onPrev !== undefined || onNext !== undefined;
+  const prev = own ? onPrev && (() => ctx.attempt("switch", onPrev)) : ctx.navigation?.goPrev;
+  const next = own ? onNext && (() => ctx.attempt("switch", onNext)) : ctx.navigation?.goNext;
+  return (
+    <header className={cx("splitview-header", className)} {...rest}>
+      <IconButton className="splitview-back" label={labels.back} icon={<Back />} onClick={ctx.requestClose} />
+      <div className="splitview-titles">
+        <h2 id={ctx.ids.title} className="splitview-title">{title}</h2>
+        {subtitle != null && <span className="splitview-subtitle">{subtitle}</span>}
+      </div>
+      {(own || ctx.navigation) && (
+        <>
+          <IconButton label={labels.prev} icon={<Up />} disabled={!prev} onClick={() => prev?.()} />
+          <IconButton label={labels.next} icon={<Down />} disabled={!next} onClick={() => next?.()} />
+        </>
+      )}
+      {children}
+      <span className="splitview-sep" aria-hidden />
+      <IconButton className="splitview-close" label={labels.close} icon={<Close />} aria-keyshortcuts="Escape" onClick={ctx.requestClose} />
+    </header>
+  );
+}
+
+/** The scrolling middle. It returns to the top and slides in when the item changes. */
+function SplitViewPaneBody({ className, ...rest }: ComponentProps<"div">) {
+  return <div className={cx("splitview-body", className)} {...rest} />;
+}
+
+/** Actions pinned under the body. While `dirty` blocks a close or move, the confirmation takes its place. */
+function SplitViewPaneFooter({ className, children, ref, ...rest }: ComponentProps<"footer">) {
+  const ctx = useCtx("PaneFooter");
+  const { asking, labels, refs } = ctx;
+  const askRef = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  // The footer morphs between its two heights; the question rises in.
+  useLayoutEffect(() => {
+    const f = refs.footer.current;
+    if (first.current || !f) return void (first.current = false);
+    const from = refs.morphFrom.current, to = f.offsetHeight;
+    refs.morphFrom.current = 0;
+    if (from && Math.abs(from - to) > 1) animateOnce(f, "morph", [{ height: `${from}px` }, { height: `${to}px` }], { duration: duration("--dur"), easing: easing("--ease-out") });
+    const g = asking ? askRef.current : f.firstElementChild;
+    if (g) animateOnce(g, "enter", [{ opacity: 0, translate: `0 ${asking ? px(f, "--drop") * 0.67 : 0}px` }, { opacity: 1, translate: "0 0" }], { duration: duration("--dur"), easing: easing("--ease-out"), fill: "backwards" });
+  }, [asking]);
+  // Toasts rise above an open footer that sits on the viewport bottom (the phone sheet, a full-height pane): toast.css
+  // reads its top edge, measured from the viewport bottom, as --splitview-footer-space on :root. It is cleared once the
+  // pane has closed. shortcut: one open SplitView at a time; a second would overwrite (and clear) the first's value.
+  const clearSpace = useRef(0);
+  useLayoutEffect(() => {
+    const f = refs.footer.current;
+    if (!ctx.open || !f) return;
+    const root = document.documentElement.style;
+    clearTimeout(clearSpace.current);
+    const set = () => {
+      // The pane, not the footer, reaches the bottom: on a phone the sheet keeps the safe-area inset under the footer.
+      const down = (refs.pane.current ?? f).getBoundingClientRect().bottom >= innerHeight - 1;
+      root.setProperty("--splitview-footer-space", `${down ? Math.max(0, innerHeight - f.getBoundingClientRect().top) : 0}px`);
+    };
+    set();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(set) : null;
+    ro?.observe(f);
+    addEventListener("resize", set);
+    return () => {
+      ro?.disconnect();
+      removeEventListener("resize", set);
+      clearSpace.current = window.setTimeout(() => root.removeProperty("--splitview-footer-space"), reducedMotion() ? 0 : duration("--dur"));
+    };
+  }, [ctx.open]);
+  return (
+    <footer
+      ref={mergeRefs(refs.footer, ref)}
+      className={cx("splitview-footer", className)}
+      data-asking={asking ? "" : undefined}
+      {...rest}
+    >
+      <div className="splitview-footer-main" hidden={!!asking}>{children}</div>
+      <div className="splitview-ask" ref={askRef} hidden={!asking}>
+        <span className="splitview-ask-text" role="alert">
+          {asking && <><Alert />{asking === "switch" ? labels.askSwitch : labels.askClose}</>}
+        </span>
+        <Button variant="secondary" data-splitview-keep="" onClick={ctx.keep}>{labels.keepEditing}</Button>
+        <Button variant="danger" onClick={ctx.discard}>{asking === "switch" ? labels.discardSwitch : labels.discardClose}</Button>
+      </div>
+    </footer>
+  );
+}
+
+export interface SplitViewStatusProps extends ComponentProps<"span"> {
+  /** dirty: warning dot (it pulses whenever the text changes); saved: success. */
+  state?: "idle" | "dirty" | "saved";
+}
+
+/** Save state on the footer's start side ("저장하지 않은 변경 2건"). Announced politely. */
+function SplitViewStatus({ state = "idle", className, children, ...rest }: SplitViewStatusProps) {
+  return (
+    <span role="status" className={cx("splitview-status", className)} data-state={state} {...rest}>
+      {/* Keyed by the text so the pulse replays on each change. */}
+      <span className="splitview-status-dot" key={typeof children === "string" || typeof children === "number" ? children : undefined} aria-hidden />
+      {children}
+    </span>
+  );
+}
+
+export const SplitView = Object.assign(SplitViewRoot, {
+  List: SplitViewList,
+  Pane: SplitViewPane,
+  PaneHeader: SplitViewPaneHeader,
+  PaneBody: SplitViewPaneBody,
+  PaneFooter: SplitViewPaneFooter,
+  Status: SplitViewStatus,
+});
+export { SplitViewList, SplitViewPane, SplitViewPaneHeader, SplitViewPaneBody, SplitViewPaneFooter, SplitViewStatus };

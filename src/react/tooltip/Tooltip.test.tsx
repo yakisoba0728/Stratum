@@ -1,0 +1,181 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { Tooltip } from "./Tooltip.js";
+import { installPopoverShim } from "../popover/test-popover.js";
+
+beforeAll(installPopoverShim);
+beforeEach(() => {
+  document.documentElement.dataset.motion = "reduce";
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  // Let any warm-up lapse so tests don't leak into each other.
+  fireEvent.keyDown(window, { key: "Escape" });
+  vi.advanceTimersByTime(2000);
+  vi.useRealTimers();
+});
+
+const bubble = () => document.getElementById("st-tooltip");
+const shown = () => !!bubble()?.matches(":popover-open");
+
+function Toolbar() {
+  return (
+    <>
+      <Tooltip content="굵게" shortcut="⌘B"><button aria-label="굵게" title="굵게">B</button></Tooltip>
+      <Tooltip content="링크 넣기"><button aria-label="링크">L</button></Tooltip>
+    </>
+  );
+}
+
+describe("Tooltip", () => {
+  it("shows after a 500ms hover with its text and shortcut, and drops the child's title", () => {
+    render(<Toolbar />);
+    const b = screen.getByRole("button", { name: "굵게" });
+    expect(b).not.toHaveAttribute("title");
+    fireEvent.pointerEnter(b, { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(400));
+    expect(shown()).toBe(false);
+    act(() => void vi.advanceTimersByTime(150));
+    expect(shown()).toBe(true);
+    expect(bubble()).toHaveTextContent("굵게⌘B");
+    expect(bubble()?.getAttribute("popover")).toMatch(/^(hint|manual)$/);
+  });
+
+  it("warm-up: a neighbour shows at once; a different text is announced through aria-describedby", () => {
+    render(<Toolbar />);
+    const [b, l] = screen.getAllByRole("button");
+    fireEvent.pointerEnter(b, { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(500));
+    fireEvent.pointerLeave(b, { pointerType: "mouse" });
+    fireEvent.pointerEnter(l, { pointerType: "mouse" });
+    expect(shown()).toBe(true);
+    expect(bubble()).toHaveTextContent("링크 넣기");
+    expect(l).toHaveAccessibleDescription("링크 넣기");
+    expect(b).not.toHaveAttribute("aria-describedby");
+    fireEvent.pointerLeave(l, { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(150));
+    expect(shown()).toBe(false);
+  });
+
+  it("keyboard focus shows it at once and Escape hides it without reaching others", () => {
+    const outer = vi.fn();
+    render(<div onKeyDown={outer}><Toolbar /></div>);
+    const b = screen.getByRole("button", { name: "굵게" });
+    act(() => b.focus());
+    expect(shown()).toBe(true);
+    fireEvent.keyDown(b, { key: "Escape" });
+    expect(shown()).toBe(false);
+    expect(outer).not.toHaveBeenCalled();
+  });
+
+  it("a long touch press shows it and swallows the click", () => {
+    const onClick = vi.fn();
+    render(<Tooltip content="새로 고침"><button onClick={onClick}>R</button></Tooltip>);
+    const r = screen.getByRole("button");
+    fireEvent.pointerDown(r, { pointerType: "touch" });
+    act(() => void vi.advanceTimersByTime(500));
+    expect(shown()).toBe(true);
+    fireEvent.pointerUp(r, { pointerType: "touch" });
+    fireEvent.click(r);
+    expect(onClick).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(1600));
+    expect(shown()).toBe(false);
+  });
+
+  it("disabled: a long touch press is left alone (no bubble, the context menu and the click go through)", () => {
+    const onClick = vi.fn();
+    const { rerender } = render(<Tooltip content="새로 고침" disabled><button onClick={onClick}>R</button></Tooltip>);
+    const r = screen.getByRole("button");
+    fireEvent.pointerDown(r, { pointerType: "touch" });
+    act(() => void vi.advanceTimersByTime(700));
+    const menu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+    Object.defineProperty(menu, "pointerType", { value: "touch" });
+    r.dispatchEvent(menu);
+    fireEvent.pointerUp(r, { pointerType: "touch" });
+    fireEvent.click(r);
+    expect(shown()).toBe(false);
+    expect(menu.defaultPrevented).toBe(false);
+    expect(onClick).toHaveBeenCalledOnce();
+
+    // Disabled while the press is held: the pending long press is dropped too.
+    rerender(<Tooltip content="새로 고침"><button onClick={onClick}>R</button></Tooltip>);
+    fireEvent.pointerDown(r, { pointerType: "touch" });
+    rerender(<Tooltip content="새로 고침" disabled><button onClick={onClick}>R</button></Tooltip>);
+    act(() => void vi.advanceTimersByTime(700));
+    fireEvent.click(r);
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  it("follows a swapped child element: the new one is attached, the old one let go", async () => {
+    const ui = (link: boolean) => (
+      <Tooltip content="공유">{link ? <a href="#share">공유 링크</a> : <button>공유 버튼</button>}</Tooltip>
+    );
+    const { rerender } = render(ui(false));
+    const old = screen.getByRole("button");
+    rerender(ui(true));
+    await act(async () => {});
+    fireEvent.pointerEnter(old, { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(600));
+    expect(shown()).toBe(false);
+    const a = screen.getByRole("link");
+    fireEvent.pointerEnter(a, { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(600));
+    expect(shown()).toBe(true);
+    expect(a).toHaveAccessibleDescription("공유");
+  });
+
+  it("stays up across re-renders of its owner (the merged ref is new each time)", async () => {
+    const ui = (n: number) => <Tooltip content={`알림 ${n}개`}><button aria-label="알림">N</button></Tooltip>;
+    const { rerender } = render(ui(1));
+    const b = screen.getByRole("button");
+    act(() => b.focus());
+    expect(shown()).toBe(true);
+    rerender(ui(2));
+    await act(async () => {});
+    expect(shown()).toBe(true);
+    expect(bubble()).toHaveTextContent("알림 2개");
+  });
+
+  it("disabled: never shows, and hides when it turns on while shown", () => {
+    const ui = (disabled: boolean) => <Tooltip content="보관" disabled={disabled}><button>보관</button></Tooltip>;
+    const { rerender } = render(ui(true));
+    const b = screen.getByRole("button");
+    fireEvent.pointerEnter(b, { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(600));
+    expect(shown()).toBe(false);
+    fireEvent.pointerLeave(b, { pointerType: "mouse" });
+    rerender(ui(false));
+    act(() => b.focus());
+    expect(shown()).toBe(true);
+    rerender(ui(true));
+    expect(shown()).toBe(false);
+    expect(b).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("controlled: shows from `open`, and a hover only asks", () => {
+    const onOpenChange = vi.fn();
+    const ui = (open: boolean) => <Tooltip content="다운로드" open={open} onOpenChange={onOpenChange}><button>D</button></Tooltip>;
+    const { rerender } = render(ui(false));
+    const b = screen.getByRole("button");
+    fireEvent.pointerEnter(b, { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(600));
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(shown()).toBe(false);
+    rerender(ui(true));
+    expect(shown()).toBe(true);
+    onOpenChange.mockClear();
+    fireEvent.keyDown(b, { key: "Escape" });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    rerender(ui(false));
+    expect(shown()).toBe(false);
+  });
+
+  it("uncontrolled defaultOpen shows it on mount and reports a hide", () => {
+    const onOpenChange = vi.fn();
+    render(<Tooltip content="새 기능" defaultOpen onOpenChange={onOpenChange}><button>?</button></Tooltip>);
+    expect(shown()).toBe(true);
+    fireEvent.keyDown(screen.getByRole("button"), { key: "Escape" });
+    expect(shown()).toBe(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+});

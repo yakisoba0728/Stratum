@@ -1,0 +1,71 @@
+/* Field: label above, one bordered control box for every input on every screen (from PgBase forms.css).
+   Focus: accent border and a 3px 30% ring that grows out of the edge (reduced motion starts it at full width, so it only
+   fades). Invalid keeps the danger edge; the ring stays accent so focus still shows. Read-only/disabled: quieter fill,
+   muted value. The same box wraps composite controls (`.field-box`: adornments, buttons, the Select trigger). */
+.field { display: grid; gap: 6px; min-width: 0; }
+.field-label { display: flex; align-items: center; gap: 4px; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; transition: color var(--dur) var(--ease-out); }
+.field-required { color: var(--color-danger); }
+.field-control {
+  display: block; width: 100%; min-width: 0; height: var(--control-md); padding: 0 12px;
+  border: 1px solid var(--color-border-control); border-radius: var(--radius-md);
+  background-color: var(--color-surface); color: var(--color-text);
+  outline: 0 solid transparent;
+  transition: border-color var(--dur) var(--ease-out), outline-color var(--dur) var(--ease-out), outline-width var(--dur) var(--ease-out), background-color var(--dur);
+}
+.field-control::placeholder, .field-input::placeholder { color: var(--color-text-hint); }
+/* :read-only matches every non-editable element (a <div> box, a <button> trigger), so it is narrowed to real text fields. */
+.field-control:hover:not(:focus-within, :disabled, :is(input, textarea):read-only, :has(> .field-input:is(:read-only, :disabled)), [aria-invalid="true"], :has([aria-invalid="true"])) { border-color: var(--color-text-hint); }
+.field-control:focus-within { border-color: var(--color-accent); outline: 3px solid var(--color-focus-ring); outline-offset: 0; }
+.field-control:is([aria-invalid="true"], :has([aria-invalid="true"])) { border-color: var(--color-danger); }
+.field-control:is(input, textarea):is(:read-only, :disabled), button.field-control:disabled, .field-box:has(> .field-input:is(:read-only, :disabled)) { background-color: var(--color-surface-1); color: var(--color-text-hint); }
+.field-control.mono { font-family: var(--font-mono); font-size: var(--text-sm); }
+.field-control.control-sm { height: var(--control-sm); padding: 0 8px; border-radius: var(--radius-sm); font-size: var(--text-sm); }
+textarea.field-control { height: auto; min-height: calc(var(--text-base--line-height) * 4 + 16px); padding-block: 8px; resize: vertical; }
+.field-hint, .field-error { font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-text-hint); }
+.field-error { color: var(--color-danger); animation: st-reveal var(--dur) var(--ease-out); }
+/* Stratum: the label takes the accent while its field has focus, the danger colour while it is invalid. */
+.field:focus-within .field-label { color: var(--color-accent); }
+.field:has([aria-invalid="true"]) .field-label { color: var(--color-danger); }
+@media (prefers-reduced-motion: reduce) { .field-control { outline-width: 3px; } }
+:root[data-motion="reduce"] .field-control { outline-width: 3px; }
+
+/* Field (React): hint, error and caps-lock rows ease their height open (grid 0fr → 1fr) while the text slides in.
+   The 6px spacing lives inside each row, so a closed row takes no room. */
+.field:has(> .field-reveal) { gap: 0; }
+.field:has(> .field-reveal) > .field-label { margin-bottom: 6px; }
+.field-aside { margin-left: auto; font: var(--text-xs) / var(--text-xs--line-height) var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 400; color: var(--color-text-hint); }
+.field-aside:empty { display: none; }
+.field-reveal { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-in); }
+.field-reveal > div { min-height: 0; overflow: hidden; }
+.field-reveal p {
+  display: flex; align-items: flex-start; gap: 6px; margin: 0; padding-top: 6px;
+  font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-text-hint);
+  translate: 0 calc(-1 * var(--rise)); animation: none;
+  /* A closed row's text leaves the accessibility tree once it has collapsed (the live region around it stays). */
+  visibility: hidden; transition: translate var(--dur) var(--ease-in), visibility 0s var(--dur);
+}
+.field-reveal p > svg { width: 14px; height: 14px; flex: none; margin-top: 2px; }
+.field-reveal[data-open] { grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out); }
+.field-reveal[data-open] p { translate: 0 0; visibility: visible; transition: translate var(--dur-slow) var(--ease-out), visibility 0s; }
+.field-reveal[data-tone="danger"] p { color: var(--color-danger); }
+.field-reveal[data-tone="warning"] p { color: var(--color-warning); }
+.field-reveal p.field-swap { animation: st-rise-in var(--dur) var(--ease-out); }
+:root[data-motion="reduce"] .field-reveal { transition-property: opacity; }
+
+/* Composite box: adornments, the bare input and small buttons share one control box. */
+.field-box { display: flex; align-items: center; gap: 8px; overflow: hidden; cursor: text; }
+.field-input { flex: 1; align-self: stretch; min-width: 0; width: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; outline: 0; }
+.field-input:focus-visible { outline: 0; }
+.field-affix { flex: none; color: var(--color-text-hint); font: var(--text-sm) / 1 var(--font-mono); white-space: nowrap; }
+.field-affix:first-child { margin-right: -4px; }
+.field-box > svg { width: var(--icon-sm); height: var(--icon-sm); flex: none; color: var(--color-text-hint); }
+.field-box .icon-btn > svg { width: var(--icon-sm); height: var(--icon-sm); }
+.field-box > :is(.icon-btn, .field-trail, .field-steppers):last-child { margin-right: -6px; }
+.field-box.control-sm { gap: 6px; }
+.field-box.control-sm .icon-btn-xs { width: 24px; height: 24px; }
+
+/* Revert: each restored box blinks once with the accent. */
+.field-control.field-flash { animation: field-flash calc(var(--dur-slow) * 2) var(--ease-out) backwards; }
+@keyframes field-flash { from { background-color: var(--color-accent-soft); border-color: var(--color-accent); } }
+/* The caps-lock row replaces its text node each time it opens (so it is announced again); the new node still slides in. */
+@starting-style { .field-reveal[data-tone="warning"][data-open] p { translate: 0 calc(-1 * var(--rise)); } }

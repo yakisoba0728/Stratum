@@ -1,0 +1,363 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createRef, useState } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { registerModal } from "../internal/layers.js";
+import { AppShell, Breadcrumb, Nav, PageHeader, PageTransition, type AppShellProps } from ".";
+
+function Demo({ onSelect = () => {}, ...shell }: Partial<AppShellProps> & { onSelect?: (id: string) => void }) {
+  const [page, setPage] = useState("web");
+  const item = (id: string, label: string) => (
+    <Nav.Item href={`/${id}`} label={label} current={page === id} onSelect={(e) => { e.preventDefault(); setPage(id); onSelect(id); }} />
+  );
+  return (
+    <AppShell
+      {...shell}
+      sidebar={
+        <Nav>
+          <Nav.Brand href="/" mark="A">Acme</Nav.Brand>
+          <Nav.Search />
+          <Nav.List>
+            <Nav.Section label="작업 공간">
+              {item("home", "홈")}
+              <Nav.Item label="프로젝트">
+                {item("web", "웹사이트 개편")}
+                {item("app", "모바일 앱")}
+              </Nav.Item>
+            </Nav.Section>
+            <Nav.Section label="관리">
+              {item("billing", "결제")}
+              <Nav.Item label="SSO" disabled onSelect={() => onSelect("sso")} />
+              <Nav.Item label="새로 고침" onSelect={() => onSelect("refresh")} />
+            </Nav.Section>
+          </Nav.List>
+          <Nav.Footer><Nav.RailToggle /></Nav.Footer>
+        </Nav>
+      }
+    >
+      <PageHeader title={page} breadcrumb={<Breadcrumb><Breadcrumb.Item href="/">작업 공간</Breadcrumb.Item><Breadcrumb.Item current>{page}</Breadcrumb.Item></Breadcrumb>} />
+      <PageTransition page={page}>본문</PageTransition>
+    </AppShell>
+  );
+}
+
+const link = (name: string) => screen.getByRole("link", { name });
+const realMatchMedia = window.matchMedia;
+afterEach(() => { window.matchMedia = realMatchMedia; });
+const phone = () => {
+  window.matchMedia = (q: string) => ({ matches: q.includes("max-width: 900px"), media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false }) as MediaQueryList;
+};
+
+describe("Nav", () => {
+  it("renders a navigation landmark with links, the current page, and a header", () => {
+    render(<Demo />);
+    expect(screen.getByRole("navigation", { name: "주 메뉴" })).toBeInTheDocument();
+    expect(link("웹사이트 개편")).toHaveAttribute("aria-current", "page");
+    expect(link("웹사이트 개편")).toHaveAttribute("href", "/web");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("web");
+    expect(screen.getByRole("navigation", { name: "위치" })).toHaveTextContent("작업 공간");
+  });
+
+  it("selects items; a disabled one is aria-disabled and does nothing", async () => {
+    const onSelect = vi.fn();
+    render(<Demo onSelect={onSelect} />);
+    await userEvent.click(link("결제"));
+    expect(onSelect).toHaveBeenLastCalledWith("billing");
+    expect(link("결제")).toHaveAttribute("aria-current", "page");
+    expect(link("웹사이트 개편")).not.toHaveAttribute("aria-current");
+    await userEvent.click(screen.getByRole("button", { name: "새로 고침" }));
+    expect(onSelect).toHaveBeenLastCalledWith("refresh");
+    expect(link("SSO")).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(link("SSO"));
+    expect(onSelect).not.toHaveBeenCalledWith("sso");
+  });
+
+  it("sections and groups fold", async () => {
+    const { container } = render(<Demo />);
+    const group = screen.getByRole("button", { name: "프로젝트" });
+    expect(group).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(group);
+    expect(group).toHaveAttribute("aria-expanded", "false");
+    expect(document.getElementById(group.getAttribute("aria-controls")!)).toHaveAttribute("data-closed");
+    const section = screen.getByRole("button", { name: "관리" });
+    await userEvent.click(section);
+    expect(section).toHaveAttribute("aria-expanded", "false");
+    expect(container.querySelectorAll(".nav-box[data-closed]")).toHaveLength(2);
+  });
+
+  it("keeps one tab stop in the list and moves with arrows, Home and End", async () => {
+    render(<Demo />);
+    const stops = () => document.querySelectorAll('.nav-list [tabindex="0"]');
+    expect(stops()).toHaveLength(1);
+    expect(stops()[0]).toBe(link("웹사이트 개편"));
+    link("웹사이트 개편").focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(link("모바일 앱")).toHaveFocus();
+    await userEvent.keyboard("{End}");
+    expect(screen.getByRole("button", { name: "새로 고침" })).toHaveFocus(); // the disabled item is skipped
+    await userEvent.keyboard("{Home}");
+    expect(screen.getByRole("button", { name: "작업 공간" })).toHaveFocus();
+    expect(stops()).toHaveLength(1);
+  });
+
+  it("search dims non-matches and Enter opens the first match", async () => {
+    const onSelect = vi.fn();
+    render(<Demo onSelect={onSelect} />);
+    const box = screen.getByRole("searchbox", { name: "메뉴 검색" });
+    await userEvent.type(box, "모바");
+    expect(link("홈")).toHaveAttribute("data-dim");
+    expect(link("모바일 앱")).not.toHaveAttribute("data-dim");
+    expect(screen.getByRole("button", { name: "프로젝트" })).not.toHaveAttribute("data-dim");
+    await userEvent.keyboard("{Enter}");
+    expect(onSelect).toHaveBeenLastCalledWith("app");
+    await userEvent.keyboard("{Escape}");
+    expect(box).toHaveValue("");
+  });
+});
+
+describe("AppShell", () => {
+  it("collapses to the rail with the toggle and ⌘\\; the rail group header opens its current entry", async () => {
+    const onRailChange = vi.fn();
+    const { container } = render(<Demo onRailChange={onRailChange} />);
+    await userEvent.click(screen.getByRole("button", { name: "사이드바 접기" }));
+    expect(onRailChange).toHaveBeenLastCalledWith(true);
+    expect(container.querySelector(".shell")).toHaveAttribute("data-rail");
+    expect(screen.getByRole("button", { name: "사이드바 펼치기" })).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(link("결제"));
+    await userEvent.click(screen.getByRole("button", { name: "프로젝트" }));
+    expect(link("웹사이트 개편")).toHaveAttribute("aria-current", "page");
+    await userEvent.keyboard("{Control>}\\{/Control}");
+    expect(onRailChange).toHaveBeenLastCalledWith(false);
+    expect(container.querySelector(".shell")).not.toHaveAttribute("data-rail");
+  });
+
+  it("at ≤900px the sidebar is a drawer: the menu button opens it, Escape closes it and focus returns", async () => {
+    window.matchMedia = (q: string) => ({ matches: q.includes("max-width: 900px"), media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false }) as MediaQueryList;
+    const { container } = render(<Demo />);
+    const sidebar = container.querySelector(".shell-sidebar") as HTMLElement;
+    const menu = screen.getByRole("button", { name: "메뉴 열기" });
+    expect(sidebar).toHaveAttribute("inert");
+    await userEvent.click(menu);
+    expect(menu).toHaveAttribute("aria-expanded", "true");
+    expect(sidebar).not.toHaveAttribute("inert");
+    expect(container.querySelector(".shell-main")).toHaveAttribute("inert");
+    link("결제").focus();
+    await userEvent.keyboard("{Escape}");
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    expect(menu).toHaveFocus();
+    // Picking an item closes it too.
+    await userEvent.click(menu);
+    await userEvent.click(link("홈"));
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("home");
+    // The bar shows the page title (hidden from readers: the heading already says it).
+    expect(container.querySelector(".shell-bar-title")).toHaveTextContent("home");
+  });
+
+  it("renders links through renderLink", () => {
+    const renderLink = vi.fn((p) => <a {...p} data-router="" />);
+    render(<Demo renderLink={renderLink} />);
+    expect(link("홈")).toHaveAttribute("data-router");
+    expect(screen.getByRole("link", { name: "작업 공간" })).toHaveAttribute("data-router");
+  });
+});
+
+describe("refs, ids and handlers pass through", () => {
+  it("every part takes a ref without losing its own behaviour", async () => {
+    const refs = { shell: createRef<HTMLDivElement>(), list: createRef<HTMLDivElement>(), search: createRef<HTMLInputElement>(), brand: createRef<HTMLElement>(), crumb: createRef<HTMLElement>(), page: createRef<HTMLDivElement>() };
+    const onListKey = vi.fn();
+    const onSelect = vi.fn();
+    render(
+      <AppShell
+        ref={refs.shell}
+        sidebar={
+          <Nav>
+            <Nav.Brand ref={refs.brand} href="/">Acme</Nav.Brand>
+            <Nav.Search ref={refs.search} />
+            <Nav.List ref={refs.list} id="menu-list" onKeyDown={onListKey}>
+              <Nav.Item href="/a" label="알림" onSelect={(e) => { e.preventDefault(); onSelect("a"); }} />
+              <Nav.Item href="/b" label="결제" onSelect={(e) => { e.preventDefault(); onSelect("b"); }} />
+            </Nav.List>
+          </Nav>
+        }
+      >
+        <PageHeader title="알림" breadcrumb={<Breadcrumb><Breadcrumb.Item ref={refs.crumb} href="/">홈</Breadcrumb.Item></Breadcrumb>} />
+        <PageTransition ref={refs.page} page="a">본문</PageTransition>
+      </AppShell>,
+    );
+    expect(refs.shell.current).toHaveClass("shell");
+    expect(refs.list.current).toHaveClass("nav-list");
+    expect(refs.list.current).toHaveAttribute("id", "menu-list");
+    expect(refs.search.current).toBe(screen.getByRole("searchbox", { name: "메뉴 검색" }));
+    expect(refs.brand.current).toBe(link("Acme"));
+    expect(refs.crumb.current).toBe(link("홈"));
+    expect(refs.page.current).toHaveClass("page-content");
+    // The list still walks with the arrows (and the user's handler runs first); ⌘K / Ctrl+K still reaches the search.
+    link("알림").focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(link("결제")).toHaveFocus();
+    expect(onListKey).toHaveBeenCalled();
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(refs.search.current).toHaveFocus();
+    await userEvent.keyboard("결");
+    expect(link("알림")).toHaveAttribute("data-dim");
+    await userEvent.keyboard("{Enter}");
+    expect(onSelect).toHaveBeenLastCalledWith("b");
+  });
+
+  it("PageTransition with a ref still plays its entrance when motion is on", () => {
+    const animate = vi.fn(() => ({ finished: Promise.resolve(), cancel() {} }) as unknown as Animation);
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, "animate");
+    Element.prototype.animate = animate;
+    try {
+      const ref = createRef<HTMLDivElement>();
+      const { rerender } = render(<PageTransition ref={ref} page="a"><div data-stagger><p>하나</p></div></PageTransition>);
+      rerender(<PageTransition ref={ref} page="b"><div data-stagger><p>하나</p></div></PageTransition>);
+      expect(animate).toHaveBeenCalled();
+      expect(ref.current).toHaveClass("page-content");
+    } finally {
+      if (had) Object.defineProperty(Element.prototype, "animate", had);
+      else delete (Element.prototype as { animate?: unknown }).animate;
+    }
+  });
+});
+
+describe("AppShell drawer", () => {
+  it("is a named modal dialog only in the drawer layout; defaultDrawerOpen starts it open", () => {
+    const { container, unmount } = render(<Demo />);
+    expect(container.querySelector(".shell-sidebar")).not.toHaveAttribute("role");
+    unmount();
+    phone();
+    const closed = render(<Demo />);
+    expect(closed.container.querySelector(".shell-sidebar")).not.toHaveAttribute("role");
+    closed.unmount();
+    render(<Demo defaultDrawerOpen drawerLabel="사이드 메뉴" />);
+    expect(screen.getByRole("dialog", { name: "사이드 메뉴" })).toHaveAttribute("aria-modal", "true");
+    expect(screen.getByRole("button", { name: "메뉴 열기", hidden: true })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("Escape leaves the drawer open while a dialog is over it", async () => {
+    phone();
+    render(<Demo defaultDrawerOpen />);
+    const menu = screen.getByRole("button", { name: "메뉴 열기", hidden: true });
+    const off = registerModal(document.createElement("dialog"));
+    fireEvent.keyDown(link("홈"), { key: "Escape" });
+    expect(menu).toHaveAttribute("aria-expanded", "true");
+    off();
+    fireEvent.keyDown(link("홈"), { key: "Escape" });
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("registers its key listener once, even with an inline onDrawerOpenChange", () => {
+    phone();
+    const add = vi.spyOn(document, "addEventListener");
+    function Controlled() {
+      const [open, setOpen] = useState(false);
+      return <Demo drawerOpen={open} onDrawerOpenChange={(o) => setOpen(o)} />;
+    }
+    render(<Controlled />);
+    const before = add.mock.calls.filter(([t]) => t === "keydown").length;
+    act(() => screen.getByRole("button", { name: "메뉴 열기" }).click());
+    fireEvent.keyDown(link("홈"), { key: "Escape" });
+    act(() => screen.getByRole("button", { name: "메뉴 열기" }).click());
+    expect(add.mock.calls.filter(([t]) => t === "keydown").length).toBe(before);
+    add.mockRestore();
+  });
+});
+
+describe("Nav.Search", () => {
+  it("controlled: the query comes from `value` and typing reports through onValueChange", async () => {
+    const onValueChange = vi.fn();
+    function Controlled() {
+      const [q, setQ] = useState("모바");
+      return (
+        <Nav>
+          <Nav.Search value={q} onValueChange={(v) => { onValueChange(v); setQ(v.replace("x", "")); }} />
+          <Nav.List>
+            <Nav.Item href="/h" label="홈" />
+            <Nav.Item href="/m" label="모바일 앱" />
+          </Nav.List>
+        </Nav>
+      );
+    }
+    render(<Controlled />);
+    const box = screen.getByRole("searchbox");
+    expect(box).toHaveValue("모바");
+    expect(link("홈")).toHaveAttribute("data-dim");
+    await userEvent.type(box, "x");
+    expect(onValueChange).toHaveBeenLastCalledWith("모바x");
+    expect(box).toHaveValue("모바");
+    await userEvent.keyboard("{Escape}");
+    expect(box).toHaveValue("");
+    expect(link("홈")).not.toHaveAttribute("data-dim");
+  });
+
+  it("defaultValue starts the filter", () => {
+    render(<Nav><Nav.Search defaultValue="홈" /><Nav.List><Nav.Item href="/h" label="홈" /><Nav.Item href="/b" label="결제" /></Nav.List></Nav>);
+    expect(link("결제")).toHaveAttribute("data-dim");
+  });
+});
+
+describe("shortcut hints", () => {
+  const platform = (p: string) => Object.defineProperty(navigator, "platform", { value: p, configurable: true });
+  afterEach(() => platform(""));
+
+  it("say Ctrl off Apple platforms, ⌘ on them", () => {
+    platform("Win32");
+    const { unmount } = render(<Demo />);
+    expect(document.querySelector(".nav-search kbd")).toHaveTextContent("Ctrl K");
+    unmount();
+    platform("MacIntel");
+    render(<Demo />);
+    expect(document.querySelector(".nav-search kbd")).toHaveTextContent("⌘K");
+  });
+
+  it("hydrate without a mismatch: server HTML says Ctrl, a Mac client then shows ⌘", async () => {
+    platform("Win32");
+    const html = renderToString(<Demo />);
+    platform("MacIntel");
+    const el = document.createElement("div");
+    el.innerHTML = html;
+    document.body.append(el);
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const recoverable = vi.fn();
+    const root = await act(async () => hydrateRoot(el, <Demo />, { onRecoverableError: recoverable }));
+    expect(recoverable).not.toHaveBeenCalled();
+    expect(errors).not.toHaveBeenCalled();
+    expect(el.querySelector(".nav-search kbd")).toHaveTextContent("⌘K");
+    act(() => root.unmount());
+    el.remove();
+    errors.mockRestore();
+  });
+});
+
+describe("passthrough on the remaining parts", () => {
+  it("Nav, Section, Item, Footer, RailToggle, PageHeader and Breadcrumb take a ref, an id and a handler", () => {
+    const parts = ["nav", "section", "item", "footer", "toggle", "header", "crumbs"] as const;
+    const refs = Object.fromEntries(parts.map((p) => [p, createRef<HTMLElement>()])) as Record<(typeof parts)[number], ReturnType<typeof createRef<HTMLElement>>>;
+    const onClick = vi.fn();
+    const props = (p: (typeof parts)[number]) => ({ ref: refs[p] as never, id: `x-${p}`, onClick: () => onClick(p) });
+    render(
+      <AppShell sidebar={
+        <Nav {...props("nav")}>
+          <Nav.List>
+            <Nav.Section label="팀" {...props("section")}><Nav.Item label="일정" {...props("item")} /></Nav.Section>
+          </Nav.List>
+          <Nav.Footer {...props("footer")}><Nav.RailToggle {...props("toggle")} /></Nav.Footer>
+        </Nav>
+      }>
+        <PageHeader title="일정" {...props("header")} breadcrumb={<Breadcrumb {...props("crumbs")}><Breadcrumb.Item current>일정</Breadcrumb.Item></Breadcrumb>} />
+      </AppShell>,
+    );
+    for (const p of parts) {
+      expect(refs[p].current).toHaveAttribute("id", `x-${p}`);
+      onClick.mockClear();
+      fireEvent.click(refs[p].current!);
+      expect(onClick).toHaveBeenCalledWith(p);
+    }
+    // The toggle's own click still runs after the user's.
+    expect(refs.toggle.current).toHaveAccessibleName("사이드바 펼치기");
+  });
+});

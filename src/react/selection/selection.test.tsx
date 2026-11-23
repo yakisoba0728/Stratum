@@ -1,0 +1,191 @@
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { Checkbox, CheckboxGroup, Radio, RadioGroup, Switch } from ".";
+
+beforeAll(() => {
+  // jsdom has no matchMedia; the motion helpers read it.
+  window.matchMedia ??= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never;
+});
+
+describe("Checkbox", () => {
+  it("is a labelled checkbox whose description and error are linked, not part of the name", () => {
+    render(<Checkbox label="약관 동의" description="서비스 이용에 필요합니다." error="동의해야 합니다." />);
+    const c = screen.getByRole("checkbox", { name: "약관 동의" });
+    expect(c).toHaveAccessibleDescription("서비스 이용에 필요합니다. 동의해야 합니다.");
+    expect(c).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("works uncontrolled and reports changes", async () => {
+    const onCheckedChange = vi.fn();
+    render(<Checkbox label="주간 요약 받기" defaultChecked onCheckedChange={onCheckedChange} />);
+    const c = screen.getByRole("checkbox");
+    expect(c).toBeChecked();
+    await userEvent.click(screen.getByText("주간 요약 받기"));
+    expect(c).not.toBeChecked();
+    expect(onCheckedChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("follows a controlled value and toggles with Space", async () => {
+    function Demo() {
+      const [on, setOn] = useState(false);
+      return <Checkbox label="알림" checked={on} onCheckedChange={setOn} />;
+    }
+    render(<Demo />);
+    const c = screen.getByRole("checkbox");
+    c.focus();
+    await userEvent.keyboard(" ");
+    expect(c).toBeChecked();
+  });
+
+  it("reports indeterminate as mixed and keeps disabled native", () => {
+    render(<><Checkbox label="일부" indeterminate /><Checkbox label="잠김" disabled /></>);
+    expect(screen.getByRole("checkbox", { name: "일부" })).toBePartiallyChecked();
+    expect(screen.getByRole("checkbox", { name: "잠김" })).toBeDisabled();
+  });
+
+  it("puts className on the row and the ref on the input", () => {
+    let el: HTMLInputElement | null = null;
+    render(<Checkbox label="행" className="custom" ref={(e) => { el = e; }} />);
+    expect(screen.getByRole("checkbox").closest("label")).toHaveClass("check", "custom");
+    expect(el).toBe(screen.getByRole("checkbox"));
+  });
+});
+
+describe("CheckboxGroup", () => {
+  const Files = (p: { onValueChange?: (v: string[]) => void; defaultValue?: string[] }) => (
+    <CheckboxGroup label="공유할 파일" selectAll defaultValue={p.defaultValue} onValueChange={p.onValueChange}>
+      <Checkbox value="a" label="기획안.pdf" />
+      <Checkbox value="b" label="회의록.docx" />
+      <Checkbox value="c" label="일정표.xlsx" />
+      <Checkbox value="d" label="잠긴 파일" disabled />
+    </CheckboxGroup>
+  );
+
+  it("derives the parent's tri-state from the children", async () => {
+    render(<Files defaultValue={["a"]} />);
+    const all = screen.getByRole("checkbox", { name: "모두 선택" });
+    expect(all).toBePartiallyChecked();
+    await userEvent.click(screen.getByRole("checkbox", { name: "기획안.pdf" }));
+    expect(all).not.toBeChecked();
+    expect(all).not.toBePartiallyChecked();
+    expect(screen.getByRole("group", { name: "공유할 파일" })).toBeInTheDocument();
+  });
+
+  it("select-all checks every enabled child (cascading) and reports the final value once", async () => {
+    const onValueChange = vi.fn();
+    render(<Files onValueChange={onValueChange} />);
+    await userEvent.click(screen.getByRole("checkbox", { name: "모두 선택" }));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith(["a", "b", "c"]);
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "일정표.xlsx" })).toBeChecked());
+    expect(screen.getByRole("checkbox", { name: "잠긴 파일" })).not.toBeChecked();
+    // Every enabled child is on, so the next click clears them.
+    await userEvent.click(screen.getByRole("checkbox", { name: "모두 선택" }));
+    expect(onValueChange).toHaveBeenLastCalledWith([]);
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "기획안.pdf" })).not.toBeChecked());
+  });
+
+  it("is controlled through value", async () => {
+    function Demo() {
+      const [v, setV] = useState<string[]>(["x"]);
+      return (
+        <>
+          <CheckboxGroup label="채널" value={v} onValueChange={setV}>
+            <Checkbox value="x" label="이메일" />
+            <Checkbox value="y" label="문자" />
+          </CheckboxGroup>
+          <output>{v.join(",")}</output>
+        </>
+      );
+    }
+    render(<Demo />);
+    await userEvent.click(screen.getByRole("checkbox", { name: "문자" }));
+    expect(screen.getByRole("status")).toHaveTextContent("x,y");
+  });
+});
+
+describe("RadioGroup", () => {
+  const Billing = (p: { onValueChange?: (v: string) => void; value?: string }) => (
+    <RadioGroup label="결제 주기" defaultValue="monthly" value={p.value} onValueChange={p.onValueChange}>
+      <Radio value="monthly" label="매월" />
+      <Radio value="quarterly" label="분기" disabled />
+      <Radio value="yearly" label="매년" description="2개월 무료" />
+    </RadioGroup>
+  );
+
+  it("is a named radiogroup sharing one name", () => {
+    render(<Billing />);
+    expect(screen.getByRole("radiogroup", { name: "결제 주기" })).toBeInTheDocument();
+    const radios = screen.getAllByRole("radio");
+    expect(new Set(radios.map((r) => r.getAttribute("name"))).size).toBe(1);
+    expect(screen.getByRole("radio", { name: "매월" })).toBeChecked();
+  });
+
+  it("selects on click and reports the value (uncontrolled)", async () => {
+    const onValueChange = vi.fn();
+    render(<Billing onValueChange={onValueChange} />);
+    await userEvent.click(screen.getByRole("radio", { name: "매년" }));
+    expect(onValueChange).toHaveBeenCalledWith("yearly");
+    expect(screen.getByRole("radio", { name: "매년" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "매월" })).not.toBeChecked();
+  });
+
+  it("stays on a controlled value until the owner changes it", async () => {
+    const onValueChange = vi.fn();
+    render(<Billing value="monthly" onValueChange={onValueChange} />);
+    await userEvent.click(screen.getByRole("radio", { name: "매년" }));
+    expect(onValueChange).toHaveBeenCalledWith("yearly");
+    expect(screen.getByRole("radio", { name: "매월" })).toBeChecked();
+  });
+
+  it("arrow keys skip the disabled option", async () => {
+    render(<Billing />);
+    screen.getByRole("radio", { name: "매월" }).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getByRole("radio", { name: "매년" })).toHaveFocus();
+    expect(screen.getByRole("radio", { name: "매년" })).toBeChecked();
+  });
+});
+
+describe("group text", () => {
+  it("links a group's description and error to the fieldset; a radio group reports invalid", () => {
+    render(
+      <>
+        <CheckboxGroup label="받을 알림" description="하나 이상 고르세요." error="알림을 하나 이상 골라야 합니다.">
+          <Checkbox value="mail" label="이메일" />
+        </CheckboxGroup>
+        <RadioGroup label="배송 방법" error="배송 방법을 고르세요." required>
+          <Radio value="post" label="택배" />
+        </RadioGroup>
+      </>,
+    );
+    expect(screen.getByRole("group", { name: "받을 알림" })).toHaveAccessibleDescription("하나 이상 고르세요. 알림을 하나 이상 골라야 합니다.");
+    const radios = screen.getByRole("radiogroup", { name: "배송 방법" });
+    expect(radios).toHaveAttribute("aria-invalid", "true");
+    expect(radios).toHaveAccessibleDescription("배송 방법을 고르세요.");
+    expect(screen.getByRole("radio", { name: "택배" })).toBeRequired();
+  });
+});
+
+describe("Switch", () => {
+  it("has role switch, a name and a description, and toggles", async () => {
+    const onCheckedChange = vi.fn();
+    render(<Switch label="이메일 알림" description="새 소식을 메일로 받습니다." size="sm" labelPosition="start" onCheckedChange={onCheckedChange} />);
+    const s = screen.getByRole("switch", { name: "이메일 알림" });
+    expect(s).toHaveAccessibleDescription("새 소식을 메일로 받습니다.");
+    expect(s.closest("label")).toHaveClass("switch", "switch-sm");
+    expect(s.closest("label")).toHaveAttribute("data-label-position", "start");
+    await userEvent.click(s);
+    expect(s).toBeChecked();
+    expect(onCheckedChange).toHaveBeenCalledWith(true);
+  });
+
+  it("does nothing while disabled", async () => {
+    const onCheckedChange = vi.fn();
+    render(<Switch label="방해 금지" disabled onCheckedChange={onCheckedChange} />);
+    await userEvent.click(screen.getByRole("switch"));
+    expect(onCheckedChange).not.toHaveBeenCalled();
+  });
+});

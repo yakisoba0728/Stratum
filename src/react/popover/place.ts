@@ -1,0 +1,163 @@
+// Shared anchoring for Menu and Popover: placement beside the trigger, open state from the native toggle events,
+// focus return, and the trigger props (popovertarget). Tooltip reads `focusIsQuiet` so a returned focus doesn't pop it.
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type Ref } from "react";
+import { returnFocus } from "../internal/focus.js";
+import { mergeRefs } from "../internal/refs.js";
+
+export type Align = "start" | "end";
+export type Side = "below" | "above";
+
+const EDGE = 8;
+const GAP = 4;
+
+/** Natural size of a closed panel, measured on a hidden clone: rendering the panel itself would skip its @starting-style entrance. */
+function measure(panel: HTMLElement, open: boolean) {
+  if (open) return { w: panel.offsetWidth, h: panel.scrollHeight };
+  const probe = panel.cloneNode(true) as HTMLElement;
+  probe.removeAttribute("popover");
+  // ids would duplicate; a checked radio with a name would uncheck the real one once connected.
+  for (const el of [probe, ...probe.querySelectorAll<HTMLElement>("[id], [name], [autofocus]")]) {
+    el.removeAttribute("id");
+    el.removeAttribute("name");
+    el.removeAttribute("autofocus");
+  }
+  probe.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;max-height:none;display:block";
+  document.body.append(probe);
+  const size = { w: probe.offsetWidth, h: probe.offsetHeight };
+  probe.remove();
+  return size;
+}
+
+/**
+ * Places a fixed panel beside its anchor: below when it fits (or has more room), else above; aligned to the anchor's
+ * start or end edge and kept inside the viewport. It scales from the corner nearest the anchor and never grows past the
+ * viewport (it scrolls instead). Returns the side it chose (also set as `data-side`).
+ */
+export function place(panel: HTMLElement, anchor: Element, align: Align, open = false): Side {
+  const a = anchor.getBoundingClientRect();
+  const st = panel.style;
+  const { w, h } = measure(panel, open);
+  const room = { below: innerHeight - a.bottom - EDGE - GAP, above: a.top - EDGE - GAP };
+  const side: Side = room.below >= h || room.below >= room.above ? "below" : "above";
+  st.top = side === "below" ? `${a.bottom + GAP}px` : "";
+  st.bottom = side === "above" ? `${innerHeight - a.top + GAP}px` : "";
+  st.maxHeight = `${Math.max(120, room[side])}px`;
+  const left = align === "start" ? a.left : a.right - w;
+  st.left = `${Math.max(EDGE, Math.min(left, innerWidth - w - EDGE))}px`;
+  st.right = "";
+  st.transformOrigin = `${align === "end" ? "right" : "left"} ${side === "below" ? "top" : "bottom"}`;
+  panel.dataset.side = side;
+  return side;
+}
+
+// Moved to internal/; re-exported under the old path for the components that import them from here.
+export { focusIsQuiet, quietly, returnFocus } from "../internal/focus.js";
+export { mergeRefs } from "../internal/refs.js";
+
+export type TriggerProps = Record<string, unknown> & { ref: (node: HTMLElement | null) => void; id: string };
+/** A trigger: an element (cloned with the props) or a render function that spreads them on its own element. */
+export type Trigger = ReactElement | ((props: TriggerProps) => ReactNode);
+
+export function renderTrigger(trigger: Trigger, props: TriggerProps): ReactNode {
+  if (typeof trigger === "function") return trigger(props);
+  if (!isValidElement<Record<string, unknown>>(trigger)) return trigger;
+  const own = trigger.props;
+  return cloneElement(trigger, { ...props, id: (own.id as string) ?? props.id, ref: mergeRefs(own.ref as Ref<HTMLElement>, props.ref) });
+}
+
+type ToggleLike = Event & { newState?: string };
+
+/** Open state shared by Popover, Menu and Tooltip: controlled with `open`, or uncontrolled from `defaultOpen`. */
+export interface OpenProps {
+  /** Controlled: the parent owns the state and updates it from onOpenChange. */
+  open?: boolean;
+  /** Uncontrolled: open on first render. */
+  defaultOpen?: boolean;
+  /** Called when the user (or the browser: light dismiss, Escape) opens or closes it; not for changes made through `open`. */
+  onOpenChange?: (open: boolean) => void;
+}
+
+const showFrom = (panel: HTMLElement, source: HTMLElement | null) =>
+  (panel.showPopover as (o?: { source?: HTMLElement }) => void).call(panel, source ? { source } : undefined);
+
+/**
+ * Wires a `popover="auto"` panel to its trigger. The browser toggles it (popovertarget), so clicking the open panel's
+ * trigger closes it and opening another panel light-dismisses this one. `onToggle` runs after each change. With
+ * `options.open` the panel follows the prop: a change the parent doesn't take up is undone on the next render.
+ */
+export function useAnchored(align: Align, onToggle?: (open: boolean, panel: HTMLElement) => void, options: OpenProps & { id?: string } = {}) {
+  const own = useId();
+  const id = options.id ?? own;
+  const triggerId = `${own}t`;
+  const panelRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const openRef = useRef(false);
+  const [open, setOpen] = useState(false);
+  const onToggleRef = useRef(onToggle);
+  onToggleRef.current = onToggle;
+  const latest = useRef(options);
+  latest.current = options;
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    // beforetoggle fires synchronously (toggle is queued), so keys pressed right after Escape see the true state.
+    const before = (e: ToggleLike) => {
+      openRef.current = e.newState === "open";
+      if (openRef.current && triggerRef.current) place(panel, triggerRef.current, align);
+    };
+    const toggle = (e: ToggleLike) => {
+      const now = e.newState === "open";
+      openRef.current = now;
+      setOpen(now);
+      if (!now) {
+        // Light dismiss or Escape: hand focus back to the trigger if it was inside (or nowhere).
+        const active = document.activeElement;
+        // WebKit drops focus from a hidden panel onto the modal dialog around it, not the body: that counts as lost too.
+        if (!active || active === document.body || (active.matches("dialog") && active.contains(panel)) || panel.contains(active)) returnFocus(triggerRef.current);
+      }
+      onToggleRef.current?.(now, panel);
+      const o = latest.current;
+      if (o.open !== now) o.onOpenChange?.(now);
+    };
+    // Follows the anchor while open (a scrolling list, a resized window); scrolling the panel itself doesn't count.
+    const follow = (e: Event) => {
+      if (openRef.current && triggerRef.current && !(e.target instanceof Node && panel.contains(e.target))) place(panel, triggerRef.current, align, true);
+    };
+    panel.addEventListener("beforetoggle", before);
+    panel.addEventListener("toggle", toggle);
+    addEventListener("scroll", follow, { capture: true, passive: true });
+    addEventListener("resize", follow);
+    return () => {
+      panel.removeEventListener("beforetoggle", before);
+      panel.removeEventListener("toggle", toggle);
+      removeEventListener("scroll", follow, { capture: true });
+      removeEventListener("resize", follow);
+    };
+  }, [align]);
+
+  // After the listeners above, so a panel opened here is placed and reported like any other. Guarded: a real
+  // showPopover() on an open panel throws (StrictMode runs this twice).
+  const sync = (want: boolean | undefined) => {
+    const panel = panelRef.current;
+    if (!panel || want === undefined || want === panel.matches(":popover-open")) return;
+    if (want) showFrom(panel, triggerRef.current);
+    else panel.hidePopover();
+  };
+  useEffect(() => {
+    if (latest.current.open === undefined && latest.current.defaultOpen) sync(true);
+  }, []);
+  // Every render, not only when the prop changes: a toggle the parent refused is put back.
+  useEffect(() => sync(options.open));
+
+  const triggerProps: TriggerProps = {
+    ref: (node: HTMLElement | null) => {
+      triggerRef.current = node;
+    },
+    id: triggerId,
+    popoverTarget: id,
+    "aria-expanded": open,
+    "aria-controls": id,
+  };
+  return { id, triggerId, panelRef, triggerRef, openRef, open, triggerProps };
+}

@@ -1,0 +1,6 @@
+/* Stratum without Tailwind: tokens, a minimal reset, base and every component class. */
+@layer stratum.reset, stratum.base, stratum.components;
+@import "./tokens.css";
+@import "./reset.css" layer(stratum.reset);
+@import "./base.css" layer(stratum.base);
+@import "./components/index.css" layer(stratum.components);

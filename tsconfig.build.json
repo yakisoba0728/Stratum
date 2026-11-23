@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": false, "emitDeclarationOnly": true, "declaration": true, "outDir": "dist", "rootDir": "src/react" },
+  "include": ["src/react"],
+  "exclude": ["src/react/**/*.test.tsx", "src/react/**/*.test.ts", "src/react/**/test-*.ts"]
+}

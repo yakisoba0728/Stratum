@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stratum SplitView</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* shortcut: tokens are copied from table.html / dialog.html; move the prototypes onto one shared stylesheet once the package exists. */
+:root {
+  color-scheme: light dark;
+  --font-sans: "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  --text-xs: 12px; --text-sm: 13px; --leading-sm: 18px; --text-base: 14px; --leading-base: 22px; --text-title: 18px; --leading-title: 26px;
+  --radius-xs: 3px; --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+  --control-md: 40px; --control-sm: 34px; --control-xs: 28px; --chip: 24px; --dot: 8px;
+  --row: 48px; --pane-header: 56px;
+  --slow: 1; /* demo only: slow-motion multiplier */
+  --dur-fast: calc(120ms * var(--slow));
+  --dur: calc(180ms * var(--slow));
+  --dur-slow: calc(320ms * var(--slow));
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --press: 0.96;
+
+  --color-accent: light-dark(#336791, #8db4dc);
+  --color-accent-text: light-dark(#fff, #101214);
+  --color-accent-hover: color-mix(in srgb, var(--color-accent), light-dark(#000, #fff) 10%);
+  --color-accent-active: color-mix(in srgb, var(--color-accent), light-dark(#000, #fff) 20%);
+  --color-accent-soft: color-mix(in srgb, var(--color-accent), var(--color-surface) 88%);
+  --color-focus-ring: color-mix(in srgb, var(--color-accent), transparent 70%);
+  --color-success: light-dark(#1d7a4a, #5cc28b);
+  --color-success-soft: color-mix(in srgb, var(--color-success), var(--color-surface) 88%);
+  --color-warning: light-dark(#a35c00, #e3a548);
+  --color-warning-soft: color-mix(in srgb, var(--color-warning), var(--color-surface) 88%);
+  --color-danger: light-dark(#b42335, #f07c86);
+  --color-danger-text: light-dark(#fff, #101214);
+  --color-danger-hover: color-mix(in srgb, var(--color-danger), light-dark(#000, #fff) 10%);
+  --color-bg: color-mix(in oklab, var(--color-accent) 5%, light-dark(#edeff2, #0d0e10));
+  --color-surface: light-dark(#fff, #16171a);
+  --color-surface-raised: light-dark(#fff, #1d1f23);
+  --color-surface-1: color-mix(in oklab, var(--color-accent) 2%, light-dark(#f4f5f7, #202226));
+  --color-surface-2: color-mix(in oklab, var(--color-accent) 3%, light-dark(#ebedf0, #282a2f));
+  --color-surface-3: color-mix(in oklab, var(--color-accent) 3%, light-dark(#dfe2e6, #33363c));
+  --color-line: light-dark(rgb(16 24 40 / 9%), rgb(255 255 255 / 8.5%));
+  --color-hover: color-mix(in srgb, var(--color-text), transparent 94%);
+  --color-text: light-dark(#1b1e23, #e8e9eb);
+  --color-text-hint: light-dark(#5d636b, #9da2aa);
+  --color-border-control: color-mix(in srgb, var(--color-text-hint), var(--color-surface) 30%);
+  --color-backdrop: light-dark(rgb(16 22 32 / 22%), rgb(0 0 0 / 50%));
+  --color-shadow-near: light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 35%));
+  --color-shadow-far: light-dark(rgb(16 24 40 / 10%), rgb(0 0 0 / 50%));
+  --shadow-1: 0 1px 2px var(--color-shadow-near), 0 4px 8px var(--color-shadow-far);
+  --shadow-2: 0 0 0 1px var(--color-line), 0 2px 4px var(--color-shadow-near), 0 16px 40px -12px var(--color-shadow-far);
+  --tint-hover: var(--color-hover);
+  --tint-current: color-mix(in srgb, var(--color-accent), transparent 86%);
+  --tint-arrive: color-mix(in srgb, var(--color-success), transparent 76%);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@property --tint { syntax: "<color>"; inherits: true; initial-value: transparent; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100dvh; background: var(--color-bg); color: var(--color-text); font: var(--text-base) / var(--leading-base) var(--font-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; }
+body.resizing { cursor: col-resize; user-select: none; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+svg { flex: none; }
+.ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mono { font-family: var(--font-mono); }
+kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--radius-sm); background: var(--color-surface-2); color: var(--color-text-hint); font: 500 11px/1 var(--font-mono); }
+
+/* Demo page */
+.page { max-width: 1200px; margin: 0 auto; padding: 40px 16px 80px; display: grid; gap: 24px; }
+.eyebrow { font: 500 12px/18px var(--font-mono); letter-spacing: 1px; color: var(--color-text-hint); }
+.page h1 { font-size: 28px; line-height: 36px; font-weight: 600; }
+.lead { color: var(--color-text-hint); max-width: 760px; }
+.card { position: relative; min-width: 0; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); overflow: hidden; isolation: isolate; }
+.hint { color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm); }
+.toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 16px; padding: 20px; }
+.toggle { display: flex; align-items: center; gap: 10px; min-height: var(--control-sm); cursor: pointer; }
+.toggle small { color: var(--color-text-hint); font-size: var(--text-sm); }
+.tag { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint); }
+.toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-accent); }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius-md); background: var(--color-surface-2); }
+.seg button { height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-hint); cursor: pointer; transition: background var(--dur), color var(--dur); }
+.seg button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 2px var(--color-shadow-near); }
+
+/* Buttons (Button md: primary / secondary / danger; IconButton sm) */
+.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--control-md); padding: 0 20px; border: 0; border-radius: var(--radius-md); background: var(--color-accent); color: var(--color-accent-text); font-weight: 600; white-space: nowrap; cursor: pointer; box-shadow: 0 1px 1px var(--color-shadow-near);
+  transition: background var(--dur) var(--ease-out), color var(--dur), opacity var(--dur), box-shadow var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring); }
+.btn:hover:not(:disabled) { background: var(--color-accent-hover); }
+.btn:active:not(:disabled, [aria-busy="true"]) { scale: var(--press); background: var(--color-accent-active); transition-duration: var(--dur), var(--dur), var(--dur), var(--dur), var(--dur-fast); }
+.btn.secondary { background: var(--color-surface-2); color: var(--color-text); box-shadow: none; }
+.btn.secondary:hover:not(:disabled) { background: var(--color-surface-3); }
+.btn.danger { background: var(--color-danger); color: var(--color-danger-text); }
+.btn.danger:hover:not(:disabled) { background: var(--color-danger-hover); }
+.btn:disabled { opacity: 0.45; box-shadow: none; cursor: default; }
+.btn:disabled:not(.secondary, [aria-busy="true"], [data-done]) { background: var(--color-surface-2); color: var(--color-text); }
+.btn[aria-busy="true"], .btn[data-done] { opacity: 1; cursor: progress; }
+/* Busy and done keep the label in place (invisible) so the button never changes width. */
+.btn .lbl { transition: opacity var(--dur-fast); }
+.btn[aria-busy="true"] .lbl, .btn[data-done] .lbl { opacity: 0; }
+.btn .over { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.btn .over svg { width: 18px; height: 18px; }
+.spin { animation: spin calc(var(--dur-slow) * 2.5) linear infinite; }
+.tick { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw var(--dur-slow) var(--ease-out) forwards; }
+.icon-btn { position: relative; display: inline-grid; place-items: center; flex: none; width: var(--control-sm); height: var(--control-sm); padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-hint); cursor: pointer;
+  transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out), opacity var(--dur), scale var(--dur-slow) var(--ease-spring); }
+.icon-btn:hover:not(:disabled), .icon-btn[aria-expanded="true"] { background: var(--color-hover); color: var(--color-text); }
+.icon-btn:active:not(:disabled) { scale: var(--press); }
+.icon-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* Stage: the split view sits in a card of fixed height (an app's main area stand-in). */
+.stage { height: clamp(460px, 100dvh - 220px, 640px); }
+.split { position: relative; display: flex; height: 100%; }
+
+/* List */
+.list { display: flex; flex-direction: column; flex: 1; min-width: 0; container-type: inline-size; }
+.list-bar { display: flex; align-items: center; gap: 10px; flex: none; height: 56px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--color-line); white-space: nowrap; overflow: hidden; }
+.list-bar h2 { font-size: var(--text-base); font-weight: 600; }
+.list-bar .keys { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--color-text-hint); font-size: var(--text-sm); }
+@container (max-width: 520px) { .list-bar .keys { display: none; } }
+.scroller { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.row { position: relative; display: flex; align-items: center; height: var(--row); padding: 0 8px 0 20px; gap: 16px; white-space: nowrap; cursor: pointer; outline: 0; box-shadow: inset 0 -1px 0 var(--color-line);
+  --tint: transparent; background: var(--tint); transition: --tint var(--dur) var(--ease-out); }
+.row:hover { --tint: var(--tint-hover); }
+.row[aria-current="true"] { --tint: var(--tint-current); }
+/* The open row carries an accent edge so it reads as "open", not just hovered. */
+.row::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--color-accent); scale: 1 0; transition: scale var(--dur) var(--ease-out); }
+.row[aria-current="true"]::before { scale: 1 1; }
+.row:focus-visible { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.row.arrived { animation: wash calc(var(--dur-slow) * 4) var(--ease-out); }
+.c-id { flex: none; width: 96px; font: var(--text-sm) / 1 var(--font-mono); color: var(--color-text-hint); }
+.c-title { flex: 1; min-width: 80px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.c-status { flex: none; width: 84px; }
+.c-date { flex: none; width: 76px; color: var(--color-text-hint); font-size: var(--text-sm); text-align: right; padding-right: 12px; }
+@container (max-width: 480px) { .c-date { display: none; } }
+@container (max-width: 380px) { .c-id { display: none; } }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: var(--chip); padding: 0 8px; border-radius: var(--radius-sm); font-size: var(--text-sm); font-weight: 500; line-height: 1; white-space: nowrap;
+  background: color-mix(in srgb, var(--tone), var(--color-surface) 88%); color: var(--tone); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone), transparent 76%); }
+.chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+[data-tone="success"] { --tone: var(--color-success); }
+[data-tone="warning"] { --tone: var(--color-warning); }
+[data-tone="danger"] { --tone: var(--color-danger); }
+[data-tone="neutral"] { --tone: var(--color-text-hint); }
+
+/* Slot: the pane's place beside the list. Its width (0 <-> --pane-w) is what animates, so the list reflows every
+   frame instead of jumping. The pane inside keeps its own width while it slides, so its content never squeezes. */
+.slot { position: relative; flex: none; width: 0; z-index: 2; box-shadow: var(--shadow-1); visibility: hidden;
+  transition: width var(--dur) var(--ease-in), visibility 0s var(--dur); }
+.split.open .slot { width: var(--pane-w); visibility: visible; transition: width var(--dur-slow) var(--ease-emph), visibility 0s; }
+.split.dragging .slot { transition: none; }
+.split.stepping .slot { transition: width var(--dur-fast) var(--ease-out); }
+.pane-clip { position: absolute; inset: 0; overflow: hidden; }
+.pane { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--color-surface); outline: 0; }
+.split.sliding .pane { right: auto; width: var(--pane-w); }
+.split.jump .slot { transition: none; } /* PgBase mode: the list jumps, only the pane slides */
+
+/* Resize handle: the one line between list and pane. Its grab area reaches 4px each way; the line thickens to 2px
+   accent on hover / focus / drag, and a small grip shows where to hold (Stratum). */
+.handle { position: absolute; top: 0; bottom: 0; left: -5px; z-index: 3; width: 10px; cursor: col-resize; touch-action: none; outline: 0; }
+.handle::after { content: ""; position: absolute; inset: 0 auto 0 5px; width: 1px; background: var(--color-line); transition: background var(--dur), width var(--dur), translate var(--dur); }
+.handle:hover::after, .handle:focus-visible::after, .handle[data-dragging]::after { width: 2px; translate: -0.5px 0; background: var(--color-accent); }
+.grip { position: absolute; top: 50%; left: 2px; width: 6px; height: 28px; margin-top: -14px; border-radius: 3px; background: var(--color-accent); box-shadow: 0 0 0 2px var(--color-surface); opacity: 0; scale: 1 0.5;
+  transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-out); }
+.grips .handle:hover .grip, .grips .handle:focus-visible .grip, .grips .handle[data-dragging] .grip { opacity: 1; scale: 1 1; }
+.handle[data-dragging] .grip { scale: 1 1.25; }
+
+/* Pane header (56px): title + mono id, then prev / next, more, close. */
+.pane-header { display: flex; align-items: center; gap: 4px; flex: none; height: var(--pane-header); padding: 0 8px 0 20px; box-shadow: inset 0 -1px 0 var(--color-line); }
+.pane-header .back { display: none; margin-left: -10px; }
+.titles { display: flex; align-items: baseline; gap: 10px; flex: 1; min-width: 0; margin-right: 8px; }
+.pane-title { min-width: 0; overflow: hidden; font-size: var(--text-title); line-height: var(--leading-title); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.pane-id { flex: none; color: var(--color-text-hint); font-size: var(--text-xs); }
+.pane-header .sep { width: 1px; height: 20px; margin: 0 4px; background: var(--color-line); }
+
+.pane-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.pane-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 28px; }
+.view { display: grid; gap: 28px; }
+.sec { display: grid; gap: 16px; }
+.sec h3 { color: var(--color-text-hint); font-size: var(--text-xs); line-height: 18px; font-weight: 600; letter-spacing: 0.4px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.field-label { display: flex; gap: 4px; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: 500; }
+.field-label b { color: var(--color-danger); font-weight: 400; }
+.control { display: block; width: 100%; height: var(--control-md); padding: 0 12px; border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background: var(--color-surface); outline: 0 solid transparent;
+  transition: border-color var(--dur) var(--ease-out), outline-color var(--dur) var(--ease-out), outline-width var(--dur) var(--ease-out); }
+textarea.control { height: auto; min-height: 120px; padding: 9px 12px; resize: vertical; line-height: var(--leading-base); }
+select.control { appearance: none; padding-right: 36px; background: var(--color-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235d636b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 18px; }
+.control:hover:not(:focus, [aria-invalid="true"], :disabled) { border-color: var(--color-text-hint); }
+.control:focus { border-color: var(--color-accent); outline: 3px solid var(--color-focus-ring); outline-offset: 0; }
+.control[aria-invalid="true"] { border-color: var(--color-danger); }
+.control:disabled { opacity: 0.6; }
+/* A changed field carries a small warning mark beside its label (Stratum). */
+.field-label i { width: 6px; height: 6px; margin: auto 0 auto 2px; border-radius: 50%; background: var(--color-warning); opacity: 0; scale: 0; transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring); }
+.marks .field.changed .field-label i { opacity: 1; scale: 1; }
+.field-hint { font-size: var(--text-sm); line-height: var(--leading-sm); color: var(--color-text-hint); }
+.field-hint.err { color: var(--color-danger); }
+.meta { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; font-size: var(--text-sm); line-height: var(--leading-sm); }
+.meta dt { color: var(--color-text-hint); }
+.meta dd { font-variant-numeric: tabular-nums; }
+
+/* Pane footer: the save state on the start side, actions on the end. The confirm row takes the same place. */
+.pane-footer { position: relative; flex: none; padding: 12px 16px; box-shadow: 0 -1px 0 var(--color-line); background: var(--color-surface); overflow: hidden; transition: background var(--dur) var(--ease-out); }
+.pane-footer.asking { background: var(--color-warning-soft); }
+.group { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.group[hidden] { display: none; }
+.save-state { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; color: var(--color-text-hint); font-size: var(--text-sm); font-weight: 500; transition: color var(--dur); }
+.save-state .dot { position: relative; width: var(--dot); height: var(--dot); border-radius: 50%; background: var(--color-border-control); transition: background var(--dur), box-shadow var(--dur-slow) var(--ease-out); }
+.save-state[data-dirty] { color: var(--color-text); }
+.save-state[data-dirty] .dot { background: var(--color-warning); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning), transparent 78%); }
+.save-state[data-saved] { color: var(--color-success); }
+.save-state[data-saved] .dot { background: var(--color-success); }
+.save-state .txt { font-variant-numeric: tabular-nums; }
+.ask { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; min-width: 0; font-size: var(--text-sm); font-weight: 500; }
+.ask svg { width: 16px; height: 16px; color: var(--color-warning); }
+
+/* More menu (a minimal stand-in; the Menu prototype owns the real one). */
+.menu { position: absolute; z-index: 20; top: 48px; right: 50px; min-width: 168px; padding: 4px; border-radius: var(--radius-lg); background: var(--color-surface-raised); box-shadow: var(--shadow-2); transform-origin: top right; }
+.menu[hidden] { display: none; }
+.menu button { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: none; font-size: var(--text-sm); text-align: left; cursor: pointer; }
+.menu button:hover, .menu button:focus-visible { background: var(--color-hover); outline: 0; }
+.menu svg { width: 16px; height: 16px; color: var(--color-text-hint); }
+
+.scrim { display: none; }
+@media (max-width: 900px) { .scrim { display: block; position: fixed; inset: 0; z-index: 40; background: var(--color-backdrop); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--dur) var(--ease-in), visibility 0s var(--dur); } }
+
+/* Narrow (<= 900px): the pane becomes a full-screen sheet that slides in from the right edge; back closes it. */
+@media (max-width: 900px) {
+  .page { padding: 24px 12px 64px; gap: 20px; }
+  .stage { height: 520px; }
+  .slot { position: fixed; inset: 0; z-index: 50; width: auto !important; box-shadow: -1px 0 0 var(--color-line), -12px 0 32px -8px var(--color-shadow-far); translate: 100% 0;
+    transition: translate var(--dur) var(--ease-in), visibility 0s var(--dur); }
+  .split.open .slot { translate: 0 0; transition: translate var(--dur-slow) var(--ease-emph), visibility 0s; }
+  .split.swiping .slot { transition: none; }
+  .split.settling .slot { transition: translate var(--dur) var(--ease-out), visibility 0s var(--dur); }
+  .pane, .split.sliding .pane { inset: 0; width: auto; padding-bottom: env(safe-area-inset-bottom, 0px); touch-action: pan-y; }
+  .stage { z-index: 30; }
+  .split.open > .scrim { opacity: 1; visibility: visible; transition: opacity var(--dur-slow) var(--ease-out), visibility 0s; }
+  .handle { display: none; }
+  .pane-header { padding-left: 12px; }
+  .pane-header .back { display: inline-grid; margin-left: 0; }
+  .pane-header .close, .pane-header .sep { display: none; }
+  .pane-id { display: none; }
+  .pane-body { padding: 16px 16px 28px; touch-action: pan-y; } /* a scroll container re-enables panning; keep horizontal moves for the swipe */
+  .two { grid-template-columns: 1fr; }
+  .ask { flex-basis: 100%; }
+  .menu { right: 8px; }
+}
+
+/* Reduced motion: nothing slides; the pane fades in place. */
+:root.reduce .slot { opacity: 0; transition: opacity var(--dur-fast) linear, width 0s linear var(--dur-fast), translate 0s linear var(--dur-fast), visibility 0s var(--dur-fast) !important; }
+:root.reduce .split.open .slot { opacity: 1; transition: opacity var(--dur) var(--ease-out), width 0s, translate 0s, visibility 0s !important; }
+:root.reduce .handle::after, :root.reduce .grip { transition-property: background, opacity; }
+:root.reduce { --press: 1; }
+:root.reduce .row::before, :root.reduce .field-label i { transition-property: opacity; }
+:root.reduce .spin { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root { --press: 1; }
+  .handle::after, .grip { transition-property: background, opacity; }
+  .row::before, .field-label i { transition-property: opacity; }
+  .spin { animation: none; }
+  .slot { opacity: 0; transition: opacity var(--dur-fast) linear, width 0s linear var(--dur-fast), translate 0s linear var(--dur-fast), visibility 0s var(--dur-fast) !important; }
+  .split.open .slot { opacity: 1; transition: opacity var(--dur) var(--ease-out), width 0s, translate 0s, visibility 0s !important; }
+}
+
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes wash { from { --tint: var(--tint-arrive); } }
+</style>
+</head>
+<body class="reflow swap marks pulse shake grips swipe">
+<main class="page">
+  <header style="display:grid;gap:8px" id="intro">
+    <span class="eyebrow">STRATUM · SPLITVIEW PROTOTYPE</span>
+    <h1>SplitView</h1>
+    <p class="lead">동작 사양 프로토타입입니다. 실제 컴포넌트는 src/react에 있고, 둘이 다르면 코드가 기준입니다.<br>목록–상세 패턴입니다(예: 문의 목록 + 상세). 행을 누르면 오른쪽 가장자리에서 상세 칸이 열리고 목록은 부드럽게 좁아집니다. 칸이 열린 채로 다른 행을 누르거나 <kbd>J</kbd>·<kbd>K</kbd>, 머리글의 ↑·↓로 항목을 옮깁니다. 경계선을 끌어 폭을 바꾸고(두 번 누르면 기본 폭), <kbd>Esc</kbd>로 닫습니다. 값을 고친 채 닫거나 옮기면 바닥글에서 먼저 묻습니다. 900px 이하에서는 전체 화면 시트가 되어 오른쪽으로 밀어 닫습니다.</p>
+  </header>
+
+  <section class="card stage" aria-label="문의 목록과 상세 칸">
+    <div class="split" id="split">
+      <div class="list" id="list">
+        <div class="list-bar"><h2>문의</h2><span class="hint" id="count"></span><span class="keys"><kbd>J</kbd><kbd>K</kbd> 항목 이동 <kbd>Esc</kbd> 닫기</span></div>
+        <div class="scroller" id="scroller"><div role="listbox" aria-label="문의 목록" id="rows"></div></div>
+      </div>
+      <div class="scrim" id="scrim"></div>
+      <div class="slot" id="slot">
+        <div class="handle" id="handle" role="separator" aria-orientation="vertical" aria-label="상세 칸 너비" aria-controls="pane" tabindex="0"><span class="grip"></span></div>
+        <div class="pane-clip">
+        <section class="pane" id="pane" tabindex="-1" aria-labelledby="pane-title">
+          <header class="pane-header">
+            <button class="icon-btn back" id="back" type="button" aria-label="목록으로"><svg class="ico" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+            <div class="titles" id="titles"><h2 class="pane-title" id="pane-title"></h2><span class="pane-id mono" id="pane-id"></span></div>
+            <button class="icon-btn" id="prev" type="button" aria-label="이전 항목" title="이전 항목 (K)" aria-keyshortcuts="K"><svg class="ico" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg></button>
+            <button class="icon-btn" id="next" type="button" aria-label="다음 항목" title="다음 항목 (J)" aria-keyshortcuts="J"><svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+            <button class="icon-btn" id="more" type="button" aria-label="더 보기" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+            <span class="sep"></span>
+            <button class="icon-btn close" id="close" type="button" aria-label="닫기" title="닫기 (Esc)" aria-keyshortcuts="Escape"><svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+          </header>
+          <div class="menu" id="menu" role="menu" hidden>
+            <button role="menuitem" data-copy="id"><svg class="ico" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>번호 복사</button>
+            <button role="menuitem" data-copy="link"><svg class="ico" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>링크 복사</button>
+          </div>
+          <form class="pane-form" id="form" novalidate>
+            <div class="pane-body" id="body"></div>
+            <footer class="pane-footer" id="foot">
+              <div class="group" id="g-edit">
+                <span class="save-state" id="state" role="status"><span class="dot" id="dot"></span><span class="txt" id="state-txt">저장됨</span></span>
+                <button class="btn secondary" type="button" id="revert" disabled>되돌리기</button>
+                <button class="btn" type="submit" id="save" disabled aria-keyshortcuts="Meta+S Control+S"><span class="lbl">저장</span></button>
+              </div>
+              <div class="group" id="g-ask" hidden>
+                <span class="ask" role="alert"><svg class="ico" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span id="ask-txt"></span></span>
+                <button class="btn secondary" type="button" id="keep">계속 편집</button>
+                <button class="btn danger" type="button" id="discard">버리기</button>
+              </div>
+            </footer>
+          </form>
+        </section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="opt-h" id="options">
+    <div style="padding:16px 20px 0"><h2 class="hint" id="opt-h" style="font-weight:500">옵션</h2></div>
+    <div class="toggles">
+      <label class="toggle"><input type="checkbox" id="opt-slow"> 느리게 보기 <small>× 4</small></label>
+      <label class="toggle"><input type="checkbox" id="opt-reflow" checked> 목록이 함께 좁아짐 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-swap" checked> 항목 전환 방향 슬라이드 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-marks" checked> 바뀐 칸 표시 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-pulse" checked> 변경 점 맥박 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-shake" checked> 바닥글 확인 흔들림 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-grips" checked> 손잡이 그립 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-swipe" checked> 폰에서 밀어서 닫기 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-reduce"> 동작 줄이기 흉내</label>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;padding:0 20px 20px">
+      <span class="hint">테마</span>
+      <div class="seg" role="group" aria-label="테마">
+        <button data-theme-set="" aria-pressed="true">시스템</button>
+        <button data-theme-set="light" aria-pressed="false">라이트</button>
+        <button data-theme-set="dark" aria-pressed="false">다크</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const root = document.documentElement, body = document.body;
+const $ = (s) => document.querySelector(s);
+const opt = (id) => document.getElementById("opt-" + id).checked;
+const still = () => root.classList.contains("reduce") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ms = (base) => base * (opt("slow") ? 4 : 1);
+const OUT = "cubic-bezier(0.22, 1, 0.36, 1)", IN = "cubic-bezier(0.5, 0, 0.75, 0)", EMPH = "cubic-bezier(0.05, 0.7, 0.1, 1)";
+const narrowMq = matchMedia("(max-width: 900px)");
+const narrow = () => narrowMq.matches;
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const editable = (el) => el instanceof HTMLElement && el.matches("input, textarea, select, [contenteditable='true']");
+
+// ---- Data ---------------------------------------------------------------------------------------------------------
+const TITLES = ["결제가 두 번 청구됐어요", "비밀번호 재설정 메일이 오지 않아요", "팀원 초대 링크가 만료됐어요", "영수증 회사명 변경 요청", "모바일 앱에서 사진 업로드가 멈춰요", "요금제 변경 시 일할 계산 문의", "계정이 잠겼어요", "데이터 내보내기 형식 문의", "알림이 너무 자주 와요", "다크 모드에서 글자가 흐려요",
+  "환불 진행 상황 확인", "API 호출 한도 늘리기", "로그인 화면이 계속 새로 고침돼요", "세금계산서 발행 요청", "기능 제안: 일정 공유", "배송지 주소를 바꾸고 싶어요", "2단계 인증 기기 분실", "연간 결제로 바꾸면 할인되나요", "첨부 파일이 열리지 않아요", "주문 취소 요청",
+  "프로필 사진이 바뀌지 않아요", "웹훅이 두 번 호출돼요", "쿠폰 코드가 적용되지 않아요", "탈퇴 후 데이터 보관 기간", "검색 결과가 비어 있어요", "결제 수단 등록 오류", "공유 링크 권한 문의", "앱 언어 설정이 초기화돼요", "대량 초대 CSV 형식", "서비스 점검 일정 문의"];
+const OWNERS = ["김하늘", "이도윤", "박서연", "최민준", "정유나", "한지우"];
+const CUSTOMERS = ["윤서아", "강민호", "오지은", "임태양", "서하린", "조은우"];
+const STATUS = { answered: ["답변 완료", "success"], review: ["검토 중", "warning"], waiting: ["대기", "neutral"], urgent: ["긴급", "danger"] };
+let seed = 20261123;
+const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+const data = TITLES.map((title, i) => {
+  const r = rnd();
+  return { id: "#" + (1048 - i), title, author: OWNERS[Math.floor(rnd() * OWNERS.length)], customer: CUSTOMERS[i % CUSTOMERS.length], channel: ["이메일", "채팅", "전화"][i % 3],
+    status: r < 0.5 ? "answered" : r < 0.75 ? "review" : r < 0.92 ? "waiting" : "urgent", day: 23 - Math.floor(i * 0.7), saved: null,
+    body: `${title}.\n\n어제부터 같은 문제가 계속됩니다. 확인 부탁드립니다.` };
+});
+const byId = (id) => data.find((r) => r.id === id);
+const indexOf = (id) => data.findIndex((r) => r.id === id);
+const FIELDS = ["title", "status", "author", "body"];
+
+// ---- List ---------------------------------------------------------------------------------------------------------
+const rowsEl = $("#rows"), scroller = $("#scroller"), split = $("#split"), slot = $("#slot"), pane = $("#pane");
+$("#count").textContent = `${data.length}건`;
+const rowHtml = (r) => `<span class="c-id">${r.id}</span><span class="c-title">${esc(r.title)}</span><span class="c-status"><span class="chip" data-tone="${STATUS[r.status][1]}">${STATUS[r.status][0]}</span></span><span class="c-date">11월 ${r.day}일</span>`;
+rowsEl.innerHTML = data.map((r, i) => `<div class="row" role="option" aria-selected="false" tabindex="${i ? -1 : 0}" data-id="${r.id}">${rowHtml(r)}</div>`).join("");
+const rowOf = (id) => rowsEl.querySelector(`[data-id="${id}"]`);
+
+// Scroll only the list's own scroller (scrollIntoView would also scroll the demo page).
+function reveal(id) {
+  const el = rowOf(id);
+  if (!el) return;
+  const top = el.offsetTop, bottom = top + el.offsetHeight, view = scroller.clientHeight, at = scroller.scrollTop;
+  const to = top < at + 8 ? top - 8 : bottom > at + view - 8 ? bottom - view + 8 : null;
+  if (to !== null) scroller.scrollTo({ top: Math.max(0, to), behavior: still() ? "auto" : "smooth" });
+}
+function markCurrent(id) {
+  rowsEl.querySelectorAll(".row").forEach((el) => {
+    const on = el.dataset.id === id;
+    on ? el.setAttribute("aria-current", "true") : el.removeAttribute("aria-current");
+    el.setAttribute("aria-selected", String(on));
+  });
+  const focusRow = rowOf(id) || rowsEl.querySelector('.row[tabindex="0"]');
+  rowsEl.querySelectorAll(".row").forEach((el) => (el.tabIndex = el === focusRow ? 0 : -1));
+}
+
+// ---- Pane width -----------------------------------------------------------------------------------------------------
+const MIN_PANE = 380, MIN_LIST = 320, DEFAULT_W = 520, KEY = "stratum.split";
+let paneW = DEFAULT_W;
+try { paneW = Number(localStorage.getItem(KEY)) || DEFAULT_W; } catch {}
+const maxW = () => Math.max(MIN_PANE, split.clientWidth - MIN_LIST);
+const clamp = (w) => Math.round(Math.max(MIN_PANE, Math.min(w, maxW())));
+function setW(w, { store = true, step = false } = {}) {
+  paneW = clamp(w);
+  if (step && !still()) {
+    split.classList.add("stepping");
+    clearTimeout(setW.t);
+    setW.t = setTimeout(() => split.classList.remove("stepping"), ms(140));
+  }
+  split.style.setProperty("--pane-w", paneW + "px");
+  const h = $("#handle");
+  h.setAttribute("aria-valuenow", paneW);
+  h.setAttribute("aria-valuemin", MIN_PANE);
+  h.setAttribute("aria-valuemax", maxW());
+  if (store) try { localStorage.setItem(KEY, paneW); } catch {}
+}
+setW(paneW, { store: false });
+addEventListener("resize", () => setW(paneW, { store: false }));
+
+// ---- Pane content ---------------------------------------------------------------------------------------------------
+let openId = null, saving = false, pending = null, lastFocus = null;
+const form = $("#form"), bodyEl = $("#body");
+const opts = (list, sel) => list.map(([v, l]) => `<option value="${v}"${v === sel ? " selected" : ""}>${l}</option>`).join("");
+function viewHtml(r) {
+  return `<div class="view">
+  <div class="sec"><h3>내용</h3>
+    <div class="field" data-f="title"><label class="field-label" for="f-title">제목<b aria-hidden="true">*</b><i></i></label><input class="control" id="f-title" name="title" value="${esc(r.title)}" autocomplete="off" required><span class="field-hint" id="h-title">목록과 검색 결과에 보입니다.</span></div>
+    <div class="two">
+      <div class="field" data-f="status"><label class="field-label" for="f-status">상태<i></i></label><select class="control" id="f-status" name="status">${opts(Object.entries(STATUS).map(([k, v]) => [k, v[0]]), r.status)}</select></div>
+      <div class="field" data-f="author"><label class="field-label" for="f-author">담당자<i></i></label><select class="control" id="f-author" name="author">${opts(OWNERS.map((a) => [a, a]), r.author)}</select></div>
+    </div>
+    <div class="field" data-f="body"><label class="field-label" for="f-body">내용<i></i></label><textarea class="control" id="f-body" name="body" rows="5">${esc(r.body)}</textarea><span class="field-hint">고객이 보낸 원문입니다.</span></div>
+  </div>
+  <div class="sec"><h3>정보</h3>
+    <dl class="meta"><dt>번호</dt><dd class="mono">${r.id}</dd><dt>접수일</dt><dd>2026년 11월 ${r.day}일</dd><dt>고객</dt><dd>${esc(r.customer)} · ${r.channel}</dd><dt>마지막 저장</dt><dd id="saved-at">${r.saved || "—"}</dd></dl>
+  </div>
+</div>`;
+}
+function fill(r) {
+  $("#pane-title").textContent = r.title;
+  $("#pane-id").textContent = r.id;
+  bodyEl.innerHTML = viewHtml(r);
+  bodyEl.scrollTop = 0;
+  const i = indexOf(r.id);
+  $("#prev").disabled = i <= 0;
+  $("#next").disabled = i >= data.length - 1;
+  hideAsk(true);
+  updateDirty(true);
+}
+// The new record's content comes in from the side it lies on: from below for the next one, from above for the previous.
+function enter(dir) {
+  const parts = [$("#titles"), bodyEl.firstElementChild];
+  parts.forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+  if (!opt("swap") && !still()) return;
+  const dy = still() ? 0 : dir * 14;
+  parts.forEach((el, i) => el.animate([{ opacity: 0, transform: `translateY(${dy * (i ? 1 : 0.6)}px)` }, { opacity: 1, transform: "none" }],
+    { duration: ms(still() ? 160 : 260), delay: i ? ms(30) : 0, easing: OUT, fill: "backwards" }));
+}
+
+// ---- Dirty state ----------------------------------------------------------------------------------------------------
+const changed = () => {
+  const r = byId(openId);
+  return r ? FIELDS.filter((f) => form.elements[f] && form.elements[f].value !== r[f]) : [];
+};
+let shownDirty = 0;
+function updateDirty(reset) {
+  const list = changed(), n = list.length;
+  bodyEl.querySelectorAll(".field[data-f]").forEach((el) => el.classList.toggle("changed", list.includes(el.dataset.f)));
+  const st = $("#state");
+  const title = form.elements.title;
+  const bad = title && !title.value.trim();
+  if (title) {
+    title.setAttribute("aria-invalid", String(!!bad));
+    const h = $("#h-title");
+    h.textContent = bad ? "제목을 입력하세요." : "목록과 검색 결과에 보입니다.";
+    h.classList.toggle("err", !!bad);
+  }
+  if (!saving) {
+    st.toggleAttribute("data-dirty", n > 0);
+    if (n) st.removeAttribute("data-saved");
+    if (n || reset) $("#state-txt").textContent = n ? `저장하지 않은 변경 ${n}건` : "저장됨";
+    $("#revert").disabled = !n;
+    $("#save").disabled = !n || bad;
+  }
+  if (!reset && n !== shownDirty && n > 0) pulse();
+  shownDirty = n;
+  if (!n && $("#foot").classList.contains("asking")) hideAsk();
+}
+function pulse() {
+  if (!opt("pulse") || still()) return;
+  const dot = $("#dot"), c = getComputedStyle(dot).backgroundColor;
+  dot.getAnimations().forEach((a) => a.cancel());
+  dot.animate([{ boxShadow: `0 0 0 0 color-mix(in srgb, ${c}, transparent 40%)`, scale: 1.25 }, { boxShadow: `0 0 0 10px color-mix(in srgb, ${c}, transparent 100%)`, scale: 1 }],
+    { duration: ms(640), easing: OUT });
+}
+form.addEventListener("input", () => updateDirty());
+form.addEventListener("change", () => updateDirty());
+
+// ---- Guard: close / switch with unsaved edits asks in the footer -----------------------------------------------------
+function attempt(action) {
+  if (action.type === "go" && action.id === openId) return;
+  if (saving) { shake(); return; }
+  if (changed().length) { ask(action); return; }
+  run(action);
+}
+function run(action) {
+  pending = null;
+  if (action.type === "close") close();
+  else go(action.id);
+}
+function morphFoot(change) {
+  const foot = $("#foot"), h0 = foot.offsetHeight;
+  foot.getAnimations().forEach((a) => a.cancel());
+  change();
+  const h1 = foot.offsetHeight;
+  if (h0 !== h1 && !still()) foot.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: ms(180), easing: OUT });
+}
+function ask(action) {
+  const n = changed().length, again = $("#foot").classList.contains("asking");
+  pending = action;
+  $("#ask-txt").textContent = action.type === "close" ? `변경 ${n}건을 버리고 닫을까요?` : `변경 ${n}건을 버리고 다른 항목으로 옮길까요?`;
+  $("#discard").textContent = action.type === "close" ? "버리고 닫기" : "버리고 이동";
+  if (!again) {
+    lastFocus = document.activeElement;
+    morphFoot(() => { $("#g-edit").hidden = true; $("#g-ask").hidden = false; $("#foot").classList.add("asking"); });
+    const g = $("#g-ask");
+    g.getAnimations().forEach((a) => a.cancel());
+    if (!still()) g.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: ms(220), easing: OUT, fill: "backwards" });
+    $("#keep").focus({ preventScroll: true });
+  }
+  shake(again ? 1 : 0.6);
+}
+function hideAsk(instant) {
+  if (!$("#foot").classList.contains("asking")) return;
+  pending = null;
+  const restore = () => { $("#g-ask").hidden = true; $("#g-edit").hidden = false; $("#foot").classList.remove("asking"); };
+  instant ? restore() : morphFoot(restore);
+  if (!instant && !still()) $("#g-edit").animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms(180), easing: OUT });
+}
+function shake(k = 1) {
+  if (!opt("shake") || still()) return;
+  const g = $("#foot").classList.contains("asking") ? $("#g-ask") : $("#g-edit");
+  const old = g.getAnimations().filter((a) => a.id === "shake");
+  old.forEach((a) => a.cancel());
+  const a = g.animate([{ translate: "0 0" }, { translate: `${-5 * k}px 0` }, { translate: `${5 * k}px 0` }, { translate: `${-3 * k}px 0` }, { translate: `${2 * k}px 0` }, { translate: "0 0" }],
+    { duration: ms(320), easing: OUT, composite: "add" });
+  a.id = "shake";
+}
+$("#keep").addEventListener("click", () => {
+  hideAsk();
+  const back = lastFocus && lastFocus.isConnected && pane.contains(lastFocus) ? lastFocus : form.elements.title;
+  back?.focus({ preventScroll: true });
+});
+$("#discard").addEventListener("click", () => {
+  const action = pending;
+  const r = byId(openId);
+  FIELDS.forEach((f) => form.elements[f] && (form.elements[f].value = r[f]));
+  hideAsk(true);
+  updateDirty(true);
+  if (action) run(action);
+});
+$("#revert").addEventListener("click", () => {
+  const r = byId(openId);
+  FIELDS.forEach((f) => (form.elements[f].value = r[f]));
+  updateDirty(true);
+});
+
+// ---- Save -----------------------------------------------------------------------------------------------------------
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const save = $("#save");
+  if (saving || save.disabled) return;
+  saving = true;
+  const id = openId, values = Object.fromEntries(FIELDS.map((f) => [f, form.elements[f].value]));
+  save.setAttribute("aria-busy", "true");
+  save.insertAdjacentHTML("beforeend", `<span class="over"><svg class="ico spin" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg></span>`);
+  $("#revert").disabled = true;
+  $("#state-txt").textContent = "저장하는 중…";
+  setTimeout(() => {
+    const r = byId(id);
+    Object.assign(r, values, { saved: "방금" });
+    saving = false;
+    save.removeAttribute("aria-busy");
+    save.querySelector(".over")?.remove();
+    // A tick draws in the button, then the label comes back.
+    save.dataset.done = "";
+    save.insertAdjacentHTML("beforeend", `<span class="over"><svg class="ico" viewBox="0 0 24 24" ><path class="tick" d="M20 6 9 17l-5-5"/></svg></span>`);
+    clearTimeout(form.doneT);
+    form.doneT = setTimeout(() => { delete save.dataset.done; save.querySelector(".over")?.remove(); }, ms(1100));
+    const row = rowOf(id);
+    row.innerHTML = rowHtml(r);
+    row.classList.remove("arrived"); void row.offsetWidth; row.classList.add("arrived");
+    setTimeout(() => row.classList.remove("arrived"), ms(1300));
+    if (openId === id) {
+      $("#pane-title").textContent = r.title;
+      const at = $("#saved-at"); if (at) at.textContent = "방금";
+      const st = $("#state");
+      updateDirty(true);
+      st.setAttribute("data-saved", "");
+      clearTimeout(st.t);
+      st.t = setTimeout(() => st.removeAttribute("data-saved"), ms(1600));
+    }
+  }, 900 * (opt("slow") ? 2 : 1));
+});
+document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "s" && openId) { e.preventDefault(); form.requestSubmit(); }
+});
+
+// ---- Open / switch / close -------------------------------------------------------------------------------------------
+let slideTok = 0;
+function sliding() {
+  // While the slot's width animates the pane keeps a fixed width (it slides); afterwards it follows the slot (resize).
+  split.classList.add("sliding");
+  const t = ++slideTok;
+  setTimeout(() => t === slideTok && split.classList.remove("sliding"), ms(360));
+}
+function open(id) {
+  const r = byId(id);
+  if (!r) return;
+  const wasOpen = !!openId;
+  openId = id;
+  fill(r);
+  markCurrent(id);
+  reveal(id);
+  if (wasOpen) return;
+  pane.getAnimations().forEach((a) => a.cancel());
+  [...pane.children].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+  const jump = !opt("reflow") && !still() && !narrow();
+  split.classList.toggle("jump", jump);
+  sliding();
+  split.classList.add("open");
+  if (jump) pane.animate([{ transform: "translateX(100%)" }, { transform: "none" }], { duration: ms(320), easing: EMPH });
+  // Content settles a beat after the surface arrives (PgBase).
+  if (!still()) [...pane.children].forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms(320), delay: ms(60), easing: OUT, fill: "backwards" }));
+  setInert();
+  pane.focus({ preventScroll: true });
+}
+function go(id) {
+  if (id === openId) return;
+  const dir = Math.sign(indexOf(id) - indexOf(openId)) || 1;
+  open(id);
+  enter(dir);
+}
+function close() {
+  if (!openId) return;
+  const id = openId;
+  openId = null;
+  closeMenu(true);
+  pane.getAnimations().forEach((a) => a.cancel());
+  const jump = !opt("reflow") && !still() && !narrow();
+  split.classList.toggle("jump", jump);
+  if (jump) {
+    // PgBase: the pane slides out over the list, which takes its width back only at the end.
+    pane.animate([{ transform: "none" }, { transform: "translateX(100%)" }], { duration: ms(180), easing: IN, fill: "forwards" }).finished
+      .then(() => { if (!openId) { split.classList.remove("open"); pane.getAnimations().forEach((a) => a.cancel()); } }, () => {});
+  } else {
+    sliding();
+    split.classList.remove("open");
+  }
+  markCurrent(null);
+  setInert();
+  const row = rowOf(id);
+  rowsEl.querySelectorAll(".row").forEach((el) => (el.tabIndex = el === row ? 0 : -1));
+  // Focus returns to the row of the record that was open (which may not be the one first clicked).
+  if (!document.activeElement || document.activeElement === body || pane.contains(document.activeElement)) row?.focus({ preventScroll: true });
+}
+// On a phone the sheet covers everything else; keep it out of reach while open.
+function setInert() {
+  const cover = !!openId && narrow();
+  for (const el of [$("#intro"), $("#list"), $("#options")]) el.inert = cover;
+  pane.setAttribute("role", cover ? "dialog" : "region");
+  cover ? pane.setAttribute("aria-modal", "true") : pane.removeAttribute("aria-modal");
+}
+narrowMq.addEventListener("change", () => { split.classList.remove("sliding", "swiping", "settling"); slot.style.translate = ""; setInert(); setW(paneW, { store: false }); });
+
+const step = (d) => {
+  if (!openId) return;
+  const r = data[indexOf(openId) + d];
+  if (r) attempt({ type: "go", id: r.id });
+};
+rowsEl.addEventListener("click", (e) => {
+  const row = e.target.closest(".row");
+  if (!row) return;
+  openId ? attempt({ type: "go", id: row.dataset.id }) : open(row.dataset.id);
+});
+rowsEl.addEventListener("keydown", (e) => {
+  const row = e.target.closest(".row");
+  if (!row || e.isComposing) return;
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openId ? attempt({ type: "go", id: row.dataset.id }) : open(row.dataset.id); return; }
+  const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const to = row[d > 0 ? "nextElementSibling" : "previousElementSibling"];
+  if (!to) return;
+  if (openId) { attempt({ type: "go", id: to.dataset.id }); if (openId === to.dataset.id) to.focus({ preventScroll: true }); return; }
+  rowsEl.querySelectorAll(".row").forEach((el) => (el.tabIndex = el === to ? 0 : -1));
+  to.focus({ preventScroll: true });
+  reveal(to.dataset.id);
+});
+$("#prev").addEventListener("click", () => step(-1));
+$("#next").addEventListener("click", () => step(1));
+$("#close").addEventListener("click", () => attempt({ type: "close" }));
+$("#back").addEventListener("click", () => attempt({ type: "close" }));
+document.addEventListener("keydown", (e) => {
+  if (e.isComposing || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "Escape") {
+    if (!$("#menu").hidden) { closeMenu(); $("#more").focus(); return; }
+    if ($("#foot").classList.contains("asking")) { $("#keep").click(); return; }
+    if (openId) { e.preventDefault(); attempt({ type: "close" }); }
+    return;
+  }
+  if (!openId || editable(e.target) || !$("#menu").hidden) return;
+  if (e.key === "j" || e.key === "J") { e.preventDefault(); step(1); }
+  if (e.key === "k" || e.key === "K") { e.preventDefault(); step(-1); }
+});
+
+// ---- More menu --------------------------------------------------------------------------------------------------------
+const menu = $("#menu");
+function closeMenu(instant) {
+  if (menu.hidden) return;
+  $("#more").setAttribute("aria-expanded", "false");
+  menu.getAnimations().forEach((a) => a.cancel());
+  if (instant || still()) { menu.hidden = true; return; }
+  menu.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(0.98)" }], { duration: ms(120), easing: IN }).finished.then(() => (menu.hidden = true), () => {});
+}
+$("#more").addEventListener("click", () => {
+  if (!menu.hidden && $("#more").getAttribute("aria-expanded") === "true") { closeMenu(); return; }
+  menu.getAnimations().forEach((a) => a.cancel());
+  menu.hidden = false;
+  $("#more").setAttribute("aria-expanded", "true");
+  menu.animate([{ opacity: 0, transform: still() ? "none" : "translateY(-4px) scale(0.96)" }, { opacity: 1, transform: "none" }], { duration: ms(180), easing: OUT });
+  menu.querySelector("button").focus();
+});
+menu.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-copy]");
+  if (!b) return;
+  navigator.clipboard?.writeText(b.dataset.copy === "id" ? openId : `${location.origin}/inquiries/${openId.slice(1)}`).catch(() => {});
+  closeMenu();
+  $("#more").focus();
+});
+menu.addEventListener("keydown", (e) => {
+  const items = [...menu.querySelectorAll("button")], i = items.indexOf(document.activeElement);
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus(); }
+});
+document.addEventListener("pointerdown", (e) => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest("#more")) closeMenu(); });
+
+// ---- Resize handle ----------------------------------------------------------------------------------------------------
+const handle = $("#handle");
+let drag = null;
+handle.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  handle.setPointerCapture(e.pointerId);
+  // Keep the grab offset, so the line does not jump to the pointer.
+  drag = { off: e.clientX - slot.getBoundingClientRect().left };
+  handle.dataset.dragging = "";
+  split.classList.add("dragging");
+  split.classList.remove("stepping", "sliding");
+  body.classList.add("resizing");
+});
+handle.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  setW(split.getBoundingClientRect().right - (e.clientX - drag.off), { store: false });
+});
+const endDrag = () => {
+  if (!drag) return;
+  drag = null;
+  delete handle.dataset.dragging;
+  split.classList.remove("dragging");
+  body.classList.remove("resizing");
+  setW(paneW);
+};
+handle.addEventListener("pointerup", endDrag);
+handle.addEventListener("pointercancel", endDrag);
+handle.addEventListener("lostpointercapture", endDrag);
+// Double-click: back to the default width with the slot's own (ease-emph) transition.
+handle.addEventListener("dblclick", () => setW(DEFAULT_W));
+handle.addEventListener("keydown", (e) => {
+  const d = { ArrowLeft: 24, ArrowRight: -24 }[e.key];
+  if (d) { e.preventDefault(); setW(paneW + d * (e.shiftKey ? 4 : 1), { step: true }); }
+  if (e.key === "Home" || e.key === "End") { e.preventDefault(); setW(e.key === "Home" ? maxW() : MIN_PANE, { step: true }); }
+});
+
+// ---- Swipe right to close (phone sheet) --------------------------------------------------------------------------------
+let sw = null;
+pane.addEventListener("pointerdown", (e) => {
+  if (!narrow() || !openId || !opt("swipe") || still() || e.button !== 0 || e.target.closest("input, textarea, select, button, label, .menu")) return;
+  sw = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false, pts: [[e.clientX, e.timeStamp]] };
+});
+pane.addEventListener("pointermove", (e) => {
+  if (!sw || e.pointerId !== sw.id) return;
+  const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+  if (!sw.on) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; }
+    if (dx < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    sw.on = true;
+    pane.setPointerCapture(e.pointerId);
+    split.classList.add("swiping");
+    split.classList.remove("settling");
+  }
+  sw.pts.push([e.clientX, e.timeStamp]);
+  if (sw.pts.length > 6) sw.pts.shift();
+  const x = Math.max(0, dx - 10);
+  slot.style.translate = `${x}px 0`;
+  $("#scrim").style.opacity = String(1 - x / innerWidth);
+});
+const endSwipe = (e) => {
+  if (!sw) return;
+  const s = sw;
+  sw = null;
+  if (!s.on) return;
+  const [[x0, t0]] = s.pts, x1 = e.clientX, v = (x1 - x0) / Math.max(1, e.timeStamp - t0);
+  // A cancelled gesture (the browser took it over) always snaps back.
+  const far = e.type === "pointerup" && (x1 - s.x > innerWidth * 0.35 || v > 0.5);
+  split.classList.remove("swiping");
+  const dirty = changed().length || saving;
+  if (far && !dirty) {
+    // From the finger's position straight on out (the CSS exit transition starts from the inline value).
+    split.classList.add("settling");
+    slot.style.translate = "";
+    $("#scrim").style.opacity = "";
+    close();
+    setTimeout(() => split.classList.remove("settling"), ms(200));
+  } else {
+    split.classList.add("settling");
+    slot.style.translate = "";
+    $("#scrim").style.opacity = "";
+    setTimeout(() => split.classList.remove("settling"), ms(200));
+    if (far) attempt({ type: "close" });
+  }
+};
+pane.addEventListener("pointerup", endSwipe);
+pane.addEventListener("pointercancel", endSwipe);
+
+// ---- Options ------------------------------------------------------------------------------------------------------------
+document.getElementById("opt-slow").addEventListener("change", (e) => root.style.setProperty("--slow", e.target.checked ? 4 : 1));
+document.getElementById("opt-reduce").addEventListener("change", (e) => root.classList.toggle("reduce", e.target.checked));
+for (const name of ["marks", "grips"]) document.getElementById("opt-" + name).addEventListener("change", (e) => body.classList.toggle(name, e.target.checked));
+document.querySelectorAll("[data-theme-set]").forEach((b) => b.addEventListener("click", () => {
+  b.dataset.themeSet ? (root.dataset.theme = b.dataset.themeSet) : delete root.dataset.theme;
+  document.querySelectorAll("[data-theme-set]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+}));
+</script>
+</body>
+</html>

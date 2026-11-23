@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stratum Tabs</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* shortcut: tokens are copied from dialog.html; move the prototypes onto one shared stylesheet once the package exists. */
+:root {
+  color-scheme: light dark;
+  --font-sans: "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  --text-xs: 12px; --text-sm: 13px; --leading-sm: 18px; --text-base: 14px; --leading-base: 22px; --text-title: 18px; --leading-title: 26px;
+  --radius-xs: 3px; --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+  --control-md: 40px; --control-sm: 34px; --tab: 40px;
+
+  --slow: 1;
+  --dur-fast: calc(120ms * var(--slow));
+  --dur: calc(180ms * var(--slow));
+  --dur-slow: calc(320ms * var(--slow));
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --rise: 6px; --slide: 24px; --press: 0.96;
+
+  --color-accent: light-dark(#336791, #8db4dc);
+  --color-accent-soft: color-mix(in srgb, var(--color-accent), var(--color-surface) 88%);
+  --color-bg: color-mix(in oklab, var(--color-accent) 5%, light-dark(#edeff2, #0d0e10));
+  --color-surface: light-dark(#fff, #16171a);
+  --color-surface-1: color-mix(in oklab, var(--color-accent) 2%, light-dark(#f4f5f7, #202226));
+  --color-surface-2: color-mix(in oklab, var(--color-accent) 3%, light-dark(#ebedf0, #282a2f));
+  --color-surface-3: color-mix(in oklab, var(--color-accent) 3%, light-dark(#dfe2e6, #33363c));
+  --color-line: light-dark(rgb(16 24 40 / 9%), rgb(255 255 255 / 8.5%));
+  --color-hover: color-mix(in srgb, var(--color-text), transparent 94%);
+  --color-text: light-dark(#1b1e23, #e8e9eb);
+  --color-text-hint: light-dark(#5d636b, #9da2aa);
+  --color-success: light-dark(#1d7a4a, #5cc28b);
+  --color-warning: light-dark(#a35c00, #e3a548);
+  --color-shadow-near: light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 35%));
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { :root { --rise: 0px; --slide: 0px; --press: 1; } }
+:root.reduce { --rise: 0px; --slide: 0px; --press: 1; }
+
+/* The indicator's two edges, animatable one after the other. */
+@property --l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100dvh; background: var(--color-bg); color: var(--color-text); font: var(--text-base) / var(--leading-base) var(--font-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; }
+h1, h2, p { margin: 0; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+svg { flex: none; }
+
+.page { max-width: 880px; margin: 0 auto; padding: 48px 16px 80px; display: grid; gap: 28px; }
+.eyebrow { font: 500 12px/18px var(--font-mono); letter-spacing: 1px; color: var(--color-text-hint); }
+.page h1 { font-size: 28px; line-height: 36px; font-weight: 600; }
+.lead { color: var(--color-text-hint); max-width: 640px; }
+.card { min-width: 0; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); overflow: hidden; }
+.card-head { display: grid; gap: 12px; padding: 16px 24px 0; }
+.card-title { font-size: var(--text-title); line-height: var(--leading-title); font-weight: 600; }
+.hint { color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm); }
+.toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 16px; padding: 20px; }
+.toggle { display: flex; align-items: center; gap: 10px; min-height: var(--control-sm); cursor: pointer; }
+.toggle small { color: var(--color-text-hint); font-size: var(--text-sm); }
+.tag { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint); }
+input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--color-accent); }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: var(--control-sm); padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: var(--color-surface-2); font-size: var(--text-sm); font-weight: 500; cursor: pointer; transition: background var(--dur), scale var(--dur-slow) var(--ease-spring); }
+.btn:hover { background: var(--color-surface-3); }
+.btn:active { scale: var(--press); transition-duration: var(--dur-fast); }
+
+/* Underlined tabs. The row scrolls sideways when narrow; only the hidden side fades. */
+.tabs {
+  position: relative; display: flex; gap: 4px; min-width: 0;
+  overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+  box-shadow: inset 0 -1px 0 var(--color-line);
+  mask: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  transition: --fade-l var(--dur) var(--ease-out), --fade-r var(--dur) var(--ease-out);
+}
+.tabs.fade-l { --fade-l: 32px; }
+.tabs.fade-r { --fade-r: 32px; }
+.tab { position: relative; z-index: 1; display: inline-flex; flex: none; align-items: center; gap: 6px; height: var(--tab); padding: 0 12px; border: 0; background: transparent; color: var(--color-text-hint); font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: color var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring); }
+.tab svg { width: 16px; height: 16px; transition: color var(--dur) var(--ease-out); }
+.tab:hover:not(:disabled) { color: var(--color-text); }
+.tab:active:not(:disabled) { scale: 0.97; transition-duration: var(--dur), var(--dur-fast); }
+.tab[aria-selected="true"] svg { color: var(--color-accent); }
+/* Stratum: one hover shade that glides from tab to tab instead of each tab lighting up on its own. */
+.hov { position: absolute; z-index: 0; left: 0; top: 6px; height: 28px; border-radius: var(--radius-md); background: var(--color-hover); opacity: 0; pointer-events: none;
+  translate: var(--hx, 0) 0; width: var(--hw, 0);
+  transition: translate var(--dur) var(--ease-out), width var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+.hov.on { opacity: 1; }
+.hov.jump { transition: opacity var(--dur-fast) var(--ease-out); }
+.tab:focus-visible { outline-offset: -2px; }
+.tab[aria-selected="true"] { color: var(--color-text); }
+.tab:disabled { opacity: 0.45; cursor: default; }
+.badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 6px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint); font: 500 var(--text-xs) / 18px var(--font-mono); overflow: hidden; }
+.badge span { display: block; }
+.badge span.tick { animation: tick var(--dur) var(--ease-out); }
+/* One underline for the row. It decelerates into place (no overshoot: a line that bounces reads as wobbly).
+   Elastic: the leading edge sets off first and the trailing edge a beat later, so it stretches a touch and settles. */
+.ind { position: absolute; left: 0; bottom: 0; height: 2px; border-radius: var(--radius-xs) var(--radius-xs) 0 0; background: var(--color-accent); pointer-events: none;
+  translate: var(--l) 0; width: calc(var(--r) - var(--l)); }
+.plain .ind { transition: --l calc(var(--dur-slow) * 0.9) var(--ease-out), --r calc(var(--dur-slow) * 0.9) var(--ease-out); }
+.elastic .ind { transition: --l calc(var(--dur-slow) * 0.9) var(--ease-out) var(--dl, 0ms), --r calc(var(--dur-slow) * 0.9) var(--ease-out) var(--dr, 0ms); }
+.ind.jump { transition: none !important; }
+
+/* Segmented control: a grey track, and one raised thumb that slides to the chosen segment. */
+.seg { position: relative; display: inline-flex; padding: 3px; border-radius: var(--radius-md); background: var(--color-surface-2); isolation: isolate; }
+.seg.block { display: flex; width: 100%; }
+.seg.block .seg-item { flex: 1; }
+.seg-item { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-hint); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; cursor: pointer; transition: color var(--dur) var(--ease-out); }
+.seg-item:hover { color: var(--color-text); }
+.seg-item[aria-selected="true"], .seg-item[aria-pressed="true"] { color: var(--color-text); }
+.seg-item:focus-visible { outline-offset: 0; }
+.thumb { position: absolute; z-index: 0; top: 3px; left: 0; height: 28px; border-radius: var(--radius-sm); background: light-dark(var(--color-surface), var(--color-surface-3)); box-shadow: 0 1px 2px var(--color-shadow-near), 0 0 0 1px var(--color-line); pointer-events: none;
+  translate: var(--l) 0; width: calc(var(--r) - var(--l));
+  --settle: cubic-bezier(0.3, 1.12, 0.5, 1);
+  transition: --l var(--dur-slow) var(--settle), --r var(--dur-slow) var(--settle), scale var(--dur) var(--ease-out); }
+.thumb.jump { transition: none; }
+.seg.pressing .thumb { scale: 0.96; transition-duration: var(--dur-slow), var(--dur-slow), var(--dur-fast); }
+.seg-item:active { scale: 0.97; }
+.seg-item { transition: color var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring); }
+
+/* Panels: the frame eases to the new panel's height; the new panel comes in from the side the tabs moved toward. */
+.panels { position: relative; overflow: hidden; }
+.panel { padding: 20px 24px 24px; }
+.panel[hidden] { display: none; }
+.panel.out { position: absolute; inset: 0 0 auto; }
+.fields { display: grid; gap: 8px; }
+.field-row { display: flex; align-items: center; gap: 16px; height: 40px; padding: 0 12px; border-radius: var(--radius-md); background: var(--color-surface-1); }
+.field-row code { width: 160px; font: var(--text-xs) / 18px var(--font-mono); }
+.rows { display: grid; }
+.rec { display: flex; gap: 12px; height: 44px; align-items: center; border-bottom: 1px solid var(--color-line); }
+.rec:last-child { border-bottom: 0; }
+.rec code { font: var(--text-xs) / 18px var(--font-mono); color: var(--color-text-hint); }
+.rec .grow { flex: 1; }
+.rule { display: grid; gap: 6px; padding: 12px; border-radius: var(--radius-md); background: var(--color-surface-1); }
+.rule + .rule { margin-top: 8px; }
+.rule code, pre { font: var(--text-sm) / var(--leading-sm) var(--font-mono); }
+pre { margin: 0; padding: 12px; border-radius: var(--radius-md); background: var(--color-surface-1); overflow-x: auto; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px 0; }
+.stat { display: flex; align-items: baseline; gap: 8px; padding: 12px 24px 0; }
+.stat b { font-size: 24px; line-height: 32px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat .delta { font-size: var(--text-sm); font-weight: 500; color: var(--color-success); }
+.stat .delta.down { color: var(--color-warning); }
+.stat .delta.swap { animation: tick var(--dur) var(--ease-out); }
+/* A fixed number of bars: changing the range only changes heights, never widths, so nothing jumps. */
+.chart { position: relative; display: flex; align-items: end; gap: 4px; height: 132px; margin: 16px 24px 0; }
+.chart i { position: relative; flex: 1; height: var(--h); min-height: 2px; border-radius: 3px 3px 1px 1px; background: var(--color-accent-soft); transform-origin: bottom;
+  transition: height calc(var(--dur-slow) * 1.3) var(--ease-out) calc(var(--k) * 14ms * var(--slow)), background var(--dur) var(--ease-out); }
+.chart i.now { background: color-mix(in srgb, var(--color-accent), var(--color-surface) 35%); }
+.chart i.hover { background: var(--color-accent); }
+.chart.first i { animation: grow calc(var(--dur-slow) * 1.6) var(--ease-out) calc(var(--k) * 18ms) backwards; }
+.axis { display: flex; justify-content: space-between; padding: 8px 24px 20px; color: var(--color-text-hint); font-size: var(--text-xs); line-height: 18px; }
+.axis span.swap { animation: rise-in var(--dur) var(--ease-out); }
+/* Value bubble: glides along the bars while the pointer moves over the chart. */
+.tip { position: absolute; z-index: 2; left: 0; bottom: calc(var(--th, 0px) + 8px); translate: calc(var(--tx, 0px) - 50%) 0; padding: 4px 8px; border-radius: var(--radius-sm); background: var(--color-text); color: var(--color-surface); font-size: var(--text-xs); line-height: 18px; white-space: nowrap; pointer-events: none; opacity: 0; scale: 0.92; transform-origin: bottom;
+  transition: translate var(--dur) var(--ease-out), bottom var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out), scale var(--dur) var(--ease-spring); }
+.tip.on { opacity: 1; scale: 1; }
+.tip.jump { transition: opacity var(--dur-fast) var(--ease-out), scale var(--dur) var(--ease-spring); }
+.tip b { font-variant-numeric: tabular-nums; }
+.narrow { max-width: 380px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .split { grid-template-columns: minmax(0, 1fr); } }
+
+:root.reduce .ind, :root.reduce .thumb, :root.reduce .chart i, :root.reduce .hov, :root.reduce .tip { transition-duration: 0s !important; }
+:root.reduce .chart i { animation: none !important; }
+:root.reduce .badge span { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .ind, .thumb, .chart i, .hov, .tip { transition-duration: 0s !important; }
+  .chart i { animation: none !important; }
+  .badge span { animation: none !important; }
+}
+@keyframes tick { from { opacity: 0; translate: 0 calc(-1 * var(--rise)); } }
+@keyframes rise-in { from { opacity: 0; translate: 0 var(--rise); } }
+@keyframes grow { from { height: 2px; } }
+</style>
+</head>
+<body class="elastic">
+<main class="page">
+  <header style="display:grid;gap:8px">
+    <span class="eyebrow">STRATUM · TABS PROTOTYPE</span>
+    <h1>Tabs</h1>
+    <p class="lead">동작 사양 프로토타입입니다. 실제 컴포넌트는 src/react에 있고, 둘이 다르면 코드가 기준입니다.<br>탭을 누르거나 탭 줄에서 ←·→·Home·End를 눌러 보세요. 선택 표시가 미끄러지고, 내용은 움직인 방향에서 들어오며 틀의 높이가 따라갑니다.</p>
+  </header>
+
+  <section class="card" aria-labelledby="posts-h">
+    <div class="card-head">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <h2 class="card-title" id="posts-h">웹사이트 개편</h2>
+        <button class="btn" id="add">작업 추가</button>
+      </div>
+      <div class="tabs" data-tabs="posts" role="tablist" aria-label="웹사이트 개편">
+        <button class="tab" role="tab" data-panel="p-schema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>개요</button>
+        <button class="tab" role="tab" data-panel="p-records"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>작업 <span class="badge"><span id="count">1,284</span></span></button>
+        <button class="tab" role="tab" data-panel="p-rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>규칙</button>
+        <button class="tab" role="tab" data-panel="p-api"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>연동</button>
+        <button class="tab" role="tab" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12h-8"/><path d="M21 6H8"/><path d="M21 18h-8"/><path d="M3 6v4c0 1.1.9 2 2 2h3"/><path d="M3 10v6c0 1.1.9 2 2 2h3"/></svg>보고서 <span class="badge"><span>3</span></span></button>
+        <i class="hov" aria-hidden="true"></i><i class="ind" aria-hidden="true"></i>
+      </div>
+    </div>
+    <div class="panels">
+      <div class="panel" id="p-schema" role="tabpanel">
+        <div class="fields">
+          <div class="field-row"><code>마감일</code><span class="hint">12월 20일 · 출시</span></div>
+          <div class="field-row"><code>담당</code><span class="hint">김하늘 외 5명</span></div>
+          <div class="field-row"><code>예산</code><span class="hint">₩4,200,000 · 62% 사용</span></div>
+        </div>
+      </div>
+      <div class="panel" id="p-records" role="tabpanel" hidden>
+        <div class="rows">
+          <div class="rec"><code>WEB-142</code><span class="grow">첫 화면 시안 정리</span><span class="hint">3분 전</span></div>
+          <div class="rec"><code>WEB-157</code><span class="grow">로그인 흐름 다시 보기</span><span class="hint">어제</span></div>
+          <div class="rec"><code>WEB-163</code><span class="grow">출시 공지 초안</span><span class="hint">11월 22일</span></div>
+          <div class="rec"><code>WEB-170</code><span class="grow">가격 페이지 문구</span><span class="hint">11월 20일</span></div>
+          <div class="rec"><code>WEB-174</code><span class="grow">접근성 점검</span><span class="hint">11월 18일</span></div>
+        </div>
+      </div>
+      <div class="panel" id="p-rules" role="tabpanel" hidden>
+        <div class="rule"><span class="hint">보기·댓글</span><code>팀원 전체</code></div>
+        <div class="rule"><span class="hint">수정·삭제</span><code>담당자와 관리자</code></div>
+      </div>
+      <div class="panel" id="p-api" role="tabpanel" hidden>
+<pre>GET /api/v1/projects/acme-web/tasks?sort=-due
+Authorization: Bearer &lt;token&gt;
+
+200 OK  { "items": [...], "next": "page_2" }</pre>
+      </div>
+    </div>
+  </section>
+
+  <div class="split">
+    <section class="card" aria-labelledby="log-h">
+      <div class="toolbar">
+        <h2 class="card-title" id="log-h" style="font-size:14px;line-height:22px">보낸 알림</h2>
+        <div class="seg" data-seg="range" role="tablist" aria-label="기간">
+          <button class="seg-item" role="tab" data-v="1h">1시간</button>
+          <button class="seg-item" role="tab" data-v="24h" aria-selected="true">24시간</button>
+          <button class="seg-item" role="tab" data-v="7d">7일</button>
+          <button class="seg-item" role="tab" data-v="30d">30일</button>
+          <i class="thumb" aria-hidden="true"></i>
+        </div>
+      </div>
+      <div class="stat"><b id="total">0</b><span class="hint">건</span><span class="delta" id="delta"></span></div>
+      <div class="chart first" id="chart"><span class="tip" id="tip"></span></div>
+      <div class="axis"><span id="ax0">24시간 전</span><span id="ax1">지금</span></div>
+    </section>
+
+    <section class="card narrow" aria-labelledby="set-h">
+      <div class="card-head">
+        <h2 class="card-title" id="set-h" style="font-size:14px;line-height:22px">설정</h2>
+        <div class="tabs" data-tabs="settings" role="tablist" aria-label="설정">
+          <button class="tab" role="tab" data-panel="s-0">일반</button>
+          <button class="tab" role="tab" data-panel="s-1">메일</button>
+          <button class="tab" role="tab" data-panel="s-2">저장소</button>
+          <button class="tab" role="tab" data-panel="s-3">백업</button>
+          <button class="tab" role="tab" data-panel="s-4">인증</button>
+          <button class="tab" role="tab" data-panel="s-5">OAuth</button>
+          <button class="tab" role="tab" data-panel="s-6">활동 기록</button>
+          <button class="tab" role="tab" data-panel="s-7">작업</button>
+          <button class="tab" role="tab" data-panel="s-8">알림</button>
+          <button class="tab" role="tab" data-panel="s-9">결제</button>
+          <i class="hov" aria-hidden="true"></i><i class="ind" aria-hidden="true"></i>
+        </div>
+      </div>
+      <div class="panels" id="settings-panels"></div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="opt-h">
+    <div class="card-head"><h2 class="hint" id="opt-h" style="font-weight:500">옵션</h2></div>
+    <div class="toggles">
+      <label class="toggle"><input type="checkbox" id="opt-slow"> 느리게 보기 <small>× 4</small></label>
+      <label class="toggle"><input type="checkbox" id="opt-elastic" checked> 늘어나는 밑줄 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-slide" checked> 내용 방향 전환 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-morph" checked> 높이 따라가기 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-reduce"> 동작 줄이기 흉내</label>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;padding:0 20px 20px">
+      <span class="hint">테마</span>
+      <div class="seg" data-seg="theme" role="group" aria-label="테마">
+        <button class="seg-item" data-v="" aria-pressed="true">시스템</button>
+        <button class="seg-item" data-v="light" aria-pressed="false">라이트</button>
+        <button class="seg-item" data-v="dark" aria-pressed="false">다크</button>
+        <i class="thumb" aria-hidden="true"></i>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const root = document.documentElement, body = document.body;
+const opt = (id) => document.getElementById("opt-" + id).checked;
+const still = () => root.classList.contains("reduce") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ms = (base) => base * (opt("slow") ? 4 : 1);
+const EMPH = "cubic-bezier(0.05, 0.7, 0.1, 1)";
+
+// Settings panels are generated (ten of them) with different lengths, so the height change is visible.
+const names = ["일반", "메일", "저장소", "백업", "인증", "OAuth", "활동 기록", "작업", "알림", "결제"];
+document.getElementById("settings-panels").innerHTML = names.map((n, i) => `<div class="panel" id="s-${i}" role="tabpanel" ${i ? "hidden" : ""}><div class="fields">${Array.from({ length: 1 + (i % 4) }, (_, k) => `<div class="field-row"><code>${n.toLowerCase()}_${k + 1}</code><span class="hint">설정 값 ${k + 1}</span></div>`).join("")}</div></div>`).join("");
+
+// Places an indicator (underline or thumb) over an element. `jump` skips the animation (first paint, resize).
+function indicate(ind, el, jump) {
+  const l = el.offsetLeft, r = l + el.offsetWidth;
+  const prevL = parseFloat(ind.style.getPropertyValue("--l")) || 0;
+  // Elastic: the edge on the side we move toward leads; the other follows 70ms later.
+  const right = l > prevL;
+  ind.style.setProperty("--dl", right ? ms(50) + "ms" : "0ms");
+  ind.style.setProperty("--dr", right ? "0ms" : ms(50) + "ms");
+  ind.classList.toggle("jump", !!jump);
+  ind.style.setProperty("--l", l + "px");
+  ind.style.setProperty("--r", r + "px");
+  if (jump) requestAnimationFrame(() => ind.classList.remove("jump"));
+}
+
+// Fades only the side of a scrolling row that hides tabs.
+function edges(row) {
+  row.classList.toggle("fade-l", row.scrollLeft > 2);
+  row.classList.toggle("fade-r", row.scrollLeft + row.clientWidth < row.scrollWidth - 2);
+}
+
+// Switches panels. Whatever is still moving from a previous switch is settled first (from where it is now), so fast
+// clicking never stacks animations. The old panel steps out toward the side it came from; the new one follows a
+// beat later from the other side, its rows filling in top to bottom, while the frame eases to the new height.
+const OUT = "cubic-bezier(0.22, 1, 0.36, 1)", IN = "cubic-bezier(0.5, 0, 0.75, 0)";
+function swapPanel(frame, from, to, dir) {
+  if (from === to) return;
+  const h0 = frame.getBoundingClientRect().height;
+  frame.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+  frame.querySelectorAll(".panel.out").forEach((p) => { p.hidden = true; p.classList.remove("out"); });
+  from.classList.add("out");
+  to.hidden = false;
+  const h1 = to.offsetHeight;
+  const done = () => { from.hidden = true; from.classList.remove("out"); };
+  if (still()) return done();
+  from.animate([{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: `${-dir * 12}px 0` }], { duration: ms(140), easing: IN, fill: "forwards" }).finished.then(done, () => {});
+  if (opt("slide")) {
+    to.animate([{ opacity: 0, translate: `${dir * 16}px 0` }, { opacity: 1, translate: "0 0" }], { duration: ms(300), delay: ms(60), easing: OUT, fill: "backwards" });
+    to.querySelectorAll(".field-row, .rec, .rule, pre").forEach((row, i) =>
+      row.animate([{ opacity: 0, translate: "0 6px" }, { opacity: 1, translate: "0 0" }], { duration: ms(240), delay: ms(90 + i * 28), easing: OUT, fill: "backwards" }));
+  }
+  if (opt("morph") && Math.abs(h1 - h0) > 1) frame.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: ms(300), easing: OUT });
+}
+
+// Underlined tab rows: selection follows focus (arrows, Home, End), disabled tabs are skipped.
+document.querySelectorAll("[data-tabs]").forEach((row) => {
+  const tabs = [...row.querySelectorAll(".tab")], ind = row.querySelector(".ind"), hov = row.querySelector(".hov");
+  const frame = row.closest(".card").querySelector(".panels");
+  let current = tabs.find((t) => !t.disabled);
+  const select = (tab, focus) => {
+    if (!tab || tab.disabled || tab === current) return focus && tab?.focus();
+    const prev = current, dir = tabs.indexOf(tab) > tabs.indexOf(prev) ? 1 : -1;
+    current = tab;
+    tabs.forEach((t) => { t.setAttribute("aria-selected", String(t === tab)); t.tabIndex = t === tab ? 0 : -1; });
+    indicate(ind, tab, still());
+    if (focus) tab.focus({ preventScroll: true });
+    // Keep the chosen tab in view, with a little of its neighbour showing.
+    const pad = 40, left = tab.offsetLeft - pad, right = tab.offsetLeft + tab.offsetWidth + pad;
+    if (left < row.scrollLeft) row.scrollTo({ left, behavior: still() ? "auto" : "smooth" });
+    else if (right > row.scrollLeft + row.clientWidth) row.scrollTo({ left: right - row.clientWidth, behavior: still() ? "auto" : "smooth" });
+    swapPanel(frame, document.getElementById(prev.dataset.panel), document.getElementById(tab.dataset.panel), dir);
+  };
+  tabs.forEach((t) => { t.setAttribute("aria-selected", String(t === current)); t.tabIndex = t === current ? 0 : -1; t.addEventListener("click", () => select(t)); });
+  // The hover shade glides between tabs; it fades in where the pointer enters and out when it leaves the row.
+  row.addEventListener("pointerover", (e) => {
+    const t = e.target.closest(".tab");
+    if (!t || t.disabled) return;
+    const first = !hov.classList.contains("on");
+    hov.classList.toggle("jump", first);
+    hov.style.setProperty("--hx", t.offsetLeft + "px");
+    hov.style.setProperty("--hw", t.offsetWidth + "px");
+    hov.classList.add("on");
+    if (first) requestAnimationFrame(() => hov.classList.remove("jump"));
+  });
+  row.addEventListener("pointerleave", () => hov.classList.remove("on"));
+  row.addEventListener("keydown", (e) => {
+    const live = tabs.filter((t) => !t.disabled), at = live.indexOf(current);
+    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: live.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    select(live[(to + live.length) % live.length], true);
+  });
+  row.addEventListener("scroll", () => edges(row), { passive: true });
+  new ResizeObserver(() => { indicate(ind, current, true); edges(row); }).observe(row);
+  indicate(ind, current, true);
+  edges(row);
+});
+
+// Segmented controls: one thumb slides between segments; it gives a little while a segment is held down.
+document.querySelectorAll("[data-seg]").forEach((seg) => {
+  const items = [...seg.querySelectorAll(".seg-item")], thumb = seg.querySelector(".thumb");
+  const attr = seg.getAttribute("role") === "tablist" ? "aria-selected" : "aria-pressed";
+  let current = items.find((x) => x.getAttribute(attr) === "true") || items[0];
+  const select = (it, focus) => {
+    if (it === current) return;
+    current = it;
+    items.forEach((x) => { x.setAttribute(attr, String(x === it)); if (attr === "aria-selected") x.tabIndex = x === it ? 0 : -1; });
+    indicate(thumb, it, still());
+    if (focus) it.focus();
+    seg.dispatchEvent(new CustomEvent("change", { detail: it.dataset.v }));
+  };
+  items.forEach((x) => { if (attr === "aria-selected") x.tabIndex = x === current ? 0 : -1; x.addEventListener("click", () => select(x)); });
+  seg.addEventListener("pointerdown", () => seg.classList.add("pressing"));
+  for (const ev of ["pointerup", "pointerleave", "pointercancel"]) seg.addEventListener(ev, () => seg.classList.remove("pressing"));
+  seg.addEventListener("keydown", (e) => {
+    const at = items.indexOf(current), to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (to === undefined || attr !== "aria-selected") return;
+    e.preventDefault();
+    select(items[(to + items.length) % items.length], true);
+  });
+  new ResizeObserver(() => indicate(thumb, current, true)).observe(seg);
+  indicate(thumb, current, true);
+});
+
+// Request chart: 24 bars always; a range change only moves their heights (left to right, a step apart), the total
+// counts to its new value, the axis labels swap, and a value bubble glides along the bars under the pointer.
+const chart = document.getElementById("chart"), tip = document.getElementById("tip");
+const ranges = {
+  "1h": { step: "2.5분", labels: ["60분 전", "지금"], scale: 40, unit: (k) => `${60 - Math.round(k * 2.5)}분 전` },
+  "24h": { step: "1시간", labels: ["24시간 전", "지금"], scale: 520, unit: (k) => `${String(k).padStart(2, "0")}:00` },
+  "7d": { step: "7시간", labels: ["7일 전", "오늘"], scale: 3600, unit: (k) => `${7 - Math.floor(k / 3.43)}일 전` },
+  "30d": { step: "30시간", labels: ["30일 전", "오늘"], scale: 15200, unit: (k) => `${30 - Math.floor(k * 1.25)}일 전` },
+};
+chart.insertAdjacentHTML("beforeend", Array.from({ length: 24 }, (_, k) => `<i style="--k:${k};--h:2px"></i>`).join(""));
+const bars = [...chart.querySelectorAll("i")];
+let series = [], total = 0, range = "24h";
+function data(key) {
+  let seed = [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 233280, 7);
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  return bars.map((_, k) => Math.round(ranges[key].scale * (0.35 + 0.65 * Math.abs(Math.sin(k / 3.2 + seed % 7)) * (0.6 + rnd() * 0.4))));
+}
+let counting = 0;
+function countTo(el, to) {
+  const from = Number(el.textContent.replace(/,/g, "")) || 0, t0 = performance.now(), d = still() ? 0 : ms(520), run = ++counting;
+  total = to;
+  const step = () => {
+    if (run !== counting) return; // a newer count took over
+    // A frame's own timestamp can predate t0, so the clock is read here and clamped.
+    const p = d ? Math.min(1, Math.max(0, (performance.now() - t0) / d)) : 1, e = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(from + (to - from) * e).toLocaleString("ko-KR");
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  // Frames pause in a hidden tab; the number still has to end right.
+  setTimeout(() => { if (run === counting) { counting++; el.textContent = to.toLocaleString("ko-KR"); } }, d + 50);
+}
+function swapText(el, text) {
+  if (el.textContent === text) return;
+  el.textContent = text;
+  el.classList.remove("swap"); void el.offsetWidth; el.classList.add("swap");
+}
+function draw(key) {
+  const prev = total;
+  range = key;
+  series = data(key);
+  const max = Math.max(...series);
+  bars.forEach((b, k) => { b.style.setProperty("--h", Math.max(4, Math.round((series[k] / max) * 124)) + "px"); b.classList.toggle("now", k === bars.length - 1); });
+  const sum = series.reduce((a, v) => a + v, 0);
+  countTo(document.getElementById("total"), sum);
+  const delta = document.getElementById("delta");
+  if (prev) { const pct = Math.round(((sum - prev) / prev) * 100); delta.classList.toggle("down", pct < 0); swapText(delta, `${pct >= 0 ? "▲" : "▼"} ${Math.abs(pct)}% · 이전 기간 대비`); }
+  swapText(document.getElementById("ax0"), ranges[key].labels[0]);
+  swapText(document.getElementById("ax1"), ranges[key].labels[1]);
+  if (tip.classList.contains("on")) point(Number(tip.dataset.k));
+}
+function point(k) {
+  const b = bars[k];
+  bars.forEach((x) => x.classList.toggle("hover", x === b));
+  const first = !tip.classList.contains("on");
+  tip.classList.toggle("jump", first);
+  tip.dataset.k = k;
+  tip.innerHTML = `${ranges[range].unit(k)} · <b>${series[k].toLocaleString("ko-KR")}</b>건`;
+  tip.style.setProperty("--tx", b.offsetLeft + b.offsetWidth / 2 + "px");
+  tip.style.setProperty("--th", b.style.getPropertyValue("--h"));
+  tip.classList.add("on");
+  if (first) requestAnimationFrame(() => tip.classList.remove("jump"));
+}
+chart.addEventListener("pointermove", (e) => {
+  const r = chart.getBoundingClientRect(), k = Math.max(0, Math.min(bars.length - 1, Math.floor(((e.clientX - r.left) / r.width) * bars.length)));
+  if (String(k) !== tip.dataset.k || !tip.classList.contains("on")) point(k);
+});
+chart.addEventListener("pointerleave", () => { tip.classList.remove("on"); bars.forEach((x) => x.classList.remove("hover")); tip.dataset.k = ""; });
+document.querySelector('[data-seg="range"]').addEventListener("change", (e) => draw(e.detail));
+draw("24h");
+setTimeout(() => chart.classList.remove("first"), ms(1200));
+
+document.querySelector('[data-seg="theme"]').addEventListener("change", (e) => { e.detail ? (root.dataset.theme = e.detail) : delete root.dataset.theme; });
+
+// The record count ticks in from above when it changes.
+let count = 1284;
+document.getElementById("add").addEventListener("click", () => {
+  const el = document.getElementById("count");
+  el.textContent = (++count).toLocaleString("ko-KR");
+  el.classList.remove("tick"); void el.offsetWidth; el.classList.add("tick");
+});
+
+document.getElementById("opt-slow").addEventListener("change", (e) => root.style.setProperty("--slow", e.target.checked ? 4 : 1));
+document.getElementById("opt-elastic").addEventListener("change", (e) => { body.classList.toggle("elastic", e.target.checked); body.classList.toggle("plain", !e.target.checked); });
+document.getElementById("opt-reduce").addEventListener("change", (e) => root.classList.toggle("reduce", e.target.checked));
+</script>
+</body>
+</html>

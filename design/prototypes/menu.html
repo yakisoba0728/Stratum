@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stratum Menu</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* shortcut: tokens are copied from dialog.html; move both prototypes onto one shared stylesheet once the package exists. */
+:root {
+  color-scheme: light dark;
+  --font-sans: "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  --text-xs: 12px; --text-sm: 13px; --leading-sm: 18px; --text-base: 14px; --leading-base: 22px;
+  --radius-xs: 3px; --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+  --control-md: 40px; --control-sm: 34px; --menu-w: 220px;
+
+  --slow: 1;
+  --dur-fast: calc(120ms * var(--slow));
+  --dur: calc(180ms * var(--slow));
+  --dur-slow: calc(320ms * var(--slow));
+  --stagger: calc(32ms * var(--slow));
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --rise: 6px; --scale-from: 0.96; --press: 0.96; --turn: 180deg;
+
+  --color-accent: light-dark(#336791, #8db4dc);
+  --color-accent-text: light-dark(#fff, #101214);
+  --color-accent-soft: color-mix(in srgb, var(--color-accent), var(--color-surface) 88%);
+  --color-danger: light-dark(#b42335, #f07c86);
+  --color-danger-soft: color-mix(in srgb, var(--color-danger), var(--color-surface) 90%);
+  --color-bg: color-mix(in oklab, var(--color-accent) 5%, light-dark(#edeff2, #0d0e10));
+  --color-surface: light-dark(#fff, #16171a);
+  --color-surface-raised: light-dark(#fff, #1d1f23);
+  --color-surface-1: color-mix(in oklab, var(--color-accent) 2%, light-dark(#f4f5f7, #202226));
+  --color-surface-2: color-mix(in oklab, var(--color-accent) 3%, light-dark(#ebedf0, #282a2f));
+  --color-surface-3: color-mix(in oklab, var(--color-accent) 3%, light-dark(#dfe2e6, #33363c));
+  --color-line: light-dark(rgb(16 24 40 / 9%), rgb(255 255 255 / 8.5%));
+  --color-hover: color-mix(in srgb, var(--color-text), transparent 94%);
+  --color-text: light-dark(#1b1e23, #e8e9eb);
+  --color-text-hint: light-dark(#5d636b, #9da2aa);
+  --color-backdrop: light-dark(rgb(16 22 32 / 22%), rgb(0 0 0 / 50%));
+  --color-shadow-near: light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 35%));
+  --color-shadow-far: light-dark(rgb(16 24 40 / 10%), rgb(0 0 0 / 50%));
+  --shadow-2: 0 0 0 1px var(--color-line), 0 2px 4px var(--color-shadow-near), 0 16px 40px -12px var(--color-shadow-far);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { :root { --rise: 0px; --scale-from: 1; --press: 1; --turn: 0deg; } }
+:root.reduce { --rise: 0px; --scale-from: 1; --press: 1; --turn: 0deg; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100dvh; background: var(--color-bg); color: var(--color-text); font: var(--text-base) / var(--leading-base) var(--font-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; }
+h1, h2, p { margin: 0; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+svg { flex: none; }
+
+/* Demo page */
+.page { max-width: 880px; margin: 0 auto; padding: 48px 16px 120px; display: grid; gap: 28px; }
+.eyebrow { font: 500 12px/18px var(--font-mono); letter-spacing: 1px; color: var(--color-text-hint); }
+.page h1 { font-size: 28px; line-height: 36px; font-weight: 600; }
+.lead { color: var(--color-text-hint); max-width: 640px; }
+.panel { display: grid; gap: 16px; padding: 20px; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); }
+.panel h2 { font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: 500; color: var(--color-text-hint); }
+.toolbar { display: flex; align-items: center; gap: 8px; }
+.toolbar .grow { flex: 1; }
+.hint { color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm); }
+.log { font: var(--text-sm) / var(--leading-sm) var(--font-mono); color: var(--color-text-hint); min-height: 18px; }
+.log b { color: var(--color-text); font-weight: 500; }
+.log span { display: inline-block; animation: rise-in var(--dur) var(--ease-out); }
+.rows { display: grid; }
+.rec { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--color-line); }
+.rec:last-child { border-bottom: 0; }
+.rec code { font: var(--text-xs) / 18px var(--font-mono); color: var(--color-text-hint); }
+.rec .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 16px; }
+.toggle { display: flex; align-items: center; gap: 10px; min-height: var(--control-sm); cursor: pointer; }
+.toggle small { color: var(--color-text-hint); font-size: var(--text-sm); }
+.tag { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint); }
+input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--color-accent); }
+.statusbar { position: fixed; inset: auto 0 0; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; background: var(--color-surface); box-shadow: 0 -1px 0 var(--color-line); }
+.statusbar .grow { flex: 1; }
+
+/* Triggers */
+.icon-btn { display: inline-grid; place-items: center; width: var(--control-sm); height: var(--control-sm); padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-hint); cursor: pointer;
+  transition: background var(--dur) var(--ease-out), color var(--dur), scale var(--dur-slow) var(--ease-spring); }
+.icon-btn:hover, .icon-btn[aria-expanded="true"] { background: var(--color-hover); color: var(--color-text); }
+.icon-btn[aria-expanded="true"] { background: var(--color-surface-3); }
+.icon-btn:active { scale: var(--press); transition-duration: var(--dur-fast); }
+.icon-btn svg { width: 18px; height: 18px; }
+.menu-btn { display: inline-flex; align-items: center; gap: 6px; height: var(--control-sm); padding: 0 10px 0 8px; border: 0; border-radius: var(--radius-sm); background: var(--color-surface-2); font-size: var(--text-sm); font-weight: 500; cursor: pointer;
+  transition: background var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring); }
+.menu-btn:hover { background: var(--color-surface-3); }
+.menu-btn[aria-expanded="true"] { background: var(--color-surface-3); }
+.menu-btn:active { scale: var(--press); transition-duration: var(--dur-fast); }
+.menu-btn svg { width: 18px; height: 18px; color: var(--color-text-hint); }
+.menu-btn .chev { width: 16px; height: 16px; transition: rotate var(--dur-slow) var(--ease-spring); }
+.menu-btn[aria-expanded="true"] .chev { rotate: var(--turn); }
+.menu-btn .val { display: inline-block; }
+.menu-btn .val.swap { animation: rise-in var(--dur) var(--ease-out); }
+
+/* Menu panel: grows out of its anchor from the nearest corner, lands on a spring; leaves faster, no spring. */
+.menu {
+  --shift: calc(-1 * var(--rise));
+  position: fixed; inset: auto; margin: 0;
+  min-width: var(--menu-w); max-width: calc(100vw - 16px);
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 4px; border: 0; border-radius: var(--radius-lg);
+  background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-2);
+  transition: opacity var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete;
+}
+.menu[data-side="above"] { --shift: var(--rise); }
+.menu:popover-open {
+  transition-duration: var(--dur), var(--dur-slow), var(--dur-slow), var(--dur), var(--dur);
+  transition-timing-function: var(--ease-out), var(--ease-spring), var(--ease-spring), linear, linear;
+}
+.menu:not(:popover-open) { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); }
+@starting-style { .menu:popover-open { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); } }
+.menu::backdrop { background: transparent; }
+
+.menu-inner { position: relative; display: grid; }
+.menu-label { padding: 6px 10px 4px; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--leading-sm); }
+.menu-sep { height: 1px; margin: 4px 0; background: var(--color-line); }
+.menu-item { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--control-md); padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; text-align: left; cursor: pointer; outline: 0;
+  transition: background var(--dur), color var(--dur); }
+.menu-item svg { width: 18px; height: 18px; color: var(--color-text-hint); transition: color var(--dur); }
+.menu-item .name { flex: 1; min-width: 0; }
+.menu-item kbd { font: var(--text-xs) / 18px var(--font-mono); color: var(--color-text-hint); }
+.menu-item .check { color: var(--color-accent); }
+.menu-item[aria-checked="true"] .check { animation: pop var(--dur-slow) var(--ease-spring); }
+.menu-item[aria-checked="false"] .check { visibility: hidden; }
+.menu-item.danger, .menu-item.danger svg, .menu-item.danger kbd { color: var(--color-danger); }
+.menu-item:disabled { opacity: 0.45; cursor: default; }
+/* Without the gliding highlight, each item shades itself (PgBase behaviour). */
+.no-glide .menu-item:hover:not(:disabled), .no-glide .menu-item:focus-visible { background: var(--color-hover); }
+.no-glide .menu-item.danger:hover, .no-glide .menu-item.danger:focus-visible { background: var(--color-danger-soft); }
+.no-glide .menu-item:focus-visible { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.menu-item:hover svg, .menu-item.current svg { color: var(--color-text); }
+.menu-item.danger:hover svg, .menu-item.danger.current svg { color: var(--color-danger); }
+
+/* Stratum: one highlight that glides between items instead of each item lighting up on its own. */
+.hl { position: absolute; z-index: 0; inset: 0 0 auto; height: 0; border-radius: var(--radius-sm); background: var(--color-hover); opacity: 0; pointer-events: none;
+  transition: translate var(--dur) var(--ease-out), height var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out), background var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out); }
+.hl.on { opacity: 1; }
+.hl.danger { background: var(--color-danger-soft); }
+.hl.kbd { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.hl.jump { transition-property: opacity, background, box-shadow; }
+.hl.flash { animation: flash calc(var(--dur) * 0.9) linear; }
+
+/* Rows follow the panel in, a half step apart, capped at six. */
+/* Transitions from @starting-style, not keyframes: a menu reopened while still fading out keeps its rows visible
+   instead of blanking them and fading them in again. */
+.stagger .menu:popover-open .menu-inner > :not(.hl) { transition: opacity var(--dur) var(--ease-out) calc(var(--stagger) / 2 * min(var(--i, 0), 6)), background var(--dur), color var(--dur); }
+@starting-style { .stagger .menu:popover-open .menu-inner > :not(.hl) { opacity: 0; } }
+
+/* Stratum: on a phone the menu becomes a bottom sheet with bigger rows. */
+@media (max-width: 520px) {
+  .sheet .menu { inset: auto 0 0 !important; width: 100vw; max-width: 100vw; max-height: 80dvh; padding: 6px 8px calc(12px + env(safe-area-inset-bottom, 0px)); border-radius: 14px 14px 0 0; transform-origin: 50% 100% !important; }
+  .sheet .menu:not(:popover-open) { opacity: 1; scale: 1; translate: 0 100%; }
+  @starting-style { .sheet .menu:popover-open { opacity: 1; scale: 1; translate: 0 100%; } }
+  .sheet .menu:popover-open { transition-timing-function: var(--ease-out), var(--ease-emph), linear, linear, linear; }
+  .sheet .menu:not(:popover-open) { transition-duration: var(--dur); }
+  .sheet .menu::before { content: ""; display: block; width: 36px; height: 4px; margin: 0 auto 6px; border-radius: 2px; background: var(--color-surface-3); }
+  .sheet .menu::backdrop { background: var(--color-backdrop); opacity: 0; transition: opacity var(--dur) var(--ease-out), display var(--dur) allow-discrete, overlay var(--dur) allow-discrete; }
+  .sheet .menu:popover-open::backdrop { opacity: 1; transition-duration: var(--dur-slow); }
+  @starting-style { .sheet .menu:popover-open::backdrop { opacity: 0; } }
+  .sheet .menu-item { min-height: 48px; padding: 0 16px; }
+  .sheet .menu-item kbd { display: none; }
+}
+
+:root.reduce .menu, :root.reduce .menu::backdrop { transition-duration: var(--dur-fast) !important; }
+:root.reduce .menu *, :root.reduce .hl { animation: none !important; transition-duration: 0s !important; }
+@media (prefers-reduced-motion: reduce) {
+  .menu, .menu::backdrop { transition-duration: var(--dur-fast) !important; }
+  .menu *, .hl { animation: none !important; transition-duration: 0s !important; }
+}
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; translate: 0 var(--rise); } }
+@keyframes pop { from { opacity: 0; scale: 0.6; } }
+@keyframes flash { 0%, 100% { background: var(--color-hover); } 45% { background: var(--color-accent-soft); } }
+</style>
+</head>
+<body class="stagger glide flashes sheet">
+<main class="page">
+  <header style="display:grid;gap:8px">
+    <span class="eyebrow">STRATUM · MENU PROTOTYPE</span>
+    <h1>Menu</h1>
+    <p class="lead">동작 사양 프로토타입입니다. 실제 컴포넌트는 src/react에 있고, 둘이 다르면 코드가 기준입니다.<br>버튼을 눌러 메뉴를 열어 보세요. 화살표·Home·End로 옮기고, 글자를 치면 그 글자로 시작하는 항목으로 갑니다. Enter나 Space로 고르고 Esc로 닫습니다. 화면 아래 상태 줄의 테마 메뉴는 공간이 모자라 위로 열립니다.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="rec-h">
+    <div class="toolbar">
+      <h2 id="rec-h" class="grow">웹사이트 개편 · 작업</h2>
+      <button class="menu-btn" data-menu="sort" data-align="start" aria-haspopup="menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/></svg>
+        <span class="val">최신순</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </div>
+    <div class="rows" id="rows"></div>
+    <p class="log" id="log" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="opt-h">
+    <h2 id="opt-h">옵션</h2>
+    <div class="toggles">
+      <label class="toggle"><input type="checkbox" id="opt-slow"> 느리게 보기 <small>× 4</small></label>
+      <label class="toggle"><input type="checkbox" id="opt-glide" checked> 미끄러지는 강조 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-stagger" checked> 항목 순차 등장</label>
+      <label class="toggle"><input type="checkbox" id="opt-flashes" checked> 고른 항목 깜빡임 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-sheet" checked> 폰에서 아래 시트 <span class="tag">Stratum</span></label>
+      <label class="toggle"><input type="checkbox" id="opt-reduce"> 동작 줄이기 흉내</label>
+    </div>
+  </section>
+</main>
+
+<footer class="statusbar">
+  <span class="hint grow">Stratum · 상태 줄</span>
+  <button class="menu-btn" data-menu="theme" data-align="end" aria-haspopup="menu" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+    <span class="val">시스템</span>
+    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+</footer>
+
+
+<script>
+const root = document.documentElement, body = document.body;
+const opt = (id) => document.getElementById("opt-" + id).checked;
+const still = () => root.classList.contains("reduce") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ms = (base) => base * (opt("slow") ? 4 : 1);
+const I = {
+  pencil: '<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  az: '<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M20 8h-5"/><path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"/><path d="M15 14h5l-5 6h5"/>',
+  hash: '<path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="M16 3l-2 18"/>',
+  monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+};
+const svg = (name, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[name]}</svg>`;
+
+const records = [["WEB-142", "첫 화면 시안 정리"], ["WEB-157", "로그인 흐름 다시 보기"], ["WEB-163", "출시 공지 초안"]];
+let sortValue = "latest", themeValue = "system";
+const menus = {
+  row: (rec) => ({ label: rec, items: [["pencil", "편집", "⌘E"], ["copy", "복제", "⌘D"], ["link", "링크 복사"], ["archive", "보관", null, true], "-", ["trash", "삭제", "⌫", false, "danger"]] }),
+  sort: () => ({ label: "정렬 기준", radio: true, value: sortValue, items: [["calendar", "최신순", "latest"], ["history", "오래된 순", "oldest"], ["az", "이름순", "name"], ["hash", "작업 번호순", "id"]] }),
+  theme: () => ({ label: "테마", radio: true, value: themeValue, items: [["monitor", "시스템", "system"], ["sun", "라이트", "light"], ["moon", "다크", "dark"]] }),
+};
+
+document.getElementById("rows").innerHTML = records.map(([id, title]) => `<div class="rec"><code>${id}</code><span class="title">${title}</span><button class="icon-btn" data-menu="row" data-rec="${id}" data-align="end" aria-haspopup="menu" aria-expanded="false" aria-label="${id} 동작">${svg("more")}</button></div>`).join("");
+
+// Each trigger owns its own popover (popovertarget), so the browser toggles it: a click on the open menu's button
+// closes it, and moving to another menu lets the first fade out while the second grows in, with no shared content.
+const triggers = [...document.querySelectorAll("[data-menu]")];
+triggers.forEach((button, n) => {
+  const kind = button.dataset.menu;
+  const menu = document.createElement("div");
+  menu.className = "menu";
+  menu.id = "menu-" + n;
+  menu.popover = "auto";
+  menu.setAttribute("role", "menu");
+  menu.innerHTML = '<div class="menu-inner"></div>';
+  document.body.append(menu);
+  button.setAttribute("popovertarget", menu.id);
+  const state = { button, menu, inner: menu.firstElementChild, kind, spec: menus[kind](button.dataset.rec) };
+  build(state);
+  wire(state);
+});
+
+function build(s) {
+  const { spec, inner, menu } = s;
+  let i = 0;
+  inner.innerHTML = `<div class="hl" aria-hidden="true"></div><div class="menu-label" style="--i:${i++}">${spec.label}</div>` + spec.items.map((it) => {
+    if (it === "-") return `<div class="menu-sep" role="separator" style="--i:${i++}"></div>`;
+    const [ic, name, extra, disabled, tone] = it;
+    if (spec.radio) return `<button class="menu-item" role="menuitemradio" aria-checked="false" data-value="${extra}" tabindex="-1" style="--i:${i++}">${svg(ic)}<span class="name">${name}</span>${svg("check", "check")}</button>`;
+    return `<button class="menu-item ${tone || ""}" role="menuitem" tabindex="-1" ${disabled ? "disabled" : ""} style="--i:${i++}">${svg(ic)}<span class="name">${name}</span>${extra ? `<kbd>${extra}</kbd>` : ""}</button>`;
+  }).join("");
+  menu.setAttribute("aria-label", spec.label);
+}
+const items = (s) => [...s.inner.querySelectorAll(".menu-item:not(:disabled)")];
+const value = (s) => (s.kind === "sort" ? sortValue : s.kind === "theme" ? themeValue : null);
+
+// Places the menu beside its anchor: below when there is room, else above; scales from the corner nearest it (PgBase placeNear).
+// It runs before the menu shows, so the height comes from the rows (label 28, item 40, separator 9, padding 8).
+function place(s) {
+  const { menu, button, spec } = s, a = button.getBoundingClientRect(), st = menu.style;
+  const needed = 8 + 28 + spec.items.reduce((h, it) => h + (it === "-" ? 9 : 40), 0);
+  const room = { below: innerHeight - a.bottom - 12, above: a.top - 12 };
+  const below = room.below >= needed || room.below >= room.above;
+  const align = button.dataset.align;
+  st.top = below ? `${a.bottom + 4}px` : "";
+  st.bottom = below ? "" : `${innerHeight - a.top + 4}px`;
+  menu.dataset.side = below ? "below" : "above";
+  st.transformOrigin = `${align === "end" ? "right" : "left"} ${below ? "top" : "bottom"}`;
+  st.maxHeight = `${Math.max(120, below ? room.below : room.above)}px`;
+  st.right = align === "end" ? `${Math.max(8, innerWidth - a.right)}px` : "";
+  st.left = align === "start" ? `${Math.max(8, Math.min(a.left, innerWidth - 240 - 8))}px` : "";
+}
+
+// Moves the highlight (or plain focus, without glide) to an item. `kbd` marks keyboard focus with the accent ring.
+function current(s, item, kbd) {
+  s.inner.querySelectorAll(".menu-item.current").forEach((x) => x.classList.remove("current"));
+  const h = s.inner.querySelector(".hl");
+  if (!item) return h.classList.remove("on");
+  item.classList.add("current");
+  item.focus({ preventScroll: true });
+  if (!opt("glide")) return;
+  const first = !h.classList.contains("on");
+  h.classList.toggle("jump", first);
+  h.style.translate = `0 ${item.offsetTop}px`;
+  h.style.height = `${item.offsetHeight}px`;
+  h.classList.add("on");
+  h.classList.toggle("danger", item.classList.contains("danger"));
+  h.classList.toggle("kbd", !!kbd);
+  if (first) requestAnimationFrame(() => h.classList.remove("jump"));
+}
+
+function pick(s, item) {
+  const finish = () => {
+    if (s.spec.radio) {
+      const val = s.button.querySelector(".val");
+      val.textContent = item.querySelector(".name").textContent;
+      val.classList.remove("swap"); void val.offsetWidth; val.classList.add("swap");
+      if (s.kind === "sort") sortValue = item.dataset.value;
+      if (s.kind === "theme") { themeValue = item.dataset.value; themeValue === "system" ? delete root.dataset.theme : (root.dataset.theme = themeValue); }
+    }
+    log(`${s.spec.label} → <b>${item.querySelector(".name").textContent}</b>`);
+    s.menu.hidePopover();
+    s.button.focus();
+  };
+  if (s.spec.radio) s.inner.querySelectorAll('[role="menuitemradio"]').forEach((x) => x.setAttribute("aria-checked", String(x === item)));
+  if (!opt("flashes") || still()) return finish();
+  // Show what was picked: the highlight (or the item) blinks once, the radio tick moves, then the menu leaves.
+  const target = opt("glide") ? s.inner.querySelector(".hl") : item;
+  target.classList.remove("flash"); void target.offsetWidth; target.classList.add("flash");
+  setTimeout(finish, ms(s.spec.radio ? 220 : 160));
+}
+function log(html) { document.getElementById("log").innerHTML = `<span>${html}</span>`; }
+
+let typed = "", typedAt = 0;
+const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const initial = (t) => { const c = t.charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ""; };
+
+function wire(s) {
+  const { menu, inner, button } = s;
+  let viaKeyboard = null;
+  menu.addEventListener("beforetoggle", (e) => {
+    if (e.newState !== "open") return;
+    // Radio state is refreshed in place; the rows themselves are built once, so a reopen never swaps content mid-fade.
+    if (s.spec.radio) inner.querySelectorAll('[role="menuitemradio"]').forEach((x) => x.setAttribute("aria-checked", String(x.dataset.value === value(s))));
+    place(s);
+  });
+  menu.addEventListener("toggle", (e) => {
+    const open = e.newState === "open";
+    button.setAttribute("aria-expanded", String(open));
+    if (!open) {
+      current(s, null);
+      // Light dismiss or Escape: hand focus back to the button if it was inside the menu.
+      if (!document.activeElement || document.activeElement === document.body || menu.contains(document.activeElement)) button.focus({ preventScroll: true });
+      return;
+    }
+    const list = items(s);
+    const start = viaKeyboard === "last" ? list.at(-1) : s.spec.radio ? list.find((x) => x.getAttribute("aria-checked") === "true") : list[0];
+    current(s, start || list[0], !!viaKeyboard);
+    viaKeyboard = null;
+  });
+  // Arrow keys on the button open the menu and move straight in.
+  button.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    viaKeyboard = e.key === "ArrowUp" ? "last" : "first";
+    if (!menu.matches(":popover-open")) menu.showPopover({ source: button });
+    else current(s, items(s)[0], true);
+  });
+  inner.addEventListener("pointermove", (e) => { const it = e.target.closest(".menu-item:not(:disabled)"); if (it && !it.classList.contains("current")) current(s, it, false); });
+  inner.addEventListener("pointerleave", () => { if (opt("glide")) inner.querySelector(".hl").classList.remove("on"); inner.querySelectorAll(".current").forEach((x) => x.classList.remove("current")); });
+  inner.addEventListener("click", (e) => { const it = e.target.closest(".menu-item:not(:disabled)"); if (it) pick(s, it); });
+  menu.addEventListener("keydown", (e) => {
+    const list = items(s), at = list.indexOf(document.activeElement);
+    const go = (i) => { e.preventDefault(); current(s, list[(i + list.length) % list.length], true); };
+    if (e.key === "ArrowDown") return go(at + 1);
+    if (e.key === "ArrowUp") return go(at - 1);
+    if (e.key === "Home") return go(0);
+    if (e.key === "End") return go(list.length - 1);
+    if (e.key === "Tab") return menu.hidePopover();
+    if ((e.key === "Enter" || e.key === " ") && at >= 0) { e.preventDefault(); return pick(s, list[at]); }
+    // Typeahead: letters typed within 600ms build a prefix; a lone Hangul consonant matches a label's first syllable (ㄹ → 라이트).
+    if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
+      typed = (performance.now() - typedAt < 600 ? typed : "") + e.key.toLowerCase();
+      typedAt = performance.now();
+      const fits = (x) => { const t = x.querySelector(".name").textContent.trim().toLowerCase(); return t.startsWith(typed) || (typed.length === 1 && initial(t) === typed); };
+      const hit = list.find((x, i) => i > at && fits(x)) || list.find(fits);
+      if (hit) current(s, hit, true);
+    }
+  });
+}
+
+document.getElementById("opt-slow").addEventListener("change", (e) => root.style.setProperty("--slow", e.target.checked ? 4 : 1));
+for (const name of ["stagger", "flashes", "sheet"]) document.getElementById("opt-" + name).addEventListener("change", (e) => body.classList.toggle(name, e.target.checked));
+document.getElementById("opt-glide").addEventListener("change", (e) => { body.classList.toggle("glide", e.target.checked); body.classList.toggle("no-glide", !e.target.checked); });
+document.getElementById("opt-reduce").addEventListener("change", (e) => root.classList.toggle("reduce", e.target.checked));
+</script>
+</body>
+</html>
