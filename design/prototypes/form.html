@@ -117,7 +117,7 @@ kbd { font: 500 11px/16px var(--font-mono); }
 .btn[data-copied] .i-copy { display: none; }
 .btn[data-copied] .i-check { display: block; animation: pop var(--m-slow) var(--ease-spring); }
 
-/* ---- Form layout (PgBase FormSection: title and hint on the left, fields on the right; stacks when narrow) ---- */
+/* ---- Form layout (FormSection: title and hint on the left, fields on the right; stacks when narrow) ---- */
 .form-head { display: flex; align-items: baseline; gap: 12px; padding: 20px 24px 4px; }
 .form-head h2 { font-size: 18px; line-height: 26px; font-weight: 600; outline: 0; }
 .form-head code { font: var(--text-xs) / 18px var(--font-mono); color: var(--color-text-hint); }
@@ -383,7 +383,7 @@ textarea.mirror { position: absolute; left: 0; top: 0; z-index: -1; height: 0 !i
       <label class="toggle"><input type="checkbox" id="opt-fail"> 서버 오류 흉내</label>
       <label class="toggle"><input type="checkbox" id="opt-reduce"> 동작 줄이기 흉내</label>
     </div>
-    <p class="hint">"나갈 때 저장 줄로 알림"을 끄면 PgBase처럼 확인 대화상자가 뜹니다. "서버 오류 흉내"를 켜면 저장이 실패하고 저장 줄이 위험 색으로 남습니다.</p>
+    <p class="hint">"나갈 때 저장 줄로 알림"을 끄면 확인 대화상자가 뜹니다. "서버 오류 흉내"를 켜면 저장이 실패하고 저장 줄이 위험 색으로 남습니다.</p>
     <div class="row">
       <span class="hint">테마</span>
       <div class="seg" role="group" aria-label="테마">
@@ -552,7 +552,7 @@ for (const btn of $$("button.select")) {
     o ? btn.setAttribute("aria-activedescendant", o.id) : btn.removeAttribute("aria-activedescendant");
     o?.scrollIntoView({ block: "nearest" });
   };
-  // The chosen label swaps in with a small rise (Stratum keeps PgBase's keyed "settle in").
+  // The chosen label swaps in with a small rise (a keyed "settle in").
   selects[btn.id] = (v, animate) => {
     btn.dataset.value = v;
     const t = opts.find((x) => x.dataset.value === v).textContent;
@@ -818,7 +818,7 @@ function restore(flash) {
 saveBtn.addEventListener("click", save);
 revertBtn.addEventListener("click", () => { const n = restore(true); log(`<b>${n}</b>개 칸을 되돌렸습니다`); });
 
-// Leaving with unsaved edits: the SaveBar says so in place and shakes (Stratum); without the option, a confirm dialog (PgBase).
+// Leaving with unsaved edits: the SaveBar says so in place and shakes; without the option, a confirm dialog.
 const leave = () => log("프로젝트 목록으로 이동했습니다 <b>(흉내)</b>");
 $("#leave").addEventListener("click", (e) => {
   e.preventDefault();

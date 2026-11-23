@@ -135,7 +135,7 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var
 .menu-item[aria-checked="false"] .check { visibility: hidden; }
 .menu-item.danger, .menu-item.danger svg, .menu-item.danger kbd { color: var(--color-danger); }
 .menu-item:disabled { opacity: 0.45; cursor: default; }
-/* Without the gliding highlight, each item shades itself (PgBase behaviour). */
+/* Without the gliding highlight, each item shades itself. */
 .no-glide .menu-item:hover:not(:disabled), .no-glide .menu-item:focus-visible { background: var(--color-hover); }
 .no-glide .menu-item.danger:hover, .no-glide .menu-item.danger:focus-visible { background: var(--color-danger-soft); }
 .no-glide .menu-item:focus-visible { box-shadow: inset 0 0 0 2px var(--color-accent); }
@@ -294,7 +294,7 @@ function build(s) {
 const items = (s) => [...s.inner.querySelectorAll(".menu-item:not(:disabled)")];
 const value = (s) => (s.kind === "sort" ? sortValue : s.kind === "theme" ? themeValue : null);
 
-// Places the menu beside its anchor: below when there is room, else above; scales from the corner nearest it (PgBase placeNear).
+// Places the menu beside its anchor: below when there is room, else above; scales from the corner nearest it.
 // It runs before the menu shows, so the height comes from the rows (label 28, item 40, separator 9, padding 8).
 function place(s) {
   const { menu, button, spec } = s, a = button.getBoundingClientRect(), st = menu.style;

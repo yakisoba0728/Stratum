@@ -98,7 +98,7 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 body:not(.grow) :is(.box, .ring, .track) { outline-offset: 2px; }
 input:focus-visible + :is(.box, .ring, .track) { outline-color: var(--color-accent); outline-offset: 2px; }
 
-/* ---- Checkbox (PgBase box; Stratum draws the tick as a stroke and grows the bar from the centre) ---- */
+/* ---- Checkbox (the tick is drawn as a stroke; the indeterminate bar grows from the centre) ---- */
 .box { position: relative; flex: none; width: var(--check); height: var(--check); margin-top: 2px; border: 1.5px solid var(--color-border-control); border-radius: var(--radius-xs); background: var(--color-surface);
   transition: background var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), scale var(--m-slow) var(--ease-spring), opacity var(--dur) var(--ease-out), outline-offset var(--m) var(--ease-out), outline-color var(--dur-fast) var(--ease-out); }
 .box svg { position: absolute; inset: -1.5px; width: var(--check); height: var(--check); fill: none; stroke: var(--color-accent-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }

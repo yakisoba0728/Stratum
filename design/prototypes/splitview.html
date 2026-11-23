@@ -159,7 +159,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .pane-clip { position: absolute; inset: 0; overflow: hidden; }
 .pane { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--color-surface); outline: 0; }
 .split.sliding .pane { right: auto; width: var(--pane-w); }
-.split.jump .slot { transition: none; } /* PgBase mode: the list jumps, only the pane slides */
+.split.jump .slot { transition: none; } /* Plain mode: the list jumps, only the pane slides */
 
 /* Resize handle: the one line between list and pane. Its grab area reaches 4px each way; the line thickens to 2px
    accent on hover / focus / drag, and a small grip shows where to hold (Stratum). */
@@ -643,7 +643,7 @@ function open(id) {
   sliding();
   split.classList.add("open");
   if (jump) pane.animate([{ transform: "translateX(100%)" }, { transform: "none" }], { duration: ms(320), easing: EMPH });
-  // Content settles a beat after the surface arrives (PgBase).
+  // Content settles a beat after the surface arrives.
   if (!still()) [...pane.children].forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms(320), delay: ms(60), easing: OUT, fill: "backwards" }));
   setInert();
   pane.focus({ preventScroll: true });
@@ -663,7 +663,7 @@ function close() {
   const jump = !opt("reflow") && !still() && !narrow();
   split.classList.toggle("jump", jump);
   if (jump) {
-    // PgBase: the pane slides out over the list, which takes its width back only at the end.
+    // Plain: the pane slides out over the list, which takes its width back only at the end.
     pane.animate([{ transform: "none" }, { transform: "translateX(100%)" }], { duration: ms(180), easing: IN, fill: "forwards" }).finished
       .then(() => { if (!openId) { split.classList.remove("open"); pane.getAnimations().forEach((a) => a.cancel()); } }, () => {});
   } else {

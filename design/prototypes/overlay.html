@@ -149,7 +149,7 @@ td code { font: var(--text-xs) / 18px var(--font-mono); color: var(--color-text-
 .tip[data-side="right"] .tip-arrow { right: 100%; width: 6px; height: 12px; margin-top: -6px; clip-path: polygon(100% 0, 100% 100%, 0 50%); }
 .tip.glide .tip-arrow { transition: left var(--dur) var(--ease-out), top var(--dur) var(--ease-out); }
 
-/* Popover panel: grows out of its anchor from the nearest corner, lands on a spring; leaves faster, no spring (PgBase .popover). */
+/* Popover panel: grows out of its anchor from the nearest corner, lands on a spring; leaves faster, no spring. */
 .pop {
   --shift: calc(-1 * var(--rise));
   position: fixed; inset: auto; margin: 0;
@@ -464,7 +464,7 @@ addEventListener("resize", hideTip);
 
 /* ---------- Popover ---------- */
 // Places the panel beside its anchor: below when it fits, else above when that has more room; scales from the corner
-// nearest the anchor (PgBase placeNear). It runs before the panel shows, so it measures a hidden clone: rendering the
+// nearest the anchor. It runs before the panel shows, so it measures a hidden clone: rendering the
 // panel itself here would show its rows early and skip their @starting-style fade.
 function place(panel, button) {
   const a = button.getBoundingClientRect(), st = panel.style, align = button.dataset.align || "end";
