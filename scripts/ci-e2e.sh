@@ -1,0 +1,51 @@
+#!/bin/sh
+# Runs e2e specs on CI (the Runquill runners) instead of this machine.
+# It commits HEAD plus the working-tree state of the given files to a throwaway branch ci/<name> (through a temporary
+# index, so the shared checkout, its index and other people's uncommitted work are untouched), dispatches the CI
+# workflow there with only those specs, waits, and prints the result. Exit status is the run's.
+#
+#   scripts/ci-e2e.sh <name> <changed file or dir>... -- <spec>...
+#   scripts/ci-e2e.sh slider src/react/slider src/css/components/slider.css tests/e2e/slider.spec.ts -- tests/e2e/slider.spec.ts
+#
+# With no specs after `--`, the whole suite runs. The branch is force-pushed on every call and can be deleted after.
+set -eu
+
+[ $# -ge 1 ] || { echo "usage: $0 <name> <file>... -- <spec>..." >&2; exit 2; }
+name=$1; shift
+case "$name" in *[!a-z0-9-]*|"") echo "name: lowercase letters, digits and - only" >&2; exit 2;; esac
+files=""
+while [ $# -gt 0 ] && [ "$1" != "--" ]; do files="$files $1"; shift; done
+[ "${1:-}" = "--" ] && shift
+specs="$*"
+
+cd "$(git rev-parse --show-toplevel)"
+idx=$(mktemp); trap 'rm -f "$idx"' EXIT
+GIT_INDEX_FILE=$idx git read-tree HEAD
+# shellcheck disable=SC2086 # one argument per path
+[ -n "$files" ] && GIT_INDEX_FILE=$idx git add -A -- $files
+tree=$(GIT_INDEX_FILE=$idx git write-tree)
+commit=$(git commit-tree "$tree" -p HEAD -m "ci-e2e: $name")
+branch="ci/$name"
+git push -q -f origin "$commit:refs/heads/$branch"
+gh workflow run CI --ref "$branch" -f specs="$specs" >/dev/null
+echo "ci-e2e: $branch @ ${commit%"${commit#???????}"} — specs: ${specs:-전체}"
+
+# The dispatched run shows up a few seconds later; match it by commit.
+id=""
+for _ in $(seq 1 30); do
+  id=$(gh run list --branch "$branch" --workflow CI --limit 5 --json databaseId,headSha -q ".[] | select(.headSha == \"$commit\") | .databaseId" | head -1)
+  [ -n "$id" ] && break
+  sleep 4
+done
+[ -n "$id" ] || { echo "ci-e2e: run not found" >&2; exit 1; }
+echo "ci-e2e: https://github.com/$(gh repo view --json nameWithOwner -q .nameWithOwner)/actions/runs/$id"
+
+until [ "$(gh run view "$id" --json status -q .status)" = "completed" ]; do sleep 20; done
+gh run view "$id" --json jobs -q '.jobs[] | "  " + .name + ": " + (.conclusion // "-")'
+conclusion=$(gh run view "$id" --json conclusion -q .conclusion)
+if [ "$conclusion" != "success" ]; then
+  gh run view "$id" --log-failed | grep -E "##\[error\]|✘|[0-9]+ (passed|failed|flaky|skipped)|Error:|Expected|Received|^\s+at .*spec" | head -80
+  echo "ci-e2e: $conclusion (전체 결과물: gh run download $id)"
+  exit 1
+fi
+echo "ci-e2e: success"

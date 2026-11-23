@@ -6,7 +6,13 @@ on:
   push:
     branches: [master]
   pull_request:
+  # scripts/ci-e2e.sh dispatches this on a ci/* branch with only the specs it needs, so browser tests never run locally.
   workflow_dispatch:
+    inputs:
+      specs:
+        description: "e2e spec 경로(공백 구분). 비우면 전체"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -49,7 +55,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
-      - run: npx --no-install playwright test --project=${{ matrix.browser }}
+      - name: playwright test
+        env:
+          BROWSER: ${{ matrix.browser }}
+          SPECS: ${{ inputs.specs }}
+        run: |
+          case "$SPECS" in *[!a-zA-Z0-9_./\ -]*) echo "specs: 허용하지 않는 문자" >&2; exit 2;; esac
+          # shellcheck disable=SC2086 # word splitting on purpose: one argument per spec path
+          npx --no-install playwright test --project="$BROWSER" $SPECS
       - if: failure()
         uses: actions/upload-artifact@v7.0.2
         with:
