@@ -4990,6 +4990,514 @@
               ]
             }
           ]
+        },
+        {
+          "type": "frame",
+          "id": "Mzg9J",
+          "name": "Utilities",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 8,
+          "children": [
+            {
+              "type": "frame",
+              "id": "Hzds9",
+              "name": "Section Head",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 4,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "tvYHC",
+                  "name": "Section Title",
+                  "fill": "$color-text",
+                  "content": "Utilities",
+                  "lineHeight": "$leading-title",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-title",
+                  "fontWeight": "$weight-bold"
+                },
+                {
+                  "type": "text",
+                  "id": "a0BOxk",
+                  "name": "Section Desc",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Stratum이 직접 제공하는 유틸리티 클래스입니다. 값은 모두 토큰이고 모든 클래스가 파일에 미리 들어 있습니다. 전체 목록은 플레이그라운드의 '유틸리티' 페이지에서 검색합니다.",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "wtEZF",
+              "name": "이름 규칙",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "wTRCi",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "이름 규칙",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "fTapC",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "속성-단계 · 속성-토큰",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "UkV70",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "짧은 속성 이름 뒤에 단계나 토큰 이름을 붙입니다: p-4, flex items-center gap-2, rounded-md, shadow-1. 임의값(p-[13px])과 상태 변형(hover: · focus: · dark:)은 없고, 상태는 컴포넌트 클래스가 처리합니다.",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "I5komH",
+              "name": "간격",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "zGbbF",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "간격",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "xX2LJ",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "4px 격자",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "BP65H",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "p-1 = 4px, gap-2.5 = 10px. 단계 0 · 0.5 · 1 · 1.5 · 2 · 2.5 · 3 · 4 · 5 · 6 · 8 · 10 · 12 · 16. p·px·py·pt·pr·pb·pl, m 계열(+ -auto), gap·gap-x·gap-y",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "PAM2o",
+              "name": "고정 크기",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "lFRCU",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "고정 크기",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "UxJVZ",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "h · w · min-h · min-w",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "BQ1on",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "같은 4px 격자: 4 · 5 · 6 · 8 · 10 · 11 · 12 · 14 · 15 · 16 (16–64px). 정사각형은 size-4|5|6|8|10|12, 최대 폭은 max-w-xs…5xl(320–1024px)",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "HWcf5",
+              "name": "색",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "wiWcN",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "색",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "eFRb2",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "text-* · bg-* · border-*",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "u8p2y",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "뒤에 색 토큰 이름이 그대로 붙습니다: text-text-hint, bg-surface-2, border-accent, bg-danger-soft. 테마를 바꾸면 클래스도 따라옵니다.",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "V4uDSq",
+              "name": "글자 · 모양",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "XHySi",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "글자 · 모양",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "uEWGi",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "text-xs…display · rounded-* · shadow-1|2",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "b8Dc2U",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "글자 크기는 토큰 단계(12 · 13 · 14 · 18 · 24px, 줄 높이 포함). 반경 rounded-xs|sm|md|lg|full, 그림자 shadow-1|2, 선 border(1px line)",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "F5gAXT",
+              "name": "반응형 접두사",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "W8Jfj",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "반응형 접두사",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "o5lcfl",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "sm: md: lg: · max-sm: max-md:",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "YCTJZ",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "sm 640 · md 768 · lg 1024px 이상, max-sm 640 · max-md 768px 미만. 레이아웃 계열에만 붙습니다: display, flex 방향, 정렬, grid-cols · col-span, gap, 일부 패딩, w-full|auto, 글 정렬",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "pTvvX",
+              "name": "레이어 순서",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "M3NOTP",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "레이어 순서",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "mAj2B",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "reset → base → components → utilities",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "y3oOm",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "stratum.css가 @layer stratum.reset, stratum.base, stratum.components, stratum.utilities 순서로 묶어 뒤가 이깁니다. btn w-full에서 w-full이 적용되고, 레이어 밖 앱 CSS는 모두를 이깁니다.",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "vasNk",
+              "name": "파일",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "mG7Qm",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "파일",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "aDgd5",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "stratum.css · utilities.css",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "Y74je0",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "stratum.css 하나에 토큰 · reset · 기본 · 컴포넌트 · 유틸리티가 다 들어 있어 앱 쪽 빌드가 없습니다. utilities.css는 scripts/tokens.mjs가 생성하고, 따로 쓸 때는 tokens.css와 함께 씁니다.",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -4997,7 +5505,7 @@
       "type": "frame",
       "id": "O0uV0",
       "x": 0,
-      "y": 3240,
+      "y": 3820,
       "name": "Components / Light",
       "theme": {
         "mode": "light"
@@ -9846,7 +10354,7 @@
       "type": "frame",
       "id": "M5HeoA",
       "x": 1520,
-      "y": 3240,
+      "y": 3820,
       "name": "Components / Dark",
       "theme": {
         "mode": "dark"
@@ -11854,7 +12362,7 @@
       "type": "frame",
       "id": "DpLsx",
       "x": 0,
-      "y": 4936,
+      "y": 5516,
       "name": "Dialog / Light",
       "theme": {
         "mode": "light"
@@ -15463,7 +15971,7 @@
       "type": "browser",
       "id": "s4Hvh4",
       "x": 0,
-      "y": 9344,
+      "y": 9924,
       "name": "Dialog Prototype · Desktop",
       "width": 1280,
       "height": 800,
@@ -15473,7 +15981,7 @@
       "type": "browser",
       "id": "Ud0Jp",
       "x": 1360,
-      "y": 9344,
+      "y": 9924,
       "name": "Dialog Prototype · Phone",
       "width": 390,
       "height": 800,
@@ -15484,7 +15992,7 @@
       "type": "frame",
       "id": "NscJ0",
       "x": 0,
-      "y": 10304,
+      "y": 10884,
       "name": "Menu / Light",
       "theme": {
         "mode": "light"
@@ -17939,7 +18447,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "버튼과 가까운 모서리에서 자라나 spring으로 자리 잡고, 항목이 위에서부터 16ms 간격으로 따라 들어옵니다. 닫힐 때는 120ms로 빠르게 버튼 쪽으로 사라집니다. 표의 Stratum 표시는 PgBase 이후 새로 넣은 동작입니다.",
+                  "content": "버튼과 가까운 모서리에서 자라나 spring으로 자리 잡고, 항목이 위에서부터 16ms 간격으로 따라 들어옵니다. 닫힐 때는 120ms로 빠르게 버튼 쪽으로 사라집니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -18496,7 +19004,7 @@
             {
               "type": "frame",
               "id": "dJQfQ",
-              "name": "열기 · Stratum 버튼 화살표",
+              "name": "열기 버튼 화살표",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -18517,7 +19025,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "열기 · Stratum",
+                  "content": "열기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -18605,7 +19113,7 @@
             {
               "type": "frame",
               "id": "L4jN8d",
-              "name": "이동 · Stratum 강조 칠",
+              "name": "이동 강조 칠",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -18626,7 +19134,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "이동 · Stratum",
+                  "content": "이동",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -18824,7 +19332,7 @@
             {
               "type": "frame",
               "id": "yquSv",
-              "name": "선택 · Stratum 고른 항목",
+              "name": "선택 고른 항목",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -18845,7 +19353,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "선택 · Stratum",
+                  "content": "선택",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -19043,7 +19551,7 @@
             {
               "type": "frame",
               "id": "JmEwz",
-              "name": "폰 · Stratum 시트",
+              "name": "폰 시트",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -19064,7 +19572,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "폰 · Stratum",
+                  "content": "폰",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -19268,7 +19776,7 @@
       "type": "browser",
       "id": "wi1Dz",
       "x": 0,
-      "y": 13096,
+      "y": 13676,
       "name": "Menu Prototype · Desktop",
       "width": 1280,
       "height": 800,
@@ -19278,7 +19786,7 @@
       "type": "browser",
       "id": "eQ6ni",
       "x": 1360,
-      "y": 13096,
+      "y": 13676,
       "name": "Menu Prototype · Phone",
       "width": 390,
       "height": 800,
@@ -19289,7 +19797,7 @@
       "type": "frame",
       "id": "zx2fj",
       "x": 0,
-      "y": 14056,
+      "y": 14636,
       "name": "Toast / Light",
       "theme": {
         "mode": "light"
@@ -21162,7 +21670,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "아래 가운데를 기준점으로 떠올라 spring으로 자리 잡고, 사라질 때는 더 빠르게 가라앉습니다. Stratum 표시는 PgBase 이후 새로 넣은 동작입니다.",
+                  "content": "아래 가운데를 기준점으로 떠올라 spring으로 자리 잡고, 사라질 때는 더 빠르게 가라앉습니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -21720,7 +22228,7 @@
             {
               "type": "frame",
               "id": "Gw8qA",
-              "name": "쌓임 · Stratum 뒤 카드",
+              "name": "쌓임 뒤 카드",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -21741,7 +22249,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "쌓임 · Stratum",
+                  "content": "쌓임",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -21830,7 +22338,7 @@
             {
               "type": "frame",
               "id": "D5pIW",
-              "name": "펼침 · Stratum 목록",
+              "name": "펼침 목록",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -21851,7 +22359,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "펼침 · Stratum",
+                  "content": "펼침",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -21940,7 +22448,7 @@
             {
               "type": "frame",
               "id": "dq1j5",
-              "name": "밀어 닫기 · Stratum 카드",
+              "name": "밀어 닫기 카드",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -21961,7 +22469,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "밀어 닫기 · Stratum",
+                  "content": "밀어 닫기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -22050,7 +22558,7 @@
             {
               "type": "frame",
               "id": "G3hFuZ",
-              "name": "진행 → 결과 · Stratum 아이콘 · 글",
+              "name": "진행 → 결과 아이콘 · 글",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -22071,7 +22579,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "진행 → 결과 · Stratum",
+                  "content": "진행 → 결과",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -22160,7 +22668,7 @@
             {
               "type": "frame",
               "id": "bnxBP",
-              "name": "성공 · Stratum 체크",
+              "name": "성공 체크",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -22181,7 +22689,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "성공 · Stratum",
+                  "content": "성공",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -22316,7 +22824,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 170,
-                  "content": "opacity만",
+                  "content": "opacity만 · 스피너는 회전",
                   "lineHeight": "$leading-xs",
                   "fontFamily": "$font-mono",
                   "fontSize": "$text-xs",
@@ -22368,7 +22876,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "이동·확대·밀기 효과 없음",
+                  "content": "이동·확대·밀기 효과 없음. 진행 스피너는 2배 느리게(1920ms) 계속 회전",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -22384,7 +22892,7 @@
       "type": "browser",
       "id": "mtHQy",
       "x": 0,
-      "y": 16682,
+      "y": 17262,
       "name": "Toast Prototype · Desktop",
       "width": 1280,
       "height": 800,
@@ -22394,7 +22902,7 @@
       "type": "browser",
       "id": "G3o80",
       "x": 1360,
-      "y": 16682,
+      "y": 17262,
       "name": "Toast Prototype · Phone",
       "width": 390,
       "height": 800,
@@ -22405,7 +22913,7 @@
       "type": "frame",
       "id": "Rp59D",
       "x": 0,
-      "y": 17642,
+      "y": 18222,
       "name": "Tabs / Light",
       "theme": {
         "mode": "light"
@@ -24583,7 +25091,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "선택 표시는 한 개만 있고 탭 사이를 미끄러집니다. 내용은 이동한 방향에서 들어오고 틀의 높이가 새 내용에 맞춰 따라갑니다. Stratum 표시는 PgBase 이후 새로 넣은 동작입니다.",
+                  "content": "선택 표시는 한 개만 있고 탭 사이를 미끄러집니다. 내용은 이동한 방향에서 들어오고 틀의 높이가 새 내용에 맞춰 따라갑니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -24811,7 +25319,7 @@
             {
               "type": "frame",
               "id": "imSTA",
-              "name": "선택 · Stratum 밑줄 양 끝",
+              "name": "선택 밑줄 양 끝",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -24832,7 +25340,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "선택 · Stratum",
+                  "content": "선택",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -24921,7 +25429,7 @@
             {
               "type": "frame",
               "id": "bCYUz",
-              "name": "선택 · Stratum 버튼형 칸",
+              "name": "선택 버튼형 칸",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -24942,7 +25450,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "선택 · Stratum",
+                  "content": "선택",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -25031,7 +25539,7 @@
             {
               "type": "frame",
               "id": "lAIq6",
-              "name": "hover · Stratum",
+              "name": "hover",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -25052,7 +25560,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "hover · Stratum",
+                  "content": "hover",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -25250,7 +25758,7 @@
             {
               "type": "frame",
               "id": "f3cP3l",
-              "name": "내용 · Stratum 나가는 패널",
+              "name": "내용 나가는 패널",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -25271,7 +25779,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "내용 · Stratum",
+                  "content": "내용",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -25359,7 +25867,7 @@
             {
               "type": "frame",
               "id": "KPiFl",
-              "name": "내용 · Stratum 들어오는 패널",
+              "name": "내용 들어오는 패널",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -25380,7 +25888,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "내용 · Stratum",
+                  "content": "내용",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -25469,7 +25977,7 @@
             {
               "type": "frame",
               "id": "a8R0no",
-              "name": "내용 · Stratum 패널 틀",
+              "name": "내용 패널 틀",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -25490,7 +25998,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "내용 · Stratum",
+                  "content": "내용",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -25578,7 +26086,7 @@
             {
               "type": "frame",
               "id": "wVABW",
-              "name": "스크롤 · Stratum 줄",
+              "name": "스크롤 줄",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -25599,7 +26107,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "스크롤 · Stratum",
+                  "content": "스크롤",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -25688,7 +26196,7 @@
             {
               "type": "frame",
               "id": "KBzqV",
-              "name": "배지 · Stratum 숫자",
+              "name": "배지 숫자",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -25709,7 +26217,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "배지 · Stratum",
+                  "content": "배지",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -25913,7 +26421,7 @@
       "type": "browser",
       "id": "kQ9gw",
       "x": 0,
-      "y": 19800,
+      "y": 20380,
       "name": "Tabs Prototype · Desktop",
       "width": 1280,
       "height": 800,
@@ -25923,7 +26431,7 @@
       "type": "browser",
       "id": "wQVqB",
       "x": 1360,
-      "y": 19800,
+      "y": 20380,
       "name": "Tabs Prototype · Phone",
       "width": 390,
       "height": 800,
@@ -28768,7 +29276,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "색은 180ms ease-out으로 바뀌고, 위치·크기가 움직이는 부분(손잡이, 라디오 점, 상자)만 320ms spring으로 자리 잡습니다. 사라지는 쪽은 120ms ease-in으로 먼저 빠집니다. 동작 줄이기에서는 이동·크기 변화가 0ms가 되고 색·불투명도만 바뀝니다. 표의 Stratum 표시는 PgBase 이후 새로 넣은 동작입니다(PgBase에는 체크박스만 있었습니다).",
+                  "content": "색은 180ms ease-out으로 바뀌고, 위치·크기가 움직이는 부분(손잡이, 라디오 점, 상자)만 320ms spring으로 자리 잡습니다. 사라지는 쪽은 120ms ease-in으로 먼저 빠집니다. 동작 줄이기에서는 이동·크기 변화가 0ms가 되고 색·불투명도만 바뀝니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -29095,7 +29603,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "칠이 먼저 들고 한 박자 뒤에 선이 그려짐. 끌 때 120ms ease-in. PgBase는 clip-path로 같은 효과",
+                  "content": "칠이 먼저 들고 한 박자 뒤에 선이 그려짐. 끌 때 120ms ease-in.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -29216,7 +29724,7 @@
             {
               "type": "frame",
               "id": "Wdc0Y",
-              "name": "켜기 · Stratum 체크 상자",
+              "name": "켜기 체크 상자 scale",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -29237,7 +29745,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "켜기 · Stratum",
+                  "content": "켜기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -29326,7 +29834,7 @@
             {
               "type": "frame",
               "id": "yn9EC",
-              "name": "일부 · Stratum 가로줄",
+              "name": "일부 가로줄",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -29347,7 +29855,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "일부 · Stratum",
+                  "content": "일부",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -29436,7 +29944,7 @@
             {
               "type": "frame",
               "id": "LHxov",
-              "name": "모두 선택 · Stratum 아래 항목",
+              "name": "모두 선택 아래 항목",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -29457,7 +29965,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "모두 선택 · Stratum",
+                  "content": "모두 선택",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -29546,7 +30054,7 @@
             {
               "type": "frame",
               "id": "tEnrp",
-              "name": "켜기 · Stratum 스위치 손잡이",
+              "name": "켜기 스위치 손잡이",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -29567,7 +30075,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "켜기 · Stratum",
+                  "content": "켜기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -29656,7 +30164,7 @@
             {
               "type": "frame",
               "id": "f2r4BN",
-              "name": "켜기 · Stratum 스위치 트랙",
+              "name": "켜기 스위치 트랙",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -29677,7 +30185,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "켜기 · Stratum",
+                  "content": "켜기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -29766,7 +30274,7 @@
             {
               "type": "frame",
               "id": "Js1wT",
-              "name": "누름 · Stratum 스위치 손잡이",
+              "name": "누름 스위치 손잡이",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -29787,7 +30295,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "누름 · Stratum",
+                  "content": "누름",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -29876,7 +30384,7 @@
             {
               "type": "frame",
               "id": "l9EDB",
-              "name": "고르기 · Stratum 라디오 점",
+              "name": "고르기 라디오 점",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -29897,7 +30405,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "고르기 · Stratum",
+                  "content": "고르기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -29986,7 +30494,7 @@
             {
               "type": "frame",
               "id": "jpaGT",
-              "name": "고르기 · Stratum 라디오 원",
+              "name": "고르기 라디오 원",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -30007,7 +30515,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "고르기 · Stratum",
+                  "content": "고르기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -30095,7 +30603,7 @@
             {
               "type": "frame",
               "id": "UusVt",
-              "name": "포커스 · Stratum 포커스 링",
+              "name": "포커스 포커스 링",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -30116,7 +30624,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "포커스 · Stratum",
+                  "content": "포커스",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -30205,7 +30713,7 @@
             {
               "type": "frame",
               "id": "du4rg",
-              "name": "오류 · Stratum 줄 전체",
+              "name": "오류 줄 전체",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -30226,7 +30734,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "오류 · Stratum",
+                  "content": "오류",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -30315,7 +30823,7 @@
             {
               "type": "frame",
               "id": "XqThc",
-              "name": "비활성 · Stratum 라벨",
+              "name": "비활성 라벨",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -30336,7 +30844,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "비활성 · Stratum",
+                  "content": "비활성",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -34072,7 +34580,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "툴팁은 작고 빨리 오가므로 120–180ms 안에서 움직이고 spring을 쓰지 않습니다. 팝오버는 메뉴와 같이 버튼과 가까운 모서리에서 자라나 spring으로 자리 잡고, 닫힐 때는 120ms로 빠르게 사라집니다. 모두 @starting-style 전환이라 닫히는 중에 다시 열어도 깜빡이지 않습니다. 표의 Stratum 표시는 PgBase 이후 새로 넣은 동작입니다(PgBase는 title 속성만 씀).",
+                  "content": "툴팁은 작고 빨리 오가므로 120–180ms 안에서 움직이고 spring을 쓰지 않습니다. 팝오버는 메뉴와 같이 버튼과 가까운 모서리에서 자라나 spring으로 자리 잡고, 닫힐 때는 120ms로 빠르게 사라집니다. 모두 @starting-style 전환이라 닫히는 중에 다시 열어도 깜빡이지 않습니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -34519,7 +35027,7 @@
             {
               "type": "frame",
               "id": "Hg2Ao",
-              "name": "이어 보기 · Stratum 툴팁 left · top · 화살표",
+              "name": "이어 보기 툴팁 left · top · 화살표",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -34540,7 +35048,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "이어 보기 · Stratum",
+                  "content": "이어 보기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -35068,7 +35576,7 @@
             {
               "type": "frame",
               "id": "NZix1",
-              "name": "크기 · Stratum 팝오버 height",
+              "name": "크기 팝오버 height",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -35089,7 +35597,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "크기 · Stratum",
+                  "content": "크기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -35288,7 +35796,7 @@
             {
               "type": "frame",
               "id": "dTyLt",
-              "name": "폰 · Stratum 시트 translateY",
+              "name": "폰 시트 translateY",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -35309,7 +35817,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "폰 · Stratum",
+                  "content": "폰",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -45772,7 +46280,7 @@
             {
               "type": "frame",
               "id": "M8cKDq",
-              "name": "정렬 · Stratum",
+              "name": "정렬",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -45793,7 +46301,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "정렬 · Stratum",
+                  "content": "정렬",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -45992,7 +46500,7 @@
             {
               "type": "frame",
               "id": "feC0O",
-              "name": "빠짐 · Stratum",
+              "name": "빠짐",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -46013,7 +46521,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "빠짐 · Stratum",
+                  "content": "빠짐",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -46102,7 +46610,7 @@
             {
               "type": "frame",
               "id": "SBrfD",
-              "name": "들어옴 · Stratum",
+              "name": "들어옴",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -46123,7 +46631,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "들어옴 · Stratum",
+                  "content": "들어옴",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -46421,7 +46929,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "PgBase의 도착 물들임. 다른 행이 자리를 비킨 뒤(+120ms) 보이도록 스크롤합니다.",
+                  "content": "도착 물들임. 다른 행이 자리를 비킨 뒤(+120ms) 보이도록 스크롤합니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -46542,7 +47050,7 @@
             {
               "type": "frame",
               "id": "HImYA",
-              "name": "선택 막대 등장 · Stratum",
+              "name": "선택 막대 등장",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -46563,7 +47071,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "선택 막대 등장 · Stratum",
+                  "content": "선택 막대 등장",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -46641,7 +47149,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "PgBase는 선택 동작을 도구 막대 안에 둡니다. Stratum은 카드 아래 가장자리 밑에서 올라와 바닥글을 덮고, 넘치지 않고 감속합니다.",
+                  "content": "카드 아래 가장자리 밑에서 올라와 바닥글을 덮고, 넘치지 않고 감속합니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -46652,7 +47160,7 @@
             {
               "type": "frame",
               "id": "HY2CK",
-              "name": "선택 막대 사라짐 · Stratum",
+              "name": "선택 막대 사라짐",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -46673,7 +47181,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "선택 막대 사라짐 · Stratum",
+                  "content": "선택 막대 사라짐",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -46762,7 +47270,7 @@
             {
               "type": "frame",
               "id": "E2Eik",
-              "name": "개수 넘김 · Stratum",
+              "name": "개수 넘김",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -46783,7 +47291,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "개수 넘김 · Stratum",
+                  "content": "개수 넘김",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -46872,7 +47380,7 @@
             {
               "type": "frame",
               "id": "E2UP7g",
-              "name": "실행 취소 막대 · Stratum",
+              "name": "실행 취소 막대",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -46893,7 +47401,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "실행 취소 막대 · Stratum",
+                  "content": "실행 취소 막대",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -46971,7 +47479,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "PgBase는 지우기 전에 확인을 묻습니다. Stratum은 바로 지우고 6초 동안 되돌릴 수 있게 합니다(아래 선이 줄어듦). 떠 있는 동안 또 지우면 한 번의 실행 취소로 묶습니다.",
+                  "content": "확인 없이 바로 지우고 6초 동안 되돌릴 수 있게 합니다(아래 선이 줄어듦). 떠 있는 동안 또 지우면 한 번의 실행 취소로 묶습니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -47191,7 +47699,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "PgBase stagger. 위에서 아래로 한 박자씩 채웁니다.",
+                  "content": "위에서 아래로 한 박자씩(stagger) 채웁니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -48237,7 +48745,7 @@
                           "id": "PgGcc",
                           "name": "Caption",
                           "fill": "$color-text-hint",
-                          "content": "confirm · 닫거나 옮기려 할 때 (Stratum)",
+                          "content": "confirm · 닫거나 옮기려 할 때",
                           "lineHeight": "$leading-xs",
                           "fontFamily": "$font-mono",
                           "fontSize": "$text-xs",
@@ -48573,7 +49081,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "바닥글은 저장 상태를 시작 쪽에, 동작을 끝 쪽에 둡니다(버튼은 md 한 크기). 값을 고치면 점이 warning으로 바뀌고 고친 칸 수가 바뀔 때마다 한 번 맥박칩니다. 고친 채 닫기 · 다른 항목 · 밀어서 닫기를 하면 모달 대신 바닥글 자리가 확인 줄로 바뀌고(warning-soft 바탕), 다시 시도하면 확인 줄이 살짝 흔들립니다. Esc는 확인 줄을 거둡니다. 저장 중에는 닫기 · 옮기기를 막고 흔들림으로 알립니다. PgBase는 같은 상황을 확인 대화상자(모달)로 묻습니다.",
+                  "content": "바닥글은 저장 상태를 시작 쪽에, 동작을 끝 쪽에 둡니다(버튼은 md 한 크기). 값을 고치면 점이 warning으로 바뀌고 고친 칸 수가 바뀔 때마다 한 번 맥박칩니다. 고친 채 닫기 · 다른 항목 · 밀어서 닫기를 하면 모달 대신 바닥글 자리가 확인 줄로 바뀌고(warning-soft 바탕), 다시 시도하면 확인 줄이 살짝 흔들립니다. Esc는 확인 줄을 거둡니다. 저장 중에는 닫기 · 옮기기를 막고 흔들림으로 알립니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -49945,7 +50453,7 @@
                           "fill": "$color-text-hint",
                           "textGrowth": "fixed-width",
                           "width": "fill_container",
-                          "content": "원래 값과 다른 필드는 라벨 옆에 warning 점이 뜹니다(Stratum). 되돌리면 사라집니다.",
+                          "content": "원래 값과 다른 필드는 라벨 옆에 warning 점이 뜹니다. 되돌리면 사라집니다.",
                           "lineHeight": "$leading-sm",
                           "fontFamily": "$font-sans",
                           "fontSize": "$text-sm",
@@ -54413,7 +54921,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "칸은 화면 가장자리에 붙은 표면이라 ease-emph로 들어오고 ease-in으로 더 빨리 나갑니다. 열기 · 닫기는 칸 자리의 폭 하나만 전환하므로 목록이 튀지 않고, 빠르게 열고 닫아도 지금 폭에서 되돌아갑니다. 'Stratum'이 붙은 줄은 PgBase 이후 새로 넣은 동작입니다.",
+                  "content": "칸은 화면 가장자리에 붙은 표면이라 ease-emph로 들어오고 ease-in으로 더 빨리 나갑니다. 열기 · 닫기는 칸 자리의 폭 하나만 전환하므로 목록이 튀지 않고, 빠르게 열고 닫아도 지금 폭에서 되돌아갑니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -54531,7 +55039,7 @@
             {
               "type": "frame",
               "id": "FYhgE",
-              "name": "열기 · Stratum",
+              "name": "열기",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -54552,7 +55060,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "열기 · Stratum",
+                  "content": "열기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -54630,7 +55138,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "칸 자리의 폭이 자라 목록이 매 프레임 좁아집니다. 칸은 제 폭을 지킨 채 왼쪽 끝을 따라 미끄러져 들어와 내용이 찌그러지지 않습니다. PgBase는 목록이 한 번에 좁아지고 칸만 translateX로 들어옵니다.",
+                  "content": "칸 자리의 폭이 자라 목록이 매 프레임 좁아집니다. 칸은 제 폭을 지킨 채 왼쪽 끝을 따라 미끄러져 들어와 내용이 찌그러지지 않습니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -54740,7 +55248,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "표면이 먼저 닿고 내용이 한 박자 뒤 자리 잡습니다(PgBase).",
+                  "content": "표면이 먼저 닿고 내용이 한 박자 뒤 자리 잡습니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -54861,7 +55369,7 @@
             {
               "type": "frame",
               "id": "p3Wea",
-              "name": "항목 전환 · Stratum",
+              "name": "항목 전환",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -54882,7 +55390,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "항목 전환 · Stratum",
+                  "content": "항목 전환",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -54960,7 +55468,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "다음 항목은 아래에서, 이전 항목은 위에서 들어옵니다(제목은 60%만). 연달아 눌러도 진행 중인 애니메이션을 취소하고 새로 시작해 겹치지 않습니다. PgBase는 제자리에서 바로 바꿉니다.",
+                  "content": "다음 항목은 아래에서, 이전 항목은 위에서 들어옵니다(제목은 60%만). 연달아 눌러도 진행 중인 애니메이션을 취소하고 새로 시작해 겹치지 않습니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -55180,7 +55688,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "그립은 Stratum. 끄는 동안에는 폭 전환을 꺼서 포인터를 그대로 따라갑니다.",
+                  "content": "끄는 동안에는 폭 전환을 꺼서 포인터를 그대로 따라갑니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -55191,7 +55699,7 @@
             {
               "type": "frame",
               "id": "bPZ63",
-              "name": "기본 폭으로 · Stratum",
+              "name": "기본 폭으로",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -55212,7 +55720,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "기본 폭으로 · Stratum",
+                  "content": "기본 폭으로",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -55411,7 +55919,7 @@
             {
               "type": "frame",
               "id": "ZNcuK",
-              "name": "변경 점 맥박 · Stratum",
+              "name": "변경 점 맥박",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -55432,7 +55940,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "변경 점 맥박 · Stratum",
+                  "content": "변경 점 맥박",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -55521,7 +56029,7 @@
             {
               "type": "frame",
               "id": "UJm7k",
-              "name": "바뀐 칸 표시 · Stratum",
+              "name": "바뀐 칸 표시",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -55542,7 +56050,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "바뀐 칸 표시 · Stratum",
+                  "content": "바뀐 칸 표시",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -55631,7 +56139,7 @@
             {
               "type": "frame",
               "id": "H5Vpdw",
-              "name": "확인 줄 · Stratum",
+              "name": "확인 줄",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -55652,7 +56160,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "확인 줄 · Stratum",
+                  "content": "확인 줄",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -55741,7 +56249,7 @@
             {
               "type": "frame",
               "id": "Q2uYTs",
-              "name": "흔들림 · Stratum",
+              "name": "흔들림",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -55762,7 +56270,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "흔들림 · Stratum",
+                  "content": "흔들림",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -56181,7 +56689,7 @@
             {
               "type": "frame",
               "id": "E1zqsp",
-              "name": "밀어서 닫기 · Stratum",
+              "name": "밀어서 닫기",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -56202,7 +56710,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "밀어서 닫기 · Stratum",
+                  "content": "밀어서 닫기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -56500,7 +57008,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "Select·Textarea·Search·Password·Number는 모두 같은 컨트롤 상자 안에 그립니다. 상자 안의 작은 버튼(지우기, 보기, 증감)은 28px이고 상자 끝에서 6px 안쪽에 붙습니다. 라벨 색은 포커스 중 강조색, 잘못된 값이면 위험색을 따라갑니다(Stratum).",
+                  "content": "Select·Textarea·Search·Password·Number는 모두 같은 컨트롤 상자 안에 그립니다. 상자 안의 작은 버튼(지우기, 보기, 증감)은 28px이고 상자 끝에서 6px 안쪽에 붙습니다. 라벨 색은 포커스 중 강조색, 잘못된 값이면 위험색을 따라갑니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -61174,7 +61682,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "색은 180ms ease-out, 들어오며 자리 잡는 작은 것(지우기 버튼, 선택 화살표, 체크)은 320ms spring, 화면 가장자리에 붙은 저장 줄은 320ms ease-emph입니다. 나가는 쪽은 더 빠르게 ease-in으로 빠집니다. 동작 줄이기에서는 이동·크기·높이가 0ms가 되고 색과 불투명도만 바뀝니다. 단계의 Stratum 표시는 PgBase 이후 새로 넣은 동작입니다.",
+                  "content": "색은 180ms ease-out, 들어오며 자리 잡는 작은 것(지우기 버튼, 선택 화살표, 체크)은 320ms spring, 화면 가장자리에 붙은 저장 줄은 320ms ease-emph입니다. 나가는 쪽은 더 빠르게 ease-in으로 빠집니다. 동작 줄이기에서는 이동·크기·높이가 0ms가 되고 색과 불투명도만 바뀝니다. 스피너만 2배 느리게 계속 돕니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -61292,7 +61800,7 @@
             {
               "type": "frame",
               "id": "wkmKn",
-              "name": "포커스 · Stratum 컨트롤 상자",
+              "name": "포커스 컨트롤 상자",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -61313,7 +61821,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "포커스 · Stratum",
+                  "content": "포커스",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -61391,7 +61899,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "테두리에서 바깥으로 자라남. 동작 줄이기나 옵션 끔이면 3px에서 색만 페이드. PgBase는 outline-width로 같은 효과",
+                  "content": "테두리에서 바깥으로 자라남. 동작 줄이기나 옵션 끔이면 3px에서 색만 페이드",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -61402,7 +61910,7 @@
             {
               "type": "frame",
               "id": "EmLVH",
-              "name": "포커스 · Stratum 라벨",
+              "name": "포커스 라벨",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -61423,7 +61931,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "포커스 · Stratum",
+                  "content": "포커스",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -61493,26 +62001,13 @@
                   "fontFamily": "$font-mono",
                   "fontSize": "$text-xs",
                   "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "c9awVZ",
-                  "name": "메모",
-                  "fill": "$color-text-hint",
-                  "textGrowth": "fixed-width",
-                  "width": "fill_container",
-                  "content": "PgBase는 잘못됨일 때만 바뀜",
-                  "lineHeight": "$leading-sm",
-                  "fontFamily": "$font-sans",
-                  "fontSize": "$text-sm",
-                  "fontWeight": "$weight-regular"
                 }
               ]
             },
             {
               "type": "frame",
               "id": "IGt68",
-              "name": "검사 · Stratum 오류 줄",
+              "name": "검사 오류 줄",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -61533,7 +62028,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "검사 · Stratum",
+                  "content": "검사",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -61622,7 +62117,7 @@
             {
               "type": "frame",
               "id": "ynWgI",
-              "name": "저장 시도 · Stratum 잘못된 칸",
+              "name": "저장 시도 잘못된 칸",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -61643,7 +62138,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "저장 시도 · Stratum",
+                  "content": "저장 시도",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -61842,7 +62337,7 @@
             {
               "type": "frame",
               "id": "AgNyR",
-              "name": "고름 · Stratum 선택값 · 화살표",
+              "name": "고름 선택값 · 화살표",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -61863,7 +62358,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "고름 · Stratum",
+                  "content": "고름",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -61952,7 +62447,7 @@
             {
               "type": "frame",
               "id": "L39oM",
-              "name": "입력 · Stratum Textarea",
+              "name": "입력 Textarea",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -61973,7 +62468,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "입력 · Stratum",
+                  "content": "입력",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -62062,7 +62557,7 @@
             {
               "type": "frame",
               "id": "i4GGu",
-              "name": "입력 · Stratum 글자 수",
+              "name": "입력 글자 수",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -62083,7 +62578,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "입력 · Stratum",
+                  "content": "입력",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -62172,7 +62667,7 @@
             {
               "type": "frame",
               "id": "P5DYS",
-              "name": "입력 · Stratum 검색 지우기",
+              "name": "입력 검색 지우기",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -62193,7 +62688,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "입력 · Stratum",
+                  "content": "입력",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -62282,7 +62777,7 @@
             {
               "type": "frame",
               "id": "u94bAr",
-              "name": "보기 · Stratum 비밀번호 눈",
+              "name": "보기 비밀번호 눈",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -62303,7 +62798,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "보기 · Stratum",
+                  "content": "보기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -62392,7 +62887,7 @@
             {
               "type": "frame",
               "id": "Q6DwC",
-              "name": "증감 · Stratum 숫자 값",
+              "name": "증감 숫자 값",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -62413,7 +62908,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "증감 · Stratum",
+                  "content": "증감",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -62502,7 +62997,7 @@
             {
               "type": "frame",
               "id": "qC2Sy",
-              "name": "바뀜 · Stratum 저장 줄",
+              "name": "바뀜 저장 줄",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -62523,7 +63018,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "바뀜 · Stratum",
+                  "content": "바뀜",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -62612,7 +63107,7 @@
             {
               "type": "frame",
               "id": "B8zaDz",
-              "name": "바뀜 · Stratum 변경 수",
+              "name": "바뀜 변경 수",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -62633,7 +63128,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "바뀜 · Stratum",
+                  "content": "바뀜",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -62722,7 +63217,7 @@
             {
               "type": "frame",
               "id": "ird3r",
-              "name": "되돌리기 · Stratum 되돌린 칸",
+              "name": "되돌리기 되돌린 칸",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -62743,7 +63238,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "되돌리기 · Stratum",
+                  "content": "되돌리기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -62942,7 +63437,7 @@
             {
               "type": "frame",
               "id": "m4XfqI",
-              "name": "저장 완료 · Stratum 체크",
+              "name": "저장 완료 체크",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -62963,7 +63458,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "저장 완료 · Stratum",
+                  "content": "저장 완료",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -63162,7 +63657,7 @@
             {
               "type": "frame",
               "id": "D5G8i",
-              "name": "나가기 막음 · Stratum 저장 줄",
+              "name": "나가기 막음 저장 줄",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -63183,7 +63678,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "나가기 막음 · Stratum",
+                  "content": "나가기 막음",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -63261,7 +63756,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "모달 대신. 옵션을 끄면 PgBase처럼 확인 대화상자",
+                  "content": "모달 대신. 옵션을 끄면 확인 대화상자",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -63371,7 +63866,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "색과 불투명도만 남음. 흔들림·굴러감 없음",
+                  "content": "색과 불투명도만 남음. 흔들림·굴러감 없음. 저장 버튼·저장 줄 스피너는 2배 느리게(1920ms) 계속 회전",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -67876,7 +68371,7 @@
                       "fill": "$color-text-hint",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "폰 · 스크롤 후: 큰 제목이 줄며 위 막대 밑으로 들어가고, 막대에 작은 제목이 나타남 (Stratum)",
+                      "content": "폰 · 스크롤 후: 큰 제목이 줄며 위 막대 밑으로 들어가고, 막대에 작은 제목이 나타남",
                       "lineHeight": "$leading-sm",
                       "fontFamily": "$font-sans",
                       "fontSize": "$text-sm",
@@ -69734,7 +70229,7 @@
             {
               "type": "frame",
               "id": "vQ9oI",
-              "name": "현재 표시 이동 · Stratum",
+              "name": "현재 표시 이동",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -69755,7 +70250,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "현재 표시 이동 · Stratum",
+                  "content": "현재 표시 이동",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -69833,7 +70328,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "가는 쪽 가장자리가 먼저 출발해 살짝 늘었다가 가라앉음. 튕김 없음(PgBase는 spring).",
+                  "content": "가는 쪽 가장자리가 먼저 출발해 살짝 늘었다가 가라앉음. 튕김 없음.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -69844,7 +70339,7 @@
             {
               "type": "frame",
               "id": "xQMGP",
-              "name": "hover 음영 · Stratum",
+              "name": "hover 음영",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -69865,7 +70360,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "hover 음영 · Stratum",
+                  "content": "hover 음영",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -69954,7 +70449,7 @@
             {
               "type": "frame",
               "id": "uNbNa",
-              "name": "그룹 접기 · Stratum",
+              "name": "그룹 접기",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -69975,7 +70470,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "그룹 접기 · Stratum",
+                  "content": "그룹 접기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -70284,7 +70779,7 @@
             {
               "type": "frame",
               "id": "wzFAy",
-              "name": "레일 툴팁 · Stratum",
+              "name": "레일 툴팁",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -70305,7 +70800,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "레일 툴팁 · Stratum",
+                  "content": "레일 툴팁",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -70724,7 +71219,7 @@
             {
               "type": "frame",
               "id": "edFql",
-              "name": "행 차례로 · Stratum",
+              "name": "행 차례로",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -70745,7 +71240,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "행 차례로 · Stratum",
+                  "content": "행 차례로",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -71053,7 +71548,7 @@
             {
               "type": "frame",
               "id": "hLSiX",
-              "name": "서랍 닫기 · Stratum",
+              "name": "서랍 닫기",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -71074,7 +71569,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "서랍 닫기 · Stratum",
+                  "content": "서랍 닫기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -71152,7 +71647,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "배경도 함께 흐려짐(PgBase는 바로 사라짐). 포커스는 메뉴 버튼으로 돌아감.",
+                  "content": "배경도 함께 흐려짐. 포커스는 메뉴 버튼으로 돌아감.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -71163,7 +71658,7 @@
             {
               "type": "frame",
               "id": "mSJh5",
-              "name": "밀어서 닫기 · Stratum",
+              "name": "밀어서 닫기",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -71184,7 +71679,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "밀어서 닫기 · Stratum",
+                  "content": "밀어서 닫기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -71273,7 +71768,7 @@
             {
               "type": "frame",
               "id": "K8MHw",
-              "name": "큰 제목 줄이기 · Stratum",
+              "name": "큰 제목 줄이기",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -71294,7 +71789,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "큰 제목 줄이기 · Stratum",
+                  "content": "큰 제목 줄이기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -71802,7 +72297,7 @@
                           "id": "dTAye",
                           "name": "Caption",
                           "fill": "$color-text-hint",
-                          "content": "confirm · 닫거나 옮기려 할 때 (Stratum)",
+                          "content": "confirm · 닫거나 옮기려 할 때",
                           "lineHeight": "$leading-xs",
                           "fontFamily": "$font-mono",
                           "fontSize": "$text-xs",
@@ -71883,7 +72378,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "바닥글은 저장 상태를 시작 쪽에, 동작을 끝 쪽에 둡니다(버튼은 md 한 크기). 값을 고치면 점이 warning으로 바뀌고 고친 칸 수가 바뀔 때마다 한 번 맥박칩니다. 고친 채 닫기 · 다른 항목 · 밀어서 닫기를 하면 모달 대신 바닥글 자리가 확인 줄로 바뀌고(warning-soft 바탕), 다시 시도하면 확인 줄이 살짝 흔들립니다. Esc는 확인 줄을 거둡니다. 저장 중에는 닫기 · 옮기기를 막고 흔들림으로 알립니다. PgBase는 같은 상황을 확인 대화상자(모달)로 묻습니다.",
+                  "content": "바닥글은 저장 상태를 시작 쪽에, 동작을 끝 쪽에 둡니다(버튼은 md 한 크기). 값을 고치면 점이 warning으로 바뀌고 고친 칸 수가 바뀔 때마다 한 번 맥박칩니다. 고친 채 닫기 · 다른 항목 · 밀어서 닫기를 하면 모달 대신 바닥글 자리가 확인 줄로 바뀌고(warning-soft 바탕), 다시 시도하면 확인 줄이 살짝 흔들립니다. Esc는 확인 줄을 거둡니다. 저장 중에는 닫기 · 옮기기를 막고 흔들림으로 알립니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -72361,7 +72856,7 @@
                           "fill": "$color-text-hint",
                           "textGrowth": "fixed-width",
                           "width": "fill_container",
-                          "content": "원래 값과 다른 필드는 라벨 옆에 warning 점이 뜹니다(Stratum). 되돌리면 사라집니다.",
+                          "content": "원래 값과 다른 필드는 라벨 옆에 warning 점이 뜹니다. 되돌리면 사라집니다.",
                           "lineHeight": "$leading-sm",
                           "fontFamily": "$font-sans",
                           "fontSize": "$text-sm",
@@ -76829,7 +77324,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "칸은 화면 가장자리에 붙은 표면이라 ease-emph로 들어오고 ease-in으로 더 빨리 나갑니다. 열기 · 닫기는 칸 자리의 폭 하나만 전환하므로 목록이 튀지 않고, 빠르게 열고 닫아도 지금 폭에서 되돌아갑니다. 'Stratum'이 붙은 줄은 PgBase 이후 새로 넣은 동작입니다.",
+                  "content": "칸은 화면 가장자리에 붙은 표면이라 ease-emph로 들어오고 ease-in으로 더 빨리 나갑니다. 열기 · 닫기는 칸 자리의 폭 하나만 전환하므로 목록이 튀지 않고, 빠르게 열고 닫아도 지금 폭에서 되돌아갑니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -76947,7 +77442,7 @@
             {
               "type": "frame",
               "id": "S3KwT",
-              "name": "열기 · Stratum",
+              "name": "열기",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -76968,7 +77463,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "열기 · Stratum",
+                  "content": "열기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -77046,7 +77541,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "칸 자리의 폭이 자라 목록이 매 프레임 좁아집니다. 칸은 제 폭을 지킨 채 왼쪽 끝을 따라 미끄러져 들어와 내용이 찌그러지지 않습니다. PgBase는 목록이 한 번에 좁아지고 칸만 translateX로 들어옵니다.",
+                  "content": "칸 자리의 폭이 자라 목록이 매 프레임 좁아집니다. 칸은 제 폭을 지킨 채 왼쪽 끝을 따라 미끄러져 들어와 내용이 찌그러지지 않습니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -77156,7 +77651,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "표면이 먼저 닿고 내용이 한 박자 뒤 자리 잡습니다(PgBase).",
+                  "content": "표면이 먼저 닿고 내용이 한 박자 뒤 자리 잡습니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -77277,7 +77772,7 @@
             {
               "type": "frame",
               "id": "n9hzET",
-              "name": "항목 전환 · Stratum",
+              "name": "항목 전환",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -77298,7 +77793,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "항목 전환 · Stratum",
+                  "content": "항목 전환",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -77376,7 +77871,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "다음 항목은 아래에서, 이전 항목은 위에서 들어옵니다(제목은 60%만). 연달아 눌러도 진행 중인 애니메이션을 취소하고 새로 시작해 겹치지 않습니다. PgBase는 제자리에서 바로 바꿉니다.",
+                  "content": "다음 항목은 아래에서, 이전 항목은 위에서 들어옵니다(제목은 60%만). 연달아 눌러도 진행 중인 애니메이션을 취소하고 새로 시작해 겹치지 않습니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -77596,7 +78091,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "그립은 Stratum. 끄는 동안에는 폭 전환을 꺼서 포인터를 그대로 따라갑니다.",
+                  "content": "끄는 동안에는 폭 전환을 꺼서 포인터를 그대로 따라갑니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -77607,7 +78102,7 @@
             {
               "type": "frame",
               "id": "Csidd",
-              "name": "기본 폭으로 · Stratum",
+              "name": "기본 폭으로",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -77628,7 +78123,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "기본 폭으로 · Stratum",
+                  "content": "기본 폭으로",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -77827,7 +78322,7 @@
             {
               "type": "frame",
               "id": "wyYhT",
-              "name": "변경 점 맥박 · Stratum",
+              "name": "변경 점 맥박",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -77848,7 +78343,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "변경 점 맥박 · Stratum",
+                  "content": "변경 점 맥박",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -77937,7 +78432,7 @@
             {
               "type": "frame",
               "id": "vgk67",
-              "name": "바뀐 칸 표시 · Stratum",
+              "name": "바뀐 칸 표시",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -77958,7 +78453,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "바뀐 칸 표시 · Stratum",
+                  "content": "바뀐 칸 표시",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -78047,7 +78542,7 @@
             {
               "type": "frame",
               "id": "kmQgX",
-              "name": "확인 줄 · Stratum",
+              "name": "확인 줄",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -78068,7 +78563,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "확인 줄 · Stratum",
+                  "content": "확인 줄",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -78157,7 +78652,7 @@
             {
               "type": "frame",
               "id": "mMNms",
-              "name": "흔들림 · Stratum",
+              "name": "흔들림",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -78178,7 +78673,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "흔들림 · Stratum",
+                  "content": "흔들림",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -78597,7 +79092,7 @@
             {
               "type": "frame",
               "id": "UYEMy",
-              "name": "밀어서 닫기 · Stratum",
+              "name": "밀어서 닫기",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -78618,7 +79113,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "밀어서 닫기 · Stratum",
+                  "content": "밀어서 닫기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -81691,7 +82186,7 @@
                       "fill": "$color-text-hint",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "폰 · 스크롤 후: 큰 제목이 줄며 위 막대 밑으로 들어가고, 막대에 작은 제목이 나타남 (Stratum)",
+                      "content": "폰 · 스크롤 후: 큰 제목이 줄며 위 막대 밑으로 들어가고, 막대에 작은 제목이 나타남",
                       "lineHeight": "$leading-sm",
                       "fontFamily": "$font-sans",
                       "fontSize": "$text-sm",
@@ -83549,7 +84044,7 @@
             {
               "type": "frame",
               "id": "h59UNr",
-              "name": "현재 표시 이동 · Stratum",
+              "name": "현재 표시 이동",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -83570,7 +84065,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "현재 표시 이동 · Stratum",
+                  "content": "현재 표시 이동",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -83648,7 +84143,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "가는 쪽 가장자리가 먼저 출발해 살짝 늘었다가 가라앉음. 튕김 없음(PgBase는 spring).",
+                  "content": "가는 쪽 가장자리가 먼저 출발해 살짝 늘었다가 가라앉음. 튕김 없음.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -83659,7 +84154,7 @@
             {
               "type": "frame",
               "id": "ywXmW",
-              "name": "hover 음영 · Stratum",
+              "name": "hover 음영",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -83680,7 +84175,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "hover 음영 · Stratum",
+                  "content": "hover 음영",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -83769,7 +84264,7 @@
             {
               "type": "frame",
               "id": "cVzku",
-              "name": "그룹 접기 · Stratum",
+              "name": "그룹 접기",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -83790,7 +84285,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "그룹 접기 · Stratum",
+                  "content": "그룹 접기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -84099,7 +84594,7 @@
             {
               "type": "frame",
               "id": "ox9Iu",
-              "name": "레일 툴팁 · Stratum",
+              "name": "레일 툴팁",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -84120,7 +84615,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "레일 툴팁 · Stratum",
+                  "content": "레일 툴팁",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -84539,7 +85034,7 @@
             {
               "type": "frame",
               "id": "SWXjy",
-              "name": "행 차례로 · Stratum",
+              "name": "행 차례로",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -84560,7 +85055,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "행 차례로 · Stratum",
+                  "content": "행 차례로",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -84868,7 +85363,7 @@
             {
               "type": "frame",
               "id": "zjLmk",
-              "name": "서랍 닫기 · Stratum",
+              "name": "서랍 닫기",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -84889,7 +85384,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "서랍 닫기 · Stratum",
+                  "content": "서랍 닫기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -84967,7 +85462,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "배경도 함께 흐려짐(PgBase는 바로 사라짐). 포커스는 메뉴 버튼으로 돌아감.",
+                  "content": "배경도 함께 흐려짐. 포커스는 메뉴 버튼으로 돌아감.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -84978,7 +85473,7 @@
             {
               "type": "frame",
               "id": "Y9CMm",
-              "name": "밀어서 닫기 · Stratum",
+              "name": "밀어서 닫기",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -84999,7 +85494,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "밀어서 닫기 · Stratum",
+                  "content": "밀어서 닫기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -85088,7 +85583,7 @@
             {
               "type": "frame",
               "id": "b5Azu",
-              "name": "큰 제목 줄이기 · Stratum",
+              "name": "큰 제목 줄이기",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -85109,7 +85604,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "큰 제목 줄이기 · Stratum",
+                  "content": "큰 제목 줄이기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -85428,7 +85923,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "Select·Textarea·Search·Password·Number는 모두 같은 컨트롤 상자 안에 그립니다. 상자 안의 작은 버튼(지우기, 보기, 증감)은 28px이고 상자 끝에서 6px 안쪽에 붙습니다. 라벨 색은 포커스 중 강조색, 잘못된 값이면 위험색을 따라갑니다(Stratum).",
+                  "content": "Select·Textarea·Search·Password·Number는 모두 같은 컨트롤 상자 안에 그립니다. 상자 안의 작은 버튼(지우기, 보기, 증감)은 28px이고 상자 끝에서 6px 안쪽에 붙습니다. 라벨 색은 포커스 중 강조색, 잘못된 값이면 위험색을 따라갑니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -89418,7 +89913,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "색은 180ms ease-out, 들어오며 자리 잡는 작은 것(지우기 버튼, 선택 화살표, 체크)은 320ms spring, 화면 가장자리에 붙은 저장 줄은 320ms ease-emph입니다. 나가는 쪽은 더 빠르게 ease-in으로 빠집니다. 동작 줄이기에서는 이동·크기·높이가 0ms가 되고 색과 불투명도만 바뀝니다. 단계의 Stratum 표시는 PgBase 이후 새로 넣은 동작입니다.",
+                  "content": "색은 180ms ease-out, 들어오며 자리 잡는 작은 것(지우기 버튼, 선택 화살표, 체크)은 320ms spring, 화면 가장자리에 붙은 저장 줄은 320ms ease-emph입니다. 나가는 쪽은 더 빠르게 ease-in으로 빠집니다. 동작 줄이기에서는 이동·크기·높이가 0ms가 되고 색과 불투명도만 바뀝니다. 스피너만 2배 느리게 계속 돕니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -89536,7 +90031,7 @@
             {
               "type": "frame",
               "id": "rph6K",
-              "name": "포커스 · Stratum 컨트롤 상자",
+              "name": "포커스 컨트롤 상자",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -89557,7 +90052,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "포커스 · Stratum",
+                  "content": "포커스",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -89635,7 +90130,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "테두리에서 바깥으로 자라남. 동작 줄이기나 옵션 끔이면 3px에서 색만 페이드. PgBase는 outline-width로 같은 효과",
+                  "content": "테두리에서 바깥으로 자라남. 동작 줄이기나 옵션 끔이면 3px에서 색만 페이드",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -89646,7 +90141,7 @@
             {
               "type": "frame",
               "id": "bq0nV",
-              "name": "포커스 · Stratum 라벨",
+              "name": "포커스 라벨",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -89667,7 +90162,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "포커스 · Stratum",
+                  "content": "포커스",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -89737,26 +90232,13 @@
                   "fontFamily": "$font-mono",
                   "fontSize": "$text-xs",
                   "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "mQ7jW",
-                  "name": "메모",
-                  "fill": "$color-text-hint",
-                  "textGrowth": "fixed-width",
-                  "width": "fill_container",
-                  "content": "PgBase는 잘못됨일 때만 바뀜",
-                  "lineHeight": "$leading-sm",
-                  "fontFamily": "$font-sans",
-                  "fontSize": "$text-sm",
-                  "fontWeight": "$weight-regular"
                 }
               ]
             },
             {
               "type": "frame",
               "id": "mNJt5",
-              "name": "검사 · Stratum 오류 줄",
+              "name": "검사 오류 줄",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -89777,7 +90259,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "검사 · Stratum",
+                  "content": "검사",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -89866,7 +90348,7 @@
             {
               "type": "frame",
               "id": "yJ7xI",
-              "name": "저장 시도 · Stratum 잘못된 칸",
+              "name": "저장 시도 잘못된 칸",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -89887,7 +90369,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "저장 시도 · Stratum",
+                  "content": "저장 시도",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -90086,7 +90568,7 @@
             {
               "type": "frame",
               "id": "DQ1tI",
-              "name": "고름 · Stratum 선택값 · 화살표",
+              "name": "고름 선택값 · 화살표",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -90107,7 +90589,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "고름 · Stratum",
+                  "content": "고름",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -90196,7 +90678,7 @@
             {
               "type": "frame",
               "id": "E4JR2Z",
-              "name": "입력 · Stratum Textarea",
+              "name": "입력 Textarea",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -90217,7 +90699,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "입력 · Stratum",
+                  "content": "입력",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -90306,7 +90788,7 @@
             {
               "type": "frame",
               "id": "A7ul9",
-              "name": "입력 · Stratum 글자 수",
+              "name": "입력 글자 수",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -90327,7 +90809,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "입력 · Stratum",
+                  "content": "입력",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -90416,7 +90898,7 @@
             {
               "type": "frame",
               "id": "NJZE3",
-              "name": "입력 · Stratum 검색 지우기",
+              "name": "입력 검색 지우기",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -90437,7 +90919,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "입력 · Stratum",
+                  "content": "입력",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -90526,7 +91008,7 @@
             {
               "type": "frame",
               "id": "rtUtN",
-              "name": "보기 · Stratum 비밀번호 눈",
+              "name": "보기 비밀번호 눈",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -90547,7 +91029,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "보기 · Stratum",
+                  "content": "보기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -90636,7 +91118,7 @@
             {
               "type": "frame",
               "id": "Q2XJa",
-              "name": "증감 · Stratum 숫자 값",
+              "name": "증감 숫자 값",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -90657,7 +91139,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "증감 · Stratum",
+                  "content": "증감",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -90746,7 +91228,7 @@
             {
               "type": "frame",
               "id": "fpFSd",
-              "name": "바뀜 · Stratum 저장 줄",
+              "name": "바뀜 저장 줄",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -90767,7 +91249,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "바뀜 · Stratum",
+                  "content": "바뀜",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -90856,7 +91338,7 @@
             {
               "type": "frame",
               "id": "Nhejc",
-              "name": "바뀜 · Stratum 변경 수",
+              "name": "바뀜 변경 수",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -90877,7 +91359,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "바뀜 · Stratum",
+                  "content": "바뀜",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -90966,7 +91448,7 @@
             {
               "type": "frame",
               "id": "iFN25",
-              "name": "되돌리기 · Stratum 되돌린 칸",
+              "name": "되돌리기 되돌린 칸",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -90987,7 +91469,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "되돌리기 · Stratum",
+                  "content": "되돌리기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -91186,7 +91668,7 @@
             {
               "type": "frame",
               "id": "Ta3RF",
-              "name": "저장 완료 · Stratum 체크",
+              "name": "저장 완료 체크",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -91207,7 +91689,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "저장 완료 · Stratum",
+                  "content": "저장 완료",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -91406,7 +91888,7 @@
             {
               "type": "frame",
               "id": "yaflh",
-              "name": "나가기 막음 · Stratum 저장 줄",
+              "name": "나가기 막음 저장 줄",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -91427,7 +91909,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "나가기 막음 · Stratum",
+                  "content": "나가기 막음",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -91505,7 +91987,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "모달 대신. 옵션을 끄면 PgBase처럼 확인 대화상자",
+                  "content": "모달 대신. 옵션을 끄면 확인 대화상자",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -91615,7 +92097,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "색과 불투명도만 남음. 흔들림·굴러감 없음",
+                  "content": "색과 불투명도만 남음. 흔들림·굴러감 없음. 저장 버튼·저장 줄 스피너는 2배 느리게(1920ms) 계속 회전",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -91631,7 +92113,7 @@
       "type": "frame",
       "id": "vlOLy",
       "x": 1520,
-      "y": 4936,
+      "y": 5516,
       "name": "Dialog / Dark",
       "theme": {
         "mode": "dark"
@@ -94410,7 +94892,7 @@
       "type": "frame",
       "id": "t124C",
       "x": 1520,
-      "y": 10304,
+      "y": 10884,
       "name": "Menu / Dark",
       "theme": {
         "mode": "dark"
@@ -95941,7 +96423,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "버튼과 가까운 모서리에서 자라나 spring으로 자리 잡고, 항목이 위에서부터 16ms 간격으로 따라 들어옵니다. 닫힐 때는 120ms로 빠르게 버튼 쪽으로 사라집니다. 표의 Stratum 표시는 PgBase 이후 새로 넣은 동작입니다.",
+                  "content": "버튼과 가까운 모서리에서 자라나 spring으로 자리 잡고, 항목이 위에서부터 16ms 간격으로 따라 들어옵니다. 닫힐 때는 120ms로 빠르게 버튼 쪽으로 사라집니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -96498,7 +96980,7 @@
             {
               "type": "frame",
               "id": "Ch2iW",
-              "name": "열기 · Stratum 버튼 화살표",
+              "name": "열기 버튼 화살표",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -96519,7 +97001,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "열기 · Stratum",
+                  "content": "열기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -96607,7 +97089,7 @@
             {
               "type": "frame",
               "id": "bIsXD",
-              "name": "이동 · Stratum 강조 칠",
+              "name": "이동 강조 칠",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -96628,7 +97110,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "이동 · Stratum",
+                  "content": "이동",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -96826,7 +97308,7 @@
             {
               "type": "frame",
               "id": "o1N80",
-              "name": "선택 · Stratum 고른 항목",
+              "name": "선택 고른 항목",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -96847,7 +97329,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "선택 · Stratum",
+                  "content": "선택",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -97045,7 +97527,7 @@
             {
               "type": "frame",
               "id": "gpUTj",
-              "name": "폰 · Stratum 시트",
+              "name": "폰 시트",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -97066,7 +97548,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "폰 · Stratum",
+                  "content": "폰",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -97270,7 +97752,7 @@
       "type": "frame",
       "id": "fAm7B",
       "x": 1520,
-      "y": 14056,
+      "y": 14636,
       "name": "Toast / Dark",
       "theme": {
         "mode": "dark"
@@ -98119,7 +98601,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "아래 가운데를 기준점으로 떠올라 spring으로 자리 잡고, 사라질 때는 더 빠르게 가라앉습니다. Stratum 표시는 PgBase 이후 새로 넣은 동작입니다.",
+                  "content": "아래 가운데를 기준점으로 떠올라 spring으로 자리 잡고, 사라질 때는 더 빠르게 가라앉습니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -98677,7 +99159,7 @@
             {
               "type": "frame",
               "id": "VQ0w6",
-              "name": "쌓임 · Stratum 뒤 카드",
+              "name": "쌓임 뒤 카드",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -98698,7 +99180,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "쌓임 · Stratum",
+                  "content": "쌓임",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -98787,7 +99269,7 @@
             {
               "type": "frame",
               "id": "zJBYc",
-              "name": "펼침 · Stratum 목록",
+              "name": "펼침 목록",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -98808,7 +99290,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "펼침 · Stratum",
+                  "content": "펼침",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -98897,7 +99379,7 @@
             {
               "type": "frame",
               "id": "MO3kj",
-              "name": "밀어 닫기 · Stratum 카드",
+              "name": "밀어 닫기 카드",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -98918,7 +99400,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "밀어 닫기 · Stratum",
+                  "content": "밀어 닫기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -99007,7 +99489,7 @@
             {
               "type": "frame",
               "id": "Y5Dzw",
-              "name": "진행 → 결과 · Stratum 아이콘 · 글",
+              "name": "진행 → 결과 아이콘 · 글",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -99028,7 +99510,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "진행 → 결과 · Stratum",
+                  "content": "진행 → 결과",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -99117,7 +99599,7 @@
             {
               "type": "frame",
               "id": "Xrk5P",
-              "name": "성공 · Stratum 체크",
+              "name": "성공 체크",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -99138,7 +99620,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "성공 · Stratum",
+                  "content": "성공",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -99273,7 +99755,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 170,
-                  "content": "opacity만",
+                  "content": "opacity만 · 스피너는 회전",
                   "lineHeight": "$leading-xs",
                   "fontFamily": "$font-mono",
                   "fontSize": "$text-xs",
@@ -99325,7 +99807,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "이동·확대·밀기 효과 없음",
+                  "content": "이동·확대·밀기 효과 없음. 진행 스피너는 2배 느리게(1920ms) 계속 회전",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -99341,7 +99823,7 @@
       "type": "frame",
       "id": "MFYj2",
       "x": 1520,
-      "y": 17642,
+      "y": 18222,
       "name": "Tabs / Dark",
       "theme": {
         "mode": "dark"
@@ -100967,7 +101449,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "선택 표시는 한 개만 있고 탭 사이를 미끄러집니다. 내용은 이동한 방향에서 들어오고 틀의 높이가 새 내용에 맞춰 따라갑니다. Stratum 표시는 PgBase 이후 새로 넣은 동작입니다.",
+                  "content": "선택 표시는 한 개만 있고 탭 사이를 미끄러집니다. 내용은 이동한 방향에서 들어오고 틀의 높이가 새 내용에 맞춰 따라갑니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -101195,7 +101677,7 @@
             {
               "type": "frame",
               "id": "gJgc5",
-              "name": "선택 · Stratum 밑줄 양 끝",
+              "name": "선택 밑줄 양 끝",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -101216,7 +101698,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "선택 · Stratum",
+                  "content": "선택",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -101305,7 +101787,7 @@
             {
               "type": "frame",
               "id": "lVrf3",
-              "name": "선택 · Stratum 버튼형 칸",
+              "name": "선택 버튼형 칸",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -101326,7 +101808,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "선택 · Stratum",
+                  "content": "선택",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -101415,7 +101897,7 @@
             {
               "type": "frame",
               "id": "mehJC",
-              "name": "hover · Stratum",
+              "name": "hover",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -101436,7 +101918,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "hover · Stratum",
+                  "content": "hover",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -101634,7 +102116,7 @@
             {
               "type": "frame",
               "id": "W6cSc",
-              "name": "내용 · Stratum 나가는 패널",
+              "name": "내용 나가는 패널",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -101655,7 +102137,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "내용 · Stratum",
+                  "content": "내용",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -101743,7 +102225,7 @@
             {
               "type": "frame",
               "id": "apgi6",
-              "name": "내용 · Stratum 들어오는 패널",
+              "name": "내용 들어오는 패널",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -101764,7 +102246,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "내용 · Stratum",
+                  "content": "내용",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -101853,7 +102335,7 @@
             {
               "type": "frame",
               "id": "taTJJ",
-              "name": "내용 · Stratum 패널 틀",
+              "name": "내용 패널 틀",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -101874,7 +102356,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "내용 · Stratum",
+                  "content": "내용",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -101962,7 +102444,7 @@
             {
               "type": "frame",
               "id": "fBnIX",
-              "name": "스크롤 · Stratum 줄",
+              "name": "스크롤 줄",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -101983,7 +102465,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "스크롤 · Stratum",
+                  "content": "스크롤",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -102072,7 +102554,7 @@
             {
               "type": "frame",
               "id": "djCGm",
-              "name": "배지 · Stratum 숫자",
+              "name": "배지 숫자",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -102093,7 +102575,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 150,
-                  "content": "배지 · Stratum",
+                  "content": "배지",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -104118,7 +104600,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "색은 180ms ease-out으로 바뀌고, 위치·크기가 움직이는 부분(손잡이, 라디오 점, 상자)만 320ms spring으로 자리 잡습니다. 사라지는 쪽은 120ms ease-in으로 먼저 빠집니다. 동작 줄이기에서는 이동·크기 변화가 0ms가 되고 색·불투명도만 바뀝니다. 표의 Stratum 표시는 PgBase 이후 새로 넣은 동작입니다(PgBase에는 체크박스만 있었습니다).",
+                  "content": "색은 180ms ease-out으로 바뀌고, 위치·크기가 움직이는 부분(손잡이, 라디오 점, 상자)만 320ms spring으로 자리 잡습니다. 사라지는 쪽은 120ms ease-in으로 먼저 빠집니다. 동작 줄이기에서는 이동·크기 변화가 0ms가 되고 색·불투명도만 바뀝니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -104445,7 +104927,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "칠이 먼저 들고 한 박자 뒤에 선이 그려짐. 끌 때 120ms ease-in. PgBase는 clip-path로 같은 효과",
+                  "content": "칠이 먼저 들고 한 박자 뒤에 선이 그려짐. 끌 때 120ms ease-in.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -104566,7 +105048,7 @@
             {
               "type": "frame",
               "id": "B9ZSFn",
-              "name": "켜기 · Stratum 체크 상자",
+              "name": "켜기 체크 상자 scale",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -104587,7 +105069,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "켜기 · Stratum",
+                  "content": "켜기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -104676,7 +105158,7 @@
             {
               "type": "frame",
               "id": "N0Vdxd",
-              "name": "일부 · Stratum 가로줄",
+              "name": "일부 가로줄",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -104697,7 +105179,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "일부 · Stratum",
+                  "content": "일부",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -104786,7 +105268,7 @@
             {
               "type": "frame",
               "id": "gogdy",
-              "name": "모두 선택 · Stratum 아래 항목",
+              "name": "모두 선택 아래 항목",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -104807,7 +105289,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "모두 선택 · Stratum",
+                  "content": "모두 선택",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -104896,7 +105378,7 @@
             {
               "type": "frame",
               "id": "rTDwV",
-              "name": "켜기 · Stratum 스위치 손잡이",
+              "name": "켜기 스위치 손잡이",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -104917,7 +105399,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "켜기 · Stratum",
+                  "content": "켜기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -105006,7 +105488,7 @@
             {
               "type": "frame",
               "id": "CH3RX",
-              "name": "켜기 · Stratum 스위치 트랙",
+              "name": "켜기 스위치 트랙",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -105027,7 +105509,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "켜기 · Stratum",
+                  "content": "켜기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -105116,7 +105598,7 @@
             {
               "type": "frame",
               "id": "P8lkYX",
-              "name": "누름 · Stratum 스위치 손잡이",
+              "name": "누름 스위치 손잡이",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -105137,7 +105619,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "누름 · Stratum",
+                  "content": "누름",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -105226,7 +105708,7 @@
             {
               "type": "frame",
               "id": "GDYpJ",
-              "name": "고르기 · Stratum 라디오 점",
+              "name": "고르기 라디오 점",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -105247,7 +105729,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "고르기 · Stratum",
+                  "content": "고르기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -105336,7 +105818,7 @@
             {
               "type": "frame",
               "id": "vYS6D",
-              "name": "고르기 · Stratum 라디오 원",
+              "name": "고르기 라디오 원",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -105357,7 +105839,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "고르기 · Stratum",
+                  "content": "고르기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -105445,7 +105927,7 @@
             {
               "type": "frame",
               "id": "gPTFf",
-              "name": "포커스 · Stratum 포커스 링",
+              "name": "포커스 포커스 링",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -105466,7 +105948,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "포커스 · Stratum",
+                  "content": "포커스",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -105555,7 +106037,7 @@
             {
               "type": "frame",
               "id": "a8vPrX",
-              "name": "오류 · Stratum 줄 전체",
+              "name": "오류 줄 전체",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -105576,7 +106058,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "오류 · Stratum",
+                  "content": "오류",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -105665,7 +106147,7 @@
             {
               "type": "frame",
               "id": "KI6BN",
-              "name": "비활성 · Stratum 라벨",
+              "name": "비활성 라벨",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -105686,7 +106168,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "비활성 · Stratum",
+                  "content": "비활성",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -108480,7 +108962,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "툴팁은 작고 빨리 오가므로 120–180ms 안에서 움직이고 spring을 쓰지 않습니다. 팝오버는 메뉴와 같이 버튼과 가까운 모서리에서 자라나 spring으로 자리 잡고, 닫힐 때는 120ms로 빠르게 사라집니다. 모두 @starting-style 전환이라 닫히는 중에 다시 열어도 깜빡이지 않습니다. 표의 Stratum 표시는 PgBase 이후 새로 넣은 동작입니다(PgBase는 title 속성만 씀).",
+                  "content": "툴팁은 작고 빨리 오가므로 120–180ms 안에서 움직이고 spring을 쓰지 않습니다. 팝오버는 메뉴와 같이 버튼과 가까운 모서리에서 자라나 spring으로 자리 잡고, 닫힐 때는 120ms로 빠르게 사라집니다. 모두 @starting-style 전환이라 닫히는 중에 다시 열어도 깜빡이지 않습니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -108927,7 +109409,7 @@
             {
               "type": "frame",
               "id": "rNtHT",
-              "name": "이어 보기 · Stratum 툴팁 left · top · 화살표",
+              "name": "이어 보기 툴팁 left · top · 화살표",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -108948,7 +109430,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "이어 보기 · Stratum",
+                  "content": "이어 보기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -109476,7 +109958,7 @@
             {
               "type": "frame",
               "id": "w5cB6",
-              "name": "크기 · Stratum 팝오버 height",
+              "name": "크기 팝오버 height",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -109497,7 +109979,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "크기 · Stratum",
+                  "content": "크기",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -109696,7 +110178,7 @@
             {
               "type": "frame",
               "id": "lPXcL",
-              "name": "폰 · Stratum 시트 translateY",
+              "name": "폰 시트 translateY",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -109717,7 +110199,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "폰 · Stratum",
+                  "content": "폰",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -110121,7 +110603,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "색(테마 변수) · 글자 · 간격 · 반경 · 그림자 · 크기 · 동작 토큰",
+                  "content": "색(테마 변수) · 글자 · 간격 · 반경 · 그림자 · 크기 · 동작 토큰 · 유틸리티 클래스 규칙",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -110147,7 +110629,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": 300,
-                  "content": "design/tokens.json\nscripts/tokens.mjs",
+                  "content": "design/tokens.json\nscripts/tokens.mjs\nsrc/css/utilities.css",
                   "lineHeight": "$leading-xs",
                   "fontFamily": "$font-mono",
                   "fontSize": "$text-xs",
@@ -110190,7 +110672,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": 190,
-                  "content": "0 · 1520 / 3240",
+                  "content": "0 · 1520 / 3820",
                   "lineHeight": "$leading-xs",
                   "fontFamily": "$font-mono",
                   "fontSize": "$text-xs",
@@ -110272,7 +110754,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": 190,
-                  "content": "0 · 1520 / 4936",
+                  "content": "0 · 1520 / 5516",
                   "lineHeight": "$leading-xs",
                   "fontFamily": "$font-mono",
                   "fontSize": "$text-xs",
@@ -110354,7 +110836,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": 190,
-                  "content": "0 · 1520 / 10304",
+                  "content": "0 · 1520 / 10884",
                   "lineHeight": "$leading-xs",
                   "fontFamily": "$font-mono",
                   "fontSize": "$text-xs",
@@ -110436,7 +110918,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": 190,
-                  "content": "0 · 1520 / 14056",
+                  "content": "0 · 1520 / 14636",
                   "lineHeight": "$leading-xs",
                   "fontFamily": "$font-mono",
                   "fontSize": "$text-xs",
@@ -110518,7 +111000,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": 190,
-                  "content": "0 · 1520 / 17642",
+                  "content": "0 · 1520 / 18222",
                   "lineHeight": "$leading-xs",
                   "fontFamily": "$font-mono",
                   "fontSize": "$text-xs",
@@ -111375,6 +111857,252 @@
                   "textGrowth": "fixed-width",
                   "width": 300,
                   "content": "src/react/slider\nsrc/react/fileupload",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "wqggS",
+              "name": "시작하기",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "gap": 16,
+              "padding": [
+                14,
+                20
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "TSulq",
+                  "name": "Page",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 150,
+                  "content": "시작하기",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "$weight-bold"
+                },
+                {
+                  "type": "text",
+                  "id": "BmSLr",
+                  "name": "Position",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 190,
+                  "content": "—",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "YQSMS",
+                  "name": "Contents",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "메모 · 플레이그라운드 전용 페이지(캔버스 없음). 설치, stratum.css 한 줄 불러오기(또는 tokens.css + utilities.css), 글꼴, React 사용 예",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "vgYbj",
+                  "name": "Prototype",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 270,
+                  "content": "—",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "HodXt",
+                  "name": "Code",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "playground/pages/start.tsx",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "vxajl",
+              "name": "테마",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "gap": 16,
+              "padding": [
+                14,
+                20
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "z5EZCY",
+                  "name": "Page",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 150,
+                  "content": "테마",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "$weight-bold"
+                },
+                {
+                  "type": "text",
+                  "id": "HJafG",
+                  "name": "Position",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 190,
+                  "content": "—",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "A7TOZ",
+                  "name": "Contents",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "메모 · 플레이그라운드 전용 페이지(캔버스 없음). --color-accent를 바꿔 hover·soft·tint가 따라오는 모습을 실제 컴포넌트와 토큰 견본으로 확인",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "xkThF",
+                  "name": "Prototype",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 270,
+                  "content": "—",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "CRl7v",
+                  "name": "Code",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "playground/pages/theme.tsx",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Wqacb",
+              "name": "유틸리티",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "gap": 16,
+              "padding": [
+                14,
+                20
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "Nl5sC",
+                  "name": "Page",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 150,
+                  "content": "유틸리티",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "$weight-bold"
+                },
+                {
+                  "type": "text",
+                  "id": "eqyhB",
+                  "name": "Position",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 190,
+                  "content": "—",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "riEte",
+                  "name": "Contents",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "메모 · 플레이그라운드 전용 페이지(캔버스 없음). 생성된 유틸리티 클래스 전체를 검색하고 반응형 접두사를 확인. 규칙은 Foundations › Utilities",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "oiHSF",
+                  "name": "Prototype",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 270,
+                  "content": "—",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "tlPNG",
+                  "name": "Code",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "playground/pages/utilities.tsx\nsrc/css/utilities.css",
                   "lineHeight": "$leading-xs",
                   "fontFamily": "$font-mono",
                   "fontSize": "$text-xs",
@@ -116380,6 +117108,514 @@
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
                   "content": "모든 비활성 컨트롤",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "I3x714",
+          "name": "Utilities",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 8,
+          "children": [
+            {
+              "type": "frame",
+              "id": "fQNh9",
+              "name": "Section Head",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 4,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "g2IX5",
+                  "name": "Section Title",
+                  "fill": "$color-text",
+                  "content": "Utilities",
+                  "lineHeight": "$leading-title",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-title",
+                  "fontWeight": "$weight-bold"
+                },
+                {
+                  "type": "text",
+                  "id": "WgJyY",
+                  "name": "Section Desc",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Stratum이 직접 제공하는 유틸리티 클래스입니다. 값은 모두 토큰이고 모든 클래스가 파일에 미리 들어 있습니다. 전체 목록은 플레이그라운드의 '유틸리티' 페이지에서 검색합니다.",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "f54B6Q",
+              "name": "이름 규칙",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "qAknJ",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "이름 규칙",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "C0vHF",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "속성-단계 · 속성-토큰",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "IhR1l",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "짧은 속성 이름 뒤에 단계나 토큰 이름을 붙입니다: p-4, flex items-center gap-2, rounded-md, shadow-1. 임의값(p-[13px])과 상태 변형(hover: · focus: · dark:)은 없고, 상태는 컴포넌트 클래스가 처리합니다.",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "KzSr2",
+              "name": "간격",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "i4YgQ",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "간격",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "QNf6I",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "4px 격자",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "oPBS2",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "p-1 = 4px, gap-2.5 = 10px. 단계 0 · 0.5 · 1 · 1.5 · 2 · 2.5 · 3 · 4 · 5 · 6 · 8 · 10 · 12 · 16. p·px·py·pt·pr·pb·pl, m 계열(+ -auto), gap·gap-x·gap-y",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "q05i6d",
+              "name": "고정 크기",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "HXjTb",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "고정 크기",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "HYd82",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "h · w · min-h · min-w",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "vF2vt",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "같은 4px 격자: 4 · 5 · 6 · 8 · 10 · 11 · 12 · 14 · 15 · 16 (16–64px). 정사각형은 size-4|5|6|8|10|12, 최대 폭은 max-w-xs…5xl(320–1024px)",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "ZODSa",
+              "name": "색",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "R0OKf",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "색",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "Tb1aV",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "text-* · bg-* · border-*",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "kbUjr",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "뒤에 색 토큰 이름이 그대로 붙습니다: text-text-hint, bg-surface-2, border-accent, bg-danger-soft. 테마를 바꾸면 클래스도 따라옵니다.",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "n6PTxf",
+              "name": "글자 · 모양",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "fIpqf",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "글자 · 모양",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "su7l5",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "text-xs…display · rounded-* · shadow-1|2",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "EfoGI",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "글자 크기는 토큰 단계(12 · 13 · 14 · 18 · 24px, 줄 높이 포함). 반경 rounded-xs|sm|md|lg|full, 그림자 shadow-1|2, 선 border(1px line)",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "eLCZR",
+              "name": "반응형 접두사",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "DE4FK",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "반응형 접두사",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "Q0nt8J",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "sm: md: lg: · max-sm: max-md:",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "ryzZ4",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "sm 640 · md 768 · lg 1024px 이상, max-sm 640 · max-md 768px 미만. 레이아웃 계열에만 붙습니다: display, flex 방향, 정렬, grid-cols · col-span, gap, 일부 패딩, w-full|auto, 글 정렬",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "t1bUc",
+              "name": "레이어 순서",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "c0zzG",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "레이어 순서",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "C0DDED",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "reset → base → components → utilities",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "BWlmr",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "stratum.css가 @layer stratum.reset, stratum.base, stratum.components, stratum.utilities 순서로 묶어 뒤가 이깁니다. btn w-full에서 w-full이 적용되고, 레이어 밖 앱 CSS는 모두를 이깁니다.",
+                  "lineHeight": "$leading-sm",
+                  "fontFamily": "$font-sans",
+                  "fontSize": "$text-sm",
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "h4BSLX",
+              "name": "파일",
+              "width": "fill_container",
+              "stroke": "$color-line",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "gap": 24,
+              "padding": [
+                10,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "ZiYoR",
+                  "name": "Token",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": 180,
+                  "content": "파일",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "Ty5fh",
+                  "name": "Value",
+                  "fill": "$color-text-hint",
+                  "textGrowth": "fixed-width",
+                  "width": 300,
+                  "content": "stratum.css · utilities.css",
+                  "lineHeight": "$leading-xs",
+                  "fontFamily": "$font-mono",
+                  "fontSize": "$text-xs",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "BsXAW",
+                  "name": "Use",
+                  "fill": "$color-text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "stratum.css 하나에 토큰 · reset · 기본 · 컴포넌트 · 유틸리티가 다 들어 있어 앱 쪽 빌드가 없습니다. utilities.css는 scripts/tokens.mjs가 생성하고, 따로 쓸 때는 tokens.css와 함께 씁니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -124597,7 +125833,7 @@
             {
               "type": "frame",
               "id": "nbPVj",
-              "name": "정렬 · Stratum",
+              "name": "정렬",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -124618,7 +125854,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "정렬 · Stratum",
+                  "content": "정렬",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -124817,7 +126053,7 @@
             {
               "type": "frame",
               "id": "b0jPZL",
-              "name": "빠짐 · Stratum",
+              "name": "빠짐",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -124838,7 +126074,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "빠짐 · Stratum",
+                  "content": "빠짐",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -124927,7 +126163,7 @@
             {
               "type": "frame",
               "id": "TJVej",
-              "name": "들어옴 · Stratum",
+              "name": "들어옴",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -124948,7 +126184,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "들어옴 · Stratum",
+                  "content": "들어옴",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -125246,7 +126482,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "PgBase의 도착 물들임. 다른 행이 자리를 비킨 뒤(+120ms) 보이도록 스크롤합니다.",
+                  "content": "도착 물들임. 다른 행이 자리를 비킨 뒤(+120ms) 보이도록 스크롤합니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -125367,7 +126603,7 @@
             {
               "type": "frame",
               "id": "mkq1P",
-              "name": "선택 막대 등장 · Stratum",
+              "name": "선택 막대 등장",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -125388,7 +126624,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "선택 막대 등장 · Stratum",
+                  "content": "선택 막대 등장",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -125466,7 +126702,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "PgBase는 선택 동작을 도구 막대 안에 둡니다. Stratum은 카드 아래 가장자리 밑에서 올라와 바닥글을 덮고, 넘치지 않고 감속합니다.",
+                  "content": "카드 아래 가장자리 밑에서 올라와 바닥글을 덮고, 넘치지 않고 감속합니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -125477,7 +126713,7 @@
             {
               "type": "frame",
               "id": "HK2x1",
-              "name": "선택 막대 사라짐 · Stratum",
+              "name": "선택 막대 사라짐",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -125498,7 +126734,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "선택 막대 사라짐 · Stratum",
+                  "content": "선택 막대 사라짐",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -125587,7 +126823,7 @@
             {
               "type": "frame",
               "id": "X9Hzl",
-              "name": "개수 넘김 · Stratum",
+              "name": "개수 넘김",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -125608,7 +126844,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "개수 넘김 · Stratum",
+                  "content": "개수 넘김",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -125697,7 +126933,7 @@
             {
               "type": "frame",
               "id": "eDl78",
-              "name": "실행 취소 막대 · Stratum",
+              "name": "실행 취소 막대",
               "width": "fill_container",
               "stroke": "$color-line",
               "strokeWidth": {
@@ -125718,7 +126954,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 140,
-                  "content": "실행 취소 막대 · Stratum",
+                  "content": "실행 취소 막대",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -125796,7 +127032,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "PgBase는 지우기 전에 확인을 묻습니다. Stratum은 바로 지우고 6초 동안 되돌릴 수 있게 합니다(아래 선이 줄어듦). 떠 있는 동안 또 지우면 한 번의 실행 취소로 묶습니다.",
+                  "content": "확인 없이 바로 지우고 6초 동안 되돌릴 수 있게 합니다(아래 선이 줄어듦). 떠 있는 동안 또 지우면 한 번의 실행 취소로 묶습니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -126016,7 +127252,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "PgBase stagger. 위에서 아래로 한 박자씩 채웁니다.",
+                  "content": "위에서 아래로 한 박자씩(stagger) 채웁니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -133118,7 +134354,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "작은 패널(목록·달력 패널)은 들어올 때 불투명도 180ms ease-out에 이동·크기 320ms spring, 나갈 때는 120ms ease-in으로 더 빨리 빠집니다. 목록 안 강조는 튀지 않게 180ms ease-out으로 미끄러집니다. 동작 줄이기에서는 이동·크기가 0이 되고 짧은 페이드만 남습니다.",
+                  "content": "작은 패널(목록·달력 패널)은 들어올 때 불투명도 180ms ease-out에 이동·크기 320ms spring, 나갈 때는 120ms ease-in으로 더 빨리 빠집니다. 목록 안 강조는 튀지 않게 180ms ease-out으로 미끄러집니다. 동작 줄이기에서는 이동·크기가 0이 되고 짧은 페이드만 남고, 로딩 스피너는 느리게 계속 돕니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -133775,7 +135011,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "스피너는 1회전 960ms linear",
+                  "content": "스피너는 1회전 800ms linear",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -134765,7 +136001,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "색과 불투명도만 남음. 강조는 바로 옮겨 감",
+                  "content": "색과 불투명도만 남음. 강조는 바로 옮겨 감. 로딩 스피너는 느리게(800 → 1920ms) 계속 회전",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -136536,7 +137772,7 @@
                       "fill": "$color-text-hint",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "막대 6 · 반지름 끝 · 바탕은 글자 12%(여기선 surface-3) · 채움 accent · 원형 24(크기 변수) 선 2.5 · Spinner 18 / sm 16 / lg 24, 선 2 · 불확정은 40% 막대가 1.6초마다 지나감",
+                      "content": "막대 6 · 반지름 끝 · 바탕은 글자 12%(여기선 surface-3) · 채움 accent · 원형 24(크기 변수) 선 2.5 · Spinner 18 / sm 16 / lg 24, 선 2 · 불확정은 40% 막대가 1.6초마다 지나감(동작 줄이기: 전체 막대 불투명도 맥동)",
                       "lineHeight": "$leading-xs",
                       "fontFamily": "$font-mono",
                       "fontSize": "$text-xs",
@@ -138172,7 +139408,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "펼침과 채움은 감속(ease-out)만 씁니다. 접힘·펼침 도중에 다시 누르면 지금 높이에서 이어서 돌아섭니다(ease-in이면 돌아설 때 멈칫함). 반복 애니메이션(빛, 스피너, 불확정 막대)은 동작 줄이기에서 멈추고 정지 모습이 남습니다.",
+                  "content": "펼침과 채움은 감속(ease-out)만 씁니다. 접힘·펼침 도중에 다시 누르면 지금 높이에서 이어서 돌아섭니다(ease-in이면 돌아설 때 멈칫함). 동작 줄이기에서 Skeleton 빛은 멈추고, 불확정 원·Spinner는 2배 느리게 계속 돌며, 불확정 막대는 이동 없이 전체 막대의 불투명도 맥동(0.35↔0.7)으로 바뀝니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -139158,7 +140394,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "정지 모습은 옅은 전체 막대(35%)",
+                  "content": "동작 줄이기: 이동 없이 전체 막대가 opacity 0.35↔0.7 맥동(1600ms ease-in-out)",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -139268,7 +140504,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "Spinner는 위쪽 1/4이 진한 원",
+                  "content": "Spinner는 위쪽 1/4이 진한 원 · 동작 줄이기: 2배 느리게 계속 회전(1920 · 1600ms)",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -139558,7 +140794,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 170,
-                  "content": "반복 멈춤 · 이동 0",
+                  "content": "Skeleton 빛 멈춤 · 회전은 2배 느리게 · 불확정 막대는 맥동 · 이동 0",
                   "lineHeight": "$leading-xs",
                   "fontFamily": "$font-mono",
                   "fontSize": "$text-xs",
@@ -140909,7 +142145,7 @@
                       "fill": "$color-text-hint",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "놓기 영역: 패딩 20 16 · 반경 8 · 1px 점선 border-control · 아이콘 24 · 제목 14 medium · 힌트 13 / 파일 줄: 패딩 8 8 8 12 · 반경 6 · 1px line · 진행 막대 4 · 줄 사이 6",
+                      "content": "놓기 영역: 패딩 20 16 · 반경 8 · 1px 점선 border-control · 아이콘 24 · 제목 14 medium · 힌트 13 / 파일 줄: 패딩 8 8 8 12 · 반경 6 · 1px line · 진행 막대는 Progress(높이 4 · 바탕 surface-3) · 줄 사이 6",
                       "lineHeight": "$leading-xs",
                       "fontFamily": "$font-mono",
                       "fontSize": "$text-xs",
@@ -142839,7 +144075,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 170,
-                  "content": "width",
+                  "content": "translate",
                   "lineHeight": "$leading-xs",
                   "fontFamily": "$font-mono",
                   "fontSize": "$text-xs",
@@ -143269,7 +144505,7 @@
                       "fill": "$color-text-hint",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "오른쪽 기본 폭 400(sm 320, lg 560, full) · 화면과 48 이상 띄움(폰 40) · 반경 12 · 머리 16 12 12 24 · 본문 8 24 24, 간격 16 · 바닥 16 24, 위 구분선 · 아래 시트는 손잡이 36×4",
+                      "content": "오른쪽 기본 폭 drawer-w 400(sm drawer-w-sm 320, lg modal-w-lg 560, full) · 위·아래 시트 최대 높이도 drawer-w, sm은 sheet-h-sm 240 · 화면과 drawer-edge 48 이상 띄움(폰 40) · 반경 12 · 머리 16 12 12 24 · 본문 8 24 24, 간격 16 · 바닥 16 24, 위 구분선 · 아래 시트는 손잡이 36×4",
                       "lineHeight": "$leading-xs",
                       "fontFamily": "$font-mono",
                       "fontSize": "$text-xs",
@@ -144968,7 +146204,7 @@
                       "fill": "$color-text-hint",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "폭 320(변수로 바꿈) · 패딩 16 · 반경 8 · surface-raised + 그림자 2단 · 링크 아래 4 · 머무름 500ms 뒤 열림, 떠나고 300ms 뒤 닫힘 · 포인터 전용",
+                      "content": "폭 hovercard-w 320 · 패딩 16 · 반경 8 · surface-raised + 그림자 2단 · 링크 아래 4 · 머무름 500ms 뒤 열림, 떠나고 300ms 뒤 닫힘 · 포인터 전용",
                       "lineHeight": "$leading-xs",
                       "fontFamily": "$font-mono",
                       "fontSize": "$text-xs",
@@ -153537,7 +154773,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "작은 패널(목록·달력 패널)은 들어올 때 불투명도 180ms ease-out에 이동·크기 320ms spring, 나갈 때는 120ms ease-in으로 더 빨리 빠집니다. 목록 안 강조는 튀지 않게 180ms ease-out으로 미끄러집니다. 동작 줄이기에서는 이동·크기가 0이 되고 짧은 페이드만 남습니다.",
+                  "content": "작은 패널(목록·달력 패널)은 들어올 때 불투명도 180ms ease-out에 이동·크기 320ms spring, 나갈 때는 120ms ease-in으로 더 빨리 빠집니다. 목록 안 강조는 튀지 않게 180ms ease-out으로 미끄러집니다. 동작 줄이기에서는 이동·크기가 0이 되고 짧은 페이드만 남고, 로딩 스피너는 느리게 계속 돕니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -154194,7 +155430,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "스피너는 1회전 960ms linear",
+                  "content": "스피너는 1회전 800ms linear",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -155184,7 +156420,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "색과 불투명도만 남음. 강조는 바로 옮겨 감",
+                  "content": "색과 불투명도만 남음. 강조는 바로 옮겨 감. 로딩 스피너는 느리게(800 → 1920ms) 계속 회전",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -155342,7 +156578,7 @@
                       "fill": "$color-text-hint",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "오른쪽 기본 폭 400(sm 320, lg 560, full) · 화면과 48 이상 띄움(폰 40) · 반경 12 · 머리 16 12 12 24 · 본문 8 24 24, 간격 16 · 바닥 16 24, 위 구분선 · 아래 시트는 손잡이 36×4",
+                      "content": "오른쪽 기본 폭 drawer-w 400(sm drawer-w-sm 320, lg modal-w-lg 560, full) · 위·아래 시트 최대 높이도 drawer-w, sm은 sheet-h-sm 240 · 화면과 drawer-edge 48 이상 띄움(폰 40) · 반경 12 · 머리 16 12 12 24 · 본문 8 24 24, 간격 16 · 바닥 16 24, 위 구분선 · 아래 시트는 손잡이 36×4",
                       "lineHeight": "$leading-xs",
                       "fontFamily": "$font-mono",
                       "fontSize": "$text-xs",
@@ -157041,7 +158277,7 @@
                       "fill": "$color-text-hint",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "폭 320(변수로 바꿈) · 패딩 16 · 반경 8 · surface-raised + 그림자 2단 · 링크 아래 4 · 머무름 500ms 뒤 열림, 떠나고 300ms 뒤 닫힘 · 포인터 전용",
+                      "content": "폭 hovercard-w 320 · 패딩 16 · 반경 8 · surface-raised + 그림자 2단 · 링크 아래 4 · 머무름 500ms 뒤 열림, 떠나고 300ms 뒤 닫힘 · 포인터 전용",
                       "lineHeight": "$leading-xs",
                       "fontFamily": "$font-mono",
                       "fontSize": "$text-xs",
@@ -160746,7 +161982,7 @@
                       "fill": "$color-text-hint",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "막대 6 · 반지름 끝 · 바탕은 글자 12%(여기선 surface-3) · 채움 accent · 원형 24(크기 변수) 선 2.5 · Spinner 18 / sm 16 / lg 24, 선 2 · 불확정은 40% 막대가 1.6초마다 지나감",
+                      "content": "막대 6 · 반지름 끝 · 바탕은 글자 12%(여기선 surface-3) · 채움 accent · 원형 24(크기 변수) 선 2.5 · Spinner 18 / sm 16 / lg 24, 선 2 · 불확정은 40% 막대가 1.6초마다 지나감(동작 줄이기: 전체 막대 불투명도 맥동)",
                       "lineHeight": "$leading-xs",
                       "fontFamily": "$font-mono",
                       "fontSize": "$text-xs",
@@ -162382,7 +163618,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "펼침과 채움은 감속(ease-out)만 씁니다. 접힘·펼침 도중에 다시 누르면 지금 높이에서 이어서 돌아섭니다(ease-in이면 돌아설 때 멈칫함). 반복 애니메이션(빛, 스피너, 불확정 막대)은 동작 줄이기에서 멈추고 정지 모습이 남습니다.",
+                  "content": "펼침과 채움은 감속(ease-out)만 씁니다. 접힘·펼침 도중에 다시 누르면 지금 높이에서 이어서 돌아섭니다(ease-in이면 돌아설 때 멈칫함). 동작 줄이기에서 Skeleton 빛은 멈추고, 불확정 원·Spinner는 2배 느리게 계속 돌며, 불확정 막대는 이동 없이 전체 막대의 불투명도 맥동(0.35↔0.7)으로 바뀝니다.",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -163368,7 +164604,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "정지 모습은 옅은 전체 막대(35%)",
+                  "content": "동작 줄이기: 이동 없이 전체 막대가 opacity 0.35↔0.7 맥동(1600ms ease-in-out)",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -163478,7 +164714,7 @@
                   "fill": "$color-text-hint",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "Spinner는 위쪽 1/4이 진한 원",
+                  "content": "Spinner는 위쪽 1/4이 진한 원 · 동작 줄이기: 2배 느리게 계속 회전(1920 · 1600ms)",
                   "lineHeight": "$leading-sm",
                   "fontFamily": "$font-sans",
                   "fontSize": "$text-sm",
@@ -163768,7 +165004,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 170,
-                  "content": "반복 멈춤 · 이동 0",
+                  "content": "Skeleton 빛 멈춤 · 회전은 2배 느리게 · 불확정 막대는 맥동 · 이동 0",
                   "lineHeight": "$leading-xs",
                   "fontFamily": "$font-mono",
                   "fontSize": "$text-xs",
@@ -164959,7 +166195,7 @@
                       "fill": "$color-text-hint",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "놓기 영역: 패딩 20 16 · 반경 8 · 1px 점선 border-control · 아이콘 24 · 제목 14 medium · 힌트 13 / 파일 줄: 패딩 8 8 8 12 · 반경 6 · 1px line · 진행 막대 4 · 줄 사이 6",
+                      "content": "놓기 영역: 패딩 20 16 · 반경 8 · 1px 점선 border-control · 아이콘 24 · 제목 14 medium · 힌트 13 / 파일 줄: 패딩 8 8 8 12 · 반경 6 · 1px line · 진행 막대는 Progress(높이 4 · 바탕 surface-3) · 줄 사이 6",
                       "lineHeight": "$leading-xs",
                       "fontFamily": "$font-mono",
                       "fontSize": "$text-xs",
@@ -166889,7 +168125,7 @@
                   "fill": "$color-text",
                   "textGrowth": "fixed-width",
                   "width": 170,
-                  "content": "width",
+                  "content": "translate",
                   "lineHeight": "$leading-xs",
                   "fontFamily": "$font-mono",
                   "fontSize": "$text-xs",
