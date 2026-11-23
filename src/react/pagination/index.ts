@@ -1,1 +1,2 @@
-export { Pagination, pageItems, type PaginationProps, type PageItem } from "./Pagination.js";
+export { Pagination, type PaginationProps } from "./Pagination.js";
+export { pageItems, type PageItem } from "./items.js";

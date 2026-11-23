@@ -2,7 +2,7 @@
 
 어떤 앱에나 쓰는 범용 UI 컴포넌트 라이브러리입니다. PgBase 관리자 UI의 디자인 규칙(토큰, 밀도, 모션)을 다듬어 만들었습니다.
 
-- **CSS 파일 하나로 동작합니다.** 토큰, 최소 reset, 기본 스타일, 컴포넌트 클래스(`.btn`, `.dialog`, `.menu` …), 유틸리티 클래스가 `stratum.css` 하나에 들어 있습니다. 빌드 단계가 없습니다.
+- **CSS 파일 하나로 동작합니다.** 토큰, 최소 reset, 기본 스타일, 컴포넌트 클래스(`.btn`, `.dialog`, `.menu` …), 유틸리티 클래스가 `stratum.css` 하나에 들어 있습니다. 앱 쪽 빌드 단계는 필요 없습니다.
 - **Tailwind 같은 쓰임새, 의존성은 없습니다.** `flex items-center gap-2`, `p-4`, `text-text-hint`, `bg-surface-2`, `rounded-md`, `md:grid-cols-2` 같은 유틸리티 클래스를 Stratum이 직접 제공합니다. 값은 Stratum 토큰입니다.
 - **React 19 컴포넌트를 함께 제공합니다.** 접근성(역할·키보드·포커스)과 모션이 들어 있고, 모든 컴포넌트가 `prefers-reduced-motion`을 지킵니다.
 
@@ -21,7 +21,7 @@ npm install stratum-ui react react-dom
 @import "stratum-ui/stratum.css"; /* 토큰 + 최소 reset + 기본 스타일 + 컴포넌트 + 유틸리티 */
 ```
 
-JS에서 불러와도 됩니다(`import "stratum-ui/stratum.css";`). 일부만 필요하면 따로 불러옵니다.
+JS에서 불러와도 됩니다(`import "stratum-ui/stratum.css";`). 배포되는 `stratum.css`는 `@import`가 하나도 없는 펼쳐진 파일입니다(맨 앞에 레이어 순서 선언, 토큰은 레이어 밖, 나머지는 `@layer stratum.* { … }` 블록). webpack 같은 번들러가 `@import … layer()`를 잘못 바꿔 스타일이 사라지는 일이 없습니다. 일부만 필요하면 따로 불러옵니다.
 
 | 파일 | 내용 |
 | --- | --- |
@@ -29,16 +29,20 @@ JS에서 불러와도 됩니다(`import "stratum-ui/stratum.css";`). 일부만 �
 | `stratum-ui/tokens.css` | `:root` 토큰 변수만 |
 | `stratum-ui/utilities.css` | 유틸리티 클래스만 (토큰 변수를 읽으므로 `tokens.css`와 함께) |
 
+`tokens.css`+`utilities.css`만 쓰면 reset이 없어 `box-sizing`이 브라우저 기본(content-box)입니다. `p-4 w-full`처럼 쓸 때 크기가 `stratum.css`와 같으려면 앱 CSS에 한 줄을 둡니다: `*, ::before, ::after { box-sizing: border-box; }`.
+
 ### 유틸리티 클래스
 
 이름은 Tailwind와 비슷하고, 값은 Stratum 토큰입니다. 전체 목록은 플레이그라운드의 "유틸리티" 페이지(`npm run dev`)에서 검색할 수 있습니다.
 
 - **간격은 4px 격자:** `p-1` = 4px, `gap-2.5` = 10px. 단계는 0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16. `p px py pt pr pb pl`, `m mx my mt mr mb ml`(+`-auto`), `gap gap-x gap-y`.
+- **고정 크기도 4px 격자:** `h-*`, `w-*`, `min-h-*`, `min-w-*`의 단계는 4, 5, 6, 8, 10, 11, 12, 14, 15, 16(16·20·24·32·40·44·48·56·60·64px). 정사각형은 `size-4|5|6|8|10|12`.
 - **색은 토큰 이름 그대로:** `text-*`, `bg-*`, `border-*` 뒤에 색 토큰 이름이 붙습니다. `text-text-hint`, `bg-surface-2`, `border-accent`, `bg-danger-soft`.
-- **글자:** `text-xs|sm|base|title|display`(12·13·14·18·24px, 줄 높이 포함), `font-medium`, `font-mono`, `truncate` 등.
-- **모양:** `rounded-xs|sm|md|lg|full`, `shadow-1|2`, `border`(1px `--color-line`), `ring`, `divide-y`.
-- **레이아웃:** `flex`, `grid`, `grid-cols-1…6|12`, `col-span-*`, `items-*`, `justify-*`, `w-full`, `max-w-*`, `size-*`, `relative`, `sticky`, `overflow-*`, `sr-only` 등.
-- **반응형 접두사는 레이아웃 계열에만:** `sm:`(640px 이상), `md:`(768px 이상), `lg:`(1024px 이상), `max-sm:`(640px 미만), `max-md:`(768px 미만). 붙는 클래스는 display, flex 방향·줄바꿈·늘이기, `items-*`·`justify-*`·`self-*`, `grid-cols-*`·`col-span-*`, `gap-*`, `p|px|py-0|2|3|4|6|8`, `w-full|auto`, `text-left|center|right`입니다.
+- **글자:** `text-xs|sm|base|title|display`(12·13·14·18·24px, 줄 높이 포함), `font-medium`, `font-mono`, `leading-4|5|6|7`(16·20·24·28px), `leading-none|tight`, `tracking-wide|wider`(0.025·0.05em), `underline`, `no-underline`, `truncate`, `text-ellipsis`, `list-none` 등.
+- **모양:** `rounded-xs|sm|md|lg|full`, `shadow-1|2`, `border`(1px `--color-line`, 변마다 `border-t|r|b|l`), `border-dashed`, `ring`, `divide-y`. `border border-accent`처럼 색을 함께 주면 색이 이깁니다. `border-dashed`는 네 변 `border`와 함께 씁니다(reset이 테두리 두께를 0으로 두지 않아 한 변만 그은 요소에서는 나머지 변이 기본 두께로 보입니다).
+- **`ring`과 `shadow-*`는 둘 다 `box-shadow`라 함께 쓰면 뒤에 생성된 `shadow-*`만 남습니다.** 둘 다 필요하면 자기 CSS에서 한 `box-shadow`로 합칩니다.
+- **레이아웃:** `flex`, `grid`, `grid-cols-1…6|12`, `col-span-*`, `items-*`, `justify-*`, `justify-self-start|center|end`, `justify-items-start|center`, `place-items-center`, `content-start`, `w-full`, `max-w-xs…5xl`(320…1024px), `size-*`, `relative`, `sticky`, `overflow-*`, `overscroll-contain`, `sr-only` 등.
+- **반응형 접두사는 레이아웃 계열에만:** `sm:`(640px 이상), `md:`(768px 이상), `lg:`(1024px 이상), `max-sm:`(640px 미만), `max-md:`(768px 미만). 붙는 클래스는 display, flex 방향·줄바꿈·늘이기, `items-*`·`justify-start|center|end|between`·`self-*`, `grid-cols-*`·`col-span-*`, `gap-*`, `p|px|py-0|2|3|4|6|8`, `w-full|auto`, `text-left|center|right`입니다.
 - **없는 것:** 임의값(`p-[13px]`)과 상태 변형(`hover:`, `focus:`, `dark:`)은 없습니다. 모든 클래스가 파일에 미리 들어 있어(빌드·purge 없음) 이런 것은 만들 수 없습니다. 자기 CSS나 `style`로 씁니다. 상태는 컴포넌트 클래스가 이미 처리합니다.
 
 ### 레이어 순서
@@ -136,11 +140,13 @@ export function Example() {
 | Slider | `Slider` | 네이티브 range 기반, 단일·범위, 트랙 클릭 시 미끄러짐, 값 말풍선, 눈금, 폼 제출 |
 | FileUpload | `FileUpload`, `acceptsFile`, `formatBytes` | 드롭존(클릭·키보드·드래그), 형식·크기·개수 검증, 파일 목록(진행률·오류·재시도 슬롯) |
 
+하위 부품은 점 접근(`Tabs.List`)과 이름 있는 export(`TabsList`, `MenuItem`, `NavItem`, `AccordionItem`, `PopoverClose`, `BreadcrumbItem`, `ContextMenuItem` 등) 둘 다 됩니다. Next.js 서버 컴포넌트에서는 이름 있는 export를 쓰세요(점 접근은 클라이언트 경계를 넘지 못합니다). `"use client"`는 React를 쓰는 모듈에만 붙어서, `formatBytes`·`pageItems`·`toISODate`·`parseISODate`·`reducedMotion` 같은 순수 함수는 서버에서도 부를 수 있습니다.
+
 오버레이(Dialog·Drawer·Popover·Menu·ContextMenu·Tooltip·HoverCard·CommandPalette)는 모두 `open`·`defaultOpen`·`onOpenChange`로 제어와 비제어를 함께 지원합니다.
 
 ## 토큰
 
-토큰의 원본은 `scripts/tokens.mjs` 하나입니다. `npm run tokens`를 실행하면 다음 파일이 만들어집니다(직접 고치지 않습니다).
+토큰의 원본은 `scripts/tokens.mjs` 하나입니다. `npm run tokens`를 실행하면 다음 파일이 만들어집니다(직접 고치지 않습니다). `npm run build`는 마지막에 `scripts/bundle-css.mjs`로 `src/css/stratum.css`의 `@import`를 모두 펼쳐 `dist/stratum.css`를 만들고 `tokens.css`·`utilities.css`를 `dist`로 복사합니다. 패키지의 CSS export는 모두 `dist`를 가리킵니다.
 - `src/css/tokens.css`: `:root` 변수
 - `src/css/utilities.css`: 유틸리티 클래스
 - `design/tokens.json`: Pencil 변수
@@ -154,7 +160,7 @@ npm run dev        # 플레이그라운드 (시작하기·테마·유틸리티 +
 npm test           # 단위 테스트 (Vitest + Testing Library)
 npm run e2e        # 브라우저 테스트 (Playwright: Chromium·WebKit·Firefox, 실제 입력과 애니메이션 중간값 측정)
 npm run typecheck
-npm run build      # dist/ (ESM + d.ts, "use client")
+npm run build      # dist/ (ESM + d.ts, 컴포넌트 모듈에만 "use client", @import를 펼친 stratum.css)
 npm run check:pack # 배포 tarball을 빈 프로젝트에 풀어 Node import와 nodenext 타입 검사를 확인 (build 뒤)
 npm run size       # Button 하나만 import한 번들과 전체 번들 크기 비교 (build 뒤)
 ```

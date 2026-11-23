@@ -65,4 +65,6 @@
   @starting-style { :is(.menu, .popover):popover-open:not([data-turn]) { opacity: 0 !important; } }
 }
 :root[data-motion="reduce"] :is(.menu, .popover) { --rise: 0px; --scale-from: 1; transition-property: opacity, display, overlay !important; transition-duration: var(--dur-fast) !important; }
-:root[data-motion="reduce"] :is(.menu, .popover) * { animation: none !important; transition-duration: 0s !important; }
+:root[data-motion="reduce"] :is(.menu, .popover) * { transition-duration: 0s !important; }
+/* Busy marks inside keep turning, slowed by their own CSS (the same list base.css exempts). */
+:root[data-motion="reduce"] :is(.menu, .popover) *:not(.spinner, .progress-circle > svg, .progress[data-state="indeterminate"] > .progress-bar, .btn-spinner, .toast-spin, .savebar-spin, .combobox-spinner) { animation: none !important; }

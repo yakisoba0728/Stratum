@@ -8,7 +8,7 @@
 - **CSS:** 토큰(`tokens.css`), 유틸리티 클래스(`utilities.css`), 전체 묶음(`stratum.css`: 토큰 + 최소 reset + 기본 + 컴포넌트 + 유틸리티를 레이어로), 컴포넌트 클래스. 색은 `light-dark()`·`color-mix()` 식이라 `--color-accent` 하나로 파생 색이 따라오고, `<html data-theme>`로 테마를 고정할 수 있습니다.
 - **Tailwind 의존 제거, 자체 유틸리티 클래스:** Tailwind 없이 `flex`, `gap-2`, `p-4`, `text-text-hint`, `bg-surface-2`, `rounded-md`, `md:grid-cols-2` 같은 클래스를 Stratum이 직접 제공합니다. 간격은 4px 격자, 색 클래스는 토큰 이름, 반응형 접두사(`sm: md: lg: max-sm: max-md:`)는 레이아웃 계열에만 있고 임의값·상태 변형은 없습니다. 유틸리티는 컴포넌트 클래스를 이기고, 레이어 밖의 앱 CSS는 둘 다 이깁니다. `tailwind.css`·`theme.css`는 없어졌습니다.
 - **플레이그라운드:** 시작하기(설치·CSS·React 예시, 복사 버튼), 테마(강조색 프리셋·직접 입력으로 실제 컴포넌트 미리보기, 영역별 라이트·다크, 토큰 견본), 유틸리티(전체 클래스 검색, 반응형 접두사) 페이지.
-- **React 19 컴포넌트:** 모두 `"use client"`, 접근성(역할·키보드·포커스), `prefers-reduced-motion` 존중, 문구 기본값은 한국어(prop으로 변경).
+- **React 19 컴포넌트:** React를 쓰는 모듈에만 `"use client"`(순수 함수는 서버에서도 호출 가능), 하위 부품은 이름 있는 export도 제공, 서버 렌더·하이드레이션 불일치 없음, 접근성(역할·키보드·포커스), `prefers-reduced-motion` 존중, 문구 기본값은 한국어(prop으로 변경).
 
 ### 컴포넌트
 - **Button:** `Button`, `IconButton` — primary·secondary·transparent·danger, md·sm, 로딩 중 포커스 유지.
@@ -42,3 +42,6 @@
 - WebKit·Firefox에서도 Dialog·Popover·Menu의 닫힘 애니메이션이 보입니다(대체 구현).
 - `PageTransition`이 진입하는 동안 화면 고정(`position: fixed`) 자식이 움직이지 않습니다.
 - `Field`: 오류가 보이는 입력에서 키 입력이 사라지던 문제와, 처음 그릴 때 힌트가 떠오르던 문제를 고쳤습니다.
+- Next.js(webpack)에서 `@import ... layer()`가 깨지지 않도록 `stratum.css`를 한 파일로 펼쳐 배포합니다.
+- Toaster·Calendar·DataTable·SplitView·Tabs의 서버/클라이언트 첫 렌더 불일치를 없앴습니다.
+- 동작 줄이기에서도 진행 표시(Spinner·원형 Progress·버튼·토스트·저장 바·Combobox 스피너)는 느리게 계속 돕니다.

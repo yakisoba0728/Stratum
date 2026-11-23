@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { expectSlowSpin, reduceMotion } from "./motion.js";
 
 // Toast clocks are real (5s, 8s with an action), so these tests wait in real time. Timings are measured inside the
 // page (born, started leaving, pointer in/out), so a busy machine slows the test without making it flaky.
@@ -339,3 +340,10 @@ test("a keyboard dismissal moves focus to the next toast's close button, then ba
   await expect(live(page)).toHaveCount(0);
   await expect(origin).toBeFocused();
 });
+
+for (const how of ["media", "attr"] as const) {
+  test(`reduced motion (${how}): the loading spinner keeps turning, at half speed`, async ({ page }) => {
+    await reduceMotion(page, how);
+    await expectSlowSpin(page, ".toast-spin", () => press(page, "promise"));
+  });
+}

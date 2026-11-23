@@ -141,13 +141,18 @@ for (let n = 1; n <= 6; n++) lay(`grid-cols-${n}`, `grid-template-columns: repea
 lay("grid-cols-12", "grid-template-columns: repeat(12, minmax(0, 1fr))");
 for (let n = 1; n <= 6; n++) lay(`col-span-${n}`, `grid-column: span ${n} / span ${n}`);
 lay("col-span-full", "grid-column: 1 / -1");
+add("place-items-center", "place-items: center"); add("content-start", "align-content: flex-start");
+for (const k of ["start", "center", "end"]) add(`justify-self-${k}`, `justify-self: ${k}`);
+for (const k of ["start", "center"]) add(`justify-items-${k}`, `justify-items: ${k}`);
 for (const n of space) lay(`gap-${n}`, `gap: ${sp(n)}`);
 for (const k of ["p", "px", "py"]) for (const n of [0, 2, 3, 4, 6, 8]) lay(`${k}-${n}`, spaceProps[k].map((pr) => `${pr}: ${sp(n)}`).join("; "));
 lay("w-full", "width: 100%"); lay("w-auto", "width: auto");
 for (const k of ["left", "center", "right"]) lay(`text-${k}`, `text-align: ${k}`);
 add("h-full", "height: 100%"); add("h-auto", "height: auto"); add("h-dvh", "height: 100dvh"); add("min-h-dvh", "min-height: 100dvh");
 add("min-w-0", "min-width: 0"); add("min-h-0", "min-height: 0"); add("max-w-full", "max-width: 100%");
-for (const [k, v] of Object.entries({ xs: 320, sm: 384, md: 448, lg: 512, xl: 576, "2xl": 672, "3xl": 768, "4xl": 896 })) add(`max-w-${k}`, `max-width: ${v}px`);
+// Fixed sizes on the 4px grid (16–64px): icons, avatars, control and row heights.
+for (const [k, pr] of Object.entries({ h: "height", w: "width", "min-h": "min-height", "min-w": "min-width" })) for (const n of [4, 5, 6, 8, 10, 11, 12, 14, 15, 16]) add(`${k}-${n}`, `${pr}: ${sp(n)}`);
+for (const [k, v] of Object.entries({ xs: 320, sm: 384, md: 448, lg: 512, xl: 576, "2xl": 672, "3xl": 768, "4xl": 896, "5xl": 1024 })) add(`max-w-${k}`, `max-width: ${v}px`);
 add("max-w-prose", "max-width: 65ch");
 for (const n of [4, 5, 6, 8, 10, 12]) add(`size-${n}`, `width: ${sp(n)}; height: ${sp(n)}`);
 for (const d of ["static", "relative", "absolute", "fixed", "sticky"]) add(d, `position: ${d}`);
@@ -157,14 +162,19 @@ for (const k of Object.keys(text)) add(`text-${k}`, `font-size: var(--text-${k})
 for (const k of Object.keys(fonts)) add(`font-${k}`, `font-family: var(--font-${k})`);
 for (const [k, v] of Object.entries({ normal: 400, medium: 500, semibold: 600, bold: 700 })) add(`font-${k}`, `font-weight: ${v}`);
 add("tabular-nums", "font-variant-numeric: tabular-nums"); add("uppercase", "text-transform: uppercase");
-add("tracking-wide", "letter-spacing: 0.04em"); add("leading-none", "line-height: 1"); add("leading-tight", "line-height: 1.25");
+add("tracking-wide", "letter-spacing: 0.025em"); add("tracking-wider", "letter-spacing: 0.05em");
+add("leading-none", "line-height: 1"); add("leading-tight", "line-height: 1.25");
+for (const n of [4, 5, 6, 7]) add(`leading-${n}`, `line-height: ${sp(n)}`);
 add("whitespace-nowrap", "white-space: nowrap"); add("break-words", "overflow-wrap: anywhere"); add("no-underline", "text-decoration: none");
+add("underline", "text-decoration-line: underline"); add("text-ellipsis", "text-overflow: ellipsis"); add("list-none", "list-style: none");
 add("truncate", "overflow: hidden; text-overflow: ellipsis; white-space: nowrap");
-for (const k of Object.keys(colors)) { add(`text-${k}`, `color: var(--color-${k})`); add(`bg-${k}`, `background-color: var(--color-${k})`); add(`border-${k}`, `border-color: var(--color-${k})`); }
-add("bg-transparent", "background-color: transparent");
+// Border shorthands come before the colour classes: later wins at equal specificity, so `border border-accent` is accent.
 const line = "1px solid var(--color-line)";
 add("border", `border: ${line}`); add("border-0", "border-width: 0");
 for (const [k, v] of Object.entries({ t: "top", r: "right", b: "bottom", l: "left" })) add(`border-${k}`, `border-${v}: ${line}`);
+add("border-dashed", "border-style: dashed");
+for (const k of Object.keys(colors)) { add(`text-${k}`, `color: var(--color-${k})`); add(`bg-${k}`, `background-color: var(--color-${k})`); add(`border-${k}`, `border-color: var(--color-${k})`); }
+add("bg-transparent", "background-color: transparent");
 add("divide-y", ""); // children rule, written below
 add("ring", "box-shadow: 0 0 0 1px var(--color-line)");
 for (const k of Object.keys(radius)) add(`rounded-${k}`, `border-radius: var(--radius-${k})`);
@@ -172,6 +182,7 @@ add("rounded-full", "border-radius: 9999px"); add("rounded-none", "border-radius
 for (const k of Object.keys(shadow)) add(`shadow-${k}`, `box-shadow: var(--shadow-${k})`);
 add("shadow-none", "box-shadow: none");
 add("opacity-0", "opacity: 0"); add("opacity-100", "opacity: 1");
+add("overscroll-contain", "overscroll-behavior: contain");
 add("cursor-pointer", "cursor: pointer"); add("pointer-events-none", "pointer-events: none"); add("select-none", "user-select: none");
 add("sr-only", "position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border-width: 0");
 const rule = (sel, d) => `${sel} { ${d}; }\n`;
@@ -183,6 +194,12 @@ const utilitiesCss = banner +
 // Self-check: every colour token has its three utilities, and responsive classes are escaped.
 for (const k of Object.keys(colors)) if (!utilitiesCss.includes(`.bg-${k} {`)) throw new Error(`missing .bg-${k}`);
 if (!utilitiesCss.includes(".sm\\:grid-cols-2 {") || !utilitiesCss.includes(".p-2\\.5 {")) throw new Error("utility escaping broke");
+// Order: a shorthand that resets the border colour or style must come before the classes that set them.
+const at = (c) => utilitiesCss.indexOf(`\n.${c} {`);
+for (const s of ["border", "border-t", "border-r", "border-b", "border-l", "border-0"]) for (const c of ["border-accent", "border-dashed"])
+  if (!(at(s) >= 0 && at(s) < at(c))) throw new Error(`.${s} must come before .${c}`);
+for (const c of ["list-none", "h-11", "w-15", "min-h-16", "min-w-4", "place-items-center", "justify-self-end", "justify-items-center", "content-start", "underline", "text-ellipsis", "overscroll-contain", "leading-7", "tracking-wider", "max-w-5xl"])
+  if (at(c) < 0) throw new Error(`missing .${c}`);
 
 // ---------- hex resolution (for Pencil) ----------
 const hex = (h) => {

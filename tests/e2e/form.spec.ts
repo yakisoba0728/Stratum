@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { expectSlowSpin, reduceMotion } from "./motion.js";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/#form");
@@ -414,3 +415,14 @@ test("typing into a field whose error is showing keeps every key (controlled inp
 test("a hint that is there from the start doesn't play its swap rise on mount", async ({ page }) => {
   expect(await page.locator(".field-swap").count()).toBe(0);
 });
+
+for (const how of ["media", "attr"] as const) {
+  test(`reduced motion (${how}): the SaveBar's saving spinner keeps turning, at half speed`, async ({ page }) => {
+    await reduceMotion(page, how);
+    await page.getByTestId("webhook").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type("/v2");
+    await expect(bar(page)).toHaveAttribute("data-state", "dirty");
+    await expectSlowSpin(page, ".savebar-spin", () => page.keyboard.press("ControlOrMeta+s"));
+  });
+}

@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type 
 import { createPortal } from "react-dom";
 import { cx } from "../internal/cx.js";
 import { returnFocus } from "../internal/focus.js";
+import { useHydrated } from "../internal/platform.js";
 import { subscribeModals, topModal } from "../internal/layers.js";
 import { animateOnce, easing, ms, reducedMotion } from "../internal/motion.js";
 import { dismiss, getItems, isPaused, remaining, setPaused, subscribe, type ToastItem, type ToastTone } from "./store.js";
@@ -41,6 +42,8 @@ const Icon = ({ children }: { children: ReactNode }) => (
 export function Toaster({ label = "알림", closeLabel = "닫기", className, onPointerLeave, onFocus, onBlur, ...rest }: ToasterProps) {
   const items = useSyncExternalStore(subscribe, getItems, getItems);
   const modal = useSyncExternalStore(subscribeModals, topModal, () => null);
+  // The portal only exists in the browser; the server and the hydrating render both draw nothing.
+  const hydrated = useHydrated();
   // One token per host instance (a new one each time the portal target changes).
   const hostToken = useMemo(() => ({ modal }), [modal]);
   // Where focus was before it entered the toasts; a keyboard dismissal of the last card hands it back there.
@@ -233,7 +236,7 @@ export function Toaster({ label = "알림", closeLabel = "닫기", className, on
     else returnFocus(origin.current?.isConnected ? origin.current : null);
   }
 
-  if (typeof document === "undefined") return null;
+  if (!hydrated) return null;
   return createPortal(
     <section
       ref={hostRef}

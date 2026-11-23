@@ -18,7 +18,7 @@ try {
   const files = info.files.map((f) => f.path);
   const banned = files.filter((f) => /\.test\.|(^|\/)test-|^playground\/|^tests\/|^design\/|^scripts\//.test(f));
   if (banned.length) fail(`넣으면 안 되는 파일: ${banned.join(", ")}`);
-  for (const need of ["README.md", "package.json", "dist/index.js", "dist/index.d.ts", "src/css/stratum.css", "src/css/utilities.css", "src/css/tokens.css"])
+  for (const need of ["README.md", "package.json", "dist/index.js", "dist/index.d.ts", "dist/stratum.css", "dist/utilities.css", "dist/tokens.css"])
     if (!files.includes(need)) fail(`빠진 파일: ${need}`);
   console.log(`tarball: ${info.filename}, 파일 ${files.length}개, ${(info.size / 1024).toFixed(1)} kB (풀면 ${(info.unpackedSize / 1024).toFixed(1)} kB)`);
 
@@ -45,7 +45,17 @@ try {
       for (const [, dep] of readFileSync(file, "utf8").matchAll(/@import\\s+(?:url\\()?["']([^"']+)["']/g))
         if (dep.startsWith(".") && !existsSync(fileURLToPath(new URL(dep, url)))) throw new Error(css + "의 @import 대상 없음: " + dep);
     }
-    console.log("Node import: export " + Object.keys(m).length + "개, CSS export 3개 확인");
+    // stratum.css ships flattened: no @import (webpack rewrites \`@import … layer()\` into a media query that matches
+    // nothing), the layer order first, tokens outside any layer, then one block per layer in that order.
+    const all = readFileSync(fileURLToPath(import.meta.resolve("stratum-ui/stratum.css")), "utf8");
+    const code = all.replace(/\\/\\*[\\s\\S]*?\\*\\//g, "");
+    if (/@import\\b/.test(code)) throw new Error("stratum.css에 @import가 남아 있습니다.");
+    const layers = ["reset", "base", "components", "utilities"].map((l) => "stratum." + l);
+    if (!code.trimStart().startsWith("@layer " + layers.join(", ") + ";")) throw new Error("stratum.css가 레이어 순서 선언으로 시작하지 않습니다.");
+    const blocks = [...code.matchAll(/^@layer ([\\w.]+) \\{$/gm)];
+    if (blocks.map((b) => b[1]).join() !== layers.join()) throw new Error("레이어 블록 순서가 다릅니다: " + blocks.map((b) => b[1]).join(", "));
+    if (!(code.indexOf("--color-accent:") < blocks[0].index)) throw new Error("tokens가 레이어 블록 앞(레이어 밖)에 없습니다.");
+    console.log("Node import: export " + Object.keys(m).length + "개, CSS export 3개 확인, stratum.css는 @import 0개 + 레이어 블록 4개");
   `;
   execFileSync(process.execPath, ["--input-type=module", "-e", probe], { cwd: app, stdio: "inherit" });
 

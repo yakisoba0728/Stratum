@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { expectSlowSpin, reduceMotion } from "./motion.js";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/#combobox");
@@ -155,3 +156,11 @@ test("no axe violations, closed or open", async ({ page }) => {
   await settle(page);
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
 });
+
+for (const how of ["media", "attr"] as const) {
+  test(`reduced motion (${how}): the loading spinner keeps turning, at half speed`, async ({ page }) => {
+    await reduceMotion(page, how);
+    await page.getByTestId("who").click();
+    await expectSlowSpin(page, ".combobox-spinner", () => page.keyboard.type("서"));
+  });
+}

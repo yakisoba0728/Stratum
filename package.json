@@ -13,18 +13,17 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./stratum.css": "./src/css/stratum.css",
-    "./tokens.css": "./src/css/tokens.css",
-    "./utilities.css": "./src/css/utilities.css"
+    "./stratum.css": "./dist/stratum.css",
+    "./tokens.css": "./dist/tokens.css",
+    "./utilities.css": "./dist/utilities.css"
   },
   "files": [
-    "dist",
-    "src/css"
+    "dist"
   ],
   "scripts": {
     "tokens": "node scripts/tokens.mjs",
     "dev": "vite --config playground/vite.config.ts",
-    "build": "npm run tokens && node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && vite build --config vite.lib.config.ts",
+    "build": "npm run tokens && node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && vite build --config vite.lib.config.ts && node scripts/bundle-css.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",

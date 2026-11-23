@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Pagination, pageItems } from "./Pagination.js";
+import { Pagination, pageItems } from "./index.js";
 
 const show = (items: ReturnType<typeof pageItems>) => items.map((i) => (typeof i === "number" ? i : "…")).join(" ");
 

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { expectSlowSpin, reduceMotion } from "./motion.js";
 
 const dlg = (page: Page) => page.locator("dialog.dialog[open]");
 
@@ -334,3 +335,21 @@ test("a modal locks the page's scroll and nothing shifts sideways; closing resto
   await page.mouse.wheel(0, 200);
   await expect.poll(async () => (await read()).y).toBeGreaterThan(before.y);
 });
+
+test('data-motion="reduce" reaches the backdrop: its fade turns instant', async ({ page }) => {
+  await page.getByTestId("open-confirm").click();
+  await expect(dlg(page)).toHaveCount(1);
+  const fade = () => dlg(page).evaluate((el) => parseFloat(getComputedStyle(el, "::backdrop").transitionDuration));
+  expect(await fade()).toBeCloseTo(0.32); // --dur-slow while open: the read really is the backdrop's
+  await reduceMotion(page, "attr");
+  expect(await fade()).toBeLessThan(0.001);
+});
+
+for (const how of ["media", "attr"] as const) {
+  test(`reduced motion (${how}): the busy button's spinner keeps turning inside the dialog, at half speed`, async ({ page }) => {
+    await reduceMotion(page, how);
+    await page.getByTestId("open-busy").click();
+    await expect(dlg(page)).toHaveCount(1);
+    await expectSlowSpin(page, "dialog.dialog[open] .btn-spinner", () => dlg(page).getByRole("button", { name: "내보내기" }).click());
+  });
+}

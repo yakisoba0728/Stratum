@@ -69,4 +69,6 @@
 /* Reduced motion: the tokens zero the travel and scale; the panel keeps only a quick fade. */
 :root[data-motion="reduce"] .combobox-list { transition-property: opacity, display, overlay; transition-duration: var(--dur-fast); }
 :root[data-motion="reduce"] :is(.combobox-hl, .combobox-option > svg, .combobox-toggle > svg) { transition-duration: 0s; }
+/* The loading spinner keeps turning at half speed (base.css exempts it). */
 :root[data-motion="reduce"] .combobox-spinner { animation-duration: calc(var(--dur-slow) * 6); }
+@media (prefers-reduced-motion: reduce) { .combobox-spinner { animation-duration: calc(var(--dur-slow) * 6); } }

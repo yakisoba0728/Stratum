@@ -9,7 +9,7 @@ Stratum은 **어떤 앱에나 쓰는 범용 컴포넌트 라이브러리**입니
 
 ## 구성
 - `scripts/tokens.mjs` — 토큰과 유틸리티 클래스의 유일한 원본. `npm run tokens`가 `src/css/tokens.css`, `src/css/utilities.css`, `design/tokens.json`(Pen 변수)을 만든다. 생성된 파일은 직접 고치지 않는다. 유틸리티 클래스는 여기서만 추가한다(임의값·상태 변형은 만들지 않고, 반응형 접두사는 레이아웃 계열에만).
-- `src/css/` — 프레임워크 없이 쓰는 CSS. `stratum.css`(tokens + reset + base + components + utilities를 `stratum.*` 레이어로 묶음, 유틸리티가 컴포넌트를 이김), `reset.css`(컴포넌트가 기대는 최소 reset), `base.css`(공용 키프레임 `st-*`), `components/<이름>.css`. Tailwind에 의존하지 않는다.
+- `src/css/` — 프레임워크 없이 쓰는 CSS. `stratum.css`(tokens + reset + base + components + utilities를 `stratum.*` 레이어로 묶음, 유틸리티가 컴포넌트를 이김), `reset.css`(컴포넌트가 기대는 최소 reset), `base.css`(공용 키프레임 `st-*`), `components/<이름>.css`. Tailwind에 의존하지 않는다. 배포본은 `npm run build`가 `scripts/bundle-css.mjs`로 `@import`를 모두 펼친 `dist/stratum.css`다(플레이그라운드는 `src/css/stratum.css`를 그대로 쓴다).
 - `src/react/<이름>/` — React 19 컴포넌트와 단위 테스트(`*.test.tsx`), `index.ts`로 export.
 - `src/react/internal/` — 공용 헬퍼: `motion.ts`(`reducedMotion`, `duration`, `easing`, `ms`, `animateOnce`, `replayClass`, `dropsAtOnce`: `overlay` 전환이 없는 엔진 감지), `layers.ts`(열린 모달 스택), `focus.ts`(`quietly`, `returnFocus`), `refs.ts`(`setRef`, `mergeRefs`), `controllable.ts`(`useControllable`), `platform.ts`(`useIsMac`), `content.ts`(`hasContent`), `typeahead.ts`(`matchesTypeahead`, 한글 초성 포함), `cx.ts`. 오버레이 위치 잡기는 `popover/place.ts`.
 - 상대 import에는 확장자 `.js`를 붙인다(`./Button.js`, `./dialog/index.js`). 배포 d.ts가 `moduleResolution: nodenext`에서도 읽히게 하기 위해서다.

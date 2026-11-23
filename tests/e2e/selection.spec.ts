@@ -261,3 +261,10 @@ test("no axe violations, before and after an error, in both themes", async ({ pa
   const r = await new AxeBuilder({ page }).include("main").analyze();
   expect(r.violations.map((v) => v.id)).toEqual([]);
 });
+
+test('data-motion="reduce" reaches pseudo-elements: the radio dot changes at once', async ({ page }) => {
+  const dot = () => page.locator(".radio-ring").first().evaluate((el) => parseFloat(getComputedStyle(el, "::after").transitionDuration));
+  expect(await dot()).toBeGreaterThan(0.01);
+  await page.evaluate(() => void (document.documentElement.dataset.motion = "reduce"));
+  expect(await dot()).toBeLessThan(0.001);
+});

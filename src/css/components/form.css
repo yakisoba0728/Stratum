@@ -90,6 +90,12 @@ textarea.field-textarea { min-height: 0; resize: none; overflow-y: hidden;
 .savebar:is([data-state="dirty"], [data-was="dirty"]) .savebar-dot, .savebar:is([data-state="saving"], [data-was="saving"]) .savebar-spin,
 .savebar:is([data-state="saved"], [data-was="saved"]) .savebar-ok, .savebar:is([data-state="error"], [data-was="error"]) .savebar-bad { opacity: 1; scale: 1; transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring); }
 .savebar:is([data-state="saving"], [data-was="saving"]) .savebar-spin { animation: st-spin calc(var(--dur-slow) * 3) linear infinite; }
+/* Reduced motion: the spinner keeps turning at half speed (base.css exempts it). */
+@media (prefers-reduced-motion: reduce) {
+  .savebar:is([data-state="saving"], [data-was="saving"]) .savebar-spin { animation-duration: calc(var(--dur-slow) * 6); }
+  .savebar-spin { transition-duration: 0.01ms !important; } /* the exemption also lifts the instant swap: no pop-in */
+}
+:root[data-motion="reduce"] .savebar .savebar-spin { animation-duration: calc(var(--dur-slow) * 6); }
 .savebar-ok path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset var(--dur-fast) var(--ease-in); }
 .savebar:is([data-state="saved"], [data-was="saved"]) .savebar-ok path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--dur-slow) var(--ease-out) calc(var(--dur-fast) / 2); }
 :root[data-motion="reduce"] .savebar-ok path { stroke-dashoffset: 0; }

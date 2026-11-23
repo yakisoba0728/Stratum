@@ -401,3 +401,4 @@ function NavRailToggle({ collapseLabel = "사이드바 접기", expandLabel = "�
 }
 
 export const Nav = Object.assign(NavRoot, { Brand: NavBrand, Search: NavSearch, List: NavList, Section: NavSection, Item: NavItem, Footer: NavFooter, RailToggle: NavRailToggle });
+export { NavBrand, NavSearch, NavList, NavSection, NavItem, NavFooter, NavRailToggle };

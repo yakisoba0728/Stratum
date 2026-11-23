@@ -114,3 +114,4 @@ function PopoverClose({ children }: { children: ReactElement }) {
 }
 
 Popover.Close = PopoverClose;
+export { PopoverClose };

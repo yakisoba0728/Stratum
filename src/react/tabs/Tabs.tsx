@@ -4,6 +4,7 @@ import {
 } from "react";
 import { cx } from "../internal/cx.js";
 import { setRef } from "../internal/refs.js";
+import { useDocumentLang } from "../internal/platform.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
 import { arrowKey, edges, hover, place, reveal, still, swapPanels } from "./motion.js";
 
@@ -156,15 +157,25 @@ export interface TabProps extends Omit<ComponentProps<"button">, "value"> {
   badge?: ReactNode;
 }
 
+const count = (n: number, lang: string) => {
+  try {
+    return n.toLocaleString(lang || "ko-KR");
+  } catch {
+    return n.toLocaleString("ko-KR"); // a malformed tag
+  }
+};
+
 function Badge({ children }: { children: ReactNode }) {
   const span = useRef<HTMLSpanElement>(null);
   const prev = useRef(children);
+  // `<html lang>`, not the runtime's default locale: the server's would differ from the browser's.
+  const lang = useDocumentLang();
   useEffect(() => {
     if (prev.current === children) return;
     prev.current = children;
     if (span.current && !still()) animateOnce(span.current, "tick", [{ opacity: 0, translate: "0 -6px" }, { opacity: 1, translate: "0 0" }], { duration: duration("--dur"), easing: easing("--ease-out") });
   }, [children]);
-  return <span className="tab-badge"><span ref={span}>{typeof children === "number" ? children.toLocaleString() : children}</span></span>;
+  return <span className="tab-badge"><span ref={span}>{typeof children === "number" ? count(children, lang) : children}</span></span>;
 }
 
 /** The selected value, claiming `candidate` for the first enabled tab while nothing is selected yet. */
@@ -236,6 +247,8 @@ function TabsPanel({ value, id, className, children, ...rest }: TabPanelProps) {
 }
 
 export const Tabs = Object.assign(TabsRoot, { List: TabsList, Tab: TabsTab, Panels: TabsPanels, Panel: TabsPanel });
+// Named too: a server component can't dot into a client component (Tabs.List), but it can import TabsList.
+export { TabsList, TabsTab, TabsPanels, TabsPanel };
 
 export interface SegmentedOption {
   value: string;

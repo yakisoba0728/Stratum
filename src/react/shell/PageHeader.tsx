@@ -108,6 +108,7 @@ function BreadcrumbItem({ href, current, children, ref, ...rest }: BreadcrumbIte
 }
 
 export const Breadcrumb = Object.assign(BreadcrumbRoot, { Item: BreadcrumbItem });
+export { BreadcrumbItem };
 
 export interface PageTransitionProps extends ComponentProps<"div"> {
   /** The page's identity (route, id). Changing it plays the entrance and scrolls the AppShell back to the top. */

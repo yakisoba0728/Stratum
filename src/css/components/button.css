@@ -22,6 +22,9 @@
 .btn[aria-busy="true"] { opacity: 1; cursor: progress; }
 .btn-spinner { border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: st-spin calc(var(--dur-slow) * 3) linear infinite, st-pop var(--dur-slow) var(--ease-spring); }
 .btn > svg + .btn-spinner, .btn > .btn-spinner ~ svg { display: none; }
+/* Reduced motion: the spinner keeps turning at half speed (base.css exempts it), without the pop. */
+@media (prefers-reduced-motion: reduce) { .btn-spinner { animation: st-spin calc(var(--dur-slow) * 6) linear infinite; } }
+:root[data-motion="reduce"] .btn-spinner { animation: st-spin calc(var(--dur-slow) * 6) linear infinite; }
 
 .btn-secondary { background: var(--color-surface-2); color: var(--color-text); box-shadow: none; }
 .btn-secondary:not(:disabled, [aria-busy="true"]):hover { background: var(--color-surface-3); }

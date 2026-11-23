@@ -3,6 +3,7 @@ import { IconButton } from "../button/index.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
+import { useHydrated } from "../internal/platform.js";
 import { mergeRefs } from "../internal/refs.js";
 import { addDays, addMonths, clamp, firstOfMonth, fromISODate, monthGrid, monthOf, today, weekday, weekStart } from "./dates.js";
 
@@ -64,8 +65,12 @@ export function Calendar(props: CalendarProps) {
   const sel = range ? (value as DateRange) : { start: value as string, end: value as string };
   const anchor = range ? sel.end || sel.start : sel.start;
 
+  // Today is only known in the browser (the server may be in another time zone, or prerender at build time): the
+  // server and the hydrating render mark no day as today, and with no value or defaultMonth they show no month yet.
+  const now = useHydrated() ? today() : "";
   // The focused day decides the month shown, so the tab stop is always on screen.
-  const [focused, setFocused] = useState(() => clamp(anchor || defaultMonth || today(), min, max));
+  const [picked, setFocused] = useState(() => (anchor || defaultMonth ? clamp(anchor || defaultMonth!, min, max) : ""));
+  const focused = picked || (now && clamp(now, min, max));
   const [hover, setHover] = useState("");
   const refocus = useRef(false);
   const root = useRef<HTMLDivElement>(null);
@@ -102,7 +107,7 @@ export function Calendar(props: CalendarProps) {
       refocus.current = false;
       root.current?.querySelector<HTMLElement>(`[data-day="${focused}"]`)?.focus();
     }
-    if (from === month || !body.current) return;
+    if (from === month || !from || !body.current) return; // !from: the month first resolving after hydration
     // Only the incoming month moves, and a new change cancels the running one: rapid paging never stacks.
     const dir = month > from ? 1 : -1;
     const dist = parseFloat(getComputedStyle(body.current).getPropertyValue("--slide")) || 0;
@@ -138,9 +143,8 @@ export function Calendar(props: CalendarProps) {
   };
 
   const start1 = firstOfMonth(focused);
-  const prevOff = !!min && addDays(start1, -1) < min;
-  const nextOff = !!max && addMonths(start1, 1) > max;
-  const now = today();
+  const prevOff = !focused || (!!min && addDays(start1, -1) < min);
+  const nextOff = !focused || (!!max && addMonths(start1, 1) > max);
   const pending = range && !!sel.start && !sel.end;
   const reach = pending ? hover || focused : "";
   const [lo, hi] = pending ? [sel.start, reach].sort() : [sel.start, sel.end];
@@ -150,7 +154,7 @@ export function Calendar(props: CalendarProps) {
       <div className="calendar-head">
         {/* aria-disabled, not disabled: paging into the limit must not drop focus from the button. */}
         <IconButton size="xs" label={prevLabel} icon={PREV} aria-disabled={prevOff || undefined} onClick={() => !prevOff && go(addMonths(focused, -1), false)} />
-        <div ref={title} id={titleId} className="calendar-title" aria-live="polite">{fmt.title.format(fromISODate(focused))}</div>
+        <div ref={title} id={titleId} className="calendar-title" aria-live="polite">{focused && fmt.title.format(fromISODate(focused))}</div>
         <IconButton size="xs" label={nextLabel} icon={NEXT} aria-disabled={nextOff || undefined} onClick={() => !nextOff && go(addMonths(focused, 1), false)} />
       </div>
       <div className="calendar-clip">
@@ -159,7 +163,7 @@ export function Calendar(props: CalendarProps) {
             <tr>{columns.map((d) => <th key={d.getDay()} scope="col" abbr={fmt.long.format(d)}>{fmt.short.format(d)}</th>)}</tr>
           </thead>
           <tbody ref={body} onKeyDown={keyDown} onPointerLeave={() => pending && setHover("")}>
-            {monthGrid(month, first).map((week, r) => (
+            {(focused ? monthGrid(month, first) : []).map((week, r) => (
               <tr key={r}>
                 {week.map((day, c) => {
                   if (!day) return <td key={c} />;

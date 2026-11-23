@@ -133,3 +133,5 @@ function AccordionContent({ className, children, ...rest }: ComponentProps<"div"
 export const Accordion = Object.assign(AccordionRoot, { Item: AccordionItem, Trigger: AccordionTrigger, Content: AccordionContent });
 /** A single show/hide section: the same parts as an accordion item, holding its own open state. */
 export const Disclosure = Object.assign(AccordionItem, { Trigger: AccordionTrigger, Content: AccordionContent });
+// Disclosure's parts are AccordionTrigger and AccordionContent.
+export { AccordionItem, AccordionTrigger, AccordionContent };

@@ -265,3 +265,4 @@ Menu.RadioItem = MenuRadioItem;
 Menu.Label = MenuLabel;
 Menu.Separator = MenuSeparator;
 Menu.Chevron = MenuChevron;
+export { MenuItem, MenuRadioGroup, MenuRadioItem, MenuLabel, MenuSeparator, MenuChevron };

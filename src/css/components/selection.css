@@ -96,4 +96,6 @@
 @media (prefers-reduced-motion: reduce) { .check, .radio, .switch { --stretch: 0px; } }
 /* Test/demo hook (<html data-motion="reduce">): the same as the OS setting for these controls. */
 :root[data-motion="reduce"] :is(.check, .radio, .switch) { --stretch: 0px; --press: 1; }
-:root[data-motion="reduce"] :is(.check, .radio, .switch, .choice-group) :is(*, *::before, *::after) { transition-duration: 0.01ms !important; transition-delay: 0ms !important; animation-duration: 0.01ms !important; }
+:root[data-motion="reduce"] :is(.check, .radio, .switch, .choice-group) *,
+:root[data-motion="reduce"] :is(.check, .radio, .switch, .choice-group) *::before,
+:root[data-motion="reduce"] :is(.check, .radio, .switch, .choice-group) *::after { transition-duration: 0.01ms !important; transition-delay: 0ms !important; animation-duration: 0.01ms !important; }

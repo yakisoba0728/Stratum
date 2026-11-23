@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { reducedMotion } from "../internal/motion.js";
+import { useDocumentLang } from "../internal/platform.js";
 import { canAnimate, ms, OUT, play } from "./play.js";
 
 export type RowId = string | number;
@@ -56,10 +57,9 @@ export interface DataTableProps<T> extends Omit<ComponentProps<"div">, "children
 type Item<T> = { id: RowId; row: T; leaving: boolean };
 type Snap = { top: number; h: number; op: number; leaving: boolean };
 
-function collatorFor(locale: string | string[] | undefined) {
-  const want = locale ?? ((typeof document !== "undefined" && document.documentElement.lang) || "ko");
+function collatorFor(locale: string | string[]) {
   try {
-    return new Intl.Collator(want, { numeric: true });
+    return new Intl.Collator(locale, { numeric: true });
   } catch {
     return new Intl.Collator("ko", { numeric: true }); // a malformed tag
   }
@@ -109,19 +109,21 @@ export function DataTable<T>({
   const [current, setCurrent] = useState<RowId | null>(null);
   const anchor = useRef<RowId | null>(null);
   const shift = useRef(false);
+  const pageLang = useDocumentLang();
+  const sortLocale = locale ?? (pageLang || "ko");
 
   const sortedItems = useMemo(() => {
     const col = sort && columns.find((c) => c.key === sort.key);
     let out = rows as readonly T[];
     if (sort && col) {
-      const collator = collatorFor(locale);
+      const collator = collatorFor(sortLocale);
       const cmp = col.sort ?? ((a: T, b: T) => compareValues(collator, valueOf(a, col.key), valueOf(b, col.key)));
       const dir = sort.direction === "descending" ? -1 : 1;
       out = [...rows].sort((a, b) => dir * cmp(a, b));
     }
     return out.map((row) => ({ id: getRowId(row), row, leaving: false }));
     // getRowId is read fresh whenever rows, columns or the sort change; it rarely changes on its own.
-  }, [rows, sort?.key, sort?.direction, columns, String(locale)]);
+  }, [rows, sort?.key, sort?.direction, columns, String(sortLocale)]);
 
   // Rendered order and membership, including rows still folding away.
   const [list, setList] = useState<Item<T>[]>(sortedItems);

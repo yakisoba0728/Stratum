@@ -65,4 +65,7 @@
 :root[data-motion="reduce"] :is(.toaster, .toast, .toast-body) { transition-property: opacity; }
 @media (prefers-reduced-motion: reduce) {
   :is(.toaster, .toast, .toast-body) { transition-property: opacity; }
+  .toast-spin { animation-duration: calc(var(--dur-slow) * 6); }
 }
+/* The loading spinner keeps turning at half speed (base.css exempts it). */
+:root[data-motion="reduce"] .toast-spin { animation-duration: calc(var(--dur-slow) * 6); }

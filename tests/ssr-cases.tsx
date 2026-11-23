@@ -1,0 +1,221 @@
+// One server-renderable case per public export (shared by the SSR and hydration tests).
+import type { ReactElement } from "react";
+import * as S from "../src/react/index.js";
+
+const {
+  AppShell, Badge, Breadcrumb, Button, Checkbox, CheckboxGroup, ConfirmDialog, DataTable, Dialog, DialogActions, DialogBody,
+  DialogDescription, DialogIcon, DialogTitle, Field, Fieldset, FormSection, IconButton, Input, Menu, Nav, NumberInput, PageHeader,
+  PageTransition, PasswordInput, Popover, Radio, RadioGroup, SaveBar, SearchInput, SegmentedControl, Select, SelectionBar, SplitView,
+  SplitViewList, SplitViewPane, SplitViewPaneBody, SplitViewPaneFooter, SplitViewPaneHeader, SplitViewStatus, Switch, Tabs, Textarea,
+  Toaster, Tooltip, useFieldContext,
+  Combobox, CommandPalette, TagInput, Calendar, DatePicker, DateRangePicker, Drawer, ContextMenu, HoverCard, Accordion, Disclosure,
+  Avatar, AvatarGroup, Skeleton, Progress, Spinner, Pagination, EmptyState, Slider, FileUpload, useFormDirty, useSplitView, useSplitViewNavigation,
+  TabsList, TabsTab, TabsPanels, TabsPanel, MenuItem, MenuRadioGroup, MenuRadioItem, MenuLabel, MenuSeparator, MenuChevron, PopoverClose,
+  NavBrand, NavSearch, NavList, NavSection, NavItem, NavFooter, NavRailToggle, BreadcrumbItem, AccordionItem, AccordionTrigger, AccordionContent,
+  DisclosureTrigger, DisclosureContent, ContextMenuItem, ContextMenuRadioGroup, ContextMenuRadioItem, ContextMenuLabel, ContextMenuSeparator,
+} = S;
+
+const Hook = ({ use }: { use: () => unknown }) => (use(), null);
+const rows = [{ id: 1, name: "결제 알림", owner: "김하나" }, { id: 2, name: "팀 일정", owner: "이도윤" }];
+const columns = [{ key: "name", header: "이름" }, { key: "owner", header: "담당" }];
+const split = (open: boolean) => (
+  <SplitView defaultOpen={open}>
+    <SplitViewList>목록</SplitViewList>
+    <SplitViewPane aria-label="상세">
+      <SplitViewPaneHeader title="파일" subtitle="report.pdf" />
+      <SplitViewPaneBody><Hook use={useSplitView} /></SplitViewPaneBody>
+      <SplitViewPaneFooter><SplitViewStatus state="saved" /></SplitViewPaneFooter>
+    </SplitViewPane>
+  </SplitView>
+);
+// Sub-parts by name (what a server component imports, since it can't dot into a client component).
+const tabsNamed = (
+  <Tabs defaultValue="a">
+    <TabsList aria-label="설정"><TabsTab value="a">일반</TabsTab></TabsList>
+    <TabsPanels><TabsPanel value="a">일반 설정</TabsPanel></TabsPanels>
+  </Tabs>
+);
+const menuNamed = [false, true].map((open) => (
+  <Menu trigger={<Button>보기 <MenuChevron /></Button>} defaultOpen={open}>
+    <MenuLabel>정렬</MenuLabel>
+    <MenuItem onSelect={() => {}}>복제</MenuItem>
+    <MenuSeparator />
+    <MenuRadioGroup defaultValue="name"><MenuRadioItem value="name">이름</MenuRadioItem></MenuRadioGroup>
+  </Menu>
+));
+const navNamed = (
+  <Nav aria-label="메인">
+    <NavBrand href="/">앱</NavBrand>
+    <NavSearch />
+    <NavList><NavSection label="팀"><NavItem label="일정" href="/events" /></NavSection></NavList>
+    <NavFooter><NavRailToggle /></NavFooter>
+  </Nav>
+);
+const accordionNamed = (
+  <Accordion defaultValue={["a"]}><AccordionItem value="a"><AccordionTrigger>결제 수단</AccordionTrigger><AccordionContent>카드</AccordionContent></AccordionItem></Accordion>
+);
+const disclosureNamed = <Disclosure><DisclosureTrigger>알림 설정</DisclosureTrigger><DisclosureContent>메일, 푸시</DisclosureContent></Disclosure>;
+const contextMenuNamed = (
+  <ContextMenu trigger={<div>사진</div>}>
+    <ContextMenuLabel>사진</ContextMenuLabel>
+    <ContextMenuItem onSelect={() => {}}>다운로드</ContextMenuItem>
+    <ContextMenuSeparator />
+    <ContextMenuRadioGroup defaultValue="grid"><ContextMenuRadioItem value="grid">격자</ContextMenuRadioItem></ContextMenuRadioGroup>
+  </ContextMenu>
+);
+const NavigationHook = () => (useSplitViewNavigation(rows, rows[0], () => {}), null);
+
+// One case per export; overlays are rendered both closed and open, sub-parts inside their parents.
+export const cases: Record<string, ReactElement[]> = {
+  Badge: [<Badge tone="success">완료</Badge>],
+  Button: [<Button>저장</Button>, <Button loading>저장</Button>],
+  IconButton: [<IconButton label="새로 고침" icon={<svg aria-hidden />} />],
+  Dialog: [false, true].map((open) => (
+    <Dialog open={open} onOpenChange={() => {}}>
+      <DialogIcon tone="danger">!</DialogIcon>
+      <DialogTitle>알림 끄기</DialogTitle>
+      <DialogDescription>모든 알림을 끕니다.</DialogDescription>
+      <DialogBody>본문</DialogBody>
+      <DialogActions><Button>확인</Button></DialogActions>
+    </Dialog>
+  )),
+  DialogTitle: [<Dialog defaultOpen><Dialog.Title>제목</Dialog.Title></Dialog>],
+  DialogDescription: [<Dialog defaultOpen><Dialog.Description>설명</Dialog.Description></Dialog>],
+  DialogBody: [<Dialog defaultOpen><Dialog.Body>본문</Dialog.Body></Dialog>],
+  DialogActions: [<Dialog defaultOpen><Dialog.Actions>동작</Dialog.Actions></Dialog>],
+  DialogIcon: [<Dialog defaultOpen><Dialog.Icon>!</Dialog.Icon></Dialog>],
+  ConfirmDialog: [false, true].map((open) => (
+    <ConfirmDialog open={open} tone="danger" title="프로젝트를 삭제할까요?" description="되돌릴 수 없습니다." requireText="삭제" />
+  )),
+  Menu: [false, true].map((open) => (
+    <Menu trigger={<Button>더 보기</Button>} defaultOpen={open}>
+      <Menu.Label>보기</Menu.Label>
+      <Menu.Item shortcut="⌘D" onSelect={() => {}}>복제</Menu.Item>
+      <Menu.Separator />
+      <Menu.RadioGroup defaultValue="day">
+        <Menu.RadioItem value="day">일</Menu.RadioItem>
+        <Menu.RadioItem value="week">주</Menu.RadioItem>
+      </Menu.RadioGroup>
+      <Menu.Item tone="danger">삭제</Menu.Item>
+    </Menu>
+  )),
+  Popover: [false, true].map((open) => (
+    <Popover trigger={<Button>필터</Button>} title="필터" content="내용" footer={<Popover.Close><Button>닫기</Button></Popover.Close>} defaultOpen={open} />
+  )),
+  Tooltip: [false, true].map((open) => (
+    <Tooltip content="새로 고침" shortcut="R" defaultOpen={open}><Button>새로 고침</Button></Tooltip>
+  )),
+  Toaster: [<Toaster />],
+  Tabs: [
+    <Tabs defaultValue="a">
+      <Tabs.List aria-label="설정">
+        <Tabs.Tab value="a">일반</Tabs.Tab>
+        <Tabs.Tab value="b" badge={3}>알림</Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panels>
+        <Tabs.Panel value="a">일반 설정</Tabs.Panel>
+        <Tabs.Panel value="b">알림 설정</Tabs.Panel>
+      </Tabs.Panels>
+    </Tabs>,
+  ],
+  SegmentedControl: [<SegmentedControl aria-label="보기" defaultValue="list" options={[{ value: "list", label: "목록" }, { value: "grid", label: "격자" }]} />],
+  Checkbox: [<Checkbox label="동의" />, <Checkbox label="일부" indeterminate />],
+  CheckboxGroup: [<CheckboxGroup label="알림" selectAll showCount defaultValue={["mail"]}><Checkbox value="mail" label="메일" /><Checkbox value="push" label="푸시" /></CheckboxGroup>],
+  Radio: [<RadioGroup label="결제" defaultValue="card"><Radio value="card" label="카드" /></RadioGroup>],
+  RadioGroup: [<RadioGroup label="결제" name="pay"><Radio value="card" label="카드" /><Radio value="bank" label="계좌" /></RadioGroup>],
+  Switch: [<Switch label="다크 모드" defaultChecked />],
+  DataTable: [
+    <DataTable aria-label="작업" columns={columns} rows={rows} getRowId={(r) => r.id} selectable defaultSort={{ key: "name", direction: "ascending" }} />,
+    <DataTable aria-label="작업" columns={columns} rows={[]} getRowId={(r: (typeof rows)[number]) => r.id} loading />,
+  ],
+  SelectionBar: [<SelectionBar count={2} onClear={() => {}}><Button>보관</Button></SelectionBar>],
+  Field: [<Field label="이메일" description="알림을 받을 주소" error="형식이 맞지 않습니다" required><Input type="email" /></Field>],
+  Fieldset: [<Fieldset legend="연락처" description="선택"><Input /></Fieldset>],
+  FormSection: [<FormSection title="프로필" description="공개 정보"><Input /></FormSection>],
+  Input: [<Input prefix="₩" suffix="원" />],
+  Textarea: [<Textarea limit={100} defaultValue="메모" />],
+  SearchInput: [<SearchInput shortcut defaultValue="회의" />],
+  PasswordInput: [<PasswordInput />],
+  NumberInput: [<NumberInput min={0} max={10} defaultValue={3} />],
+  Select: [<Select aria-label="지역" placeholder="선택" options={[{ value: "seoul", label: "서울" }, { value: "busan", label: "부산" }]} />],
+  SaveBar: [<SaveBar count={2} onSave={() => {}} onRevert={() => {}} />, <SaveBar count={0} onSave={() => {}} onRevert={() => {}} docked warnOnUnload />],
+  AppShell: [false, true].map((open) => (
+    <AppShell
+      defaultDrawerOpen={open}
+      sidebar={
+        <Nav aria-label="메인">
+          <Nav.Brand href="/">앱</Nav.Brand>
+          <Nav.Search />
+          <Nav.List>
+            <Nav.Section label="작업 공간">
+              <Nav.Item label="프로젝트" href="/projects" current />
+              <Nav.Item label="일정" defaultOpen><Nav.Item label="이번 주" href="/week" /></Nav.Item>
+            </Nav.Section>
+          </Nav.List>
+          <Nav.Footer><Nav.RailToggle /></Nav.Footer>
+        </Nav>
+      }
+    >
+      <PageHeader title="프로젝트" description="모든 프로젝트" breadcrumb={<Breadcrumb><Breadcrumb.Item href="/">홈</Breadcrumb.Item><Breadcrumb.Item current>프로젝트</Breadcrumb.Item></Breadcrumb>} actions={<Button>새로 만들기</Button>} />
+      <PageTransition page="projects">내용</PageTransition>
+    </AppShell>
+  )),
+  Nav: [<Nav aria-label="메인"><Nav.List><Nav.Item label="팀원" href="/members" /></Nav.List></Nav>],
+  PageHeader: [<PageHeader title="결제" />],
+  Breadcrumb: [<Breadcrumb><Breadcrumb.Item href="/">홈</Breadcrumb.Item></Breadcrumb>],
+  PageTransition: [<PageTransition page={1}>내용</PageTransition>],
+  SplitView: [split(false), split(true)],
+  SplitViewList: [split(true)],
+  SplitViewPane: [split(true)],
+  SplitViewPaneHeader: [split(true)],
+  SplitViewPaneBody: [split(true)],
+  SplitViewPaneFooter: [split(true)],
+  SplitViewStatus: [split(true)],
+  useSplitView: [split(true)],
+  useSplitViewNavigation: [<NavigationHook />],
+  useFieldContext: [<Field label="이름"><Hook use={useFieldContext} /></Field>],
+  useFormDirty: [<Hook use={() => useFormDirty({ name: "" })} />],
+  Combobox: [<Combobox aria-label="도시" options={[{ value: "seoul", label: "서울" }, { value: "busan", label: "부산" }]} defaultValue="seoul" />],
+  CommandPalette: [false, true].map((open) => (
+    <CommandPalette open={open} onOpenChange={() => {}} items={[{ id: "new", label: "일정 추가", group: "만들기", shortcut: "Mod+N", onSelect: () => {} }]} />
+  )),
+  TagInput: [<TagInput aria-label="라벨" defaultValue={["디자인", "긴급"]} suggestions={["번역", "사진"]} />],
+  Calendar: [<Calendar aria-label="회의 날짜" defaultValue="2026-11-23" />, <Calendar mode="range" aria-label="기간" defaultValue={{ start: "2026-11-02", end: "2026-11-05" }} />],
+  DatePicker: [<Field label="마감일"><DatePicker defaultValue="2026-11-23" /></Field>],
+  DateRangePicker: [<DateRangePicker startLabel="체크인" endLabel="체크아웃" />],
+  Drawer: [false, true].map((open) => (
+    <Drawer open={open} onOpenChange={() => {}} side="end">
+      <Drawer.Header><Drawer.Title>알림</Drawer.Title><Drawer.Description>최근 알림</Drawer.Description></Drawer.Header>
+      <Drawer.Body>본문</Drawer.Body>
+      <Drawer.Footer><Drawer.Close><Button>닫기</Button></Drawer.Close></Drawer.Footer>
+    </Drawer>
+  )),
+  DrawerHeader: [<Drawer defaultOpen><Drawer.Header>머리</Drawer.Header></Drawer>],
+  DrawerTitle: [<Drawer defaultOpen><Drawer.Title>제목</Drawer.Title></Drawer>],
+  DrawerDescription: [<Drawer defaultOpen><Drawer.Description>설명</Drawer.Description></Drawer>],
+  DrawerBody: [<Drawer defaultOpen><Drawer.Body>본문</Drawer.Body></Drawer>],
+  DrawerFooter: [<Drawer defaultOpen><Drawer.Footer>바닥</Drawer.Footer></Drawer>],
+  DrawerClose: [<Drawer defaultOpen><Drawer.Close><Button>닫기</Button></Drawer.Close></Drawer>],
+  ContextMenu: [<ContextMenu label="파일 메뉴" trigger={<div>영역</div>}><ContextMenu.Label>파일</ContextMenu.Label><ContextMenu.Item onSelect={() => {}}>열기</ContextMenu.Item><ContextMenu.Separator /></ContextMenu>],
+  HoverCard: [<HoverCard content="김하늘 · 디자이너"><a href="/u/1">@김하늘</a></HoverCard>],
+  Accordion: [<Accordion defaultValue={["a"]}><Accordion.Item value="a"><Accordion.Trigger>질문</Accordion.Trigger><Accordion.Content>답</Accordion.Content></Accordion.Item></Accordion>],
+  Disclosure: [<Disclosure><Disclosure.Trigger>고급 옵션</Disclosure.Trigger><Disclosure.Content>내용</Disclosure.Content></Disclosure>],
+  Avatar: [<Avatar name="김민수" />, <Avatar name="이서연" src="/a.png" size="lg" />],
+  AvatarGroup: [<AvatarGroup max={2} aria-label="참여자"><Avatar name="가" /><Avatar name="나" /><Avatar name="다" /></AvatarGroup>],
+  Skeleton: [<Skeleton />, <Skeleton variant="circle" />],
+  Progress: [<Progress aria-label="업로드" value={40} />, <Progress aria-label="로딩" />],
+  Spinner: [<Spinner />],
+  Pagination: [<Pagination aria-label="페이지" count={20} defaultPage={5} />],
+  EmptyState: [<EmptyState title="아직 파일이 없습니다" description="파일을 올려 보세요." actions={<Button>업로드</Button>} />],
+  Slider: [<Slider aria-label="음량" defaultValue={40} />, <Slider aria-label="가격" defaultValue={[10, 60]} />],
+  FileUpload: [<FileUpload aria-label="첨부" multiple hint="10MB까지" />],
+  TabsList: [tabsNamed], TabsTab: [tabsNamed], TabsPanels: [tabsNamed], TabsPanel: [tabsNamed],
+  MenuItem: menuNamed, MenuRadioGroup: menuNamed, MenuRadioItem: menuNamed, MenuLabel: menuNamed, MenuSeparator: menuNamed, MenuChevron: menuNamed,
+  PopoverClose: [<Popover trigger={<Button>공유</Button>} content="링크" footer={<PopoverClose><Button>닫기</Button></PopoverClose>} defaultOpen />],
+  NavBrand: [navNamed], NavSearch: [navNamed], NavList: [navNamed], NavSection: [navNamed], NavItem: [navNamed], NavFooter: [navNamed], NavRailToggle: [navNamed],
+  BreadcrumbItem: [<Breadcrumb><BreadcrumbItem href="/">홈</BreadcrumbItem><BreadcrumbItem current>알림</BreadcrumbItem></Breadcrumb>],
+  AccordionItem: [accordionNamed], AccordionTrigger: [accordionNamed], AccordionContent: [accordionNamed],
+  DisclosureTrigger: [disclosureNamed], DisclosureContent: [disclosureNamed],
+  ContextMenuItem: [contextMenuNamed], ContextMenuRadioGroup: [contextMenuNamed], ContextMenuRadioItem: [contextMenuNamed],
+  ContextMenuLabel: [contextMenuNamed], ContextMenuSeparator: [contextMenuNamed],
+};

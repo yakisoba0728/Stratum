@@ -129,9 +129,11 @@
   .dialog[aria-busy="true"]::before { width: 100%; animation: none; opacity: 0.6; }
 }
 :root[data-motion="reduce"] .dialog { --dialog-scale: 1; --dialog-enter-y: 0px; --dialog-exit-y: 0px; }
-/* The JS timings read 0 in this mode, so the CSS must change at once too (base.css only covers the media query). */
-:root[data-motion="reduce"] :is(.dialog, .dialog::backdrop) { transition-duration: 0.01ms; }
-:root[data-motion="reduce"] :is(.dialog *, .dialog *::after) { animation: none !important; }
+/* The JS timings read 0 in this mode, so the CSS must change at once too (base.css only covers the media query).
+   Pseudo-elements stay out of :is() (it never matches them). */
+:root[data-motion="reduce"] .dialog, :root[data-motion="reduce"] .dialog::backdrop { transition-duration: 0.01ms; }
+/* Busy marks inside keep turning, slowed by their own CSS (the same list base.css exempts). */
+:root[data-motion="reduce"] .dialog *:not(.spinner, .progress-circle > svg, .progress[data-state="indeterminate"] > .progress-bar, .btn-spinner, .toast-spin, .savebar-spin, .combobox-spinner), :root[data-motion="reduce"] .dialog *::after { animation: none !important; }
 :root[data-motion="reduce"] .dialog[aria-busy="true"]::before { width: 100%; animation: none; opacity: 0.6; }
 
 @keyframes dialog-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone), transparent 55%); } to { box-shadow: 0 0 0 12px color-mix(in srgb, var(--tone), transparent 100%); } }

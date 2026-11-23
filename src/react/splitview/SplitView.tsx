@@ -208,13 +208,14 @@ function SplitViewRoot({
   };
 
   // Width: the stored value is clamped on every render, so a smaller window narrows the pane without forgetting it.
-  const [fallback] = useState(() => (typeof window !== "undefined" && px(document.documentElement, "--peek-w")) || 540);
+  // The theme's --peek-w is read after mount: the server and the hydrating render both use 540.
+  const [fallback, setFallback] = useState(540);
   const base = defaultSize ?? fallback;
-  const [own, setOwn] = useState(base);
+  const [own, setOwn] = useState<number>();
   const [avail, setAvail] = useState(Infinity);
   const max = Math.max(minSize, Math.min(maxSize ?? Infinity, avail - MIN_LIST));
   const clamp = (w: number) => Math.round(Math.min(Math.max(w, minSize), max));
-  const width = clamp(size ?? own);
+  const width = clamp(size ?? own ?? base);
   const setWidth = (w: number) => {
     const v = clamp(w);
     if (v === width) return;
@@ -223,6 +224,7 @@ function SplitViewRoot({
   };
   useLayoutEffect(() => {
     const el = refs.root.current!;
+    setFallback(px(document.documentElement, "--peek-w") || 540);
     const measure = () => setAvail(el.clientWidth || Infinity);
     measure();
     if (typeof ResizeObserver !== "function") return;

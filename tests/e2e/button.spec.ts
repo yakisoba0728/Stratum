@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { expectSlowSpin, reduceMotion } from "./motion.js";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/#button");
@@ -97,3 +98,10 @@ test("loading keeps keyboard focus on the button (aria-disabled, not disabled)",
   await expect(b).not.toHaveAttribute("aria-busy", { timeout: 3000 });
   await expect(b).toBeFocused();
 });
+
+for (const how of ["media", "attr"] as const) {
+  test(`reduced motion (${how}): the loading spinner keeps turning, at half speed`, async ({ page }) => {
+    await reduceMotion(page, how);
+    await expectSlowSpin(page, ".btn-spinner", () => page.getByTestId("busy").click());
+  });
+}
