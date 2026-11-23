@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Accordion, Disclosure } from "../../src/react/accordion";
-import "../../src/css/components/accordion.css";
 
 export const title = "Accordion";
 

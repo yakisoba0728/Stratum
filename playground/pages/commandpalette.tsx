@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react";
-import "../../src/css/components/commandpalette.css";
 import { Button } from "../../src/react/button";
 import { CommandPalette, type CommandItem } from "../../src/react/commandpalette";
 import { useIsMac } from "../../src/react/internal/platform";

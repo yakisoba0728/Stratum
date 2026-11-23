@@ -152,3 +152,6 @@ npm run size       # Button 하나만 import한 번들과 전체 번들 크기 �
 - RTL 레이아웃, 가상 스크롤, 서버 정렬, 여러 달 달력, 세로 Slider는 아직 없습니다.
 - 실제 터치 기기와 스크린리더 낭독은 직접 확인하지 않았습니다. 자동 테스트와 axe 검사만 했습니다.
 - WebKit·Firefox는 `overlay` 전환이 없어 React 컴포넌트(Dialog·Popover·Menu)가 퇴장을 대신 붙잡아 보여 줍니다. CSS만 쓰는 경우, `<form method="dialog">`로 닫는 경우, 그 밖의 팝오버 기반 부품(Select 목록 등)은 여전히 바로 사라집니다. 이 엔진에서 닫히는 Popover·Menu는 잠시 top layer 밖에 그려지고, 휴대폰 시트의 배경막은 그림자로 대신합니다.
+- HoverCard 안의 버튼·링크는 포인터로만 쓸 수 있습니다(Tab으로 카드 안에 들어가지 못합니다).
+- CSS만 쓰는 `<details name>` Accordion은 Chromium에서만 높이가 움직입니다. WebKit·Firefox에서는 바로 열리고 닫힙니다.
+- 이번에 추가한 15종은 Tailwind 없이(`stratum.css`만) 쓰는 경우를 아직 확인하지 않았습니다.

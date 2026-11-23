@@ -1,4 +1,3 @@
-import "../../src/css/components/hovercard.css";
 import { Button } from "../../src/react/button";
 import { Badge } from "../../src/react/badge";
 import { HoverCard } from "../../src/react/hovercard";

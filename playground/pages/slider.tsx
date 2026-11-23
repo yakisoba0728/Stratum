@@ -3,7 +3,6 @@ import { Button } from "../../src/react/button";
 import { Field } from "../../src/react/form";
 // shortcut: imported from the folder (and its CSS by hand) until the lead adds slider to src/react/index.ts and components/index.css.
 import { Slider } from "../../src/react/slider";
-import "../../src/css/components/slider.css";
 
 export const title = "Slider";
 

@@ -1,6 +1,5 @@
 import { EmptyState } from "../../src/react/emptystate";
 import { Button } from "../../src/react/button";
-import "../../src/css/components/emptystate.css";
 
 export const title = "EmptyState";
 

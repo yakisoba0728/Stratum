@@ -3,9 +3,6 @@ import { Avatar, AvatarGroup } from "../../src/react/avatar";
 import { Skeleton } from "../../src/react/skeleton";
 import { Progress, Spinner } from "../../src/react/progress";
 import { Button } from "../../src/react/button";
-import "../../src/css/components/avatar.css";
-import "../../src/css/components/skeleton.css";
-import "../../src/css/components/progress.css";
 
 export const title = "Avatar · Skeleton · Progress";
 

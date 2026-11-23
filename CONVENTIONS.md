@@ -26,6 +26,7 @@ Stratum은 **어떤 앱에나 쓰는 범용 컴포넌트 라이브러리**입니
 - 모션: 나타나거나 바뀌는 것 `--ease-out`, 사라지는 것은 더 짧게 `--ease-in`, 가장자리에 붙은 면(패널, 서랍, 시트) `--ease-emph`, spring(`--ease-spring`)은 작은 팝·떠 있는 것에만. 선·하이라이트는 튕기지 않고 감속. 퇴장은 입장보다 빠르게.
 - 다시 열기·빠른 연속 입력에서 깜빡이지 않게: 입장은 `@starting-style` 전환이나 `animateOnce`(같은 키의 이전 애니메이션 취소)로. 다시 시작되는 keyframes로 입장을 만들지 않는다.
 - 닫히는 동안 크기·배치가 바뀌지 않게: 열린 상태 전용 선택자(`[open]`, `:popover-open`)에 레이아웃을 두지 않는다.
+- 예외: 높이를 접는 전환(Accordion, Tabs 프레임 높이)은 `ease-in` 대신 짧은 `ease-out`을 쓴다. `ease-in`이면 펼치다 접을 때 한동안 멈춘 것처럼 보인다.
 - 동작 줄이기(`prefers-reduced-motion`, 또는 테스트용 `<html data-motion="reduce">`): 이동·확대 없이 opacity만. `base.css`의 전역 규칙과 `reducedMotion()`을 존중한다.
 
 ## React
@@ -38,3 +39,6 @@ Stratum은 **어떤 앱에나 쓰는 범용 컴포넌트 라이브러리**입니
 - 단위(`npm test`): 역할·이름·상태·키보드·콜백.
 - 브라우저(`PW_PORT=<내 포트> npx playwright test tests/e2e/<이름>.spec.ts`, 테스트 서버는 HMR이 꺼져 있고 결과는 `test-results/<포트>`에 쌓인다): **실제 입력**(`page.mouse`, `page.keyboard`, `locator.click`)으로. 애니메이션은 끝난 뒤만이 아니라 **중간 상태를 샘플링**한다(위치·크기·opacity). 빠른 연속 입력, 다시 열기, 닫히는 도중 크기 유지, 동작 줄이기(`page.emulateMedia({ reducedMotion: "reduce" })`)를 확인한다. `@axe-core/playwright`로 위반 0.
 - 끝나기 전에 `npm run typecheck`, `npm test`, 내 e2e가 모두 통과해야 한다.
+- axe를 돌리기 전에는 `getByLabel`·`getByRole({ name })` 같은 이름 조회 로케이터를 쓰지 않는다. Firefox에서 Playwright의 이름 조회 뒤 axe가 `ariaLabelledByElements`를 읽으면 페이지가 크래시한다. 포커스는 CSS 로케이터나 `getByTestId`로 준다.
+- 날짜에 기대는 테스트는 DOM 요소가 아니라 값(문자열)을 저장한다. 다음 달로 넘어가면 같은 버튼이 다른 날짜로 다시 쓰인다.
+- 플레이그라운드 페이지는 컴포넌트 CSS를 직접 import하지 않는다(`components/index.css`를 통해 레이어 안에서 적용되어야 실제 사용 환경과 같다).

@@ -1,6 +1,4 @@
 import { useState } from "react";
-import "../../src/css/components/combobox.css";
-import "../../src/css/components/taginput.css";
 import { Button } from "../../src/react/button";
 import { Field } from "../../src/react/form";
 import { TagInput } from "../../src/react/taginput";

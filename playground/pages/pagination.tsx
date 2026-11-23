@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Pagination } from "../../src/react/pagination";
-import "../../src/css/components/pagination.css";
 
 export const title = "Pagination";
 

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import "../../src/css/components/combobox.css";
 import { Combobox, type ComboboxOption } from "../../src/react/combobox";
 import { Field } from "../../src/react/form";
 

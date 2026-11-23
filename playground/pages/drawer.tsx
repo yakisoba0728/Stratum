@@ -1,5 +1,4 @@
 import { useState } from "react";
-import "../../src/css/components/drawer.css";
 import { Button } from "../../src/react/button";
 import { ConfirmDialog } from "../../src/react/dialog";
 import { Field, Input, Textarea } from "../../src/react/form";

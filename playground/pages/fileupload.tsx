@@ -3,7 +3,6 @@ import { Button } from "../../src/react/button";
 import { Field } from "../../src/react/form";
 // shortcut: imported from the folder (and its CSS by hand) until the lead adds fileupload to src/react/index.ts and components/index.css.
 import { FileUpload, type FileStatus } from "../../src/react/fileupload";
-import "../../src/css/components/fileupload.css";
 
 export const title = "FileUpload";
 

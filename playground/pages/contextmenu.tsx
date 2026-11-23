@@ -1,5 +1,4 @@
 import { useState } from "react";
-import "../../src/css/components/contextmenu.css";
 import { ContextMenu } from "../../src/react/contextmenu";
 
 export const title = "ContextMenu";

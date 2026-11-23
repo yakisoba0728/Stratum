@@ -1,5 +1,4 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import "../../src/css/components/datepicker.css";
 import { Button } from "../../src/react/button";
 import { Field } from "../../src/react/form";
 import { Calendar, DatePicker, DateRangePicker, toISODate, type DateRange } from "../../src/react/datepicker";
