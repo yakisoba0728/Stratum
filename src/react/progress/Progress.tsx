@@ -1,0 +1,53 @@
+import type { ComponentProps, CSSProperties } from "react";
+import { cx } from "../internal/cx.js";
+
+export interface ProgressProps extends ComponentProps<"div"> {
+  /** Omit (or null) for indeterminate: work is happening but how much is left is unknown. */
+  value?: number | null;
+  max?: number;
+  /** linear: a bar that fills the width (default). circle: a ring. */
+  variant?: "linear" | "circle";
+  /** Accessible name, unless aria-label or aria-labelledby is given. */
+  label?: string;
+}
+
+/** A progress bar or ring (role progressbar). The fill eases to each new value; indeterminate sweeps instead. */
+export function Progress({ value, max = 100, variant = "linear", label = "진행률", className, style, children, ...rest }: ProgressProps) {
+  const known = value !== undefined && value !== null;
+  const ratio = known ? Math.min(1, Math.max(0, value / max)) : 0;
+  return (
+    <div
+      role="progressbar"
+      aria-label={rest["aria-labelledby"] ? undefined : label}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={known ? Math.min(max, Math.max(0, value)) : undefined}
+      data-state={known ? (ratio === 1 ? "complete" : "loading") : "indeterminate"}
+      className={cx(variant === "circle" ? "progress-circle" : "progress", className)}
+      style={{ "--progress": ratio, ...style } as CSSProperties}
+      {...rest}
+    >
+      {variant === "circle" ? (
+        <svg viewBox="0 0 24 24" aria-hidden>
+          <circle className="progress-circle-track" cx="12" cy="12" r="10" />
+          <circle className="progress-circle-bar" cx="12" cy="12" r="10" />
+        </svg>
+      ) : (
+        <div className="progress-bar" />
+      )}
+      {children}
+    </div>
+  );
+}
+
+export interface SpinnerProps extends ComponentProps<"span"> {
+  /** sm 16px, md 18px (default), lg 24px. */
+  size?: "sm" | "md" | "lg";
+  /** Accessible name, unless aria-label is given. */
+  label?: string;
+}
+
+/** A small turning arc for inline busy states (an indeterminate progressbar with a name). */
+export function Spinner({ size, label = "불러오는 중", className, ...rest }: SpinnerProps) {
+  return <span role="progressbar" aria-label={label} className={cx("spinner", size && size !== "md" && `spinner-${size}`, className)} {...rest} />;
+}

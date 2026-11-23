@@ -140,6 +140,81 @@ test("on a phone it is a bottom sheet over a backdrop", async ({ page }) => {
   expect(await page.getByTestId("view-popover").evaluate((el) => getComputedStyle(el, "::backdrop").backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
 });
 
+/** Ten times slower (CSS and the JS that reads the tokens), so mid-exit frames can be sampled in every engine. */
+const slow = (page: Page) =>
+  page.evaluate(() => {
+    const s = document.documentElement.style;
+    s.setProperty("--dur-fast", "1200ms");
+    s.setProperty("--dur", "1800ms");
+    s.setProperty("--dur-slow", "3200ms");
+  });
+type Exit = { shown: boolean; open: boolean; o: number; y: number; dim: number };
+/** Every frame for `ms`: whether the panel is drawn, its opacity and top, and how dark the backdrop is (the real
+ * ::backdrop's alpha × opacity, or the full-screen shadow that stands in for it where the panel left the top layer). */
+const sampleExit = (page: Page, testId: string, ms: number) =>
+  page.evaluate(([id, ms]) => new Promise<Exit[]>((done) => {
+    const el = document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!, out: Exit[] = [], t0 = performance.now();
+    const alpha = (c: string) => Number(c.match(/[\d.]+/g)?.[3] ?? 1);
+    const tick = () => {
+      const cs = getComputedStyle(el), bd = getComputedStyle(el, "::backdrop");
+      // A shadow whose spread (its last length) covers the screen.
+      const wide = cs.boxShadow.split(/,(?![^(]*\))/).filter((x) => parseFloat(x.match(/(-?[\d.]+)px(?!.*px)/)?.[1] ?? "0") > 300);
+      const open = el.matches(":popover-open"), real = open || CSS.supports("overlay", "auto") ? alpha(bd.backgroundColor) * Number(bd.opacity) : 0;
+      out.push({ shown: cs.display !== "none", open, o: Number(cs.opacity), y: el.getBoundingClientRect().top, dim: Math.max(real, ...wide.map(alpha)) });
+      if (performance.now() - t0 < (ms as number)) requestAnimationFrame(tick); else done(out);
+    };
+    tick();
+  }), [testId, ms] as const);
+
+test("closing fades the panel out through mid values in every engine", async ({ page }) => {
+  await page.getByTestId("view").click();
+  await page.waitForTimeout(500);
+  await slow(page);
+  const frames = sampleExit(page, "view-popover", 1600);
+  await page.keyboard.press("Escape");
+  const f = await frames;
+  expect(f.filter((x) => x.shown && x.o > 0.05 && x.o < 0.95).length).toBeGreaterThan(3);
+  await expect(page.getByTestId("view")).toBeFocused();
+});
+
+test("on a phone the sheet slides down and its backdrop lifts gradually in every engine", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.getByTestId("view").click();
+  await page.waitForTimeout(600);
+  const top = (await page.getByTestId("view-popover").boundingBox())!.y;
+  await slow(page);
+  const frames = sampleExit(page, "view-popover", 2200);
+  await page.keyboard.press("Escape");
+  const f = (await frames).filter((x) => x.shown && !x.open);
+  expect(f.filter((x) => x.y > top + 20 && x.y < 740).length).toBeGreaterThan(3);
+  expect(f.filter((x) => x.dim > 0.02 && x.dim < 0.18).length, JSON.stringify(f.map((x) => x.dim))).toBeGreaterThan(3);
+});
+
+test("on a phone a sheet reopened mid-exit turns around: it never drops back down, its backdrop never dips", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  const trigger = page.getByTestId("view");
+  await trigger.click();
+  await page.waitForTimeout(600);
+  await slow(page);
+  const frames = sampleExit(page, "view-popover", 2600);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(700); // the sheet has started down (ease-in); the backdrop (ease-out) is mostly gone
+  await trigger.click(); // the leaving sheet lets the click through
+  const f = await frames;
+  const back = f.findIndex((x, i) => i > 0 && x.open && !f[i - 1].open);
+  expect(back).toBeGreaterThan(0);
+  const low = f[back - 1], trace = JSON.stringify(f.map((x) => [Math.round(x.y), x.dim.toFixed(3)]));
+  expect(f.every((x) => x.shown)).toBe(true);
+  expect(low.y, "it really was mid-exit").toBeGreaterThan(f[0].y + 2);
+  expect(low.dim, "the backdrop was mid-fade").toBeGreaterThan(0.005);
+  // From the frame on screen: the sheet only rises again and the backdrop only darkens (the stand-in hands over to the
+  // real ::backdrop without a dip).
+  for (let i = back; i < f.length; i++) {
+    expect(f[i].y, trace).toBeLessThanOrEqual(f[i - 1].y + 1);
+    expect(f[i].dim, trace).toBeGreaterThanOrEqual(f[i - 1].dim - 0.005);
+  }
+});
+
 test("reduced motion: fades without travel or scale", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByTestId("view").click();

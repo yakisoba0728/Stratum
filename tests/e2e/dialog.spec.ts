@@ -85,6 +85,28 @@ test("closing keeps the panel's size and column layout mid-exit", async ({ page 
   }
 });
 
+test("closing fades the panel and then the backdrop through mid values in every engine; the page answers at once", async ({ page }) => {
+  const opener = page.getByTestId("open-confirm");
+  await opener.click();
+  await settle(page);
+  await slow(page);
+  const frames = page.evaluate(() => new Promise<{ open: boolean; panel: number; backdrop: number }[]>((done) => {
+    const el = document.querySelector<HTMLDialogElement>("dialog.dialog[open]")!, out: { open: boolean; panel: number; backdrop: number }[] = [], t0 = performance.now();
+    const tick = () => {
+      const shown = getComputedStyle(el).display !== "none";
+      out.push({ open: el.open, panel: shown ? Number(getComputedStyle(el).opacity) : 0, backdrop: shown ? Number(getComputedStyle(el, "::backdrop").opacity) : 0 });
+      if (performance.now() - t0 < 2200) requestAnimationFrame(tick); else done(out);
+    };
+    tick();
+  }));
+  await page.keyboard.press("Escape");
+  // Closed for real at once (not held modal): focus is back while it still fades. "Reopening mid-close" clicks through.
+  await expect(opener).toBeFocused();
+  const f = (await frames).filter((x) => !x.open);
+  expect(f.filter((x) => x.panel > 0.05 && x.panel < 0.95).length).toBeGreaterThan(3);
+  expect(f.filter((x) => x.backdrop > 0.05 && x.backdrop < 0.95).length, JSON.stringify(f.map((x) => x.backdrop.toFixed(2)))).toBeGreaterThan(3);
+});
+
 test("reopening mid-close turns around without a blink", async ({ page }) => {
   const opener = page.getByTestId("open-confirm");
   await opener.click();
@@ -297,7 +319,9 @@ test("a modal locks the page's scroll and nothing shifts sideways; closing resto
   const during = await read();
   expect(during.w).toBe(before.w);
   if (!before.bar) expect(await page.evaluate(() => document.documentElement.style.cssText)).not.toMatch(/scrollbar-gutter|padding/);
-  await page.mouse.move(20, 20);
+  // Over the page body, not the playground nav: the nav is a scroller of its own once the page list outgrows it.
+  const m = (await page.locator("main").boundingBox())!;
+  await page.mouse.move(m.x + m.width / 2, 300);
   await page.mouse.wheel(0, 400);
   await page.waitForTimeout(300);
   expect((await read()).y).toBe(before.y);

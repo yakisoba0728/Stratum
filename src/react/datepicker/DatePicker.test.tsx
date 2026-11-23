@@ -1,0 +1,156 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createRef, useState } from "react";
+import { Field } from "../form/index.js";
+import { installPopoverShim } from "../popover/test-popover.js";
+import { DatePicker, DateRangePicker } from "./DatePicker.js";
+import type { DateRange } from "./Calendar.js";
+
+beforeAll(installPopoverShim);
+beforeEach(() => void (document.documentElement.dataset.motion = "reduce"));
+
+const panel = () => document.querySelector<HTMLElement>(".datepicker-panel")!;
+const isOpen = () => panel().matches(":popover-open");
+// The shim fires toggle synchronously but React state follows in a task.
+const settle = () => act(() => new Promise((r) => setTimeout(r)));
+
+describe("DatePicker", () => {
+  it("is a text input labelled by its Field, with a calendar button", () => {
+    render(<Field label="결제 마감일"><DatePicker defaultValue="2026-11-23" /></Field>);
+    const input = screen.getByRole("textbox", { name: "결제 마감일" });
+    expect(input).toHaveValue("2026-11-23");
+    expect(screen.getByRole("button", { name: "달력 열기" })).toHaveAttribute("aria-haspopup", "dialog");
+  });
+
+  it("commits typed days and reports them", async () => {
+    const onValueChange = vi.fn();
+    render(<DatePicker aria-label="날짜" onValueChange={onValueChange} />);
+    const input = screen.getByRole("textbox", { name: "날짜" });
+    await userEvent.type(input, "2026-12-0");
+    expect(onValueChange).not.toHaveBeenCalled();
+    await userEvent.type(input, "5");
+    expect(onValueChange).toHaveBeenLastCalledWith("2026-12-05");
+    await userEvent.clear(input);
+    expect(onValueChange).toHaveBeenLastCalledWith("");
+  });
+
+  it("shows an error for text that isn't an allowed day, through its Field", async () => {
+    render(<Field label="출발일"><DatePicker min="2026-11-23" /></Field>);
+    const input = screen.getByRole("textbox", { name: "출발일" });
+    await userEvent.type(input, "2026-02-30");
+    expect((input as HTMLInputElement).validationMessage).toBe("YYYY-MM-DD 형식의 날짜를 입력하세요.");
+    await userEvent.tab(); // to the calendar button, still in the Field
+    expect(input).not.toHaveAttribute("aria-invalid");
+    await userEvent.tab();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent("YYYY-MM-DD 형식의 날짜를 입력하세요.");
+    await userEvent.clear(input);
+    expect(input).not.toHaveAttribute("aria-invalid"); // cleared, so the shown error goes
+    await userEvent.type(input, "2026-11-01");
+    input.blur();
+    expect(await screen.findByRole("alert")).toHaveTextContent("선택할 수 없는 날짜입니다.");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    await userEvent.clear(input);
+    await userEvent.type(input, "2026-11-30");
+    expect(input).not.toHaveAttribute("aria-invalid");
+    expect((input as HTMLInputElement).validity.valid).toBe(true);
+  });
+
+  it("marks itself invalid after blur without a Field", async () => {
+    render(<DatePicker aria-label="날짜" />);
+    const input = screen.getByRole("textbox");
+    await userEvent.type(input, "내일");
+    expect(input).not.toHaveAttribute("aria-invalid");
+    await userEvent.tab();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("opens the calendar on the value's day, picks, closes and fills the input", async () => {
+    const onInput = vi.fn();
+    render(<form onInput={onInput}><DatePicker aria-label="날짜" name="when" defaultValue="2026-11-23" /></form>);
+    await userEvent.click(screen.getByRole("button", { name: "달력 열기" }));
+    await settle();
+    expect(isOpen()).toBe(true);
+    expect(screen.getByRole("dialog", { name: "날짜 선택" })).toBe(panel());
+    expect(document.activeElement).toHaveAttribute("data-day", "2026-11-23");
+    await userEvent.keyboard("{ArrowRight}{Enter}");
+    await settle();
+    expect(isOpen()).toBe(false);
+    expect(screen.getByRole("textbox")).toHaveValue("2026-11-24");
+    expect(onInput).toHaveBeenCalled();
+  });
+
+  it("opens with Alt+ArrowDown and starts a fresh month after browsing away", async () => {
+    render(<DatePicker aria-label="날짜" defaultValue="2026-11-23" />);
+    screen.getByRole("textbox").focus();
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    await settle();
+    expect(isOpen()).toBe(true);
+    await userEvent.keyboard("{PageDown}{PageDown}");
+    expect(document.querySelector(".calendar-title")).toHaveTextContent("2027년 1월");
+    await act(() => panel().hidePopover());
+    await settle();
+    expect(document.querySelector(".calendar-title")).toHaveTextContent("2026년 11월");
+  });
+
+  it("is controlled and merges its ref", async () => {
+    const ref = createRef<HTMLInputElement>();
+    function Host() {
+      const [v, setV] = useState("2026-01-05");
+      return <><button onClick={() => setV("2026-07-07")}>바꾸기</button><DatePicker ref={ref} aria-label="날짜" value={v} onValueChange={setV} /></>;
+    }
+    render(<Host />);
+    expect(ref.current).toBe(screen.getByRole("textbox"));
+    await userEvent.click(screen.getByRole("button", { name: "바꾸기" }));
+    expect(ref.current).toHaveValue("2026-07-07");
+  });
+});
+
+describe("DateRangePicker", () => {
+  it("names both inputs after the Field and its own label", () => {
+    render(<Field label="휴가"><DateRangePicker /></Field>);
+    expect(screen.getByRole("textbox", { name: "휴가 시작 날짜" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "휴가 끝 날짜" })).toBeInTheDocument();
+  });
+
+  it("commits typed ends in order and flags an end before the start", async () => {
+    const onValueChange = vi.fn();
+    render(<Field label="휴가"><DateRangePicker onValueChange={onValueChange} /></Field>);
+    const [start, end] = screen.getAllByRole("textbox") as HTMLInputElement[];
+    await userEvent.type(start!, "2026-12-20");
+    expect(onValueChange).toHaveBeenLastCalledWith({ start: "2026-12-20", end: "" });
+    await userEvent.type(end!, "2026-12-10");
+    expect(end!.validationMessage).toBe("끝 날짜가 시작 날짜보다 빠릅니다.");
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(end).toHaveAttribute("aria-invalid", "true");
+    expect(start).not.toHaveAttribute("aria-invalid");
+    await userEvent.clear(end!);
+    await userEvent.type(end!, "2026-12-24");
+    expect(onValueChange).toHaveBeenLastCalledWith({ start: "2026-12-20", end: "2026-12-24" });
+  });
+
+  it("picks both ends in the calendar, then closes", async () => {
+    function Host() {
+      const [v, setV] = useState<DateRange>({ start: "", end: "" });
+      return <DateRangePicker value={v} onValueChange={setV} startName="from" endName="to" />;
+    }
+    render(<Host />);
+    await userEvent.click(screen.getByRole("button", { name: "달력 열기" }));
+    await settle();
+    // The day, not the button: a step into the next month re-renders the grid and reuses this button for another day.
+    const first = (document.activeElement as HTMLElement).dataset.day;
+    await userEvent.keyboard("{Enter}");
+    await settle();
+    expect(isOpen()).toBe(true);
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await settle();
+    expect(isOpen()).toBe(false);
+    const [start, end] = screen.getAllByRole("textbox") as HTMLInputElement[];
+    expect(start!.value).toBe(first);
+    expect(end!.value > start!.value).toBe(true);
+    expect(start).toHaveAttribute("name", "from");
+  });
+});

@@ -1,0 +1,14 @@
+/* EmptyState: .empty-state > .empty-state-icon + .empty-state-title + .empty-state-description + .empty-state-actions,
+   centred in whatever space it is given. */
+.empty-state {
+  display: grid; justify-items: center; align-content: center; gap: 4px; padding: 40px 24px;
+  text-align: center;
+}
+.empty-state-icon {
+  display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 8px;
+  border-radius: 50%; background: var(--color-surface-2); color: var(--color-text-hint);
+}
+.empty-state-icon > svg { width: var(--icon-lg); height: var(--icon-lg); }
+.empty-state-title { margin: 0; font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 600; color: var(--color-text); }
+.empty-state-description { margin: 0; max-width: 40ch; font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-text-hint); }
+.empty-state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }

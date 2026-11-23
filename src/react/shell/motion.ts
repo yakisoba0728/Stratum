@@ -102,10 +102,14 @@ export function hoverOn(list: HTMLElement, it: HTMLElement) {
 }
 export const hoverOff = (list: HTMLElement) => list.querySelector(":scope > .nav-hov")?.removeAttribute("data-on");
 
-/** Fades a freshly shown block in with a small rise; `rows` follow one after another. */
+/**
+ * Fades a freshly shown block in; `rows` follow one after another with a small rise. The block itself only fades: a
+ * translate on it would make it the containing block of `position: fixed` content (a floating bar), which would ride along.
+ * shortcut: a fixed element inside a staggered row still rides that row's 6px rise; move it out of the row if that matters.
+ */
 export function enter(el: HTMLElement, rows: Element[], key: string) {
   const s = k(), e = easing("--ease-out");
-  animateOnce(el, key, [{ opacity: 0, translate: "0 8px" }, { opacity: 1, translate: "0 0" }], { duration: 280 * s, delay: 40 * s, easing: e, fill: "backwards" });
+  animateOnce(el, key, [{ opacity: 0 }, { opacity: 1 }], { duration: 280 * s, delay: 40 * s, easing: e, fill: "backwards" });
   rows.slice(0, 12).forEach((r, i) =>
     animateOnce(r, key, [{ opacity: 0, translate: "0 6px" }, { opacity: 1, translate: "0 0" }], { duration: 240 * s, delay: (70 + i * 22) * s, easing: e, fill: "backwards" }));
 }

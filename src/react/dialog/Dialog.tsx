@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
-import { animateOnce, duration, easing } from "../internal/motion.js";
+import { animateOnce, dropsAtOnce, duration, easing } from "../internal/motion.js";
 import { useControllable } from "../internal/controllable.js";
 import { quietly, returnFocus } from "../internal/focus.js";
 import { registerModal, topModal } from "../internal/layers.js";
@@ -136,6 +136,7 @@ function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, size = 
       const turn = leaving ? { panel: { opacity: cs.opacity, scale: cs.scale, translate: cs.translate }, backdrop: getComputedStyle(el, "::backdrop").opacity } : null;
       clearTimeout(closing.current);
       el.removeAttribute("data-closing");
+      el.removeAttribute("popover"); // the exit stand-in below, if it is up (showModal throws on a showing popover)
       if (!leaving) from.current = opener();
       if (!leaving) el.style.removeProperty("--origin");
       el.showModal();
@@ -154,12 +155,24 @@ function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, size = 
       el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     } else if (!open && el.open) {
       const focusInside = el.contains(document.activeElement) || document.activeElement === document.body;
+      const d = duration("--dur"), stand = d > 0 && dropsAtOnce();
+      const backdrop = stand ? getComputedStyle(el, "::backdrop").opacity : "";
       // Engines without `display` transitions (WebKit, Firefox) would hide it at once: hold it for the exit. Set before
       // close(), which may flush style; one hidden frame in between would cancel the exit transition.
       el.setAttribute("data-closing", "");
       // close() hands focus back to the opener itself; like a menu's, that returned focus doesn't pop its tooltip.
       quietly(() => el.close());
-      closing.current = setTimeout(() => el.removeAttribute("data-closing"), duration("--dur"));
+      // There it also leaves the top layer, and the backdrop with it: put it back as a manual popover (not modal, so the
+      // page answers at once, as in Chromium) and fade the backdrop by hand. The panel's own exit transition runs on.
+      if (stand) {
+        el.popover = "manual";
+        el.showPopover();
+        animateOnce(el, "turn-backdrop", [{ opacity: backdrop }, { opacity: 0 }], { duration: d, easing: easing("--ease-out"), pseudoElement: "::backdrop" });
+      }
+      closing.current = setTimeout(() => {
+        el.removeAttribute("data-closing");
+        el.removeAttribute("popover");
+      }, d);
       if (focusInside && from.current?.isConnected) returnFocus(from.current);
     }
   }, [open]);

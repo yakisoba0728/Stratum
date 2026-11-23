@@ -397,3 +397,20 @@ test("the textarea re-measures when its own width changes (no window resize), so
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => (window as unknown as { __errs: string[] }).__errs)).toEqual([]);
 });
+
+test("typing into a field whose error is showing keeps every key (controlled input)", async ({ page }) => {
+  const slug = page.getByTestId("slug");
+  await slug.fill("");
+  await slug.pressSequentially("1");
+  await slug.blur();
+  await expect(page.locator(".field-error").filter({ visible: true }).first()).toBeVisible();
+  await slug.focus();
+  // Replacing the bad text: the first key clears the error (a re-render mid-keystroke), the rest must still land.
+  await slug.evaluate((el: HTMLInputElement) => el.select());
+  await page.keyboard.type("abc-def", { delay: 15 });
+  await expect(slug).toHaveValue("abc-def");
+});
+
+test("a hint that is there from the start doesn't play its swap rise on mount", async ({ page }) => {
+  expect(await page.locator(".field-swap").count()).toBe(0);
+});

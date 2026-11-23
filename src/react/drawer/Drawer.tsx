@@ -1,0 +1,145 @@
+import { cloneElement, createContext, isValidElement, useContext, useEffect, useRef, type ComponentProps, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
+import { IconButton } from "../button/index.js";
+import { cx } from "../internal/cx.js";
+import { useControllable } from "../internal/controllable.js";
+import { mergeRefs } from "../internal/refs.js";
+import { Dialog, DialogDescription, DialogTitle, type DialogProps } from "../dialog/index.js";
+
+const CloseContext = createContext<() => void>(() => {});
+
+export interface DrawerProps extends Omit<DialogProps, "size"> {
+  /** The edge it slides in from. `start`/`end` follow the writing direction's left/right. */
+  side?: "start" | "end" | "top" | "bottom";
+  /** Width for start/end, the most height for top/bottom (it fits its content up to that). Or set `--drawer-size`. */
+  size?: "sm" | "md" | "lg" | "full";
+}
+
+const X = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M18 6 6 18" />
+    <path d="m6 6 12 12" />
+  </svg>
+);
+
+/**
+ * A modal sheet attached to one edge of the screen. It is a Dialog (native `<dialog>`, same modal stack, scroll lock,
+ * Escape and backdrop rules, focus trap and return), placed on an edge and sliding in on the emphasised curve.
+ * Compose with Drawer.Header (Title, Description, close button), Drawer.Body (scrolls) and Drawer.Footer. A bottom
+ * drawer can be dragged down by its handle or header to close.
+ */
+function DrawerRoot({ side = "end", size = "md", open: openProp, defaultOpen = false, onOpenChange, dismissible = true, className, children, ref, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, ...rest }: DrawerProps) {
+  const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
+  const el = useRef<HTMLDialogElement | null>(null);
+  const drag = useRef<{ id: number; y: number; dy: number; vy: number; t: number; on: boolean } | null>(null);
+  const close = () => setOpen(false);
+
+  // Bottom sheet: drag the handle or header down. It follows the finger; past a third of its height (or a flick) it
+  // closes from where it is, else it springs back. Dropping the inline translate hands that position to the transition.
+  const down = (e: ReactPointerEvent<HTMLDialogElement>) => {
+    const t = e.target as Element;
+    if (side !== "bottom" || !dismissible || e.button !== 0 || !t.closest(".drawer-handle, .drawer-header") || t.closest("button, a, input, select, textarea, [tabindex]")) return;
+    drag.current = { id: e.pointerId, y: e.clientY, dy: 0, vy: 0, t: e.timeStamp, on: false };
+  };
+  const move = (e: ReactPointerEvent<HTMLDialogElement>) => {
+    const d = drag.current, node = el.current;
+    if (!d || !node || e.pointerId !== d.id) return;
+    const dy = Math.max(0, e.clientY - d.y);
+    if (!d.on) {
+      if (dy < 4) return;
+      d.on = true;
+      node.setPointerCapture(e.pointerId);
+      node.setAttribute("data-dragging", "");
+    }
+    d.vy = (dy - d.dy) / Math.max(1, e.timeStamp - d.t);
+    d.dy = dy;
+    d.t = e.timeStamp;
+    node.style.translate = `0 ${dy}px`;
+  };
+  const up = (e: ReactPointerEvent<HTMLDialogElement>) => {
+    const d = drag.current, node = el.current;
+    drag.current = null;
+    if (!d?.on || !node) return;
+    getComputedStyle(node).translate; // commit the dragged position as the transition's start
+    node.removeAttribute("data-dragging");
+    node.style.removeProperty("translate");
+    if (d.dy > node.offsetHeight / 3 || (d.vy > 0.5 && e.timeStamp - d.t < 100)) close();
+  };
+
+  return (
+    <Dialog
+      {...rest}
+      ref={mergeRefs(el, ref)}
+      open={open}
+      onOpenChange={setOpen}
+      dismissible={dismissible}
+      className={cx("drawer", className)}
+      data-side={side}
+      data-size={size}
+      onPointerDown={(e) => { onPointerDown?.(e); down(e); }}
+      onPointerMove={(e) => { onPointerMove?.(e); move(e); }}
+      onPointerUp={(e) => { onPointerUp?.(e); up(e); }}
+      onPointerCancel={(e) => { onPointerCancel?.(e); up(e); }}
+    >
+      {side === "bottom" && <div className="drawer-handle" aria-hidden />}
+      <CloseContext value={close}>{children}</CloseContext>
+    </Dialog>
+  );
+}
+
+export interface DrawerHeaderProps extends ComponentProps<"div"> {
+  /** Accessible name of the close button; `false` leaves it out. */
+  closeLabel?: string | false;
+}
+
+/** The top row: put Drawer.Title (and Drawer.Description) in it; a close button sits at the end. */
+function DrawerHeader({ closeLabel = "닫기", className, children, ...rest }: DrawerHeaderProps) {
+  const close = useContext(CloseContext);
+  return (
+    <div className={cx("drawer-header", className)} {...rest}>
+      <div className="drawer-heading">{children}</div>
+      {closeLabel !== false && <IconButton label={closeLabel} icon={<X />} onClick={close} />}
+    </div>
+  );
+}
+
+/** The drawer's accessible name. */
+function DrawerTitle({ className, ...rest }: ComponentProps<"h2">) {
+  return <DialogTitle className={cx("drawer-title", className)} {...rest} />;
+}
+
+/** The drawer's accessible description, under the title. */
+function DrawerDescription({ className, ...rest }: ComponentProps<"p">) {
+  return <DialogDescription className={cx("drawer-description", className)} {...rest} />;
+}
+
+/** Takes the room between header and footer and scrolls on its own (then it is a tab stop, so keys can scroll it). */
+function DrawerBody({ className, ref, ...rest }: ComponentProps<"div">) {
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const b = body.current;
+    if (!b || typeof ResizeObserver !== "function") return;
+    const ro = new ResizeObserver(() => {
+      if (b.scrollHeight > b.clientHeight + 1) b.tabIndex = 0;
+      else b.removeAttribute("tabindex");
+    });
+    for (const el of [b, ...b.children]) ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return <div ref={mergeRefs(body, ref)} className={cx("drawer-body", className)} {...rest} />;
+}
+
+/** A row of actions pinned to the bottom. Put the primary action last. */
+function DrawerFooter({ className, ...rest }: ComponentProps<"div">) {
+  return <div className={cx("drawer-footer", className)} {...rest} />;
+}
+
+/** Makes its child (a button) close the drawer it is in, after the child's own onClick. */
+function DrawerClose({ children }: { children: ReactElement }) {
+  const close = useContext(CloseContext);
+  if (!isValidElement<{ onClick?: (e: MouseEvent) => void }>(children)) return children;
+  const own = children.props.onClick;
+  return cloneElement(children, { onClick: (e: MouseEvent) => { own?.(e); if (!e.defaultPrevented) close(); } });
+}
+
+export const Drawer = Object.assign(DrawerRoot, { Header: DrawerHeader, Title: DrawerTitle, Description: DrawerDescription, Body: DrawerBody, Footer: DrawerFooter, Close: DrawerClose });
+export { DrawerHeader, DrawerTitle, DrawerDescription, DrawerBody, DrawerFooter, DrawerClose };

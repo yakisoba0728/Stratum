@@ -99,8 +99,23 @@ export function Example() {
 | Form | `Field`, `Input`, `Textarea`, `SearchInput`, `PasswordInput`, `NumberInput`, `Select`, `Fieldset`, `FormSection`, `SaveBar`, `useFormDirty` | 네이티브 제약 검사, 저장 바 |
 | Shell | `AppShell`, `Nav`(+`Brand`·`Search`·`List`·`Section`·`Item`·`Footer`·`RailToggle`), `PageHeader`, `Breadcrumb`, `PageTransition` | 레일 접기, 폰 서랍, 라우터와 무관 |
 | SplitView | `SplitView`(+`List`·`Pane`·`PaneHeader`·`PaneBody`·`PaneFooter`·`Status`), `useSplitViewNavigation` | 크기 조절, 미저장 확인, 폰에서는 전체 화면 시트 |
+| Combobox | `Combobox` | 입력하며 걸러 고르는 단일 선택, 한글 초성·조합 중 매칭, 비동기 로딩·빈 결과, 자유 입력(`allowCustom`) |
+| CommandPalette | `CommandPalette` | ⌘K/Ctrl+K 모달, 그룹·플랫폼별 단축키·최근 항목, 검색 필터, 실행하면 닫힘 |
+| TagInput | `TagInput` | Enter/쉼표/붙여넣기로 추가, Backspace로 삭제, 칩 키보드 이동, 중복 방지, 제안 목록 |
+| DatePicker | `Calendar`, `DatePicker`, `DateRangePicker`, `parseISODate`, `toISODate` | ARIA 날짜 그리드, 범위·min/max·비활성 날짜, `Intl` 지역화, YYYY-MM-DD 직접 입력, 폰에서는 아래 시트 |
+| Drawer | `Drawer`(+`Header`·`Title`·`Description`·`Body`·`Footer`·`Close`) | 네 방향 모달 시트(Dialog 기반), 크기 sm·md·lg·full, 아래 시트 끌어 닫기 |
+| ContextMenu | `ContextMenu`(+`Item`·`Label`·`Separator`·`RadioGroup`·`RadioItem`) | 오른쪽 클릭·길게 누르기·Shift+F10, 포인터 위치, 가장자리 뒤집기 |
+| HoverCard | `HoverCard` | 지연 미리보기 카드, 카드로 옮겨도 유지, 키보드 포커스로 열림, 터치 무시 |
+| Accordion | `Accordion`(+`Item`·`Trigger`·`Content`), `Disclosure` | 하나만·여러 개 열기, ↑/↓·Home/End, 높이가 현재 위치에서 이어짐, `<details name>` CSS만 버전 |
+| Avatar | `Avatar`, `AvatarGroup` | 이미지 실패 시 이니셜, sm·md·lg·xl, 겹침과 +N |
+| Skeleton | `Skeleton` | text·rect·circle, 화면 전체가 맞춰 반짝임, 동작 줄이기에서 정지 |
+| Progress | `Progress`, `Spinner` | 선형·원형, 확정·불확정, progressbar aria |
+| Pagination | `Pagination`, `pageItems` | 말줄임, 칸 수 고정, 폰에서 "3 / 18" |
+| EmptyState | `EmptyState` | 아이콘·제목·설명·동작 슬롯 |
+| Slider | `Slider` | 네이티브 range 기반, 단일·범위, 트랙 클릭 시 미끄러짐, 값 말풍선, 눈금, 폼 제출 |
+| FileUpload | `FileUpload`, `acceptsFile`, `formatBytes` | 드롭존(클릭·키보드·드래그), 형식·크기·개수 검증, 파일 목록(진행률·오류·재시도 슬롯) |
 
-오버레이(Dialog·Popover·Menu·Tooltip)는 모두 `open`·`defaultOpen`·`onOpenChange`로 제어와 비제어를 함께 지원합니다.
+오버레이(Dialog·Drawer·Popover·Menu·ContextMenu·Tooltip·HoverCard·CommandPalette)는 모두 `open`·`defaultOpen`·`onOpenChange`로 제어와 비제어를 함께 지원합니다.
 
 ## 토큰
 
@@ -121,13 +136,19 @@ npm test           # 단위 테스트 (Vitest + Testing Library)
 npm run e2e        # 브라우저 테스트 (Playwright: Chromium·WebKit·Firefox, 실제 입력과 애니메이션 중간값 측정)
 npm run typecheck
 npm run build      # dist/ (ESM + d.ts, "use client")
+npm run check:pack # 배포 tarball을 빈 프로젝트에 풀어 Node import와 nodenext 타입 검사를 확인 (build 뒤)
+npm run size       # Button 하나만 import한 번들과 전체 번들 크기 비교 (build 뒤)
 ```
+
+- `dist`는 소스 모듈마다 한 파일이라 tree-shaking이 됩니다(`Button`만 쓰면 약 0.5 kB min).
+- 모든 컴포넌트는 서버 렌더링(`react-dom/server`)에서 오류 없이 렌더됩니다(`src/react/internal/ssr.test.tsx`).
+- CI(`.github/workflows/ci.yml`)는 typecheck → test → build → check:pack → size → e2e(Chromium·WebKit·Firefox) 순서로 돌립니다.
 
 - 작업 규칙은 [CONVENTIONS.md](CONVENTIONS.md)에 있습니다.
 - 디자인은 `design/stratum.pen`(Pencil)에 있습니다. 컴포넌트별 동작 사양 프로토타입은 `design/prototypes/*.html`입니다.
 
 ## 알려진 한계
 
-- RTL 레이아웃, 가상 스크롤, 서버 정렬은 아직 없습니다.
+- RTL 레이아웃, 가상 스크롤, 서버 정렬, 여러 달 달력, 세로 Slider는 아직 없습니다.
 - 실제 터치 기기와 스크린리더 낭독은 직접 확인하지 않았습니다. 자동 테스트와 axe 검사만 했습니다.
-- WebKit·Firefox는 `overlay`·`display` 전환을 지원하지 않습니다. 그래서 닫을 때 배경막이 바로 사라지는 등 Chromium보다 퇴장이 단순합니다.
+- WebKit·Firefox는 `overlay` 전환이 없어 React 컴포넌트(Dialog·Popover·Menu)가 퇴장을 대신 붙잡아 보여 줍니다. CSS만 쓰는 경우, `<form method="dialog">`로 닫는 경우, 그 밖의 팝오버 기반 부품(Select 목록 등)은 여전히 바로 사라집니다. 이 엔진에서 닫히는 Popover·Menu는 잠시 top layer 밖에 그려지고, 휴대폰 시트의 배경막은 그림자로 대신합니다.

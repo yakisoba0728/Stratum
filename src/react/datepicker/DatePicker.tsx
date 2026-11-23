@@ -1,0 +1,330 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { IconButton } from "../button/index.js";
+import { useFieldContext, useFieldControl } from "../form/Field.js";
+import { useControllable } from "../internal/controllable.js";
+import { cx } from "../internal/cx.js";
+import { ms } from "../internal/motion.js";
+import { mergeRefs } from "../internal/refs.js";
+import { Popover } from "../popover/index.js";
+import { Calendar, type DateRange } from "./Calendar.js";
+import { parseISODate } from "./dates.js";
+
+const CALENDAR = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <path d="M16 2v4M8 2v4M3 10h18" />
+  </svg>
+);
+
+type InputBase = Omit<ComponentProps<"input">, "value" | "defaultValue" | "size" | "min" | "max" | "type" | "prefix">;
+interface PickerBase {
+  min?: string;
+  max?: string;
+  isDateDisabled?: (date: string) => boolean;
+  locale?: string;
+  weekStartsOn?: number;
+  size?: "md" | "sm";
+  /** The message for text that isn't a real day in YYYY-MM-DD. */
+  invalidMessage?: string;
+  /** The message for a real day outside min/max or disabled. */
+  unavailableMessage?: string;
+  /** Accessible name of the calendar button. */
+  openLabel?: string;
+  /** Accessible name of the calendar panel. */
+  dialogLabel?: string;
+}
+
+/** Text → day: "" for empty, null when it isn't an allowed day. */
+function useDayText({ min, max, isDateDisabled, invalidMessage = "YYYY-MM-DD 형식의 날짜를 입력하세요.", unavailableMessage = "선택할 수 없는 날짜입니다." }: PickerBase) {
+  const off = (d: string) => !!((min && d < min) || (max && d > max) || isDateDisabled?.(d));
+  return {
+    day: (t: string) => {
+      const s = t.trim();
+      if (!s) return "";
+      const d = parseISODate(s);
+      return d && !off(d) ? d : null;
+    },
+    problem: (t: string) => {
+      const s = t.trim();
+      const d = s ? parseISODate(s) : "";
+      return d === null ? invalidMessage : d && off(d) ? unavailableMessage : "";
+    },
+  };
+}
+
+interface ShellProps extends PickerBase {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  disabled?: boolean;
+  className?: string;
+  style?: CSSProperties;
+  inputs: ReactNode;
+  calendar: ReactNode;
+}
+
+/** The field box (inputs + calendar button) and the Popover with the calendar. */
+function Shell({ open, setOpen, disabled, size = "md", className, style, inputs, calendar, openLabel = "달력 열기", dialogLabel = "날짜 선택" }: ShellProps) {
+  // Each close starts the next open fresh, on the chosen month, whatever month was browsed to: once the exit is over,
+  // so nothing changes while the panel fades out.
+  const [gen, setGen] = useState(0);
+  const opened = useRef(false);
+  if (open) opened.current = true;
+  useEffect(() => {
+    if (open || !opened.current) return;
+    const t = setTimeout(() => setGen((g) => g + 1), ms("--dur-slow"));
+    return () => clearTimeout(t);
+  }, [open]);
+  return (
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      align="end"
+      aria-label={dialogLabel}
+      className="datepicker-panel"
+      trigger={(p) => (
+        <div
+          className={cx("field-control field-box datepicker", size === "sm" && "control-sm", className)}
+          style={style}
+          onMouseDown={(e) => {
+            if ((e.target as Element).closest("input, button")) return;
+            e.preventDefault();
+            e.currentTarget.querySelector("input")?.focus();
+          }}
+        >
+          {inputs}
+          <IconButton size="xs" label={openLabel} icon={CALENDAR} {...p} disabled={disabled} />
+        </div>
+      )}
+      content={<div key={gen}>{calendar}</div>}
+    />
+  );
+}
+
+/** Keeps validity on the input and, after a pick, tells form listeners (Field, SaveBar) the value changed. */
+function useValidity(input: { current: HTMLInputElement | null }, message: string, announce: { current: boolean }) {
+  useLayoutEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.setCustomValidity(message);
+    if (announce.current) {
+      announce.current = false;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+}
+
+/**
+ * Typing, handled on the input itself rather than in React's onChange (which runs at the root, after the Field's own
+ * listener). On real input the browser runs microtasks between listeners, so the Field re-reads validity and may
+ * re-render before onChange; a controlled input re-rendered with the old text there loses the keystroke. Here the text
+ * and validity are updated first.
+ */
+function useTyping(input: { current: HTMLInputElement | null }, onType: (text: string, el: HTMLInputElement) => void) {
+  const latest = useRef(onType);
+  latest.current = onType;
+  useLayoutEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    const on = () => latest.current(el.value, el);
+    el.addEventListener("input", on);
+    return () => el.removeEventListener("input", on);
+  }, [input]);
+}
+
+const openKey = (e: KeyboardEvent, setOpen: (o: boolean) => void) => {
+  if (e.altKey && e.key === "ArrowDown") {
+    e.preventDefault();
+    setOpen(true);
+  }
+};
+
+export interface DatePickerProps extends InputBase, PickerBase {
+  /** The day as "YYYY-MM-DD", "" for none. */
+  value?: string;
+  defaultValue?: string;
+  /** Called with each new allowed day (typed or picked), or "" when cleared. */
+  onValueChange?: (value: string) => void;
+  ref?: Ref<HTMLInputElement>;
+}
+
+/**
+ * A date field: type YYYY-MM-DD or pick from the calendar (button, or Alt+↓). Text that isn't an allowed day is a
+ * constraint error (setCustomValidity), so a Field shows it after blur or submit. The input carries `name`.
+ */
+export function DatePicker({
+  value: valueProp, defaultValue = "", onValueChange, min, max, isDateDisabled, locale, weekStartsOn, size, invalidMessage, unavailableMessage, openLabel, dialogLabel,
+  className, style, placeholder = "YYYY-MM-DD", onChange, onBlur, onKeyDown, ref, ...rest
+}: DatePickerProps) {
+  const ctx = useFieldContext();
+  const field = useFieldControl(rest);
+  const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
+  const [text, setText] = useState(value);
+  const [open, setOpen] = useState(false);
+  const [blurred, setBlurred] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const announce = useRef(false);
+  const { day, problem } = useDayText({ min, max, isDateDisabled, invalidMessage, unavailableMessage });
+  const message = problem(text);
+
+  // A value set from outside rewrites the text, unless the text already means it.
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    if (day(text) !== value) setText(value);
+  }
+  useValidity(input, message, announce);
+  useTyping(input, (t, el) => {
+    el.setCustomValidity(problem(t));
+    setText(t);
+    const d = day(t);
+    if (d !== null && d !== value) setValue(d);
+  });
+
+  const pick = (d: string) => {
+    announce.current = true;
+    setText(d);
+    setValue(d);
+    setOpen(false);
+  };
+
+  return (
+    <Shell
+      {...{ open, setOpen, size, className, style, openLabel, dialogLabel }}
+      disabled={field.disabled || rest.readOnly}
+      inputs={
+        <input
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={placeholder}
+          {...rest}
+          {...field}
+          ref={mergeRefs(input, ref)}
+          className="field-input"
+          // Inside a Field, the Field decides when the error shows.
+          aria-invalid={field["aria-invalid"] ?? ((!ctx && blurred && !!message) || undefined)}
+          value={text}
+          onChange={onChange ?? (() => {})} // typing is handled by useTyping
+          onBlur={(e) => {
+            onBlur?.(e);
+            setBlurred(true);
+          }}
+          onKeyDown={(e) => {
+            onKeyDown?.(e);
+            openKey(e, setOpen);
+          }}
+        />
+      }
+      calendar={<Calendar value={value} onValueChange={pick} {...{ min, max, isDateDisabled, locale, weekStartsOn }} />}
+    />
+  );
+}
+
+export interface DateRangePickerProps extends Omit<InputBase, "name" | "placeholder" | "onChange">, PickerBase {
+  value?: DateRange;
+  defaultValue?: DateRange;
+  /** Called when both ends are allowed days in order (either may be ""), typed or picked. */
+  onValueChange?: (value: DateRange) => void;
+  /** Form names of the two inputs. */
+  startName?: string;
+  endName?: string;
+  startLabel?: string;
+  endLabel?: string;
+  /** The message when the end is before the start. */
+  orderMessage?: string;
+  ref?: Ref<HTMLInputElement>;
+}
+
+/**
+ * A start and an end date in one box, with a range calendar: the first pick sets the start, the second the end (and
+ * closes). Each input is checked like DatePicker's; an end before the start is an error on the end input.
+ */
+export function DateRangePicker({
+  value: valueProp, defaultValue = { start: "", end: "" }, onValueChange, min, max, isDateDisabled, locale, weekStartsOn, size, invalidMessage, unavailableMessage, openLabel, dialogLabel,
+  startName, endName, startLabel = "시작 날짜", endLabel = "끝 날짜", orderMessage = "끝 날짜가 시작 날짜보다 빠릅니다.", className, style, onBlur, onKeyDown, ref, ...rest
+}: DateRangePickerProps) {
+  const ctx = useFieldContext();
+  const field = useFieldControl(rest);
+  const endId = useId();
+  const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
+  const [texts, setTexts] = useState([value.start, value.end] as const);
+  const [open, setOpen] = useState(false);
+  const [blurred, setBlurred] = useState(false);
+  const startInput = useRef<HTMLInputElement>(null);
+  const endInput = useRef<HTMLInputElement>(null);
+  const announce = useRef(false);
+  const { day, problem } = useDayText({ min, max, isDateDisabled, invalidMessage, unavailableMessage });
+  const messages = (t: readonly [string, string]) => {
+    const [a, b] = t.map(day);
+    return [problem(t[0]), problem(t[1]) || (a && b && b < a ? orderMessage : "")] as const;
+  };
+  const [a, b] = texts.map(day);
+  const [startMessage, endMessage] = messages(texts);
+
+  const [seen, setSeen] = useState(value);
+  if (seen.start !== value.start || seen.end !== value.end) {
+    setSeen(value);
+    if (a !== value.start || b !== value.end) setTexts([value.start, value.end]);
+  }
+  useValidity(startInput, startMessage, announce);
+  useValidity(endInput, endMessage, { current: false });
+  useTyping(startInput, (t) => type([t, texts[1]]));
+  useTyping(endInput, (t) => type([texts[0], t]));
+
+  const type = (next: readonly [string, string]) => {
+    const [ms, me] = messages(next);
+    startInput.current?.setCustomValidity(ms);
+    endInput.current?.setCustomValidity(me);
+    setTexts(next);
+    const [s, e] = next.map(day);
+    if (s === null || e === null || (s && e && e < s)) return;
+    if (s !== value.start || e !== value.end) setValue({ start: s!, end: e! });
+  };
+  const pick = (r: DateRange) => {
+    announce.current = true;
+    setTexts([r.start, r.end]);
+    setValue(r);
+    if (r.end) setOpen(false);
+  };
+
+  const shared = (which: 0 | 1, label: string, message: string) => ({
+    type: "text",
+    inputMode: "numeric" as const,
+    autoComplete: "off",
+    spellCheck: false,
+    placeholder: "YYYY-MM-DD",
+    ...rest,
+    ...field,
+    className: "field-input",
+    "aria-label": label,
+    // Its own label after the Field's: "기간 시작 날짜".
+    "aria-labelledby": ctx?.labelId ? `${ctx.labelId} ${which ? endId : field.id}` : undefined,
+    "aria-invalid": rest["aria-invalid"] ?? ((!!message && (ctx ? ctx.invalid : blurred)) || undefined),
+    value: texts[which],
+    onChange: () => {}, // typing is handled by useTyping
+    onBlur: (e: FocusEvent<HTMLInputElement>) => {
+      onBlur?.(e);
+      setBlurred(true);
+    },
+    onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
+      onKeyDown?.(e);
+      openKey(e, setOpen);
+    },
+  });
+
+  return (
+    <Shell
+      {...{ open, setOpen, size, className, style, openLabel, dialogLabel }}
+      disabled={field.disabled || rest.readOnly}
+      inputs={
+        <>
+          <input {...shared(0, startLabel, startMessage)} ref={mergeRefs(startInput, ref)} name={startName} />
+          <span className="datepicker-dash" aria-hidden>–</span>
+          <input {...shared(1, endLabel, endMessage)} ref={endInput} id={endId} name={endName} />
+        </>
+      }
+      calendar={<Calendar mode="range" value={value} onValueChange={pick} {...{ min, max, isDateDisabled, locale, weekStartsOn }} />}
+    />
+  );
+}

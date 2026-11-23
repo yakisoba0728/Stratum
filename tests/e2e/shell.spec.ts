@@ -271,6 +271,32 @@ test.describe("desktop", () => {
     await expect(page.locator(".page-header-ghost[aria-hidden]")).toHaveCount(0);
   });
 
+  test("a position: fixed element in the page content stays put on screen while the page enters", async ({ page }) => {
+    await page.evaluate(() => {
+      const probe = Object.assign(document.createElement("div"), { id: "fixed-probe" });
+      probe.style.cssText = "position: fixed; right: 24px; bottom: 24px; width: 40px; height: 40px";
+      document.querySelector(".page-content")!.append(probe);
+    });
+    await slowMotion(page);
+    const sampler = page.evaluate(() => new Promise<{ x: number; y: number; o: number; on: boolean }[]>((done) => {
+      const out: { x: number; y: number; o: number; on: boolean }[] = [], t0 = performance.now();
+      const tick = () => {
+        const probe = document.getElementById("fixed-probe")!, r = probe.getBoundingClientRect();
+        out.push({ x: r.left, y: r.top, o: Number(getComputedStyle(document.querySelector(".page-content")!).opacity), on: probe.isConnected });
+        if (performance.now() - t0 < 2500) requestAnimationFrame(tick); else done(out);
+      };
+      requestAnimationFrame(tick);
+    }));
+    await link(page, /팀원/).click();
+    const s = await sampler;
+    const vp = page.viewportSize()!;
+    expect(s.every((f) => f.on)).toBe(true);
+    // The entrance really ran (the content faded through mid values)…
+    expect(s.filter((f) => f.o > 0.05 && f.o < 0.95).length).toBeGreaterThan(3);
+    // …and on every frame the probe sat at its viewport coordinates.
+    for (const f of s) expect([f.x, f.y]).toEqual([vp.width - 24 - 40, vp.height - 24 - 40]);
+  });
+
   test("no axe violations, expanded and in the rail", async ({ page }) => {
     const axe = async () => (await new AxeBuilder({ page }).include('[data-testid="shell"]').analyze()).violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(", ")}`);
     await landsOn(page, /웹사이트 개편/); // settled: axe reads colours mid-fade as they are

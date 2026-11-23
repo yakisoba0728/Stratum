@@ -30,7 +30,8 @@
 .dialog > form { display: contents; }
 /* The author `display: flex` above would otherwise beat the UA's hidden state. */
 .dialog:not([open]) { display: none; opacity: 0; scale: var(--dialog-scale); translate: 0 var(--dialog-exit-y); }
-/* Leaving: the component holds the panel for the exit where `display` can't transition (it has left the top layer there). */
+/* Leaving where `display`/`overlay` can't transition (WebKit, Firefox): the component holds the panel for the exit and
+   puts it back in the top layer as a manual popover, so its backdrop can fade too (Dialog.tsx). */
 .dialog[data-closing]:not([open]) { display: flex; z-index: var(--z-toast); }
 .dialog[open] {
   transition-property: opacity, scale, translate, display, overlay;

@@ -54,13 +54,13 @@ export function Reveal({ open, tone, id, role, children }: { open: boolean; tone
   const kept = useRef(children);
   if (open) kept.current = children;
   const p = useRef<HTMLParagraphElement>(null);
-  const last = useRef({ text: "", open });
+  const last = useRef<{ text: string | null; open: boolean }>({ text: null, open }); // null: not rendered yet, no swap on mount
   // A new message in a row that is already open replaces the old one with a small rise instead of closing and reopening.
   useLayoutEffect(() => {
     const el = p.current;
     if (!el) return;
     const text = el.textContent ?? "";
-    if (open && last.current.open && text !== last.current.text && !reducedMotion()) {
+    if (open && last.current.open && last.current.text !== null && text !== last.current.text && !reducedMotion()) {
       el.classList.remove("field-swap");
       void el.offsetWidth;
       el.classList.add("field-swap");
@@ -132,10 +132,11 @@ export function Field({ label, description, error, required, disabled, htmlFor, 
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    // Validity is read after the whole event, so controls that set a custom message on input have done so.
+    // Validity is read after the whole event, so controls that set a custom message on input have done so. A task, not a
+    // microtask: a microtask runs before React's own input handler, and re-rendering there resets a controlled value.
     const input = () => {
       touched.current = true;
-      if (nativeRef.current) queueMicrotask(() => checkRef.current());
+      if (nativeRef.current) setTimeout(() => checkRef.current());
     };
     const out = (e: FocusEvent) => {
       if (touched.current && !el.contains(e.relatedTarget as Node | null)) checkRef.current();

@@ -1,0 +1,5 @@
+/* ContextMenu: the menu itself is Menu's (menu.css, popover.css). This file holds the point it opens from and the
+   area's touch behaviour. The anchor is a 0×0 point at the pointer that names the menu; its text is never seen. */
+.contextmenu-anchor { position: fixed; top: 0; left: 0; width: 0; height: 0; overflow: hidden; pointer-events: none; outline: 0; }
+/* A long press opens the menu, not the system's link or image callout. */
+[data-contextmenu] { -webkit-touch-callout: none; }

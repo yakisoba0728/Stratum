@@ -1,0 +1,66 @@
+/* Slider: one thumb or a range of two, on native range inputs.
+   The inputs lie invisibly over the control (no pointer events: the control handles pointer and touch itself), so focus,
+   keys, assistive-technology adjusting and form data stay native; the drawn thumb follows its input through
+   `.slider-input + .slider-thumb`. A press on the track glides the thumb there on --ease-out; while dragging it follows the
+   pointer exactly (--move: 0s). The value bubble rises in over the thumb on hover, drag and keyboard focus.
+   Reduced motion: the thumb jumps, the bubble only fades. */
+.slider {
+  --thumb: 16px; --track: 4px; --move: var(--dur);
+  position: relative; display: block; min-width: 120px; height: var(--control-xs);
+  touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.slider[data-marks] { margin-bottom: 6px; }
+.slider[data-marks="labels"] { margin-bottom: calc(var(--text-xs--line-height) + 6px); }
+.slider[data-dragging] { --move: 0s; cursor: grabbing; }
+.slider[data-disabled] { cursor: default; opacity: var(--disabled-opacity); }
+
+.slider-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; appearance: none; }
+
+.slider-track { position: absolute; left: 0; right: 0; top: 50%; height: var(--track); margin-top: calc(var(--track) / -2); border-radius: 999px; background: var(--color-border-control); }
+.slider-fill {
+  position: absolute; top: 0; bottom: 0; left: var(--lo); right: calc(100% - var(--hi)); border-radius: inherit; background: var(--color-accent);
+  transition: left var(--move) var(--ease-out), right var(--move) var(--ease-out), background var(--dur) var(--ease-out);
+}
+.slider:not([data-disabled]):hover .slider-fill { background: var(--color-accent-hover); }
+
+.slider-thumb {
+  position: absolute; z-index: var(--z-raised); top: 50%; left: var(--p); width: var(--thumb); height: var(--thumb); translate: -50% -50%;
+  border: 2px solid var(--color-accent); border-radius: 50%; background: var(--color-knob); box-shadow: 0 1px 2px var(--color-shadow-far);
+  outline: 2px solid transparent; outline-offset: 0;
+  transition: left var(--move) var(--ease-out), border-color var(--dur) var(--ease-out),
+    outline-offset var(--dur) var(--ease-out), outline-color var(--dur-fast) var(--ease-out);
+}
+/* A bigger hit area than the drawn disc (fingers, and grabbing without a jump). */
+.slider-thumb::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
+.slider-thumb[data-active] { z-index: var(--z-raised-over); }
+.slider:not([data-disabled]) .slider-thumb:hover { border-color: var(--color-accent-hover); }
+.slider:not([data-pointer]) .slider-input:focus-visible + .slider-thumb { outline-color: var(--color-accent); outline-offset: 2px; }
+.slider-input[aria-invalid="true"] + .slider-thumb { border-color: var(--color-danger); }
+
+/* The bubble: a small floating label, so it pops on a spring and leaves quickly. */
+.slider-bubble {
+  position: absolute; bottom: calc(100% + 8px); left: 50%; padding: 2px 6px; border-radius: var(--radius-sm);
+  background: var(--color-tooltip); color: var(--color-tooltip-text);
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap;
+  pointer-events: none; opacity: 0; translate: -50% var(--rise); scale: var(--scale-from); transform-origin: 50% 100%;
+  transition: opacity var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in);
+}
+:is(.slider-thumb[data-active], .slider:not([data-disabled]) .slider-thumb:hover, .slider:not([data-pointer]) .slider-input:focus-visible + .slider-thumb) > .slider-bubble {
+  opacity: 1; translate: -50% 0; scale: 1;
+  transition: opacity var(--dur) var(--ease-out), translate var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
+}
+
+/* Marks: a dot on the track (accent inside the fill), with an optional label under it. */
+.slider-marks { position: absolute; inset: 0; pointer-events: none; }
+.slider-mark { position: absolute; top: 50%; left: var(--p); width: 4px; height: 4px; translate: -50% -50%; border-radius: 50%; background: var(--color-surface-3); transition: background var(--dur) var(--ease-out); }
+.slider-mark[data-on] { background: var(--color-accent-text); }
+.slider-mark-label {
+  position: absolute; top: calc(var(--thumb) / 2 + 8px); left: 50%; translate: -50% 0;
+  font: var(--text-xs) / var(--text-xs--line-height) var(--font-sans); font-variant-numeric: tabular-nums; color: var(--color-text-hint); white-space: nowrap;
+}
+.slider-mark[data-edge="start"] > .slider-mark-label { translate: -2px 0; }
+.slider-mark[data-edge="end"] > .slider-mark-label { left: auto; right: -2px; translate: 0 0; }
+
+/* Reduced motion: the thumb jumps; the bubble's travel and scale are already zero (--rise, --scale-from), so it only fades. */
+:root[data-motion="reduce"] .slider { --move: 0s; }
+@media (prefers-reduced-motion: reduce) { .slider { --move: 0s; } }

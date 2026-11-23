@@ -1,0 +1,27 @@
+/* HoverCard: a preview card beside a link (popover="manual"; place.ts sets top/bottom/left and the origin). It grows out
+   of the corner nearest the trigger and lands on a spring, like Popover; leaves faster on ease-in. Layout lives on the
+   card itself, never on :popover-open, so nothing moves while it fades out. Pointer-only: no phone sheet. */
+.hovercard {
+  --shift: calc(-1 * var(--rise));
+  position: fixed; inset: auto; margin: 0;
+  width: var(--hovercard-w, 320px); max-width: calc(100vw - 16px);
+  padding: 16px; overflow-y: auto; overscroll-behavior: contain;
+  border: 0; border-radius: var(--radius-lg);
+  background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-2);
+  /* Rendered next to its trigger (often inside a sentence), so it resets what it would otherwise inherit from there. */
+  font: var(--text-base) / var(--text-base--line-height) var(--font-sans); font-weight: 400; text-align: start; white-space: normal; letter-spacing: normal;
+  transition: opacity var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete;
+}
+.hovercard[data-side="above"] { --shift: var(--rise); }
+.hovercard:popover-open {
+  transition-duration: var(--dur), var(--dur-slow), var(--dur-slow), var(--dur), var(--dur);
+  transition-timing-function: var(--ease-out), var(--ease-spring), var(--ease-spring), linear, linear;
+}
+.hovercard:not(:popover-open) { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); }
+@starting-style { .hovercard:popover-open { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); } }
+
+/* Reduced motion: a quick fade, no travel or growth. */
+@media (prefers-reduced-motion: reduce) {
+  .hovercard { transition-property: opacity, display, overlay !important; transition-duration: var(--dur-fast) !important; }
+}
+:root[data-motion="reduce"] .hovercard { --rise: 0px; --scale-from: 1; transition-property: opacity, display, overlay; transition-duration: var(--dur-fast); }

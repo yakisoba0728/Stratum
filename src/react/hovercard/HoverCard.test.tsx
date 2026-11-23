@@ -1,0 +1,105 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { HoverCard } from "./HoverCard.js";
+import { installPopoverShim } from "../popover/test-popover.js";
+
+beforeAll(installPopoverShim);
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+function Profile(props: Partial<React.ComponentProps<typeof HoverCard>>) {
+  return (
+    <p>
+      작성자{" "}
+      <HoverCard content={<><strong>김하늘</strong><a href="#team">팀 보기</a></>} {...props}>
+        <a href="#user">@haneul</a>
+      </HoverCard>
+      <button>다음</button>
+    </p>
+  );
+}
+const card = () => document.querySelector<HTMLElement>(".hovercard")!;
+const shown = () => card().matches(":popover-open");
+const hover = (el: Element, type: "pointerOver" | "pointerOut", pointerType = "mouse") => fireEvent[type](el, { pointerType });
+const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+
+describe("HoverCard", () => {
+  it("shows after the pointer rests on the trigger, not before", () => {
+    render(<Profile />);
+    expect(card()).toHaveAttribute("popover", "manual");
+    hover(screen.getByRole("link", { name: "@haneul" }), "pointerOver");
+    wait(400);
+    expect(shown()).toBe(false);
+    wait(150);
+    expect(shown()).toBe(true);
+  });
+
+  it("stays while the pointer crosses into the card, leaves a beat after both are left", () => {
+    render(<Profile />);
+    const link = screen.getByRole("link", { name: "@haneul" });
+    hover(link, "pointerOver");
+    wait(600);
+    hover(link, "pointerOut");
+    wait(100);
+    hover(card(), "pointerOver");
+    wait(600);
+    expect(shown()).toBe(true);
+    hover(card(), "pointerOut");
+    wait(200);
+    expect(shown()).toBe(true);
+    wait(150);
+    expect(shown()).toBe(false);
+  });
+
+  it("a pointer that leaves before the delay never opens it; touch never does", () => {
+    render(<Profile />);
+    const link = screen.getByRole("link", { name: "@haneul" });
+    hover(link, "pointerOver");
+    wait(200);
+    hover(link, "pointerOut");
+    wait(1000);
+    expect(shown()).toBe(false);
+    hover(link, "pointerOver", "touch");
+    wait(1000);
+    expect(shown()).toBe(false);
+  });
+
+  it("keyboard focus opens it after the delay; Tab into the card keeps it, leaving both closes it", () => {
+    render(<Profile />);
+    const link = screen.getByRole("link", { name: "@haneul" });
+    act(() => link.focus()); // the shim treats any focus as :focus-visible
+    wait(550);
+    expect(shown()).toBe(true);
+    const inner = screen.getByRole("link", { name: "팀 보기" });
+    act(() => inner.focus());
+    wait(500);
+    expect(shown()).toBe(true);
+    act(() => screen.getByRole("button", { name: "다음" }).focus());
+    wait(0);
+    expect(shown()).toBe(false);
+  });
+
+  it("Escape hides it and is marked handled, so a dialog around it stays", () => {
+    const onOpenChange = vi.fn();
+    render(<Profile onOpenChange={onOpenChange} />);
+    hover(screen.getByRole("link", { name: "@haneul" }), "pointerOver");
+    wait(600);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    const escape = fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(escape).toBe(false);
+    expect(shown()).toBe(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("follows a controlled open prop and keeps the trigger's own handlers", () => {
+    const onPointerEnter = vi.fn();
+    const { rerender } = render(<Profile open={false} />);
+    rerender(<Profile open />);
+    expect(shown()).toBe(true);
+    rerender(<Profile open={false} />);
+    expect(shown()).toBe(false);
+    render(<HoverCard content="미리보기"><button onPointerEnter={onPointerEnter}>파일</button></HoverCard>);
+    hover(screen.getByRole("button", { name: "파일" }), "pointerOver");
+    expect(onPointerEnter).toHaveBeenCalled();
+  });
+});

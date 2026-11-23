@@ -63,25 +63,47 @@ test("the panel grows in mid-flight and rows stagger in", async ({ page }) => {
   expect(entered(lastRow)).toBe(true);
 });
 
-test("reopening during the close fade doesn't blink the rows", async ({ page, browserName }) => {
+test("reopening during the close fade doesn't blink the rows", async ({ page }) => {
   const trigger = page.getByTestId("row-1");
   await trigger.click();
   await page.waitForTimeout(500);
   const before = await opacity(page, "[data-testid=row-menu-1] .menu-item:nth-of-type(3)");
-  // Every frame: is the panel still on screen, and how opaque is a row? Close, then reopen mid-fade, with real clicks.
-  const read = "[getComputedStyle(el).display, Number(getComputedStyle(el.querySelector('.menu-item:nth-of-type(3)')).opacity)]";
-  const samples = await record<[string, number]>(page, "[data-testid=row-menu-1]", read, 500, async () => {
+  // Every frame: is the panel still on screen, and how opaque are it and a row? Close, then reopen mid-fade, with real clicks.
+  const read = "[getComputedStyle(el).display, Number(getComputedStyle(el.querySelector('.menu-item:nth-of-type(3)')).opacity), Number(getComputedStyle(el).opacity)]";
+  const samples = await record<[string, number, number]>(page, "[data-testid=row-menu-1]", read, 500, async () => {
     await trigger.click();
     await page.waitForTimeout(30);
     await trigger.click();
   });
   expect(await isOpen(page, "row-menu-1")).toBe(true);
-  // Only a panel still on screen can blink its rows. WebKit and Firefox hide a closing popover at once, so there the
-  // reopen is a fresh entrance; the check applies wherever the panel stayed up through the reopen (Chromium).
-  const stayedUp = samples.every(([display]) => display !== "none");
-  if (browserName === "chromium") expect(stayedUp).toBe(true); // the one engine with an exit fade must exercise the check
-  if (stayedUp) for (const [, o] of samples) expect(o).toBeGreaterThanOrEqual(before - 0.001);
-  else test.info().annotations.push({ type: "note", description: "panel was hidden between close and reopen (no exit fade)" });
+  // The panel stays up through the reopen in every engine (WebKit and Firefox: held by the component), the rows never
+  // dip, and the panel turns around rather than restarting its entrance from 0.
+  for (const [display, row, panel] of samples) {
+    expect(display).not.toBe("none");
+    expect(row).toBeGreaterThanOrEqual(before - 0.001);
+    expect(panel).toBeGreaterThan(0.5);
+  }
+});
+
+/** Ten times slower (CSS and the JS that reads the tokens), so mid-exit frames can be sampled in every engine. */
+const slow = (page: Page) =>
+  page.evaluate(() => {
+    const s = document.documentElement.style;
+    s.setProperty("--dur-fast", "1200ms");
+    s.setProperty("--dur", "1800ms");
+    s.setProperty("--dur-slow", "3200ms");
+  });
+
+test("closing fades the panel out through mid values in every engine; focus is back at once", async ({ page }) => {
+  const trigger = page.getByTestId("sort");
+  await trigger.click();
+  await page.waitForTimeout(500);
+  await slow(page);
+  const read = "getComputedStyle(el).display === 'none' ? -1 : Number(getComputedStyle(el).opacity)";
+  const frames = await record<number>(page, "[data-testid=sort-menu]", read, 1600, () => page.keyboard.press("Escape"));
+  expect(frames.filter((o) => o > 0.05 && o < 0.95).length, JSON.stringify(frames)).toBeGreaterThan(3);
+  await expect(trigger).toBeFocused();
+  expect(await isOpen(page, "sort-menu")).toBe(false);
 });
 
 test("the panel keeps its size and place while it fades out", async ({ page }) => {

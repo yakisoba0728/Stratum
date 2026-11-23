@@ -1,0 +1,119 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Field } from "../form/index.js";
+import { FileUpload, acceptsFile, formatBytes } from "./index.js";
+
+beforeEach(() => void (document.documentElement.dataset.motion = "reduce"));
+
+const file = (name: string, size = 10, type = "") => new File([new Uint8Array(size)], name, { type });
+const pick = (input: HTMLElement, files: File[]) => fireEvent.change(input, { target: { files } });
+const names = () => screen.queryAllByRole("listitem").map((li) => li.querySelector(".upload-item-name")!.textContent);
+
+describe("helpers", () => {
+  it("accept matches extensions, wildcards and exact types", () => {
+    expect(acceptsFile(file("a.PDF"), ".pdf")).toBe(true);
+    expect(acceptsFile(file("a.png", 1, "image/png"), "image/*")).toBe(true);
+    expect(acceptsFile(file("a.csv", 1, "text/csv"), "image/*, text/csv")).toBe(true);
+    expect(acceptsFile(file("a.exe", 1, "application/x-msdownload"), ".pdf,image/*")).toBe(false);
+    expect(acceptsFile(file("a.exe"), "")).toBe(true);
+  });
+  it("formats sizes", () => {
+    expect(formatBytes(12)).toBe("12 B");
+    expect(formatBytes(1536)).toBe("1.5 KB");
+    expect(formatBytes(820 * 1024)).toBe("820 KB");
+    expect(formatBytes(10 * 1024 * 1024)).toBe("10 MB");
+  });
+});
+
+describe("FileUpload", () => {
+  it("a labelled native file input; picked files are listed and reported", () => {
+    const change = vi.fn();
+    render(<Field label="첨부"><FileUpload multiple onFilesChange={change} hint="10MB까지" /></Field>);
+    const input = screen.getByLabelText("첨부 파일을 끌어 놓거나 눌러서 고르세요");
+    expect(input).toHaveAttribute("type", "file");
+    expect(input).toHaveAccessibleDescription("10MB까지");
+    const a = file("회의록.pdf", 2048);
+    pick(input, [a]);
+    expect(change).toHaveBeenLastCalledWith([a]);
+    expect(names()).toEqual(["회의록.pdf"]);
+    expect(screen.getByText("2 KB")).toBeInTheDocument();
+  });
+
+  it("rejects by type, size and count with messages, and skips duplicates", () => {
+    const reject = vi.fn();
+    const { container } = render(<FileUpload multiple accept="image/*" maxSize={100} maxFiles={2} onReject={reject} />);
+    const input = container.querySelector("input")!;
+    const ok1 = file("바다.png", 10, "image/png");
+    pick(input, [ok1, file("메모.txt", 10, "text/plain"), file("큰사진.jpg", 500, "image/jpeg"), ok1]);
+    expect(names()).toEqual(["바다.png"]);
+    expect(screen.getByRole("alert")).toHaveTextContent("메모.txt: 받을 수 없는 형식입니다.");
+    expect(screen.getByRole("alert")).toHaveTextContent("큰사진.jpg: 100 B보다 큽니다.");
+    expect(reject.mock.calls[0][0].map((r: { reason: string }) => r.reason)).toEqual(["type", "size"]);
+    expect(input).toHaveAccessibleDescription(/메모.txt/);
+    pick(input, [file("산.png", 1, "image/png"), file("숲.png", 1, "image/png")]);
+    expect(names()).toEqual(["바다.png", "산.png"]);
+    expect(screen.getByRole("alert")).toHaveTextContent("숲.png: 최대 2개까지 올릴 수 있습니다.");
+  });
+
+  it("without multiple a new file replaces the old one; a bad one keeps it", () => {
+    const { container } = render(<FileUpload accept=".pdf" />);
+    const input = container.querySelector("input")!;
+    pick(input, [file("a.pdf")]);
+    pick(input, [file("b.pdf")]);
+    expect(names()).toEqual(["b.pdf"]);
+    pick(input, [file("c.zip")]);
+    expect(names()).toEqual(["b.pdf"]);
+  });
+
+  it("dropping files adds them; the zone lights up only while files are over it", () => {
+    const { container } = render(<FileUpload multiple />);
+    const zone = container.querySelector<HTMLElement>(".dropzone")!;
+    const f = file("일정.ics");
+    const dataTransfer = { types: ["Files"], files: [f], dropEffect: "" };
+    fireEvent.dragEnter(zone, { dataTransfer });
+    expect(zone).toHaveAttribute("data-over");
+    fireEvent.dragEnter(zone.querySelector("svg")!, { dataTransfer });
+    fireEvent.dragLeave(zone, { dataTransfer });
+    expect(zone).toHaveAttribute("data-over"); // still over a child
+    fireEvent.drop(zone, { dataTransfer });
+    expect(zone).not.toHaveAttribute("data-over");
+    expect(names()).toEqual(["일정.ics"]);
+    fireEvent.dragEnter(zone, { dataTransfer: { types: ["text/plain"], files: [] } });
+    expect(zone).not.toHaveAttribute("data-over");
+  });
+
+  it("progress, error and an action slot per file; remove moves focus on", async () => {
+    const a = file("a.png");
+    const b = file("b.png");
+    const change = vi.fn();
+    render(
+      <FileUpload
+        multiple
+        defaultFiles={[a, b]}
+        onFilesChange={change}
+        fileStatus={(f) => (f === a ? { progress: 42 } : { progress: 60, error: "실패했습니다", action: <button type="button">다시 시도</button> })}
+      />,
+    );
+    expect(screen.getByRole("progressbar", { name: "a.png 업로드" })).toHaveAttribute("aria-valuenow", "42");
+    expect(screen.getByText(/42%/)).toBeInTheDocument();
+    expect(screen.getByText("실패했습니다")).toHaveAttribute("role", "alert");
+    expect(screen.getByRole("button", { name: "다시 시도" })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "a.png 삭제" }));
+    expect(change).toHaveBeenLastCalledWith([b]);
+    expect(screen.getByRole("button", { name: "b.png 삭제" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "b.png 삭제" }));
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(document.activeElement).toHaveAttribute("type", "file");
+  });
+
+  it("disabled: no picking, no dropping, no removing", () => {
+    const { container } = render(<FileUpload disabled aria-label="계약서" defaultFiles={[file("x.pdf")]} />);
+    expect(screen.getByLabelText("계약서")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "x.pdf 삭제" })).toBeDisabled();
+    const zone = container.querySelector<HTMLElement>(".dropzone")!;
+    fireEvent.drop(zone, { dataTransfer: { types: ["Files"], files: [file("y.pdf")] } });
+    expect(names()).toEqual(["x.pdf"]);
+  });
+});

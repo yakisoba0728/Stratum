@@ -1,0 +1,46 @@
+/* Calendar: a month table (role=grid) under a title row. The incoming month slides in from the side it came from
+   (WAAPI on the tbody, cancelled by the next change); the clip box keeps the slide inside without cutting focus rings.
+   Range: the ends are solid, the days between sit on a soft band; while the end is being chosen the band previews it. */
+.calendar { --calendar-cell: 36px; display: grid; gap: 8px; width: max-content; max-width: 100%; user-select: none; -webkit-user-select: none; }
+.calendar-head { display: flex; align-items: center; gap: 4px; }
+.calendar-head > .icon-btn[aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; background: transparent; scale: 1; }
+.calendar-title { flex: 1; min-width: 0; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.calendar-clip { overflow: hidden; margin: -4px; padding: 4px; }
+.calendar-grid { border-collapse: collapse; border-spacing: 0; table-layout: fixed; }
+.calendar-grid th { width: var(--calendar-cell); height: 28px; padding: 0; color: var(--color-text-hint); font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 500; }
+.calendar-grid td { height: var(--calendar-cell); padding: 1px 0; text-align: center; background-clip: content-box; transition: background-color var(--dur) var(--ease-out); }
+.calendar-day {
+  position: relative; display: inline-grid; place-items: center; width: var(--calendar-cell); height: var(--calendar-cell);
+  padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--color-text);
+  font: inherit; font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
+}
+.calendar-day:hover:not([aria-disabled]) { background: var(--color-hover); }
+.calendar-day:active:not([aria-disabled]) { scale: var(--press); transition-duration: var(--dur), var(--dur), var(--dur-fast); }
+.calendar-day:focus-visible { outline-offset: 0; }
+.calendar-day[aria-current="date"] { color: var(--color-accent); font-weight: 600; }
+.calendar-day[aria-current="date"]::after { content: ""; position: absolute; bottom: 4px; width: 4px; height: 4px; border-radius: 999px; background: currentColor; }
+.calendar-day[aria-disabled] { color: var(--color-text-disabled); cursor: default; }
+.calendar-day[aria-disabled]:not([aria-current]) { text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor, transparent 50%); }
+
+/* Chosen: a solid disc (a single day, or a range end). */
+.calendar-grid td[aria-selected="true"]:not([data-range="middle"]) > .calendar-day,
+.calendar-grid td[data-preview]:is([data-range="start"], [data-range="end"]) > .calendar-day { background: var(--color-accent); color: var(--color-accent-text); font-weight: 600; }
+.calendar-grid td[aria-selected="true"]:not([data-range="middle"]) > .calendar-day:hover { background: var(--color-accent-hover); }
+.calendar-grid td[data-range] { --band: var(--color-accent-soft); }
+.calendar-grid td[data-preview] { --band: var(--color-accent-faint); }
+.calendar-grid td[data-range="middle"] { background-color: var(--band); }
+.calendar-grid td:is([data-range="start"], [data-range="end"]) { background-image: linear-gradient(to var(--to), transparent 50%, var(--band) 50%); }
+.calendar-grid td[data-range="start"] { --to: right; }
+.calendar-grid td[data-range="end"] { --to: left; }
+
+/* DatePicker: the text input(s) and the calendar button in one field box; the panel is a Popover (a sheet on phones). */
+.datepicker > .field-input { font-variant-numeric: tabular-nums; }
+.datepicker-dash { flex: none; color: var(--color-text-hint); }
+.datepicker:has(.datepicker-dash) > .field-input { flex: 1 1 0; }
+.popover.datepicker-panel { --popover-w: auto; }
+.popover.datepicker-panel .calendar { margin-inline: auto; }
+
+@media (max-width: 520px) {
+  .calendar { --calendar-cell: min(44px, calc((100vw - 48px) / 7)); }
+}

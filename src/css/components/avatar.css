@@ -1,0 +1,28 @@
+/* Avatar: .avatar > .avatar-fallback (initials or a glyph) under an .avatar-image. The image shows by default (plain
+   HTML); React marks it data-pending until it has loaded, then it fades in, and drops it if it fails.
+   The size is --avatar-size (sm/lg/xl classes set it); an .avatar-group passes its size down to avatars that set none.
+   AvatarGroup: avatars overlap, each ringed in the surface colour, ending in an .avatar-more "+N" chip. */
+.avatar {
+  position: relative; display: inline-grid; place-items: center; flex: none; overflow: hidden;
+  width: var(--avatar-size, 32px); height: var(--avatar-size, 32px); border-radius: 50%;
+  background: var(--color-surface-3); color: var(--color-text-hint);
+  font-size: calc(var(--avatar-size, 32px) * 0.4); line-height: 1; font-weight: 600; white-space: nowrap;
+  vertical-align: middle; user-select: none;
+}
+.avatar-sm { --avatar-size: 24px; }
+.avatar-lg { --avatar-size: 40px; }
+.avatar-xl { --avatar-size: 56px; }
+.avatar-fallback { grid-area: 1 / 1; display: grid; place-items: center; }
+.avatar-fallback > svg { width: 62%; height: 62%; translate: 0 8%; }
+.avatar-image {
+  grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover;
+  transition: opacity var(--dur) var(--ease-out);
+}
+.avatar-image[data-pending] { opacity: 0; }
+/* Hidden once the image has faded in over it, so a transparent image does not show initials through. */
+.avatar:has(> .avatar-image:not([data-pending])) > .avatar-fallback { visibility: hidden; transition: visibility 0s var(--dur); }
+
+.avatar-group { display: inline-flex; align-items: center; }
+.avatar-group > .avatar { box-shadow: 0 0 0 2px var(--color-surface); }
+.avatar-group > .avatar + .avatar { margin-inline-start: calc(var(--avatar-size, 32px) * -0.25); }
+.avatar-more { background: var(--color-surface-2); color: var(--color-text); font-size: calc(var(--avatar-size, 32px) * 0.36); font-variant-numeric: tabular-nums; }

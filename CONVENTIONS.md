@@ -11,7 +11,7 @@ Stratum은 **어떤 앱에나 쓰는 범용 컴포넌트 라이브러리**입니
 - `scripts/tokens.mjs` — 토큰의 유일한 원본. `npm run tokens`가 `src/css/tokens.css`, `src/css/theme.css`, `design/tokens.json`(Pen 변수)을 만든다. 생성된 파일은 직접 고치지 않는다.
 - `src/css/` — 프레임워크 없이 쓰는 CSS. `stratum.css`(Tailwind 없이), `tailwind.css`(Tailwind v4와 함께), `base.css`(공용 키프레임 `st-*`), `components/<이름>.css`.
 - `src/react/<이름>/` — React 19 컴포넌트와 단위 테스트(`*.test.tsx`), `index.ts`로 export.
-- `src/react/internal/` — 공용 헬퍼: `motion.ts`(`reducedMotion`, `duration`, `easing`, `ms`, `animateOnce`, `replayClass`), `layers.ts`(열린 모달 스택), `focus.ts`(`quietly`, `returnFocus`), `refs.ts`(`setRef`, `mergeRefs`), `controllable.ts`(`useControllable`), `platform.ts`(`useIsMac`), `content.ts`(`hasContent`), `typeahead.ts`(`matchesTypeahead`, 한글 초성 포함), `cx.ts`. 오버레이 위치 잡기는 `popover/place.ts`.
+- `src/react/internal/` — 공용 헬퍼: `motion.ts`(`reducedMotion`, `duration`, `easing`, `ms`, `animateOnce`, `replayClass`, `dropsAtOnce`: `overlay` 전환이 없는 엔진 감지), `layers.ts`(열린 모달 스택), `focus.ts`(`quietly`, `returnFocus`), `refs.ts`(`setRef`, `mergeRefs`), `controllable.ts`(`useControllable`), `platform.ts`(`useIsMac`), `content.ts`(`hasContent`), `typeahead.ts`(`matchesTypeahead`, 한글 초성 포함), `cx.ts`. 오버레이 위치 잡기는 `popover/place.ts`.
 - 상대 import에는 확장자 `.js`를 붙인다(`./Button.js`, `./dialog/index.js`). 배포 d.ts가 `moduleResolution: nodenext`에서도 읽히게 하기 위해서다.
 - `playground/pages/<이름>.tsx` — 데모 페이지. `export const title`과 default 컴포넌트만 두면 자동으로 목록에 붙는다.
 - `tests/e2e/<이름>.spec.ts` — Playwright 테스트(Chromium·WebKit·Firefox).

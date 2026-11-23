@@ -18,8 +18,11 @@
   transition-timing-function: var(--ease-out), var(--ease-spring), var(--ease-spring), linear, linear;
 }
 :is(.menu, .popover):not(:popover-open) { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); }
-@starting-style { :is(.menu, .popover):popover-open { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); } }
+@starting-style { :is(.menu, .popover):popover-open:not([data-turn]) { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); } }
 :is(.menu, .popover)::backdrop { background: transparent; }
+/* Leaving where the engine drops it from the top layer at once (WebKit, Firefox): the component holds it for the exit
+   (place.ts), above the page and letting clicks through, as the top layer would. */
+:is(.menu, .popover)[data-closing]:not(:popover-open) { display: block; z-index: var(--z-toast); pointer-events: none; }
 
 /* Popover: a non-modal panel with an optional title row and footer. Its height eases when the content changes. */
 .popover { width: var(--popover-w, 300px); padding: 0; }
@@ -35,7 +38,7 @@
 .popover:popover-open :is(.popover-head, .popover-body > *, .popover-foot) {
   transition: opacity var(--dur) var(--ease-out) calc(var(--stagger) / 2 * min(var(--i, 0), 6)), background var(--dur), color var(--dur);
 }
-@starting-style { .popover:popover-open :is(.popover-head, .popover-body > *, .popover-foot) { opacity: 0; } }
+@starting-style { .popover:popover-open:not([data-turn]) :is(.popover-head, .popover-body > *, .popover-foot) { opacity: 0; } }
 
 /* Phone: a bottom sheet over a backdrop, sliding on the emphasised curve. */
 @media (max-width: 520px) {
@@ -45,13 +48,13 @@
   }
   .popover { padding-bottom: env(safe-area-inset-bottom, 0px); }
   :is(.menu, .popover):not(:popover-open) { opacity: 1; scale: 1; translate: 0 100%; transition-duration: var(--dur); }
-  @starting-style { :is(.menu, .popover):popover-open { opacity: 1; scale: 1; translate: 0 100%; } }
+  @starting-style { :is(.menu, .popover):popover-open:not([data-turn]) { opacity: 1; scale: 1; translate: 0 100%; } }
   :is(.menu, .popover):popover-open { transition-timing-function: var(--ease-out), var(--ease-emph), linear, linear, linear; }
   :is(.menu, .popover)::before { content: ""; display: block; width: 36px; height: 4px; margin: 6px auto 0; border-radius: 2px; background: var(--color-surface-3); }
   .menu::before { margin: 0 auto 6px; }
   :is(.menu, .popover)::backdrop { background: var(--color-backdrop); opacity: 0; transition: opacity var(--dur) var(--ease-out), display var(--dur) allow-discrete, overlay var(--dur) allow-discrete; }
   :is(.menu, .popover):popover-open::backdrop { opacity: 1; transition-duration: var(--dur-slow); }
-  @starting-style { :is(.menu, .popover):popover-open::backdrop { opacity: 0; } }
+  @starting-style { :is(.menu, .popover):popover-open:not([data-turn])::backdrop { opacity: 0; } }
   .popover-foot > * { flex: 1; }
 }
 
@@ -59,7 +62,7 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.menu, .popover), :is(.menu, .popover)::backdrop { transition-property: opacity, display, overlay !important; transition-duration: var(--dur-fast) !important; }
   :is(.menu, .popover):not(:popover-open) { opacity: 0 !important; }
-  @starting-style { :is(.menu, .popover):popover-open { opacity: 0 !important; } }
+  @starting-style { :is(.menu, .popover):popover-open:not([data-turn]) { opacity: 0 !important; } }
 }
 :root[data-motion="reduce"] :is(.menu, .popover) { --rise: 0px; --scale-from: 1; transition-property: opacity, display, overlay !important; transition-duration: var(--dur-fast) !important; }
 :root[data-motion="reduce"] :is(.menu, .popover) * { animation: none !important; transition-duration: 0s !important; }

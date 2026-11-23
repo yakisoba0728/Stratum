@@ -358,21 +358,20 @@ test("reduced motion: the list changes width at once, with no frames in between"
   expect(lists.at(-1)!).toBeCloseTo(full, 0);
 });
 
-test("no axe violations: closed, open, asking, phone sheet", async ({ page, browserName }) => {
+test("no axe violations: closed, open, asking, phone sheet", async ({ page }) => {
   const check = async () => expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
   await check();
   await row(page, 0).click();
   await page.waitForTimeout(500);
   await check();
-  // shortcut: Firefox's content process crashes when axe runs (landmark-unique) after a field in the live pane has had
-  // focus; a static copy of the same markup does not. The asking state is checked in Chromium and WebKit only.
-  if (browserName !== "firefox") {
-    await page.locator(INBOX).getByLabel("제목").fill("변경");
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(500);
-    await check();
-    await page.locator(INBOX).getByRole("button", { name: "버리고 닫기" }).click();
-  } else await page.keyboard.press("Escape");
+  // getByRole, not getByLabel: in Firefox (159), after Playwright's getByLabel has run, reading an element's
+  // `ariaLabelledByElements` (axe does, for the pane's name) crashes the content process (SIGSEGV), even on a static
+  // `<section aria-labelledby=t><h2 id=t>…</h2><label for=f>…</label><input id=f></section>`. A Playwright/Gecko bug.
+  await page.locator(INBOX).getByRole("textbox", { name: "제목" }).fill("변경");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+  await check();
+  await page.locator(INBOX).getByRole("button", { name: "버리고 닫기" }).click();
   await page.setViewportSize({ width: 390, height: 800 });
   await row(page, 2, TEAM).click();
   await page.waitForTimeout(600);

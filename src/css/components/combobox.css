@@ -1,0 +1,72 @@
+/* Combobox: a text input in the field box with a chevron, and a listbox on a manual popover lined up under the box.
+   It stays under the box on a phone too (no bottom sheet: the on-screen keyboard would cover it). The panel grows out
+   of the corner nearest the box and leaves faster; one highlight glides between options. TagInput's suggestions use
+   the same list. */
+.combobox { cursor: text; }
+.combobox-toggle > svg { transition: rotate var(--dur-slow) var(--ease-spring); }
+.combobox:has([aria-expanded="true"]) .combobox-toggle > svg { rotate: 180deg; }
+
+.combobox-list {
+  --shift: calc(-1 * var(--rise));
+  position: fixed; inset: auto; margin: 0; padding: 4px;
+  display: flex; flex-direction: column;
+  max-width: calc(100vw - 16px); overflow: hidden;
+  border: 0; border-radius: var(--radius-lg);
+  background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-2);
+  font: var(--text-base) / var(--text-base--line-height) var(--font-sans); text-align: start;
+  transition: opacity var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete;
+}
+.combobox-list[data-side="above"] { --shift: var(--rise); }
+.combobox-list:popover-open {
+  transition-duration: var(--dur), var(--dur-slow), var(--dur-slow), var(--dur), var(--dur);
+  transition-timing-function: var(--ease-out), var(--ease-spring), var(--ease-spring), linear, linear;
+}
+/* Its own `display: flex` would beat the UA rule that hides a closed popover. */
+.combobox-list:not(:popover-open) { display: none; opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); }
+@starting-style { .combobox-list:popover-open { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); } }
+
+.combobox-options {
+  position: relative; display: grid; flex: 0 1 auto; min-height: 0; max-height: calc(var(--control-md) * 7.5);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.combobox-option {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; gap: 10px; min-height: var(--control-md); padding: 6px 12px;
+  border-radius: var(--radius-sm); cursor: pointer;
+}
+.combobox-option-text { display: grid; flex: 1; min-width: 0; }
+.combobox-option-description { color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+.combobox-option[aria-selected="true"] .combobox-option-text > :first-child { font-weight: 500; }
+.combobox-option > svg { width: var(--icon); height: var(--icon); flex: none; color: var(--color-accent); opacity: 0; scale: 0.6; transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring); }
+.combobox-option[aria-selected="true"] > svg { opacity: 1; scale: 1; }
+.combobox-option[aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; }
+
+/* The one highlight: placed by the component (translate, height), it eases between options without bouncing. */
+.combobox-hl {
+  position: absolute; z-index: 0; inset: 0 0 auto; height: 0;
+  border-radius: var(--radius-sm); background: var(--color-hover); opacity: 0; pointer-events: none;
+  transition: translate var(--dur) var(--ease-out), height var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.combobox-hl[data-on] { opacity: 1; }
+.combobox-hl[data-jump] { transition-property: opacity; }
+
+.combobox-note {
+  display: flex; align-items: center; gap: 8px; min-height: var(--control-md); padding: 0 12px;
+  color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height);
+  animation: st-fade-in var(--dur) var(--ease-out);
+}
+.combobox-spinner {
+  width: var(--icon-sm); height: var(--icon-sm); flex: none; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: st-spin calc(var(--dur-slow) * 3) linear infinite;
+}
+.combobox-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 520px) {
+  .combobox-option { min-height: var(--row); padding-inline: 16px; }
+}
+
+/* Reduced motion: the tokens zero the travel and scale; the panel keeps only a quick fade. */
+:root[data-motion="reduce"] .combobox-list { transition-property: opacity, display, overlay; transition-duration: var(--dur-fast); }
+:root[data-motion="reduce"] :is(.combobox-hl, .combobox-option > svg, .combobox-toggle > svg) { transition-duration: 0s; }
+:root[data-motion="reduce"] .combobox-spinner { animation-duration: calc(var(--dur-slow) * 6); }

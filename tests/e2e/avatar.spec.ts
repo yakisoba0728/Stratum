@@ -1,0 +1,122 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+test.describe.configure({ timeout: 60_000 });
+
+test.beforeEach(async ({ page }) => {
+  // The broken picture fails for sure, whatever the dev server answers for unknown paths.
+  await page.route("**/missing/**", (r) => r.abort());
+  await page.goto("/#avatar");
+  await page.evaluate(() => document.fonts.ready);
+});
+
+/** Reads `read(el)` every frame for `ms` on the first element matching `selector`. */
+const sample = <T,>(page: Page, selector: string, ms: number, read: string) =>
+  page.evaluate(([selector, ms, read]) => new Promise<T[]>((done) => {
+    const el = document.querySelector<HTMLElement>(selector)!;
+    const fn = new Function("el", `return (${read})(el)`) as (el: HTMLElement) => T;
+    const out: T[] = [];
+    const t0 = performance.now();
+    const tick = () => { out.push(fn(el)); if (performance.now() - t0 < ms) requestAnimationFrame(tick); else done(out); };
+    requestAnimationFrame(tick);
+  }), [selector, ms, read] as const);
+
+test("pictures load over the initials; a failed one falls back to initials", async ({ page }) => {
+  const avatars = page.getByTestId("avatars");
+  const jane = avatars.getByRole("img", { name: "Jane Doe" });
+  await expect(jane.locator("img")).not.toHaveAttribute("data-pending");
+  await expect(jane.locator(".avatar-fallback")).toBeHidden();
+  const broken = page.getByTestId("broken");
+  await expect(broken).toHaveAccessibleName("박지훈");
+  await expect(broken.locator("img")).toHaveCount(0);
+  await expect(broken.locator(".avatar-fallback")).toBeVisible();
+  await expect(broken).toHaveText("박");
+  await expect(avatars.getByRole("img", { name: "이서연" })).toHaveText("이");
+  // Sizes: sm 24, md 32, lg 40, xl 56.
+  const widths = await avatars.locator(".avatar").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+  expect(widths).toEqual([24, 32, 40, 56, 40]);
+});
+
+test("the group overlaps its avatars and folds the rest into +N", async ({ page }) => {
+  const group = page.getByTestId("group");
+  await expect(group).toHaveAccessibleName("프로젝트 참여자");
+  await expect(group.locator(".avatar")).toHaveCount(5);
+  await expect(group.getByRole("img", { name: "외 3명" })).toHaveText("+3");
+  const boxes = await group.locator(".avatar").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ l: r.left, r: r.right })));
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i].l).toBeCloseTo(boxes[i - 1].r - 8, 0);
+});
+
+test("skeletons shimmer in step, and stand still under reduced motion", async ({ page }) => {
+  const read = "(el) => getComputedStyle(el).backgroundPositionX";
+  const moving = await sample<string>(page, '[data-testid="card"] .skeleton', 600, read);
+  expect(new Set(moving).size).toBeGreaterThan(5);
+  const inStep = await page.locator('[data-testid="card"] .skeleton').evaluateAll((els) => new Set(els.map((e) => getComputedStyle(e).backgroundPositionX)).size);
+  expect(inStep).toBe(1);
+  await expect(page.getByTestId("card")).toHaveAttribute("aria-busy", "true");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(new Set(await sample<string>(page, '[data-testid="card"] .skeleton', 300, read)).size).toBe(1);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => (document.documentElement.dataset.motion = "reduce"));
+  expect(new Set(await sample<string>(page, '[data-testid="card"] .skeleton', 300, read)).size).toBe(1);
+
+  await page.getByRole("button", { name: "내용 보기" }).click();
+  await expect(page.getByTestId("card")).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByTestId("card").locator(".skeleton")).toHaveCount(0);
+});
+
+const fill = "(el) => { const t = el.getBoundingClientRect(), b = el.firstElementChild.getBoundingClientRect(); return Math.round((b.right - t.left) / t.width * 1000) / 10; }";
+
+test("the bar eases to each new value and reports it", async ({ page }) => {
+  const upload = page.getByTestId("upload");
+  await expect(upload).toHaveAccessibleName("파일 업로드");
+  await expect(upload).toHaveAttribute("aria-valuenow", "40");
+  expect((await sample<number>(page, '[data-testid="upload"]', 0, fill))[0]).toBeCloseTo(40, 0);
+  await page.evaluate(() => document.documentElement.style.setProperty("--dur-slow", "3200ms"));
+  const frames = sample<number>(page, '[data-testid="upload"]', 1500, fill);
+  await page.getByRole("button", { name: "+20%" }).click();
+  const f = await frames;
+  for (let i = 1; i < f.length; i++) expect(f[i]).toBeGreaterThanOrEqual(f[i - 1] - 0.1);
+  expect(f.some((v) => v > 41 && v < 59)).toBe(true);
+  await expect(upload).toHaveAttribute("aria-valuenow", "60");
+  await expect(page.getByTestId("ring")).toHaveAttribute("aria-valuenow", "60");
+  await expect.poll(async () => (await sample<number>(page, '[data-testid="upload"]', 0, fill))[0], { timeout: 8000 }).toBeCloseTo(60, 0);
+});
+
+test("indeterminate bar sweeps and spinner turns; reduced motion holds both still but visible", async ({ page }) => {
+  const sync = page.getByTestId("sync");
+  await expect(sync).toHaveAccessibleName("동기화 준비 중");
+  await expect(sync).not.toHaveAttribute("aria-valuenow");
+  const left = "(el) => Math.round(el.firstElementChild.getBoundingClientRect().left)";
+  expect(new Set(await sample<number>(page, '[data-testid="sync"]', 600, left)).size).toBeGreaterThan(5);
+  const turn = "(el) => getComputedStyle(el).rotate";
+  expect(new Set(await sample<string>(page, '[data-testid="spinner"]', 400, turn)).size).toBeGreaterThan(5);
+
+  for (const mode of ["media", "attr"] as const) {
+    if (mode === "media") await page.emulateMedia({ reducedMotion: "reduce" });
+    else { await page.emulateMedia({ reducedMotion: "no-preference" }); await page.evaluate(() => (document.documentElement.dataset.motion = "reduce")); }
+    expect(new Set(await sample<number>(page, '[data-testid="sync"]', 300, left)).size).toBe(1);
+    expect(new Set(await sample<string>(page, '[data-testid="spinner"]', 300, turn)).size).toBe(1);
+    // Resting: a faint full track, not an empty one.
+    const rest = await sync.evaluate((el) => {
+      const b = el.firstElementChild as HTMLElement;
+      return { w: b.getBoundingClientRect().width / el.getBoundingClientRect().width, o: +getComputedStyle(b).opacity };
+    });
+    expect(rest.w).toBeCloseTo(1, 1);
+    expect(rest.o).toBeGreaterThan(0.2);
+  }
+});
+
+test("no axe violations", async ({ page }) => {
+  expect((await new AxeBuilder({ page }).include("main").analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.getByRole("button", { name: "내용 보기" }).click();
+  expect((await new AxeBuilder({ page }).include("main").analyze()).violations.map((v) => v.id)).toEqual([]);
+});
+
+test("coming back to the page keeps the (cached) pictures", async ({ page }) => {
+  await page.evaluate(() => (location.hash = "badge"));
+  await expect(page.getByTestId("avatars")).toHaveCount(0);
+  await page.evaluate(() => (location.hash = "avatar"));
+  for (const name of ["김민수", "Jane Doe"]) await expect(page.getByTestId("avatars").getByRole("img", { name }).locator("img")).not.toHaveAttribute("data-pending");
+  await expect(page.getByTestId("broken").locator("img")).toHaveCount(0);
+});

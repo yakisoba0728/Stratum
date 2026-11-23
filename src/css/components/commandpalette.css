@@ -1,0 +1,65 @@
+/* CommandPalette: a Dialog (dialog.css does the backdrop, entrance and height morph) placed high on the screen, so a
+   list that shrinks or grows as you type moves only its bottom edge. A search row, the grouped list in the dialog body
+   (it scrolls, with the dialog's fade edges) and a row of key hints. One highlight glides between items.
+   On a phone it hangs from the top edge instead of becoming a bottom sheet, clear of the on-screen keyboard. */
+.dialog.command-palette { margin: 12vh auto auto; max-height: min(76dvh, 560px); }
+.command-palette-search {
+  display: flex; align-items: center; gap: 10px; flex: none; height: calc(var(--control-md) + 12px); padding: 0 16px;
+  border-bottom: 1px solid var(--color-line);
+}
+.command-palette-search > svg { width: var(--icon); height: var(--icon); flex: none; color: var(--color-text-hint); }
+.command-palette-search > input {
+  flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; color: inherit;
+  font: inherit; font-size: var(--text-title); outline: 0;
+}
+.command-palette-search > input::placeholder { color: var(--color-text-hint); }
+.command-palette .dialog-body.command-palette-body { padding: 6px; }
+.command-palette-body > .dialog-content { gap: 0; }
+
+.command-palette-list { position: relative; display: grid; }
+.command-palette-list > [role="group"] { display: grid; }
+.command-palette-list > [role="group"] + [role="group"] { margin-top: 6px; }
+.command-palette-heading { padding: 8px 10px 4px; color: var(--color-text-hint); font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 500; }
+.command-palette-item {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; gap: 10px; min-height: var(--control-md); padding: 6px 10px;
+  border-radius: var(--radius-sm); cursor: pointer;
+}
+.command-palette-item > svg { width: var(--icon); height: var(--icon); flex: none; color: var(--color-text-hint); transition: color var(--dur); }
+.command-palette-item[aria-selected="true"] > svg { color: var(--color-text); }
+.command-palette-item[aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; }
+.command-palette-text { display: grid; flex: 1; min-width: 0; }
+.command-palette-description { color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+.command-palette-keys { display: flex; gap: 3px; flex: none; }
+:is(.command-palette-keys, .command-palette-hints) kbd {
+  min-width: 20px; padding: 1px 5px; border-radius: var(--radius-xs); background: var(--color-surface-2); color: var(--color-text-hint);
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--font-mono); text-align: center;
+}
+.command-palette-hl {
+  position: absolute; z-index: 0; inset: 0 0 auto; height: 0;
+  border-radius: var(--radius-sm); background: var(--color-hover); opacity: 0; pointer-events: none;
+  transition: translate var(--dur) var(--ease-out), height var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.command-palette-hl[data-on] { opacity: 1; }
+.command-palette-hl[data-jump] { transition-property: opacity; }
+.command-palette-empty { padding: 28px 16px; color: var(--color-text-hint); text-align: center; animation: st-fade-in var(--dur) var(--ease-out); }
+.command-palette-hints {
+  display: flex; gap: 16px; flex: none; padding: 8px 16px; border-top: 1px solid var(--color-line);
+  color: var(--color-text-hint); font-size: var(--text-xs); line-height: var(--text-xs--line-height);
+}
+.command-palette-hints > span { display: inline-flex; align-items: center; gap: 3px; }
+.command-palette-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 520px) {
+  .dialog.command-palette {
+    --dialog-scale: var(--scale-from); --dialog-enter-y: calc(-1 * var(--drop)); --dialog-exit-y: calc(-1 * var(--drop) / 2);
+    inset: 8px 8px auto; width: auto; margin: 0; padding-bottom: 0; max-height: calc(100dvh - 16px);
+    border-radius: var(--radius-lg); transform-origin: 50% 0;
+  }
+  .dialog.command-palette::after { content: none; }
+  .command-palette .dialog-body.command-palette-body { padding-top: 6px; }
+  .command-palette-item { min-height: var(--row); }
+  .command-palette-keys, .command-palette-hints { display: none; }
+}
+/* Reduced motion: the tokens zero --drop and --scale-from, so the dialog only fades. */
+:root[data-motion="reduce"] .command-palette-hl { transition-duration: 0s; }

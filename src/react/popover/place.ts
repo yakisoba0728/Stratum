@@ -2,6 +2,7 @@
 // focus return, and the trigger props (popovertarget). Tooltip reads `focusIsQuiet` so a returned focus doesn't pop it.
 import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type Ref } from "react";
 import { returnFocus } from "../internal/focus.js";
+import { dropsAtOnce, easing, ms } from "../internal/motion.js";
 import { mergeRefs } from "../internal/refs.js";
 
 export type Align = "start" | "end";
@@ -67,6 +68,49 @@ export function renderTrigger(trigger: Trigger, props: TriggerProps): ReactNode 
 
 type ToggleLike = Event & { newState?: string };
 
+
+// shortcut: reads rgb()/rgba() serializations only (what a hex or rgb --color-backdrop computes to); a backdrop in
+// another color space gets a wrong-coloured stand-in shadow. Upgrade if the token ever moves to oklch/color-mix.
+const rgba = (color: string) => {
+  const [r = 0, g = 0, b = 0, a = 1] = (color.match(/[\d.]+/g) ?? []).map(Number);
+  return { r, g, b, a };
+};
+
+/**
+ * Where a closing popover drops at once: `data-closing` keeps it displayed (popover.css) for its exit transition, and
+ * a backdrop on screen (the phone sheet's) is drawn by a full-screen shadow that fades out. A close can't be postponed
+ * (light dismiss, Escape and popovertarget hide natively; the closing beforetoggle isn't cancelable). Called from
+ * beforetoggle, while the panel is still where it was. Reopened mid-exit, entering the top layer again would restart
+ * the entrance from @starting-style (a blink to 0): `data-turn` skips that, and the panel turns around from the values
+ * on screen.
+ */
+function hold(panel: HTMLElement, open: boolean, h: { timer?: ReturnType<typeof setTimeout>; runs?: Animation[] }) {
+  if (!dropsAtOnce() || !panel.matches(".menu, .popover")) return; // the panels popover.css holds
+  const cs = getComputedStyle(panel), bd = getComputedStyle(panel, "::backdrop");
+  const leaving = panel.hasAttribute("data-closing"), shaded = !!h.runs?.some((a) => a.id === "shade");
+  // Read before anything is cancelled: these are the values on screen.
+  const now = { opacity: cs.opacity, translate: cs.translate, scale: cs.scale }, shade = shaded ? rgba(cs.boxShadow).a : 0, { r, g, b, a } = rgba(bd.backgroundColor);
+  clearTimeout(h.timer);
+  h.runs?.forEach((x) => x.cancel());
+  h.runs = [];
+  panel.removeAttribute("data-turn");
+  const timing = { duration: ms("--dur"), easing: easing("--ease-out") };
+  if (open) {
+    panel.removeAttribute("data-closing");
+    if (!leaving) return;
+    panel.setAttribute("data-turn", "");
+    const turn = panel.animate([now, { opacity: 1, translate: "0 0", scale: 1 }], timing);
+    turn.finished.then(() => panel.removeAttribute("data-turn"), () => {});
+    h.runs.push(turn);
+    if (shade) h.runs.push(panel.animate([{ opacity: shade / (a || 1) }, { opacity: 1 }], { ...timing, pseudoElement: "::backdrop" }));
+    return;
+  }
+  const alpha = a * Number(bd.opacity), fill = (o: number) => ({ boxShadow: `0 0 0 100vmax rgb(${r} ${g} ${b} / ${o})` });
+  panel.setAttribute("data-closing", "");
+  if (alpha > 0.01) h.runs.push(Object.assign(panel.animate([fill(alpha), fill(0)], timing), { id: "shade" }));
+  h.timer = setTimeout(() => panel.removeAttribute("data-closing"), ms("--dur"));
+}
+
 /** Open state shared by Popover, Menu and Tooltip: controlled with `open`, or uncontrolled from `defaultOpen`. */
 export interface OpenProps {
   /** Controlled: the parent owns the state and updates it from onOpenChange. */
@@ -97,6 +141,7 @@ export function useAnchored(align: Align, onToggle?: (open: boolean, panel: HTML
   onToggleRef.current = onToggle;
   const latest = useRef(options);
   latest.current = options;
+  const held = useRef<{ timer?: ReturnType<typeof setTimeout>; runs?: Animation[] }>({}).current;
 
   useEffect(() => {
     const panel = panelRef.current;
@@ -104,6 +149,7 @@ export function useAnchored(align: Align, onToggle?: (open: boolean, panel: HTML
     // beforetoggle fires synchronously (toggle is queued), so keys pressed right after Escape see the true state.
     const before = (e: ToggleLike) => {
       openRef.current = e.newState === "open";
+      hold(panel, openRef.current, held);
       if (openRef.current && triggerRef.current) place(panel, triggerRef.current, align);
     };
     const toggle = (e: ToggleLike) => {
@@ -129,6 +175,7 @@ export function useAnchored(align: Align, onToggle?: (open: boolean, panel: HTML
     addEventListener("scroll", follow, { capture: true, passive: true });
     addEventListener("resize", follow);
     return () => {
+      clearTimeout(held.timer);
       panel.removeEventListener("beforetoggle", before);
       panel.removeEventListener("toggle", toggle);
       removeEventListener("scroll", follow, { capture: true });

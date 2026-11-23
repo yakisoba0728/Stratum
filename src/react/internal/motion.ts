@@ -46,3 +46,9 @@ export function replayClass(el: HTMLElement, className: string) {
   el.classList.add(className);
   el.addEventListener("animationend", () => el.classList.remove(className), { once: true });
 }
+
+/**
+ * WebKit and Firefox have no `overlay` transition: a closing popover or dialog leaves the top layer (and loses its
+ * ::backdrop and `display`) at once, so its exit never plays. Real browsers only (jsdom has no WAAPI).
+ */
+export const dropsAtOnce = () => typeof CSS !== "undefined" && typeof Element.prototype.animate === "function" && !CSS.supports("overlay", "auto");

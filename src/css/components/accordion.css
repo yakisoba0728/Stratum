@@ -1,0 +1,55 @@
+/* Accordion / Disclosure: .accordion > .accordion-item > (.accordion-header > .accordion-trigger) + .accordion-panel
+   > .accordion-inner > .accordion-body. Open state is `data-state="open"` on the item (and aria-expanded on the
+   trigger), so plain HTML can toggle it. The panel's single grid row eases between 0fr and 1fr: a CSS transition
+   turns around from its current value, so a toggle mid-flight continues from where the panel is.
+   Without JS: <details class="accordion-item" name="…"><summary class="accordion-trigger">…</summary>
+   <div class="accordion-body">…</div></details> (`name` makes a group single-open). Its height eases where the
+   browser can animate to `auto` (interpolate-size); elsewhere it opens at once. */
+.accordion { display: grid; }
+.accordion-item { border-bottom: 1px solid var(--color-line); }
+.accordion-header { margin: 0; font: inherit; }
+
+.accordion-trigger {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--row); padding: 12px 4px;
+  border: 0; background: transparent; color: var(--color-text); text-align: start;
+  font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 500; cursor: pointer;
+  transition: color var(--dur) var(--ease-out);
+}
+.accordion-trigger:hover:not(:disabled) { color: var(--color-accent); }
+.accordion-trigger:focus-visible { outline-offset: -2px; border-radius: var(--radius-sm); }
+.accordion-trigger:disabled { opacity: var(--disabled-opacity); cursor: default; }
+.accordion-title { flex: 1; min-width: 0; }
+/* The chevron turns over and decelerates; it does not bounce. */
+.accordion-chevron { flex: none; width: var(--icon-sm); height: var(--icon-sm); color: var(--color-text-hint); transition: rotate var(--dur-slow) var(--ease-out); }
+:is(.accordion-trigger[aria-expanded="true"], details.accordion-item[open] > .accordion-trigger) > .accordion-chevron { rotate: 180deg; }
+
+/* Height decelerates both ways, as the tabs frame does (an ease-in fold would stall when it turns around mid-flight);
+   closing is shorter. Visibility waits for the fold to finish so the content stays put meanwhile. */
+.accordion-panel {
+  display: grid; grid-template-rows: 0fr; visibility: hidden;
+  transition: grid-template-rows var(--dur) var(--ease-out), visibility 0s var(--dur);
+}
+.accordion-item[data-state="open"] > .accordion-panel {
+  grid-template-rows: 1fr; visibility: visible;
+  transition: grid-template-rows var(--dur-slow) var(--ease-out), visibility 0s;
+}
+.accordion-inner { min-height: 0; overflow: hidden; }
+.accordion-body { padding: 0 4px 16px; color: var(--color-text-hint); }
+
+/* <details>: hide the native marker; the summary is the trigger. */
+details.accordion-item > summary.accordion-trigger { list-style: none; }
+details.accordion-item > summary.accordion-trigger::-webkit-details-marker { display: none; }
+@supports (interpolate-size: allow-keywords) {
+  details.accordion-item { interpolate-size: allow-keywords; }
+  details.accordion-item::details-content {
+    block-size: 0; overflow: clip;
+    transition: block-size var(--dur) var(--ease-out), content-visibility var(--dur) allow-discrete;
+  }
+  details.accordion-item[open]::details-content { block-size: auto; transition: block-size var(--dur-slow) var(--ease-out), content-visibility var(--dur-slow) allow-discrete; }
+}
+
+/* Reduced motion: opens and closes at once. (base.css shortens the transitions under the media query.) */
+:root[data-motion="reduce"] {
+  .accordion-panel, .accordion-item[data-state="open"] > .accordion-panel, .accordion-chevron { transition: none; }
+  details.accordion-item::details-content { transition: none; }
+}

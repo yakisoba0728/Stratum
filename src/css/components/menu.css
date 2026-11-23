@@ -41,7 +41,7 @@
 .menu:popover-open :is(.menu-item, .menu-label, .menu-sep) {
   transition: opacity var(--dur) var(--ease-out) calc(var(--stagger) / 2 * min(var(--i, 0), 6)), background var(--dur), color var(--dur);
 }
-@starting-style { .menu:popover-open :is(.menu-item, .menu-label, .menu-sep) { opacity: 0; } }
+@starting-style { .menu:popover-open:not([data-turn]) :is(.menu-item, .menu-label, .menu-sep) { opacity: 0; } }
 
 /* Trigger chevron: turns over while the menu is open. */
 .menu-chevron { width: var(--icon-sm); height: var(--icon-sm); flex: none; transition: rotate var(--dur-slow) var(--ease-spring); }

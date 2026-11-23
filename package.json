@@ -24,10 +24,12 @@
   "scripts": {
     "tokens": "node scripts/tokens.mjs",
     "dev": "vite --config playground/vite.config.ts",
-    "build": "npm run tokens && tsc -p tsconfig.build.json && vite build --config vite.lib.config.ts",
+    "build": "npm run tokens && node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && vite build --config vite.lib.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "check:pack": "node scripts/check-pack.mjs",
+    "size": "node scripts/size.mjs"
   },
   "peerDependencies": {
     "react": ">=19",

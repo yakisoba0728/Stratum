@@ -1,0 +1,192 @@
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useAnchored } from "../popover/place.js";
+import { glide } from "./glide.js";
+
+export interface ComboboxOption {
+  value: string;
+  label: ReactNode;
+  /** What the filter matches and the input shows once chosen; defaults to the label when it is a string. */
+  textValue?: string;
+  /** A second, quieter line under the label. */
+  description?: ReactNode;
+  disabled?: boolean;
+}
+
+export const optionText = (o: ComboboxOption) => o.textValue ?? (typeof o.label === "string" ? o.label : o.value);
+
+const CHECK = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5" /></svg>
+);
+
+export interface ListboxConfig {
+  /** The options to show (already filtered). */
+  options: ComboboxOption[];
+  selected: (value: string) => boolean;
+  onPick: (option: ComboboxOption) => void;
+  /** Highlight the first option whenever nothing else is, so Enter takes it. */
+  autoActivate: boolean;
+  loading?: boolean;
+  loadingLabel: ReactNode;
+  /** Shown when nothing matches; null closes the list instead. */
+  emptyLabel: ReactNode | null;
+  /** The polite announcement after the options change ("결과 3개"). */
+  statusLabel: (count: number) => string;
+  labelledBy?: string;
+  label?: string;
+}
+
+/**
+ * The popup half of an editable combobox (WAI-ARIA APG, list autocomplete): a listbox on a manual popover under the
+ * anchor, focus kept in the input (aria-activedescendant), one highlight gliding between options. Shared by Combobox
+ * and TagInput's suggestions. The caller owns the text and what a pick means.
+ */
+export function useListbox(c: ListboxConfig) {
+  const [want, setWant] = useState(false);
+  const [active, setActive] = useState<string | null>(null);
+  const nav = useRef(false);
+  const hl = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const { id, panelRef, triggerRef, openRef, open } = useAnchored("start", (now) => {
+    if (now) return;
+    setWant(false);
+    setActive(null);
+    nav.current = false;
+    glide(hl.current, null, list.current);
+  });
+  const listId = `${id}-list`;
+  const optionId = (i: number) => `${id}-${i}`;
+  const enabled = c.options.filter((o) => !o.disabled);
+  const current = enabled.find((o) => o.value === active) ?? (c.autoActivate ? enabled[0] : undefined);
+  const at = current ? c.options.indexOf(current) : -1;
+  const nothing = !c.loading && !c.options.length && c.emptyLabel == null;
+
+  // The popover follows `want` (and closes while there is nothing to show); the highlight follows the active option.
+  useLayoutEffect(() => {
+    const p = panelRef.current, anchor = triggerRef.current;
+    if (!p) return;
+    const on = want && !nothing && p.isConnected;
+    if (anchor) p.style.width = `${anchor.offsetWidth}px`;
+    if (on !== p.matches(":popover-open")) {
+      if (on) p.showPopover();
+      else p.hidePopover();
+    }
+    const el = at >= 0 && on ? document.getElementById(optionId(at)) : null;
+    glide(hl.current, el, list.current);
+  });
+  useLayoutEffect(() => {
+    if (nav.current && at >= 0) document.getElementById(optionId(at))?.scrollIntoView?.({ block: "nearest" });
+  }, [at]);
+
+  const keyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    const isOpen = openRef.current;
+    const n = enabled.length;
+    const i = current ? enabled.indexOf(current) : -1;
+    const go = (to: number) => {
+      e.preventDefault();
+      nav.current = true;
+      setActive(enabled[(to + n) % n]?.value ?? null);
+    };
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const down = e.key === "ArrowDown";
+      if (!isOpen) {
+        // Opens on the chosen option, else the first (↓) or last (↑); Alt+↓ only opens.
+        e.preventDefault();
+        setWant(true);
+        if (e.altKey) return;
+        nav.current = true;
+        return setActive((enabled.find((o) => c.selected(o.value)) ?? (down ? enabled[0] : enabled.at(-1)))?.value ?? null);
+      }
+      if (!n) return e.preventDefault();
+      return go(i < 0 ? (down ? 0 : n - 1) : i + (down ? 1 : -1));
+    }
+    // Home/End move the caret until the arrows have taken the user into the list.
+    if ((e.key === "Home" || e.key === "End") && isOpen && nav.current && n) return go(e.key === "Home" ? 0 : n - 1);
+    if (e.key === "Enter" && isOpen && current) {
+      e.preventDefault();
+      return c.onPick(current);
+    }
+    if (e.key === "Escape" && isOpen) {
+      e.preventDefault();
+      return setWant(false);
+    }
+    if (e.key === "Tab") setWant(false);
+  };
+
+  const pick = (el: Element | null) => {
+    const o = c.options.find((x) => x.value === el?.closest<HTMLElement>("[role=option]")?.dataset.value);
+    if (o && !o.disabled) c.onPick(o);
+  };
+
+  const panel = (
+    // Presses inside keep focus (and the caret) in the input.
+    <div ref={panelRef} id={id} popover="manual" className="combobox-list" onMouseDown={(e) => e.preventDefault()}>
+      <div
+        ref={list}
+        id={listId}
+        role="listbox"
+        aria-labelledby={c.labelledBy}
+        aria-label={c.labelledBy ? undefined : c.label}
+        aria-busy={c.loading || undefined}
+        className="combobox-options"
+        onPointerMove={(e) => {
+          const v = (e.target as Element).closest<HTMLElement>("[role=option]:not([aria-disabled=true])")?.dataset.value;
+          if (v !== undefined && v !== current?.value) {
+            nav.current = false;
+            setActive(v);
+          }
+        }}
+        onClick={(e) => pick(e.target as Element)}
+      >
+        <div ref={hl} className="combobox-hl" aria-hidden />
+        {c.options.map((o, i) => (
+          <div
+            key={o.value}
+            id={optionId(i)}
+            role="option"
+            aria-selected={c.selected(o.value)}
+            aria-disabled={o.disabled || undefined}
+            data-value={o.value}
+            data-active={o === current ? "" : undefined}
+            className="combobox-option"
+          >
+            <span className="combobox-option-text">
+              <span>{o.label}</span>
+              {o.description != null && <span className="combobox-option-description">{o.description}</span>}
+            </span>
+            {CHECK}
+          </div>
+        ))}
+      </div>
+      {c.loading ? (
+        <div className="combobox-note"><span className="combobox-spinner" aria-hidden />{c.loadingLabel}</div>
+      ) : (
+        !c.options.length && <div className="combobox-note">{c.emptyLabel}</div>
+      )}
+    </div>
+  );
+
+  return {
+    open,
+    show: () => setWant(true),
+    hide: () => setWant(false),
+    /** Typing starts over: no option is active (or the first, with autoActivate). */
+    reset: () => {
+      nav.current = false;
+      setActive(null);
+    },
+    keyDown,
+    /** Ref callback for the element the list lines up under. */
+    anchor: (node: HTMLElement | null) => void (triggerRef.current = node),
+    inputProps: {
+      role: "combobox",
+      "aria-expanded": open,
+      "aria-controls": listId,
+      "aria-autocomplete": "list" as const,
+      "aria-activedescendant": open && at >= 0 ? optionId(at) : undefined,
+    },
+    panel,
+    /** Text for a polite live region: the result count while open. */
+    status: !open || c.loading ? "" : c.statusLabel(c.options.length),
+  };
+}
