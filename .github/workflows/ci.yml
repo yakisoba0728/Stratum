@@ -54,6 +54,11 @@ jobs:
           node-version: 24 # lts/* resolved to Node 26, whose binary does not start on the runner image (exit 127)
           cache: npm
       - run: npm ci
+      # Browsers are cached per engine and Playwright version; the system libraries still come from apt each run.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('package-lock.json') }}
       - run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
       - name: playwright test
         env:

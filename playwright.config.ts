@@ -5,6 +5,8 @@ const port = Number(process.env.PW_PORT ?? 5199);
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
+  // CI runners report the host's cores but have a container's memory: 12 browsers got the WebKit job OOM-killed.
+  workers: process.env.CI ? Number(process.env.PW_WORKERS ?? 4) : undefined,
   reporter: [["list"]],
   outputDir: `test-results/${port}`,
   use: { baseURL: `http://127.0.0.1:${port}`, trace: "retain-on-failure" },
