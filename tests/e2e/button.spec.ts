@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, settled } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { expectSlowSpin, reduceMotion } from "./motion.js";
 
@@ -12,7 +12,7 @@ test("click with a real pointer counts once", async ({ page }) => {
   await expect(page.getByTestId("count")).toHaveText("눌린 횟수 1");
 });
 
-test("pressing shrinks the button mid-press and it springs back", async ({ page }) => {
+test("pressing shrinks the button mid-press and it springs back @chromium", async ({ page }) => {
   const b = page.getByTestId("primary-md");
   const box = (await b.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -21,7 +21,7 @@ test("pressing shrinks the button mid-press and it springs back", async ({ page 
   const pressed = await b.evaluate((el) => getComputedStyle(el).scale);
   expect(Number(pressed)).toBeLessThan(1);
   await page.mouse.up();
-  await page.waitForTimeout(600);
+  await settled(page);
   expect(await b.evaluate((el) => getComputedStyle(el).scale)).toMatch(/^(1|none)$/);
 });
 
@@ -39,7 +39,7 @@ test("tokens resolve in both themes and Stratum utilities apply token values", a
   // Colours transition (180ms), so wait for the switch to settle before reading.
   const bg = async (theme: string) => {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.waitForTimeout(400);
+    await settled(page);
     return page.evaluate(() => getComputedStyle(document.querySelector(".btn")!).backgroundColor);
   };
   expect(await bg("light")).toBe("rgb(51, 103, 145)");
@@ -67,7 +67,7 @@ test("tokens resolve in both themes and Stratum utilities apply token values", a
   });
   for (const theme of ["light", "dark"]) {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.waitForTimeout(400);
+    await settled(page);
     const r = await read();
     expect(r.soft).toBe(r.refSoft);
     expect(r.hint).toBe(r.refHint);
@@ -84,7 +84,7 @@ test("tokens resolve in both themes and Stratum utilities apply token values", a
   await expect.poll(async () => (await read()).cols).toBe(1);
 });
 
-test("no axe violations on the page", async ({ page }) => {
+test("no axe violations on the page @chromium", async ({ page }) => {
   const r = await new AxeBuilder({ page }).include("main").analyze();
   expect(r.violations.map((v) => v.id)).toEqual([]);
 });
@@ -100,7 +100,7 @@ test("loading keeps keyboard focus on the button (aria-disabled, not disabled)",
 });
 
 for (const how of ["media", "attr"] as const) {
-  test(`reduced motion (${how}): the loading spinner keeps turning, at half speed`, async ({ page }) => {
+  test(`reduced motion (${how}): the loading spinner keeps turning, at half speed @chromium`, async ({ page }) => {
     await reduceMotion(page, how);
     await expectSlowSpin(page, ".btn-spinner", () => page.getByTestId("busy").click());
   });

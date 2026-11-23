@@ -97,7 +97,7 @@ async function record(page: Page, ms: number) {
 const recorded = (page: Page) => page.evaluate(() => (window as unknown as W).__rec);
 const recordingDone = (page: Page) => page.waitForFunction(() => { const r = (window as unknown as W).__rec; return r.length > 1 && performance.now() - r.at(-1)!.t > 100; }, null, { timeout: 25_000 });
 
-test("enters from below the viewport's bottom edge and lands", async ({ page }) => {
+test("enters from below the viewport's bottom edge and lands @chromium", async ({ page }) => {
   const vh = page.viewportSize()!.height;
   await record(page, 1200);
   await press(page, "saved");
@@ -117,7 +117,7 @@ test("enters from below the viewport's bottom edge and lands", async ({ page }) 
   expect(frames.some((f) => f.cards[0].top < vh && f.cards[0].top > rest.top + 4)).toBe(true);
 });
 
-test("an older card is pushed back a beat after the new one arrives", async ({ page }) => {
+test("an older card is pushed back a beat after the new one arrives @chromium", async ({ page }) => {
   await press(page, "saved");
   await page.waitForTimeout(800);
   await record(page, 1200);
@@ -138,7 +138,7 @@ test("an older card is pushed back a beat after the new one arrives", async ({ p
   expect(Number(end.scale)).toBeCloseTo(0.95, 3);
 });
 
-test("hover fans out every card at its own height; widths and line counts never change mid-flight", async ({ page }) => {
+test("hover fans out every card at its own height; widths and line counts never change mid-flight @chromium", async ({ page }) => {
   await press(page, "burst");
   await expect(live(page)).toHaveCount(5);
   await press(page, "long");
@@ -293,7 +293,7 @@ test("loading turns into its result in place", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText("결제에 실패했습니다. 잠시 뒤 다시 시도하세요.", { timeout: 3000 });
 });
 
-test("reduced motion: no travel, only a fade, and clocks still run", async ({ page }) => {
+test("reduced motion: no travel, only a fade, and clocks still run @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await record(page, 1200);
   await press(page, "saved");
@@ -307,7 +307,7 @@ test("reduced motion: no travel, only a fade, and clocks still run", async ({ pa
   for (const f of frames) expect(Math.abs(f.cards[0].top - frames[0].cards[0].top)).toBeLessThan(1);
 });
 
-test("no axe violations with toasts showing", async ({ page }) => {
+test("no axe violations with toasts showing @chromium", async ({ page }) => {
   await press(page, "error");
   await press(page, "undo");
   await press(page, "saved");
@@ -342,7 +342,7 @@ test("a keyboard dismissal moves focus to the next toast's close button, then ba
 });
 
 for (const how of ["media", "attr"] as const) {
-  test(`reduced motion (${how}): the loading spinner keeps turning, at half speed`, async ({ page }) => {
+  test(`reduced motion (${how}): the loading spinner keeps turning, at half speed @chromium`, async ({ page }) => {
     await reduceMotion(page, how);
     await expectSlowSpin(page, ".toast-spin", () => press(page, "promise"));
   });

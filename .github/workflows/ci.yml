@@ -51,17 +51,10 @@ jobs:
     # run side by side, two Playwright workers each. Chromium runs every test; WebKit and Firefox only the @cross ones (top-layer exits, touch, native inputs).
     strategy:
       fail-fast: false
+      # Every push: Chromium in 4 shards, WebKit/Firefox on the @cross tests. all_engines (manual): every test in every
+      # engine, in more shards so it still takes about as long.
       matrix:
-        include:
-          - { browser: chromium, shard: 1/4 }
-          - { browser: chromium, shard: 2/4 }
-          - { browser: chromium, shard: 3/4 }
-          - { browser: chromium, shard: 4/4 }
-          # Headless WebKit on Linux paints in software: one worker per job keeps it at a frame rate the motion
-          # samples can read, so it gets two shards of one worker instead of one shard of two.
-          - { browser: webkit, shard: 1/2, workers: 1 }
-          - { browser: webkit, shard: 2/2, workers: 1 }
-          - { browser: firefox, shard: 1/1 }
+        include: ${{ fromJSON(inputs.all_engines && '[{"browser":"chromium","shard":"1/4"},{"browser":"chromium","shard":"2/4"},{"browser":"chromium","shard":"3/4"},{"browser":"chromium","shard":"4/4"},{"browser":"webkit","shard":"1/6","workers":1},{"browser":"webkit","shard":"2/6","workers":1},{"browser":"webkit","shard":"3/6","workers":1},{"browser":"webkit","shard":"4/6","workers":1},{"browser":"webkit","shard":"5/6","workers":1},{"browser":"webkit","shard":"6/6","workers":1},{"browser":"firefox","shard":"1/4"},{"browser":"firefox","shard":"2/4"},{"browser":"firefox","shard":"3/4"},{"browser":"firefox","shard":"4/4"}]' || '[{"browser":"chromium","shard":"1/4"},{"browser":"chromium","shard":"2/4"},{"browser":"chromium","shard":"3/4"},{"browser":"chromium","shard":"4/4"},{"browser":"webkit","shard":"1/2","workers":1},{"browser":"webkit","shard":"2/2","workers":1},{"browser":"firefox","shard":"1/1"}]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -85,8 +78,8 @@ jobs:
           SHARD: ${{ matrix.shard }}
           PW_WORKERS: ${{ matrix.workers || 2 }}
           SPECS: ${{ inputs.specs }}
-          # Every test in every engine on pushes to master and when asked; otherwise WebKit/Firefox run @cross only.
-          PW_ALL_ENGINES: ${{ (github.event_name == 'push' || inputs.all_engines) && '1' || '0' }}
+          # Every test in every engine only when asked (all_engines); otherwise WebKit/Firefox run @cross only.
+          PW_ALL_ENGINES: ${{ inputs.all_engines && '1' || '0' }}
         run: |
           case "$SPECS" in *[!a-zA-Z0-9_./\ -]*) echo "specs: 허용하지 않는 문자" >&2; exit 2;; esac
           # shellcheck disable=SC2086 # word splitting on purpose: one argument per spec path

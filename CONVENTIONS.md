@@ -42,7 +42,7 @@ Stratum은 **어떤 앱에나 쓰는 범용 컴포넌트 라이브러리**입니
 - spec은 `@playwright/test`가 아니라 `./fixtures`에서 `test`/`expect`를 가져온다. 페이지는 필요할 때 불러오므로 fixture의 `goto`/`reload`가 `<html data-page>`(페이지가 그려졌다는 표시)를 기다린다.
 - **실제 입력**(`page.mouse`, `page.keyboard`, `locator.click`)으로 시험한다. 애니메이션은 끝난 뒤만이 아니라 **중간 상태를 샘플링**한다(위치·크기·opacity). 빠른 연속 입력, 다시 열기, 닫히는 도중 크기 유지, 동작 줄이기를 확인한다. `@axe-core/playwright`로 위반 0.
 - CI 러너는 느리다(작업당 CPU 2개). 샘플링은 클릭한 시각이 아니라 **움직임이 시작된 순간**부터 재고, 프레임 사이 변화량 검사는 프레임 간격을 감안한다. 애니메이션이 끝나기를 기다릴 때는 고정 `waitForTimeout` 대신 fixture의 `settled(page)`를 쓴다(시간 자체가 시험 대상일 때만 고정 대기).
-- Chromium은 모든 시험을 돌린다. WebKit·Firefox는 제목에 `@cross`가 붙은 시험만 돌린다. `@cross`는 엔진마다 실제로 달라지는 것에만 붙인다: top layer 다시 열기·배경막·Esc 계층, 터치·스와이프, 파일 선택, IME, 예전 엔진 크래시 회귀. master push에서는 3엔진 전체를 돌린다.
+- Chromium은 모든 시험을 돌린다. WebKit·Firefox는 제목에 `@cross`가 붙은 시험만 돌린다. `@cross`는 엔진마다 실제로 달라지는 것에만 붙인다: top layer 다시 열기·배경막·Esc 계층, 터치·스와이프, 파일 선택, IME, 예전 엔진 크래시 회귀. 3엔진 전체는 수동 실행(`all_engines`, `scripts/ci-e2e.sh --all`)에서만 돌린다. 전체 모드에서도 `@chromium`(axe 검사, 모션을 프레임 단위로 재는 시험)은 Chromium에서만 돈다. CI의 WebKit·Firefox는 소프트웨어로 그려 프레임이 드물기 때문이다.
 - axe를 돌리기 전에는 `getByLabel`·`getByRole({ name })` 같은 이름 조회 로케이터를 쓰지 않는다. Firefox에서 Playwright의 이름 조회 뒤 axe가 `ariaLabelledByElements`를 읽으면 페이지가 크래시한다. 포커스는 CSS 로케이터나 `getByTestId`로 준다.
 - 날짜에 기대는 테스트는 DOM 요소가 아니라 값(문자열)을 저장한다. 다음 달로 넘어가면 같은 버튼이 다른 날짜로 다시 쓰인다.
 - 플레이그라운드 페이지는 컴포넌트 CSS를 직접 import하지 않는다(`components/index.css`를 통해 레이어 안에서 적용되어야 실제 사용 환경과 같다).

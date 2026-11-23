@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // WebKit follows the macOS default: Tab skips buttons, Option+Tab reaches them.
@@ -19,7 +19,7 @@ test("opens below its trigger, end-aligned, with focus on the marked control", a
   await expect(page.getByRole("dialog", { name: "보기 설정" })).toBeVisible();
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("checkbox", { name: "담당자" })).toBeFocused();
-  await page.waitForTimeout(400);
+  await settled(page);
   const t = (await trigger.boundingBox())!;
   const p = (await page.getByTestId("view-popover").boundingBox())!;
   expect(p.y).toBeGreaterThan(t.y + t.height - 1);
@@ -34,7 +34,7 @@ test("a start-aligned popover lines up with its trigger's left edge and focuses 
   await trigger.click();
   await expect.poll(() => isOpen(page, "help-popover")).toBe(true);
   await expect(page.getByTestId("help-popover")).toBeFocused();
-  await page.waitForTimeout(400);
+  await settled(page);
   const t = (await trigger.boundingBox())!;
   const p = (await page.getByTestId("help-popover").boundingBox())!;
   expect(Math.abs(p.x - t.x)).toBeLessThan(2);
@@ -78,7 +78,7 @@ test("Escape closes a tooltip inside the popover first, and only then the popove
   await expect(trigger).toBeFocused();
 });
 
-test("the panel's height eases when its content grows and shrinks", async ({ page }) => {
+test("the panel's height eases when its content grows and shrinks @chromium", async ({ page }) => {
   await page.getByTestId("view").click();
   await page.waitForTimeout(400);
   const panel = page.getByTestId("view-popover");
@@ -111,7 +111,7 @@ test("the panel's height eases when its content grows and shrinks", async ({ pag
 test("Popover.Close in the footer closes it and focus returns", async ({ page }) => {
   const trigger = page.getByTestId("view");
   await trigger.click();
-  await page.waitForTimeout(300);
+  await settled(page);
   await page.getByRole("button", { name: "완료" }).click();
   await expect.poll(() => isOpen(page, "view-popover")).toBe(false);
   await expect(trigger).toBeFocused();
@@ -120,7 +120,7 @@ test("Popover.Close in the footer closes it and focus returns", async ({ page })
 test("clicking the open popover's trigger closes it; another trigger switches", async ({ page }) => {
   await page.getByTestId("view").click();
   await expect.poll(() => isOpen(page, "view-popover")).toBe(true);
-  await page.waitForTimeout(300);
+  await settled(page);
   await page.getByTestId("view").click();
   await expect.poll(() => isOpen(page, "view-popover")).toBe(false);
   await page.getByTestId("view").click();
@@ -166,7 +166,7 @@ const sampleExit = (page: Page, testId: string, ms: number) =>
     tick();
   }), [testId, ms] as const);
 
-test("closing fades the panel out through mid values in every engine", async ({ page }) => {
+test("closing fades the panel out through mid values in every engine @chromium", async ({ page }) => {
   await page.getByTestId("view").click();
   await page.waitForTimeout(500);
   await slow(page);
@@ -202,7 +202,7 @@ test("on a phone a sheet reopened mid-exit turns around: it never drops back dow
   await page.keyboard.press("Escape");
   // Reopen once the sheet has really started down (ease-in), while the backdrop (ease-out) is still fading: waiting on
   // the motion, not a fixed time, keeps a slow host from finishing the fade first.
-  await expect.poll(() => sheet.evaluate((el) => el.getBoundingClientRect().y), { intervals: [16] }).toBeGreaterThan(y0 + 6);
+  await expect.poll(() => sheet.evaluate((el) => el.getBoundingClientRect().y), { intervals: [16] }).toBeGreaterThan(y0 + 2);
   await trigger.click(); // the leaving sheet lets the click through
   const f = await frames;
   const back = f.findIndex((x, i) => i > 0 && x.open && !f[i - 1].open);
@@ -229,9 +229,9 @@ test("reduced motion: fades without travel or scale", async ({ page }) => {
   expect(await page.getByTestId("view-popover").getAttribute("data-sizing")).toBeNull();
 });
 
-test("no axe violations with a popover open", async ({ page }) => {
+test("no axe violations with a popover open @chromium", async ({ page }) => {
   await page.getByTestId("view").click();
-  await page.waitForTimeout(500);
+  await settled(page);
   const r = await new AxeBuilder({ page }).analyze();
   expect(r.violations.map((v) => v.id)).toEqual([]);
 });

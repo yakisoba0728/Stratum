@@ -39,7 +39,7 @@ const samples = (page: Page) =>
     return w.__s;
   });
 
-test("shows after the pointer rests on the link, beside it, rising into place", async ({ page }) => {
+test("shows after the pointer rests on the link, beside it, rising into place @chromium", async ({ page }) => {
   const link = page.getByTestId("link-haneul");
   const box = (await link.boundingBox())!;
   // Timed in the page: the round trips of a loaded test run would blur a check made from outside.
@@ -69,7 +69,7 @@ test("shows after the pointer rests on the link, beside it, rising into place", 
   for (const x of s) expect(x.w).toBe(s[0].w);
 });
 
-test("stays while the pointer crosses into the card and works there; leaves a beat after", async ({ page }) => {
+test("stays while the pointer crosses into the card and works there; leaves a beat after @chromium", async ({ page }) => {
   const link = (await page.getByTestId("link-haneul").boundingBox())!;
   await page.mouse.move(link.x + 10, link.y + link.height / 2);
   await expect.poll(() => shown(page, "card-haneul")).toBe(true);
@@ -188,7 +188,7 @@ test("reduced motion: a fade with no travel", async ({ page }) => {
   expect(["none", "0px", "0px 0px"]).toContain(cs.translate);
 });
 
-test("no axe violations with a card open, and with focus inside it", async ({ page, browserName }) => {
+test("no axe violations with a card open, and with focus inside it @chromium", async ({ page, browserName }) => {
   const link = (await page.getByTestId("link-haneul").boundingBox())!;
   await page.mouse.move(link.x + 10, link.y + 5);
   await expect.poll(() => shown(page, "card-haneul")).toBe(true);

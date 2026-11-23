@@ -52,7 +52,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const id of pages) {
-  test(`${id}: no axe violations in dark`, async ({ page }) => {
+  test(`${id}: no axe violations in dark @chromium`, async ({ page }) => {
     await dark(page, id);
     await axe(page);
   });
@@ -113,7 +113,7 @@ const overlays: { name: string; id: string; open: (page: Page) => Promise<unknow
   { name: "date picker", id: "datepicker", open: (p) => p.locator('[data-testid="form"] button[aria-label="달력 열기"]').first().click(), within: ":popover-open" },
 ];
 for (const o of overlays) {
-  test(`${o.name}: open in dark, raised and with no axe violations`, async ({ page }) => {
+  test(`${o.name}: open in dark, raised and with no axe violations @chromium`, async ({ page }) => {
     await dark(page, o.id);
     await o.open(page);
     const panel = page.locator(o.within).first();
@@ -123,7 +123,7 @@ for (const o of overlays) {
   });
 }
 
-test("toasts: every tone passes axe in dark", async ({ page }) => {
+test("toasts: every tone passes axe in dark @chromium", async ({ page }) => {
   await dark(page, "toast");
   for (const id of ["saved", "error", "undo", "info"]) await page.locator(`[data-testid="${id}"]`).click();
   const b = (await page.locator(".toast").last().boundingBox())!;

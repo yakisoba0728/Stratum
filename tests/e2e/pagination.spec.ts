@@ -50,7 +50,7 @@ test("phone width: only the arrows and “page / count” remain", async ({ page
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations.map((v) => v.id)).toEqual([]);
 });
 
-test("no axe violations", async ({ page }) => {
+test("no axe violations @chromium", async ({ page }) => {
   await expect(page.getByTestId("controlled").locator(".pagination-status")).toBeHidden();
   const r = await new AxeBuilder({ page }).include("main").analyze();
   expect(r.violations.map((v) => v.id)).toEqual([]);
@@ -96,7 +96,7 @@ test("link mode with a router Link: Enter walks the pages without a load, focus 
   expect(await page.evaluate(() => (window as { mark?: number }).mark)).toBe(1); // never reloaded
 });
 
-test("link mode: no axe violations", async ({ page }) => {
+test("link mode: no axe violations @chromium", async ({ page }) => {
   await page.locator('[data-testid="router"] .pagination-next').focus();
   const r = await new AxeBuilder({ page }).include('[aria-labelledby="links-h"]').analyze();
   expect(r.violations.map((v) => v.id)).toEqual([]);

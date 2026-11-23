@@ -47,7 +47,7 @@ const thumbX = (page: Page, id: string, i = 0) =>
     return b.left + b.width / 2 - el.parentElement!.getBoundingClientRect().left;
   });
 
-test("pressing the track glides the thumb there, caught mid-flight", async ({ page }) => {
+test("pressing the track glides the thumb there, caught mid-flight @chromium", async ({ page }) => {
   await slow(page);
   const t = await track(page, "volume");
   const samples = sample(page, thumb("volume"), "left");
@@ -66,7 +66,7 @@ test("pressing the track glides the thumb there, caught mid-flight", async ({ pa
   expect(await page.locator(`${thumb("volume")} .slider-bubble`).evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
 });
 
-test("dragging follows the pointer exactly and shows the bubble", async ({ page }) => {
+test("dragging follows the pointer exactly and shows the bubble @chromium", async ({ page }) => {
   await slow(page);
   const t = await track(page, "volume");
   const box = (await page.locator(thumb("volume")).boundingBox())!;
@@ -111,7 +111,7 @@ test("keyboard: arrows, PageUp/PageDown, Home/End; the bubble and ring show on k
   await expect(s).toHaveAttribute("aria-valuetext", "0%");
 });
 
-test("rapid key presses end where the value is", async ({ page }) => {
+test("rapid key presses end where the value is @chromium", async ({ page }) => {
   await slow(page);
   const s = page.getByRole("slider", { name: "음량" });
   await s.focus();
@@ -173,7 +173,7 @@ test("marks light up inside the fill; a disabled slider ignores the pointer", as
   await expect(off).toHaveValue("30");
 });
 
-test("reduced motion: the thumb jumps to the press", async ({ page }) => {
+test("reduced motion: the thumb jumps to the press @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await slow(page);
   const t = await track(page, "volume");
@@ -210,7 +210,7 @@ test.describe("vertical", () => {
       return el.parentElement!.getBoundingClientRect().bottom - (b.top + b.height / 2);
     });
 
-  test("pressing the track glides the thumb up, caught mid-flight; dragging follows exactly", async ({ page }) => {
+  test("pressing the track glides the thumb up, caught mid-flight; dragging follows exactly @chromium", async ({ page }) => {
     await slow(page);
     await page.getByTestId("eq-0").scrollIntoViewIfNeeded(); // below the fold; page.mouse does not scroll
     const t = await track(page, "eq-0"); // -12…12, at 0
@@ -261,7 +261,7 @@ test.describe("vertical", () => {
     await expect.poll(() => thumbUp(page, "eq-range", 0)).toBeCloseTo(t.height * 0.7, 0);
   });
 
-  test("reduced motion: the thumb jumps", async ({ page }) => {
+  test("reduced motion: the thumb jumps @chromium", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await slow(page);
     await page.getByTestId("eq-2").scrollIntoViewIfNeeded(); // below the fold; page.mouse does not scroll
@@ -297,7 +297,7 @@ test.describe("touch @cross", () => {
   });
 });
 
-test("no axe violations (with a keyboard-focused thumb showing its bubble)", async ({ page }) => {
+test("no axe violations (with a keyboard-focused thumb showing its bubble) @chromium", async ({ page }) => {
   // A CSS locator, not getByRole/getByLabel: in Firefox, Playwright's name lookup followed by axe reading
   // ariaLabelledByElements crashes the content process (a Playwright/Gecko bug, see splitview.spec.ts).
   await page.locator(`[data-testid="volume"] .slider-input`).first().focus();

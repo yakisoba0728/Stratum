@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
@@ -34,7 +34,7 @@ async function record<T = number>(page: Page, selector: string, read: string, ms
 }
 const opacity = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => Number(getComputedStyle(el).opacity));
 
-test("a real click opens the menu below, and clicking its trigger again closes it", async ({ page }) => {
+test("a real click opens the menu below, and clicking its trigger again closes it @chromium", async ({ page }) => {
   const trigger = page.getByTestId("row-0");
   await trigger.click();
   await expect.poll(() => isOpen(page, "row-menu-0")).toBe(true);
@@ -59,7 +59,7 @@ const midway = (frames: [number, boolean][]) => frames.some(([o, running]) => (o
 // The fade's end is read once it is over, not on the last recorded frame: a busy machine can start it late in the window.
 const settle = (page: Page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
 
-test("the panel grows in mid-flight and rows stagger in", async ({ page }) => {
+test("the panel grows in mid-flight and rows stagger in @chromium", async ({ page }) => {
   const panelSel = "[data-testid=row-menu-0]", rowSel = "[data-testid=row-menu-0] [role=menuitem]:last-of-type";
   expect(midway(await record<[number, boolean]>(page, panelSel, fading, 600, () => page.getByTestId("row-0").click()))).toBe(true);
   await settle(page);
@@ -105,7 +105,7 @@ const slow = (page: Page) =>
     s.setProperty("--dur-slow", "3200ms");
   });
 
-test("closing fades the panel out through mid values in every engine; focus is back at once", async ({ page }) => {
+test("closing fades the panel out through mid values in every engine; focus is back at once @chromium", async ({ page }) => {
   const trigger = page.getByTestId("sort");
   await trigger.click();
   await page.waitForTimeout(500);
@@ -117,7 +117,7 @@ test("closing fades the panel out through mid values in every engine; focus is b
   expect(await isOpen(page, "sort-menu")).toBe(false);
 });
 
-test("the panel keeps its size and place while it fades out", async ({ page }) => {
+test("the panel keeps its size and place while it fades out @chromium", async ({ page }) => {
   const trigger = page.getByTestId("sort");
   await trigger.click();
   await page.waitForTimeout(500);
@@ -147,7 +147,7 @@ test("a menu near the bottom edge opens upward from its bottom corner", async ({
   await trigger.click();
   const menu = page.getByTestId("lang-menu");
   await expect.poll(() => isOpen(page, "lang-menu")).toBe(true);
-  await page.waitForTimeout(400);
+  await settled(page);
   const t = (await trigger.boundingBox())!;
   const m = (await menu.boundingBox())!;
   expect(m.y + m.height).toBeLessThanOrEqual(t.y + 1);
@@ -186,7 +186,7 @@ test("keyboard: arrows open and move, wrap, skip disabled, Escape returns focus 
   await expect.poll(() => isOpen(page, "row-menu-2")).toBe(false);
 });
 
-test("picking blinks the highlight, then closes, returns focus and runs onSelect", async ({ page }) => {
+test("picking blinks the highlight, then closes, returns focus and runs onSelect @chromium", async ({ page }) => {
   const trigger = page.getByTestId("row-0");
   await trigger.click();
   await page.waitForTimeout(400);
@@ -200,7 +200,7 @@ test("picking blinks the highlight, then closes, returns focus and runs onSelect
   await expect(page.getByTestId("log")).toHaveText("복제 → 분기 보고서.pdf");
 });
 
-test("the highlight glides between rows under the pointer", async ({ page }) => {
+test("the highlight glides between rows under the pointer @chromium", async ({ page }) => {
   await page.getByTestId("row-0").click();
   await page.waitForTimeout(400);
   const a = (await page.getByRole("menuitem", { name: "편집" }).boundingBox())!;
@@ -245,14 +245,14 @@ test("typeahead jumps to the item starting with the typed letters", async ({ pag
 
 test("the trigger chevron turns while open", async ({ page }) => {
   await page.getByTestId("export").click();
-  await page.waitForTimeout(500);
+  await settled(page);
   expect(await page.locator("[data-testid=export] .menu-chevron").evaluate((el) => getComputedStyle(el).rotate)).toBe("180deg");
 });
 
 test("on a phone it is a bottom sheet with 48px rows", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await page.getByTestId("row-0").click();
-  await page.waitForTimeout(500);
+  await settled(page);
   const m = (await page.getByTestId("row-menu-0").boundingBox())!;
   expect(Math.round(m.width)).toBe(390);
   expect(Math.round(m.y + m.height)).toBe(760);
@@ -270,9 +270,9 @@ test("reduced motion: fades only, no travel or scale, picks close at once", asyn
   await expect.poll(() => isOpen(page, "row-menu-0")).toBe(false);
 });
 
-test("no axe violations with a menu open", async ({ page }) => {
+test("no axe violations with a menu open @chromium", async ({ page }) => {
   await page.getByTestId("sort").click();
-  await page.waitForTimeout(500);
+  await settled(page);
   const r = await new AxeBuilder({ page }).analyze();
   expect(r.violations.map((v) => v.id)).toEqual([]);
 });

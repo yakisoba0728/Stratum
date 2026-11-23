@@ -104,7 +104,7 @@ test("allowCustom keeps typed text; async search shows a loading row, then resul
   await expect(page.getByTestId("log")).toContainText("담당자=강서준");
 });
 
-test("the panel grows in mid-flight and the highlight glides between options", async ({ page }) => {
+test("the panel grows in mid-flight and the highlight glides between options @chromium", async ({ page }) => {
   const read = "[Number(getComputedStyle(el).opacity), el.getAnimations().some((a) => a.transitionProperty === 'opacity' && a.playState === 'running')]";
   const frames = await record<[number, boolean]>(page, ".combobox-list", read, 500, () => city(page).click());
   expect(frames.some(([o, running]) => (o > 0.02 && o < 0.98) || (running && o < 0.98))).toBe(true);
@@ -124,7 +124,7 @@ test("the panel grows in mid-flight and the highlight glides between options", a
   expect(ys.some(([y, running]) => (y > 1 && y < end - 1) || running)).toBe(true);
 });
 
-test("reduced motion: the highlight jumps, the panel neither moves nor scales", async ({ page }) => {
+test("reduced motion: the highlight jumps, the panel neither moves nor scales @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await city(page).click();
   await page.keyboard.press("ArrowDown");
@@ -151,7 +151,7 @@ test("on a phone the list stays under the box, inside the screen", async ({ page
   expect(h).toBeGreaterThanOrEqual(44);
 });
 
-test("no axe violations, closed or open", async ({ page }) => {
+test("no axe violations, closed or open @chromium", async ({ page }) => {
   await settle(page); // Field hints rise in on mount (field-swap); mid-fade they read as low contrast
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
   await city(page).click();
@@ -164,7 +164,7 @@ test("no axe violations, closed or open", async ({ page }) => {
 });
 
 for (const how of ["media", "attr"] as const) {
-  test(`reduced motion (${how}): the loading spinner keeps turning, at half speed`, async ({ page }) => {
+  test(`reduced motion (${how}): the loading spinner keeps turning, at half speed @chromium`, async ({ page }) => {
     await reduceMotion(page, how);
     await page.getByTestId("who").click();
     await expectSlowSpin(page, ".combobox-spinner", () => page.keyboard.type("서"));

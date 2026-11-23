@@ -189,7 +189,7 @@ test("a touch long press opens it and the release leaves it open (Chromium touch
   expect(await isOpen(page, "file-menu")).toBe(false);
 });
 
-test("no axe violations, closed and open", async ({ page }) => {
+test("no axe violations, closed and open @chromium", async ({ page }) => {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   const row = (await page.getByTestId("file-0").boundingBox())!;
   await page.mouse.click(row.x + 40, row.y + 20, { button: "right" });

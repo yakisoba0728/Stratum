@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from "./fixtures";
+import { test, expect, type Locator, type Page, settled } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // Cross-component rules on one composite screen (playground/pages/integration.tsx): overlays stacked on each other,
@@ -139,7 +139,7 @@ const axe = async (page: Page) => (await new AxeBuilder({ page }).analyze()).vio
 test("a toast fired inside an open Dialog shows above it and is clickable, then returns to the page with its clock intact", async ({ page }) => {
   await trackToasts(page);
   await press(page, "refresh");
-  await page.waitForTimeout(300);
+  await settled(page);
   await press(page, "open-settings");
   const d = page.getByRole("dialog", { name: "프로젝트 설정" });
   await expect(d).toBeVisible();
@@ -150,11 +150,11 @@ test("a toast fired inside an open Dialog shows above it and is clickable, then 
   expect(moved.length).toBe(2);
   expect(moved[1].flat().some((k) => String(k.transform ?? "").startsWith("translateY"))).toBe(false);
 
-  await page.waitForTimeout(400);
+  await settled(page);
   await press(page, "dialog-copy");
   const fresh = card(page, "공유 링크를 복사했습니다.");
   await expect(fresh).toBeVisible();
-  await page.waitForTimeout(800);
+  await settled(page);
   // Hit-testing at the card's centre finds the card: it paints above the panel and its backdrop.
   const box = (await fresh.boundingBox())!;
   expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".toast"), [box.x + box.width / 2, box.y + box.height / 2])).toBe(true);
@@ -195,7 +195,7 @@ test("a Menu item that opens a Dialog: focus lands inside, and returns to the me
   // Pointer.
   await trigger.click();
   await expect.poll(() => isOpen(page, "project-menu")).toBe(true);
-  await page.waitForTimeout(300);
+  await settled(page);
   await page.getByRole("menuitem", { name: "프로젝트 삭제" }).click();
   const confirm = page.getByRole("alertdialog", { name: "프로젝트를 삭제할까요?" });
   await expect(confirm).toBeVisible();
@@ -304,11 +304,11 @@ test("a tooltip shown only by hover lets Escape through: one press closes the di
 test("a Tooltip inside an open Popover sits beside its anchor, paints above the panel and leaves it open", async ({ page }) => {
   await page.getByTestId("view").click();
   await expect.poll(() => isOpen(page, "view-popover")).toBe(true);
-  await page.waitForTimeout(400);
+  await settled(page);
   const anchor = (await page.getByTestId("reset-view").boundingBox())!;
   await page.mouse.move(anchor.x + anchor.width / 2, anchor.y + anchor.height / 2);
   await expect.poll(() => tipShown(page), { timeout: 2000 }).toBe(true);
-  await page.waitForTimeout(300);
+  await settled(page);
   expect(await isOpen(page, "view-popover")).toBe(true);
   const tip = page.locator("#st-tooltip");
   await expect(tip).toContainText("기본값으로 되돌리기");
@@ -340,7 +340,7 @@ test("a Menu inside a Dialog opens below its trigger, above the panel and unclip
   const trigger = page.getByTestId("visibility");
   await trigger.click();
   await expect.poll(() => isOpen(page, "visibility-menu")).toBe(true);
-  await page.waitForTimeout(500);
+  await settled(page);
   const tb = (await trigger.boundingBox())!;
   const m = (await page.getByTestId("visibility-menu").boundingBox())!;
   const vp = page.viewportSize()!;
@@ -360,7 +360,7 @@ test("a Menu inside a Dialog opens below its trigger, above the panel and unclip
   expect(await dialogOpen(page, "settings-dialog")).toBe(true);
   await trigger.click();
   await expect.poll(() => isOpen(page, "visibility-menu")).toBe(true);
-  await page.waitForTimeout(400);
+  await settled(page);
   await page.getByRole("menuitemradio", { name: "나만" }).click();
   await expect.poll(() => isOpen(page, "visibility-menu")).toBe(false);
   await expect(trigger).toContainText("나만");
@@ -383,7 +383,7 @@ const TEXT = {
 async function inBothThemes(page: Page, keys: (keyof typeof TEXT)[]) {
   const read = async (theme: "light" | "dark") => {
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.waitForTimeout(600); // colour transitions settle
+    await settled(page); // colour transitions settle
     return colours(page, keys.map((k) => TEXT[k]));
   };
   const light = await read("light");
@@ -397,7 +397,7 @@ test("switching light ↔ dark with a popover and its tooltip open keeps every t
   await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
   await page.getByTestId("view").click();
   await expect.poll(() => isOpen(page, "view-popover")).toBe(true);
-  await page.waitForTimeout(400);
+  await settled(page);
   const a = (await page.getByTestId("reset-view").boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await expect.poll(() => tipShown(page), { timeout: 2000 }).toBe(true);
@@ -422,7 +422,7 @@ test("switching light ↔ dark with a dialog, a menu in it and toasts open keeps
   await press(page, "dialog-toast");
   await page.getByTestId("visibility").click();
   await expect.poll(() => isOpen(page, "visibility-menu")).toBe(true);
-  await page.waitForTimeout(500);
+  await settled(page);
   const r = await inBothThemes(page, ["dialogTitle", "dialogText", "menuRow", "toast"]);
   expect(await isOpen(page, "visibility-menu")).toBe(true);
   for (const [i, l] of r.light.entries()) {
@@ -439,7 +439,7 @@ test("switching light ↔ dark with a dialog, a menu in it and toasts open keeps
   await page.keyboard.press("Escape");
   await expect.poll(() => dialogOpen(page, "settings-dialog")).toBe(false);
   await page.getByTestId("project-more").click();
-  await page.waitForTimeout(300);
+  await settled(page);
   await page.getByRole("menuitem", { name: "프로젝트 삭제" }).click();
   await settle(page);
   await press(page, "remove-toast");
@@ -450,7 +450,7 @@ test("switching light ↔ dark with a dialog, a menu in it and toasts open keeps
 
 // ---- reduced motion -------------------------------------------------------------------------------------------------
 
-test("reduced motion: across the page, overlays, toasts, tabs and the selection bar only fade", async ({ page }) => {
+test("reduced motion: across the page, overlays, toasts, tabs and the selection bar only fade @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const RECT = "getComputedStyle(el).display === 'none' || Number(getComputedStyle(el).opacity) < 0.01 ? null : (() => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 2) / 2); })()";
   const still = (rects: (number[] | null)[], what: string) => {
@@ -545,22 +545,22 @@ test("keyboard only: Tab walks the page in reading order with no trap, the popov
 
 const STATES: [string, (page: Page) => Promise<void>][] = [
   ["the page at rest", async () => {}],
-  ["the popover open", async (page) => { await page.getByTestId("view").click(); await page.waitForTimeout(500); }],
-  ["the menu open", async (page) => { await page.getByTestId("project-more").click(); await page.waitForTimeout(500); }],
+  ["the popover open", async (page) => { await page.getByTestId("view").click(); await settled(page); }],
+  ["the menu open", async (page) => { await page.getByTestId("project-more").click(); await settled(page); }],
   ["the dialog open with a menu and a toast", async (page) => {
     await press(page, "open-settings");
     await settle(page);
     await press(page, "dialog-toast");
     await page.getByTestId("visibility").click();
-    await page.waitForTimeout(600);
+    await settled(page);
   }],
   ["the danger confirm open with a danger toast", async (page) => {
     await page.getByTestId("project-more").click();
-    await page.waitForTimeout(300);
+    await settled(page);
     await page.getByRole("menuitem", { name: "프로젝트 삭제" }).click();
     await settle(page);
     await press(page, "remove-toast");
-    await page.waitForTimeout(600);
+    await settled(page);
   }],
   ["rows selected, toasts fanned out, dark theme", async (page) => {
     await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
@@ -568,21 +568,21 @@ const STATES: [string, (page: Page) => Promise<void>][] = [
     await page.getByRole("checkbox", { name: "박서연 선택" }).click();
     await press(page, "message");
     await press(page, "copy-link");
-    await page.waitForTimeout(400);
+    await settled(page);
     const b = (await page.locator(".toast").last().boundingBox())!;
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-    await page.waitForTimeout(600);
+    await settled(page);
   }],
 ];
 for (const [name, setup] of STATES)
-  test(`no axe violations with ${name}`, async ({ page }) => {
+  test(`no axe violations with ${name} @chromium`, async ({ page }) => {
     await setup(page);
     expect(await axe(page)).toEqual([]);
   });
 
 // ---- the user-reported regressions, in this context -----------------------------------------------------------------
 
-test("regression: a dialog opened from a menu keeps its size and column layout while it closes", async ({ page }) => {
+test("regression: a dialog opened from a menu keeps its size and column layout while it closes @chromium", async ({ page }) => {
   await page.getByTestId("project-more").click();
   await page.waitForTimeout(300);
   await page.getByRole("menuitem", { name: "프로젝트 삭제" }).click();
@@ -626,7 +626,7 @@ test("regression: the open menu's trigger closes it, and reopening mid-fade does
   if (stayedUp) for (const [, o] of samples) expect(o).toBeGreaterThanOrEqual(before - 0.001);
 });
 
-test("regression: toasts enter from the bottom edge; fanning out keeps each card's width and line count and shows them all", async ({ page }) => {
+test("regression: toasts enter from the bottom edge; fanning out keeps each card's width and line count and shows them all @chromium", async ({ page }) => {
   await trackToasts(page);
   // A selection first, so the bar's "메시지 보내기" can add two more toasts later without waiting for it to slide up.
   await page.getByRole("checkbox", { name: "이도윤 선택" }).click();
@@ -695,7 +695,7 @@ test("regression: each toast keeps its own clock; hover pauses without a reset; 
   expect(await unpaused(page, "공유 링크를 복사했습니다.")).toBeLessThan(7500); // …before its own 8s were up
 });
 
-test("regression: the tab underline never overshoots, and rapid switching over a table doesn't stack", async ({ page }) => {
+test("regression: the tab underline never overshoots, and rapid switching over a table doesn't stack @chromium", async ({ page }) => {
   const list = page.getByTestId("project-tabs");
   const edges = (ms: number) =>
     page.evaluate((ms) => new Promise<{ l: number; r: number }[]>((done) => {
@@ -765,9 +765,9 @@ test("a selection inside a tab panel drives the selection bar, survives a tab sw
   await expect(bar).toHaveAttribute("data-state", "open");
   await expect(bar).toContainText("2명 선택됨");
   await page.getByRole("tab", { name: "일정" }).click();
-  await page.waitForTimeout(600);
+  await settled(page);
   await page.getByRole("tab", { name: /팀원/ }).click();
-  await page.waitForTimeout(600);
+  await settled(page);
   await expect(bar).toHaveAttribute("data-state", "open");
   // The bar sits inside the card, over its footer.
   const cardBox = (await page.getByTestId("members").boundingBox())!;
@@ -840,7 +840,7 @@ test("the project page lives in the shell's main area; the nav switches pages an
   expect(await page.evaluate(() => (window as unknown as { __ctx: unknown[] }).__ctx)).toEqual([{ prevented: false, inNav: true }]);
   const b = (await page.getByTestId("nav-settings").boundingBox())!;
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-  await page.waitForTimeout(900);
+  await settled(page);
   expect(await tipShown(page)).toBe(false);
 
   // Pages switch from the nav; the header's title follows.
@@ -920,7 +920,7 @@ test("a Select inside a Dialog: Escape closes only the listbox, the next one the
   await expect(page.getByTestId("open-rules")).toBeFocused();
 });
 
-test("a docked SaveBar and the toast stack: toasts sit above the bar while it rises, rests and leaves; both stay clickable", async ({ page }) => {
+test("a docked SaveBar and the toast stack: toasts sit above the bar while it rises, rests and leaves; both stay clickable @chromium", async ({ page }) => {
   await go(page, "settings");
   await press(page, "settings-toast");
   await expect(card(page, "테스트 알림을 보냈습니다.")).toBeVisible();
@@ -1167,12 +1167,12 @@ const APP_STATES: [string, (page: Page) => Promise<void>][] = [
   }],
 ];
 for (const [name, setup] of APP_STATES)
-  test(`no axe violations with ${name}`, async ({ page }) => {
+  test(`no axe violations with ${name} @chromium`, async ({ page }) => {
     await setup(page);
     expect(await axe(page)).toEqual([]);
   });
 
-test("reduced motion on the composite app: drawer, sheet, SaveBar, toast lift and page switch never translate or scale", async ({ page }) => {
+test("reduced motion on the composite app: drawer, sheet, SaveBar, toast lift and page switch never translate or scale @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const RECT = "getComputedStyle(el).display === 'none' || getComputedStyle(el).visibility === 'hidden' || Number(getComputedStyle(el).opacity) < 0.01 ? null : (() => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 2) / 2); })()";
   const still = (rects: (number[] | null)[], what: string) => {

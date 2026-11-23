@@ -67,7 +67,7 @@ test("skeletons shimmer in step, and stand still under reduced motion", async ({
 
 const fill = "(el) => { const t = el.getBoundingClientRect(), b = el.firstElementChild.getBoundingClientRect(); return Math.round((b.right - t.left) / t.width * 1000) / 10; }";
 
-test("the bar eases to each new value and reports it", async ({ page }) => {
+test("the bar eases to each new value and reports it @chromium", async ({ page }) => {
   const upload = page.getByTestId("upload");
   await expect(upload).toHaveAccessibleName("파일 업로드");
   await expect(upload).toHaveAttribute("aria-valuenow", "40");
@@ -107,7 +107,7 @@ test("indeterminate bar sweeps and spinner turns; reduced motion holds both stil
   }
 });
 
-test("no axe violations", async ({ page }) => {
+test("no axe violations @chromium", async ({ page }) => {
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations.map((v) => v.id)).toEqual([]);
   await page.getByRole("button", { name: "내용 보기" }).click();
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations.map((v) => v.id)).toEqual([]);
@@ -121,7 +121,7 @@ test("coming back to the page keeps the (cached) pictures", async ({ page }) => 
   await expect(page.getByTestId("broken").locator("img")).toHaveCount(0);
 });
 
-test("reduced motion: spinner and ring keep turning, slower; the indeterminate bar pulses in place", async ({ page }) => {
+test("reduced motion: spinner and ring keep turning, slower; the indeterminate bar pulses in place @chromium", async ({ page }) => {
   const ring = '.progress-circle[data-state="indeterminate"] > svg';
   const dur = (sel: string) => page.locator(sel).first().evaluate((el) => parseFloat(getComputedStyle(el).animationDuration));
   const normal = { spinner: await dur('[data-testid="spinner"]'), ring: await dur(ring) };

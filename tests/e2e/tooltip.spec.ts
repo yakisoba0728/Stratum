@@ -82,7 +82,7 @@ test("a short grace keeps it up across a gap, then it hides", async ({ page }) =
   expect(await shown(page)).toBe(false);
 });
 
-test("warm-up: the neighbour shows at once and the bubble glides there", async ({ page }) => {
+test("warm-up: the neighbour shows at once and the bubble glides there @chromium", async ({ page }) => {
   await hover(page, "bold");
   await expect.poll(() => shown(page), { timeout: 1500 }).toBe(true);
   await page.waitForTimeout(300);
@@ -151,7 +151,7 @@ test("a label that changes while shown updates in place", async ({ page }) => {
   await expect(tip(page)).toContainText("알림 소리 켜기");
 });
 
-test("reduced motion: no nudge or scale, and it jumps between anchors instead of gliding", async ({ page }) => {
+test("reduced motion: no nudge or scale, and it jumps between anchors instead of gliding @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await hover(page, "bold");
   await expect.poll(() => shown(page), { timeout: 1500 }).toBe(true);
@@ -163,7 +163,7 @@ test("reduced motion: no nudge or scale, and it jumps between anchors instead of
   expect(await tip(page).getAttribute("data-glide")).toBeNull();
 });
 
-test("no axe violations with a tooltip showing", async ({ page }) => {
+test("no axe violations with a tooltip showing @chromium", async ({ page }) => {
   await focusNav(page);
   await page.keyboard.press(TAB);
   // Keyboard focus shows the bubble in its focus handler (no hover DELAY), so once the Tab has landed it is up. Under

@@ -91,7 +91,7 @@ test("a mouse click runs an item; a disabled item does nothing; nothing matching
   await expect(page.getByTestId("log")).toHaveText("팀원 목록으로 이동");
 });
 
-test("it fades in, the highlight glides, and the height eases as the list shrinks", async ({ page }) => {
+test("it fades in, the highlight glides, and the height eases as the list shrinks @chromium", async ({ page }) => {
   const fade = await record<[number, boolean] | null>(page, "dialog.command-palette", "[Number(getComputedStyle(el).opacity), el.getAnimations().some((a) => a.playState === 'running')]", 500, () => page.keyboard.press("ControlOrMeta+k"));
   expect(fade.some((f) => f && ((f[0] > 0.02 && f[0] < 0.98) || (f[1] && f[0] < 0.98)))).toBe(true);
   await settle(page);
@@ -112,7 +112,7 @@ test("it fades in, the highlight glides, and the height eases as the list shrink
   expect(Math.abs(after.y - before.y)).toBeLessThan(1);
 });
 
-test("reduced motion: no travel or growth on open, the highlight jumps", async ({ page }) => {
+test("reduced motion: no travel or growth on open, the highlight jumps @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const frames = await record<[string, string] | null>(page, "dialog.command-palette", "[getComputedStyle(el).translate, getComputedStyle(el).scale]", 300, () => page.keyboard.press("ControlOrMeta+k"));
   for (const f of frames) if (f) {
@@ -137,7 +137,7 @@ test("on a phone it hangs from the top edge, inside the screen", async ({ page }
   await expect(search(page)).toBeFocused();
 });
 
-test("no axe violations while open, and with nothing matching", async ({ page }) => {
+test("no axe violations while open, and with nothing matching @chromium", async ({ page }) => {
   await open(page);
   await settle(page);
   expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);

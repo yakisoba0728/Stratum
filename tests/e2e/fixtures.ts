@@ -26,8 +26,14 @@ export type { Page, Locator, ConsoleMessage, TestInfo } from "@playwright/test";
  * itself is what is tested (a delay, a lifetime, "nothing happens for N ms").
  */
 export async function settled(page: Page, timeout = 5000) {
+  // Two frames first: right after an action the transition it causes may not have started yet.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  // Long ones (a toast's 5–8 s countdown, a spinner) are not waited for: only UI motion, which is well under 1.5 s.
   await page.waitForFunction(
-    () => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity),
+    () => document.getAnimations().every((a) => {
+      const t = a.effect?.getComputedTiming();
+      return a.playState !== "running" || !t || t.iterations === Infinity || Number(t.duration) * Number(t.iterations ?? 1) > 1500;
+    }),
     undefined,
     { timeout, polling: "raf" },
   );

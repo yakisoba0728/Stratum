@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.describe.configure({ timeout: 60_000 });
@@ -39,7 +39,7 @@ const sampleHeights = async (page: Page, name: string, ms: number) => (await sam
 const panelOf = (page: Page, name: string) => page.getByRole("region", { name, includeHidden: true });
 const full = (page: Page, name: string) => panelOf(page, name).evaluate((p) => (p.firstElementChild as HTMLElement).scrollHeight);
 
-test("opening eases the height up from 0 and closing folds it back, both through intermediate frames", async ({ page }) => {
+test("opening eases the height up from 0 and closing folds it back, both through intermediate frames @chromium", async ({ page }) => {
   const multi = page.getByTestId("multi");
   const target = await full(page, "첨부 파일 3개");
   expect(target).toBeGreaterThan(20);
@@ -167,7 +167,7 @@ test("CSS-only <details name>: one open at a time; the height eases where the en
   expect(new Set(h.map(Math.round)).size).toBeGreaterThan(4);
 });
 
-test("reduced motion: opens and closes at once", async ({ page }) => {
+test("reduced motion: opens and closes at once @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await slowMotion(page); // even with long tokens nothing travels
   const target = await full(page, "참여자");
@@ -178,10 +178,10 @@ test("reduced motion: opens and closes at once", async ({ page }) => {
   expect(h.at(-1)).toBeCloseTo(target, 0);
 });
 
-test("no axe violations, closed and open", async ({ page }) => {
+test("no axe violations, closed and open @chromium", async ({ page }) => {
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations.map((v) => v.id)).toEqual([]);
   await page.getByTestId("multi").getByRole("button", { name: "첨부 파일 3개" }).click();
   await page.getByTestId("disclosure").getByRole("button", { name: "고급 옵션" }).click();
-  await page.waitForTimeout(500);
+  await settled(page);
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations.map((v) => v.id)).toEqual([]);
 });

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { expectSlowSpin, reduceMotion } from "./motion.js";
 
@@ -36,7 +36,7 @@ const isOpen = (page: Page, testId: string) => listbox(page, testId).evaluate((e
 // How far the bar sits below its docked place (16px above the viewport's bottom edge).
 const barY = "el.getBoundingClientRect().bottom - (innerHeight - 16)";
 
-test("the focus ring grows out of the edge", async ({ page }) => {
+test("the focus ring grows out of the edge @chromium", async ({ page }) => {
   const widths = await record(page, "[data-testid=slug]", "parseFloat(getComputedStyle(el).outlineWidth)", 800, () => page.getByTestId("slug").focus());
   expect(widths.some((w) => w > 0.2 && w < 2.8)).toBe(true);
   await expect.poll(() => page.getByTestId("slug").evaluate((el) => getComputedStyle(el).outlineWidth)).toBe("3px");
@@ -52,7 +52,7 @@ test("the focus ring grows out of the edge", async ({ page }) => {
   }));
 });
 
-test("the textarea grows with its text, eased (sampled while typing)", async ({ page }) => {
+test("the textarea grows with its text, eased (sampled while typing) @chromium", async ({ page }) => {
   const about = page.getByTestId("about");
   await about.click();
   await page.keyboard.press("ControlOrMeta+End");
@@ -74,7 +74,7 @@ test("the textarea grows with its text, eased (sampled while typing)", async ({ 
   await expect(page.locator(".field-count").first()).toHaveText(/^\d+ \/ 200$/);
 });
 
-test("Select: a click opens the listbox under the trigger; keyboard picks; the value swaps in and the chevron turns", async ({ page }) => {
+test("Select: a click opens the listbox under the trigger; keyboard picks; the value swaps in and the chevron turns @chromium", async ({ page }) => {
   const trigger = page.getByTestId("visibility");
   await trigger.click();
   await expect.poll(() => isOpen(page, "visibility")).toBe(true);
@@ -159,7 +159,7 @@ test("Select reopened during its close fade doesn't blink @cross", async ({ page
   await expect.poll(() => listbox(page, "digest").evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
 });
 
-test("number: press and hold repeats, speeds up and stops at the limit; focus stays in the input", async ({ page }) => {
+test("number: press and hold repeats, speeds up and stops at the limit; focus stays in the input @chromium", async ({ page }) => {
   const input = page.getByTestId("daily");
   const inc = page.getByRole("button", { name: "늘리기" }).first();
   await inc.scrollIntoViewIfNeeded();
@@ -183,7 +183,7 @@ test("number: press and hold repeats, speeds up and stops at the limit; focus st
   await expect(input).toHaveValue("95");
 });
 
-test("buttons inside a box keep the focus in its input (reveal, clear)", async ({ page }) => {
+test("buttons inside a box keep the focus in its input (reveal, clear) @chromium", async ({ page }) => {
   const secret = page.getByTestId("secret");
   await secret.click();
   await page.keyboard.type("abcdef");
@@ -225,7 +225,7 @@ test("search: / and ⌘K / Ctrl+K focus it; Escape clears, then leaves @cross", 
   await expect(page.getByTestId("search")).toBeFocused();
 });
 
-test("SaveBar slides up on the first change, the count rolls, 되돌리기 restores and blinks each box", async ({ page }) => {
+test("SaveBar slides up on the first change, the count rolls, 되돌리기 restores and blinks each box @chromium", async ({ page }) => {
   await expect(bar(page)).toHaveAttribute("data-state", "hidden");
   await page.getByTestId("slug").click();
   const ys = await record(page, "[data-testid=savebar]", barY, 900, () => page.keyboard.type("-2"));
@@ -281,7 +281,7 @@ test("a failed save keeps the bar in the error tone with 다시 시도", async (
   await expect(page.locator("code").first()).toHaveText("autumn-offsite");
 });
 
-test("an invalid field blocks the save: it gets focus, its error eases open and its box shakes once", async ({ page }) => {
+test("an invalid field blocks the save: it gets focus, its error eases open and its box shakes once @chromium", async ({ page }) => {
   await page.getByTestId("maxSize").click();
   await page.keyboard.press("ArrowUp");
   const slug = page.getByTestId("slug");
@@ -303,7 +303,7 @@ test("an invalid field blocks the save: it gets focus, its error eases open and 
   await expect(err).not.toHaveAttribute("data-open");
 });
 
-test("guard: leaving with changes shakes the bar and offers 버리고 이동", async ({ page }) => {
+test("guard: leaving with changes shakes the bar and offers 버리고 이동 @chromium", async ({ page }) => {
   await page.getByTestId("slug").fill("winter-offsite");
   await expect(bar(page)).toHaveAttribute("data-state", "dirty");
   await settle(page);
@@ -317,7 +317,7 @@ test("guard: leaving with changes shakes the bar and offers 버리고 이동", a
   await expect(bar(page)).toHaveAttribute("data-state", "hidden");
 });
 
-test("reduced motion: no travel — the bar fades in place, the ring starts at full width", async ({ page }) => {
+test("reduced motion: no travel — the bar fades in place, the ring starts at full width @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const ys = await record(page, "[data-testid=savebar]", barY + " + '|' + getComputedStyle(el).opacity", 300, async () => {
     await page.getByTestId("slug").click();
@@ -331,7 +331,7 @@ test("reduced motion: no travel — the bar fades in place, the ring starts at f
   expect(widths.filter((w) => w > 0 && w < 3)).toEqual([]);
 });
 
-test("no axe violations: at rest, with an error, an open Select and the SaveBar up", async ({ page }) => {
+test("no axe violations: at rest, with an error, an open Select and the SaveBar up @chromium", async ({ page }) => {
   await settle(page);
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   await page.getByTestId("slug").fill("Bad Slug");
@@ -383,7 +383,7 @@ test("closed hint, error and caps-lock rows leave the accessibility tree once co
 test("the textarea re-measures when its own width changes (no window resize), so its height stays right", async ({ page }) => {
   const about = page.getByTestId("about");
   await about.fill("가나다라마바사아자차카타파하 ".repeat(12));
-  await page.waitForTimeout(400);
+  await settled(page);
   const wide = (await about.boundingBox())!.height;
   // Narrower box, same window: the text wraps onto more lines and the height follows (with no ResizeObserver loop).
   await page.evaluate(() => {
@@ -395,7 +395,7 @@ test("the textarea re-measures when its own width changes (no window resize), so
   await expect.poll(async () => (await about.boundingBox())!.height).toBeGreaterThan(wide + 20);
   const mirror = page.locator("[data-testid=about] ~ .field-mirror");
   await expect.poll(() => mirror.evaluate((m) => m.getBoundingClientRect().width)).toBeCloseTo(await about.evaluate((el) => el.getBoundingClientRect().width), 0);
-  await page.waitForTimeout(300);
+  await settled(page);
   expect(await page.evaluate(() => (window as unknown as { __errs: string[] }).__errs)).toEqual([]);
 });
 
@@ -417,7 +417,7 @@ test("a hint that is there from the start doesn't play its swap rise on mount", 
 });
 
 for (const how of ["media", "attr"] as const) {
-  test(`reduced motion (${how}): the SaveBar's saving spinner keeps turning, at half speed`, async ({ page }) => {
+  test(`reduced motion (${how}): the SaveBar's saving spinner keeps turning, at half speed @chromium`, async ({ page }) => {
     await reduceMotion(page, how);
     await page.getByTestId("webhook").click();
     await page.keyboard.press("End");

@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator } from "./fixtures";
+import { test, expect, type Page, type Locator, settled } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // Other suites share the machine; frames can be sparse, so motion-shape tests run the motion tokens 10× slower
@@ -48,7 +48,7 @@ const nextFrame = (page: Page) => page.getByTestId("page-tabs").evaluate((row) =
 const landsOn = (page: Page, testId: string, tab: Locator) =>
   expect.poll(async () => JSON.stringify((await sampleEdges(page, testId, 0))[0]) === JSON.stringify(await box(tab)), { timeout: 8000 }).toBe(true);
 
-test("the underline decelerates into place without overshooting, leading edge first", async ({ page }) => {
+test("the underline decelerates into place without overshooting, leading edge first @chromium", async ({ page }) => {
   const list = page.getByTestId("page-tabs");
   // Real speed: ease-out over 288ms.
   expect(await list.evaluate((el) => getComputedStyle(el).transitionDuration)).toContain("0.288s");
@@ -78,7 +78,7 @@ test("the underline decelerates into place without overshooting, leading edge fi
   await landsOn(page, "page-tabs", list.getByRole("tab", { name: "활동" }));
 });
 
-test("rapid clicks across four tabs never stack animations and end on the last tab", async ({ page }) => {
+test("rapid clicks across four tabs never stack animations and end on the last tab @chromium", async ({ page }) => {
   await slowMotion(page); // every switch is still in flight when the next click lands
   const list = page.getByTestId("page-tabs");
   const sampler = page.evaluate(() => new Promise<number>((done) => {
@@ -107,7 +107,7 @@ test("rapid clicks across four tabs never stack animations and end on the last t
   await landsOn(page, "page-tabs", list.getByRole("tab", { name: "개요" }));
 });
 
-test("the panel frame eases to the new height and the new panel comes in from the travel direction", async ({ page }) => {
+test("the panel frame eases to the new height and the new panel comes in from the travel direction @chromium", async ({ page }) => {
   await slowMotion(page);
   const frame = page.getByTestId("page-frame");
   const h0 = (await frame.boundingBox())!.height;
@@ -134,7 +134,7 @@ test("the panel frame eases to the new height and the new panel comes in from th
   await expect.poll(async () => (await panel.boundingBox())!.x - (await frame.boundingBox())!.x, { timeout: 8000 }).toBe(0);
 });
 
-test("one hover shade follows the pointer between tabs", async ({ page }) => {
+test("one hover shade follows the pointer between tabs @chromium", async ({ page }) => {
   await slowMotion(page);
   const list = page.getByTestId("page-tabs");
   const shadeX = () => list.evaluate((el) => parseFloat(getComputedStyle(el, "::before").translate) || 0);
@@ -170,7 +170,7 @@ test("pressing a tab gives a little and the selected icon takes the accent", asy
   await page.mouse.down();
   await expect.poll(() => t.evaluate((el) => Number(getComputedStyle(el).scale)), { timeout: 8000 }).toBeCloseTo(0.97, 2);
   await page.mouse.up();
-  await page.waitForTimeout(500);
+  await settled(page);
   const [icon, accent] = await t.evaluate((el) => [getComputedStyle(el.querySelector("svg")!).color, getComputedStyle(el.parentElement!, "::after").backgroundColor]);
   expect(icon).toBe(accent);
 });
@@ -219,7 +219,7 @@ test("an overflowing row fades only its hidden side and keeps the selected tab i
   await expect(list).toHaveAttribute("data-fade-left", "");
 });
 
-test("the segmented thumb slides with a soft settle and squeezes while held; the chart follows", async ({ page }) => {
+test("the segmented thumb slides with a soft settle and squeezes while held; the chart follows @chromium", async ({ page }) => {
   await slowMotion(page);
   const seg = page.getByTestId("range");
   const month = seg.getByRole("button", { name: "월" });
@@ -260,7 +260,7 @@ test("dark theme thumb uses --color-thumb", async ({ page }) => {
   expect(thumb).toBe("rgb(54, 57, 64)");
 });
 
-test("a badge count ticks in when it changes", async ({ page }) => {
+test("a badge count ticks in when it changes @chromium", async ({ page }) => {
   await slowMotion(page);
   const badge = page.getByTestId("page-tabs").locator(".tab-badge > span");
   await expect(badge).toHaveText("12");
@@ -284,7 +284,7 @@ test("segmented as a tab list with panels, and as a filter group inside a panel"
   expect(h).toBeLessThanOrEqual(28.5);
 });
 
-test("reduced motion: the indicator is placed at once and panels swap without sliding", async ({ page }) => {
+test("reduced motion: the indicator is placed at once and panels swap without sliding @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await ready(page);
@@ -309,7 +309,7 @@ test("data-motion=reduce after a normal move: the next move lands at once, with 
   expect(first).toEqual(target);
 });
 
-test("no axe violations on the page", async ({ page }) => {
+test("no axe violations on the page @chromium", async ({ page }) => {
   await page.getByTestId("page-tabs").getByRole("tab", { name: /팀원/ }).click();
   await settle(page);
   const r = await new AxeBuilder({ page }).include("main").analyze();

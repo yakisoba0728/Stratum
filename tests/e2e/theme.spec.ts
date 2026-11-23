@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from "./fixtures";
+import { test, expect, type Locator, type Page, settled } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.describe.configure({ timeout: 60_000 });
@@ -226,18 +226,18 @@ test("reset: components keep their intended sizes", async ({ page }) => {
 });
 
 for (const theme of ["light", "dark"]) {
-  test(`no axe violations with every preset (${theme})`, async ({ page }) => {
+  test(`no axe violations with every preset (${theme}) @chromium`, async ({ page }) => {
     await go(page);
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
     for (const id of ["default", "violet", "teal", "orange", "pink"]) {
       await page.getByTestId(`preset-${id}`).click();
-      await page.waitForTimeout(300);
+      await settled(page);
       const r = await new AxeBuilder({ page }).analyze();
       expect(r.violations.map((v) => `${id} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
     }
     // The preview forced to the other scheme than the app.
     await scheme(page, theme === "light" ? "다크" : "라이트");
-    await page.waitForTimeout(300);
+    await settled(page);
     const r = await new AxeBuilder({ page }).analyze();
     expect(r.violations.map((v) => `mixed ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   });

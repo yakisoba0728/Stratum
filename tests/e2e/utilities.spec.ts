@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 
@@ -79,10 +79,10 @@ test("the responsive demo really changes columns at sm and lg", async ({ page })
 });
 
 for (const theme of ["light", "dark"]) {
-  test(`no axe violations (${theme})`, async ({ page }) => {
+  test(`no axe violations (${theme}) @chromium`, async ({ page }) => {
     await go(page);
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
-    await page.waitForTimeout(300);
+    await settled(page);
     const r = await new AxeBuilder({ page }).analyze();
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   });

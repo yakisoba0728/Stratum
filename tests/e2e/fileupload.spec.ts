@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.describe.configure({ mode: "default" });
@@ -107,7 +107,7 @@ test("dragging files over the zone lights it up, mid-transition too, and droppin
   await expect(photos(page).locator("[role=alert]").first()).toContainText("일정.txt");
 });
 
-test("progress eases forward, done turns green, a failure offers retry", async ({ page }) => {
+test("progress eases forward, done turns green, a failure offers retry @chromium", async ({ page }) => {
   await slow(page);
   await page.getByTestId("photos").setInputFiles([png("바다.png"), png("실패-산.png")]);
   // The bar is a Progress: its fill slides in by `translate` (-100% empty, 0 full).
@@ -191,7 +191,7 @@ const noStepOnLeave = (f: Frame[], read: (x: Frame) => number | undefined) => {
   expect(seen).toBeGreaterThan(0);
 };
 
-test("a removed row folds away while the rows below rise into its room, also for two removals in a row", async ({ page }) => {
+test("a removed row folds away while the rows below rise into its room, also for two removals in a row @chromium", async ({ page }) => {
   await page.evaluate(() => document.documentElement.style.setProperty("--dur", "1500ms"));
   await page.getByTestId("photos").setInputFiles([png("a.png"), png("b.png"), png("c.png"), png("d.png")]);
   await expect(rows(page)).toHaveCount(4);
@@ -227,7 +227,7 @@ test("a removed row folds away while the rows below rise into its room, also for
   expect(belowEnd).toBeCloseTo(belowStart - (start[2] - start[0]), 0);
 });
 
-test("removing the first row and then the last leaves no step behind", async ({ page }) => {
+test("removing the first row and then the last leaves no step behind @chromium", async ({ page }) => {
   await page.evaluate(() => document.documentElement.style.setProperty("--dur", "1500ms"));
   const below = () => page.getByTestId("photos-count").evaluate((el) => el.getBoundingClientRect().top);
   const empty = await below();
@@ -247,10 +247,10 @@ test("removing the first row and then the last leaves no step behind", async ({ 
   expect(await below()).toBeCloseTo(empty, 0);
 });
 
-test("no axe violations while a row folds away", async ({ page }) => {
+test("no axe violations while a row folds away @chromium", async ({ page }) => {
   await page.getByTestId("photos").setInputFiles([png("a.png"), png("b.png")]);
   await expect(rows(page)).toHaveCount(2);
-  await page.waitForTimeout(600); // past the rows' entrance (axe would read a half-faded row's contrast)
+  await settled(page); // past the rows' entrance (axe would read a half-faded row's contrast)
   await page.evaluate(() => document.documentElement.style.setProperty("--dur", "6000ms"));
   await page.locator('[aria-labelledby="album-h"] .upload-item:first-child .upload-remove').click();
   await expect(page.locator('[aria-labelledby="album-h"] .upload-item[data-leaving]')).toHaveAttribute("inert");
@@ -274,7 +274,7 @@ test("a required upload in a form: the message and a shake, then the chosen file
   await expect(page.getByTestId("sent")).toHaveText("보냄: 식대.pdf");
 });
 
-test("reduced motion: rows appear without travel and go at once", async ({ page }) => {
+test("reduced motion: rows appear without travel and go at once @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const tr = sample(page, '[aria-labelledby="album-h"] .upload-item', "translate", 1500);
   await page.getByTestId("photos").setInputFiles([png("a.png"), png("b.png")]);
@@ -294,7 +294,7 @@ test("a disabled upload takes nothing", async ({ page }) => {
   await expect(page.locator('[aria-labelledby="locked-h"] .upload-item')).toHaveCount(0);
 });
 
-test("no axe violations, with files, errors and keyboard focus", async ({ page }) => {
+test("no axe violations, with files, errors and keyboard focus @chromium", async ({ page }) => {
   await page.getByTestId("photos").setInputFiles([png("바다.png"), png("실패-산.png"), { name: "메모.txt", mimeType: "text/plain", buffer: Buffer.from("x") }]);
   await expect(photos(page).locator(".upload-item[data-state=error]")).toHaveCount(1, { timeout: 10_000 });
   await page.getByTestId("photos").focus();

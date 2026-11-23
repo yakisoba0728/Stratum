@@ -80,7 +80,7 @@ test("slides in from the end edge; Escape closes and focus returns to the opener
   await expect(opener).toBeFocused();
 });
 
-test("closing slides back out at full size, without a blink or a jump", async ({ page }) => {
+test("closing slides back out at full size, without a blink or a jump @chromium", async ({ page }) => {
   await page.getByTestId("open-end").click();
   await settle(page);
   const before = await open(page).evaluate((el: HTMLElement) => ({ w: el.offsetWidth, h: el.offsetHeight, x: el.getBoundingClientRect().x }));
@@ -105,7 +105,7 @@ test("closing slides back out at full size, without a blink or a jump", async ({
   await expect(open(page)).toHaveCount(0);
 });
 
-test("at real speed the exit runs out to the edge before it is gone", async ({ page }) => {
+test("at real speed the exit runs out to the edge before it is gone @chromium", async ({ page }) => {
   await page.getByTestId("open-end").click();
   await settle(page);
   // How the exit slide ends: run out (transitionend) or cut off when the panel is hidden (transitioncancel). Read from the
@@ -240,7 +240,7 @@ test("a bottom drawer follows a drag on its handle: a short one springs back, a 
   await expect(page.getByTestId("open-bottom")).toBeFocused();
 });
 
-test("reduced motion: no travel, only a fade", async ({ page }) => {
+test("reduced motion: no travel, only a fade @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await sample(page);
   await page.getByTestId("open-end").click();
@@ -252,7 +252,7 @@ test("reduced motion: no travel, only a fade", async ({ page }) => {
   await expect(open(page)).toHaveCount(0);
 });
 
-test("no axe violations while open", async ({ page }) => {
+test("no axe violations while open @chromium", async ({ page }) => {
   await page.getByTestId("open-end").click();
   await settle(page);
   const r = await new AxeBuilder({ page }).include("dialog.drawer[open]").analyze();

@@ -32,7 +32,7 @@ const box = '.field:has([data-testid="labels"]) .tag-input';
 const chips = (page: Page) => page.locator(`${box} .tag-input-list .tag-label`);
 const log = (page: Page) => page.getByTestId("log");
 
-test("Enter and comma add, a duplicate is refused with a shake, Backspace in the empty input removes the last", async ({ page }) => {
+test("Enter and comma add, a duplicate is refused with a shake, Backspace in the empty input removes the last @chromium", async ({ page }) => {
   const input = page.getByTestId("labels");
   await input.click();
   await page.keyboard.type("디자인");
@@ -78,7 +78,7 @@ test("← walks into the chips; arrows move, Delete and Backspace remove, focus 
   await expect(log(page)).toHaveText("라벨=[]");
 });
 
-test("a new chip pops in; a removed one fades out while the rest slide into place", async ({ page }) => {
+test("a new chip pops in; a removed one fades out while the rest slide into place @chromium", async ({ page }) => {
   const input = page.getByTestId("labels");
   await input.click();
   // A frame's scale, and whether the pop is running then (a busy machine may skip the middle frames).
@@ -101,7 +101,7 @@ test("a new chip pops in; a removed one fades out while the rest slide into plac
   await expect(page.locator(`${box} .tag-ghosts > *`)).toHaveCount(0);
 });
 
-test("reduced motion: no pop, no ghost, no slide", async ({ page }) => {
+test("reduced motion: no pop, no ghost, no slide @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByTestId("labels").click();
   const frames = await record<[number, number]>(page, box, "[el.querySelectorAll('.tag-ghosts > .tag').length, el.querySelector('[data-tag=\"문서\"]').getBoundingClientRect().left]", 300, () =>
@@ -153,7 +153,7 @@ const paste = (page: Page, selector: string, text: string) =>
     el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
   }, text);
 
-test("validate: a refused value shakes the box, shows its reason as an error and stays to be fixed", async ({ page }) => {
+test("validate: a refused value shakes the box, shows its reason as an error and stays to be fixed @chromium", async ({ page }) => {
   const input = page.getByTestId("invite");
   await input.click();
   await page.keyboard.type("jisu");
@@ -173,7 +173,7 @@ test("validate: a refused value shakes the box, shows its reason as an error and
   await expect(inviteChips(page)).toHaveText(["minji@example.com", "jisu@example.com"]);
 });
 
-test("max: a pasted list fills up to the limit, the input locks with a note, Backspace opens it again", async ({ page }) => {
+test("max: a pasted list fills up to the limit, the input locks with a note, Backspace opens it again @chromium", async ({ page }) => {
   const input = page.getByTestId("invite");
   await input.click();
   await paste(page, '[data-testid="invite"]', "a@team.io, 오타, b@team.io, c@team.io, d@team.io");
@@ -200,7 +200,7 @@ test("max: a pasted list fills up to the limit, the input locks with a note, Bac
   await expect(inviteChips(page)).toHaveText(["minji@example.com", "a@team.io", "b@team.io", "e@team.io"]);
 });
 
-test("reduced motion: a refusal does not shake", async ({ page }) => {
+test("reduced motion: a refusal does not shake @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByTestId("invite").click();
   await page.keyboard.type("x");
@@ -209,7 +209,7 @@ test("reduced motion: a refusal does not shake", async ({ page }) => {
   await expect(page.locator(`${invite} .field-reveal[data-open] [role=alert]`)).toHaveCount(1);
 });
 
-test("no axe violations, with chips focused and suggestions open", async ({ page }) => {
+test("no axe violations, with chips focused and suggestions open @chromium", async ({ page }) => {
   await settle(page);
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
   await page.getByTestId("labels").click();
@@ -221,7 +221,7 @@ test("no axe violations, with chips focused and suggestions open", async ({ page
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
 });
 
-test("no axe violations with a refusal and the limit note showing", async ({ page }) => {
+test("no axe violations with a refusal and the limit note showing @chromium", async ({ page }) => {
   await page.getByTestId("invite").click();
   await paste(page, '[data-testid="invite"]', "a@b.co, c@d.co, e@f.co, 틀림");
   await expect(page.locator(`${invite} .field-reveal[data-open] [role=alert]`)).toHaveText("틀림: 이메일 주소 형식이 아닙니다.");

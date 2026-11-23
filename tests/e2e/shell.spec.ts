@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // Other suites share the machine; frames can be sparse, so motion-shape tests run the motion tokens 10× slower
@@ -53,7 +53,7 @@ const landsOn = (page: Page, name: string | RegExp) =>
   }, { timeout: 10_000 }).toBe(true);
 
 test.describe("desktop", () => {
-  test("the current-item highlight slides down and decelerates into place, never overshooting, bottom edge first", async ({ page }) => {
+  test("the current-item highlight slides down and decelerates into place, never overshooting, bottom edge first @chromium", async ({ page }) => {
     await landsOn(page, /웹사이트 개편/);
     // Real speed: ease-out over 320ms.
     expect(await page.locator(".nav-ind").evaluate((el) => getComputedStyle(el).transitionDuration)).toContain("0.32s");
@@ -81,7 +81,7 @@ test.describe("desktop", () => {
     await landsOn(page, "홈");
   });
 
-  test("rapid clicks settle on the last item, with one current item and one highlight", async ({ page }) => {
+  test("rapid clicks settle on the last item, with one current item and one highlight @chromium", async ({ page }) => {
     await slowMotion(page);
     for (const name of [/알림/, "홈", /팀원/, "설정", /모바일 앱/]) await link(page, name).click({ delay: 0 });
     await expect(nav(page).locator('.nav-list [aria-current="page"]')).toHaveCount(1);
@@ -91,7 +91,7 @@ test.describe("desktop", () => {
     await expect(page.locator(".page-header-ghost")).toHaveCount(0, { timeout: 10_000 });
   });
 
-  test("a folding group eases its height and the highlight tracks the item that moves", async ({ page }) => {
+  test("a folding group eases its height and the highlight tracks the item that moves @chromium", async ({ page }) => {
     await link(page, "일정").click();
     await landsOn(page, "일정");
     await slowMotion(page);
@@ -130,7 +130,7 @@ test.describe("desktop", () => {
     }, { timeout: 10_000 }).toBe(true);
   });
 
-  test("folding one group leaves another whose items changed meanwhile alone", async ({ page }) => {
+  test("folding one group leaves another whose items changed meanwhile alone @chromium", async ({ page }) => {
     await slowMotion(page);
     const sub = page.locator(".nav-sub");
     // A late-arriving entry (as if loaded after mount).
@@ -145,7 +145,7 @@ test.describe("desktop", () => {
     for (const x of await sampler) expect(x).toBeCloseTo(h, 1);
   });
 
-  test("the hover shade glides between items", async ({ page }) => {
+  test("the hover shade glides between items @chromium", async ({ page }) => {
     await slowMotion(page);
     const a = (await link(page, "홈").boundingBox())!, c = (await link(page, "일정").boundingBox())!;
     await page.mouse.move(a.x + 40, a.y + a.height / 2);
@@ -163,7 +163,7 @@ test.describe("desktop", () => {
     for (const y of ys) expect(y).toBeLessThanOrEqual(y1.t + 0.5);
   });
 
-  test("rail: icons keep their centres while the column narrows, labels fade, rail items get tooltips", async ({ page }) => {
+  test("rail: icons keep their centres while the column narrows, labels fade, rail items get tooltips @chromium", async ({ page }) => {
     await slowMotion(page);
     const icon = link(page, "홈").locator("svg");
     const x0 = await icon.evaluate((el) => el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2);
@@ -208,7 +208,7 @@ test.describe("desktop", () => {
   test("no tooltips outside the rail; ⌘\\ toggles the rail and focus stays on the focused item", async ({ page }) => {
     const b = (await link(page, "일정").boundingBox())!;
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-    await page.waitForTimeout(900);
+    await settled(page);
     expect(await page.evaluate(() => !!document.getElementById("st-tooltip")?.matches(":popover-open"))).toBe(false);
     await link(page, "일정").focus();
     await page.keyboard.press("ControlOrMeta+\\");
@@ -251,7 +251,7 @@ test.describe("desktop", () => {
     await expect(link(page, "홈")).not.toHaveAttribute("data-dim");
   });
 
-  test("a page change cross-fades the title and the rows come in one after another", async ({ page }) => {
+  test("a page change cross-fades the title and the rows come in one after another @chromium", async ({ page }) => {
     await slowMotion(page);
     const sampler = page.evaluate(() => new Promise<{ ghost: number; first: number; late: number }[]>((done) => {
       const out: { ghost: number; first: number; late: number }[] = [], t0 = performance.now();
@@ -271,7 +271,7 @@ test.describe("desktop", () => {
     await expect(page.locator(".page-header-ghost[aria-hidden]")).toHaveCount(0);
   });
 
-  test("a position: fixed element in the page content stays put on screen while the page enters", async ({ page }) => {
+  test("a position: fixed element in the page content stays put on screen while the page enters @chromium", async ({ page }) => {
     await page.evaluate(() => {
       const probe = Object.assign(document.createElement("div"), { id: "fixed-probe" });
       probe.style.cssText = "position: fixed; right: 24px; bottom: 24px; width: 40px; height: 40px";
@@ -297,7 +297,7 @@ test.describe("desktop", () => {
     for (const f of s) expect([f.x, f.y]).toEqual([vp.width - 24 - 40, vp.height - 24 - 40]);
   });
 
-  test("no axe violations, expanded and in the rail", async ({ page }) => {
+  test("no axe violations, expanded and in the rail @chromium", async ({ page }) => {
     const axe = async () => (await new AxeBuilder({ page }).include('[data-testid="shell"]').analyze()).violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join(", ")}`);
     await landsOn(page, /웹사이트 개편/); // settled: axe reads colours mid-fade as they are
     expect(await axe()).toEqual([]);
@@ -411,16 +411,16 @@ test.describe("drawer (≤900px)", () => {
     await expect(menu(page)).toBeFocused();
   });
 
-  test("no axe violations with the drawer open", async ({ page }) => {
+  test("no axe violations with the drawer open @chromium", async ({ page }) => {
     await menu(page).click();
-    await page.waitForTimeout(500);
+    await settled(page);
     const r = await new AxeBuilder({ page }).include('[data-testid="shell"]').analyze();
     expect(r.violations.map((v) => v.id)).toEqual([]);
   });
 });
 
 test.describe("reduced motion", () => {
-  test("the highlight lands at once, the rail snaps, the drawer only fades", async ({ page }) => {
+  test("the highlight lands at once, the rail snaps, the drawer only fades @chromium", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload();
     await ready(page);

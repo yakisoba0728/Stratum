@@ -15,6 +15,6 @@ test("icon, title, description and actions stack centred, and the actions work",
   await expect(e.getByRole("button")).toHaveText(["파일 업로드", "폴더 만들기"]);
 });
 
-test("no axe violations", async ({ page }) => {
+test("no axe violations @chromium", async ({ page }) => {
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations.map((v) => v.id)).toEqual([]);
 });

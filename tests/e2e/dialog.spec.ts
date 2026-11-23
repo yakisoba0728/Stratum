@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { expectSlowSpin, reduceMotion } from "./motion.js";
 
@@ -140,7 +140,7 @@ test("backdrop click closes; a drag that starts inside does not @cross", async (
   await page.mouse.down();
   await page.mouse.move(8, 8, { steps: 6 });
   await page.mouse.up();
-  await page.waitForTimeout(300);
+  await settled(page);
   await expect(dlg(page)).toHaveCount(1);
   await page.mouse.click(8, 8);
   await expect(dlg(page)).toHaveCount(0);
@@ -172,7 +172,7 @@ test("while busy, Escape and the backdrop are refused with a nudge, then the con
   await expect(page.getByTestId("open-busy")).toBeFocused();
 });
 
-test("typed phrase: wrong Enter shakes and shows an error, growing the panel smoothly", async ({ page }) => {
+test("typed phrase: wrong Enter shakes and shows an error, growing the panel smoothly @chromium", async ({ page }) => {
   await page.getByTestId("open-typed").click();
   const field = dlg(page).getByRole("textbox", { name: /launch-site/ });
   await expect(field).toBeFocused();
@@ -237,7 +237,7 @@ test("form in a dialog: first field focused, inline validation, submit closes", 
   await expect(page.getByTestId("log")).toHaveText("someone@example.com님에게 편집자 권한으로 초대를 보냈습니다.");
 });
 
-test("on a phone it is a bottom sheet that slides up without growing", async ({ page }) => {
+test("on a phone it is a bottom sheet that slides up without growing @chromium", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await slow(page);
   await sample(page);
@@ -263,7 +263,7 @@ test("on a phone it is a bottom sheet that slides up without growing", async ({ 
   expect(ok.width).toBeGreaterThan(300);
 });
 
-test("reduced motion: fades only, no travel or growth", async ({ page }) => {
+test("reduced motion: fades only, no travel or growth @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await sample(page);
   await page.getByTestId("open-busy").click();
@@ -279,7 +279,7 @@ test("reduced motion: fades only, no travel or growth", async ({ page }) => {
 });
 
 for (const id of ["confirm", "typed", "busy", "long", "form"]) {
-  test(`no axe violations with the ${id} dialog open`, async ({ page }) => {
+  test(`no axe violations with the ${id} dialog open @chromium`, async ({ page }) => {
     await page.getByTestId(`open-${id}`).click();
     await page.waitForTimeout(1200);
     const r = await new AxeBuilder({ page }).include("dialog[open]").analyze();
@@ -287,7 +287,7 @@ for (const id of ["confirm", "typed", "busy", "long", "form"]) {
   });
 }
 
-test("no axe violations on the page", async ({ page }) => {
+test("no axe violations on the page @chromium", async ({ page }) => {
   const r = await new AxeBuilder({ page }).include("main").analyze();
   expect(r.violations.map((v) => v.id)).toEqual([]);
 });
@@ -324,11 +324,11 @@ test("a modal locks the page's scroll and nothing shifts sideways; closing resto
   const m = (await page.locator("main").boundingBox())!;
   await page.mouse.move(m.x + m.width / 2, 300);
   await page.mouse.wheel(0, 400);
-  await page.waitForTimeout(300);
+  await settled(page);
   expect((await read()).y).toBe(before.y);
   await page.keyboard.press("Escape");
   await expect(page.locator("dialog.dialog[open]")).toHaveCount(0);
-  await page.waitForTimeout(400);
+  await settled(page);
   const after = await read();
   expect(after.w).toBe(before.w);
   expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("");
@@ -346,7 +346,7 @@ test('data-motion="reduce" reaches the backdrop: its fade turns instant', async 
 });
 
 for (const how of ["media", "attr"] as const) {
-  test(`reduced motion (${how}): the busy button's spinner keeps turning inside the dialog, at half speed`, async ({ page }) => {
+  test(`reduced motion (${how}): the busy button's spinner keeps turning inside the dialog, at half speed @chromium`, async ({ page }) => {
     await reduceMotion(page, how);
     await page.getByTestId("open-busy").click();
     await expect(dlg(page)).toHaveCount(1);

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 const TABLE = "[data-testid=members-table]";
@@ -63,7 +63,7 @@ const frames = (page: Page) =>
   }) as Promise<Row[][]>;
 const names = async (page: Page) => (await snapshot(page)).filter((r) => !r.leaving).map((r) => r.name);
 
-test("sorting glides rows from their old place to the new one, and the arrow turns", async ({ page }) => {
+test("sorting glides rows from their old place to the new one, and the arrow turns @chromium", async ({ page }) => {
   await slowMotion(page);
   const before = await snapshot(page);
   await record(page);
@@ -90,7 +90,7 @@ test("sorting glides rows from their old place to the new one, and the arrow tur
   expect(await header.locator("svg").evaluate((el) => getComputedStyle(el).rotate)).toBe("180deg");
 });
 
-test("rapid double sort restarts each row from where it is, one animation per row", async ({ page }) => {
+test("rapid double sort restarts each row from where it is, one animation per row @chromium", async ({ page }) => {
   await slowMotion(page);
   const btn = (await page.getByTestId("members-table").getByRole("button", { name: "이름" }).boundingBox())!;
   await page.mouse.click(btn.x + btn.width / 2, btn.y + btn.height / 2);
@@ -121,7 +121,7 @@ test("shift-click selects a range; select-all is tri-state", async ({ page }) =>
   expect(await rows.evaluateAll((els) => els.some((e) => e.getAttribute("aria-selected") === "true"))).toBe(false);
 });
 
-test("the selection bar slides up from the card's bottom edge and the count rolls", async ({ page }) => {
+test("the selection bar slides up from the card's bottom edge and the count rolls @chromium", async ({ page }) => {
   await slowMotion(page);
   const bar = page.getByTestId("members-selbar");
   const card = (await page.getByTestId("members").boundingBox())!;
@@ -156,7 +156,7 @@ test("the selection bar slides up from the card's bottom edge and the count roll
   await expect(bar).toHaveAttribute("inert", "");
 });
 
-test("deleting folds the rows away; undo brings them back in order", async ({ page }) => {
+test("deleting folds the rows away; undo brings them back in order @chromium", async ({ page }) => {
   await slowMotion(page);
   const original = await names(page);
   const rows = page.locator(`${TABLE} .data-table-row`);
@@ -211,11 +211,11 @@ test("search: leaving rows fold, then the empty state fades in; loading shows a 
   const empty = page.locator(`${TABLE} .data-table-empty`);
   await expect(empty).toHaveAttribute("data-state", "open");
   await expect(empty).toContainText("맞는 팀원이 없습니다");
-  await page.waitForTimeout(800);
+  await settled(page);
   expect(await page.locator(`${TABLE} .data-table-row`).count()).toBe(0);
   expect(await empty.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
   await empty.getByRole("button", { name: "검색 지우기" }).click();
-  await page.waitForTimeout(800);
+  await settled(page);
   expect(await names(page)).toHaveLength(24);
 
   await page.getByTestId("members-refresh").click();
@@ -225,7 +225,7 @@ test("search: leaving rows fold, then the empty state fades in; loading shows a 
   await expect(page.locator(`${TABLE} .data-table-row`)).toHaveCount(24);
 });
 
-test("rows that arrive as loading ends come in staggered, with no stale rows folding away", async ({ page }) => {
+test("rows that arrive as loading ends come in staggered, with no stale rows folding away @chromium", async ({ page }) => {
   await slowMotion(page);
   const t = page.getByTestId("files-table");
   await page.getByTestId("files-refresh").click();
@@ -266,13 +266,13 @@ test("sticky header and pinned column stay put while scrolling, with edge shadow
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, 240);
   await expect.poll(async () => (await metrics()).scrollY).toBeGreaterThan(100);
-  await page.waitForTimeout(300);
+  await settled(page);
   const down = await metrics();
   expect(Math.abs(down.headTop - down.top)).toBeLessThan(1);
   expect(down.headShadow).not.toBe("none");
   await page.mouse.wheel(200, 0);
   await expect.poll(async () => (await metrics()).scrollX).toBeGreaterThan(50);
-  await page.waitForTimeout(300);
+  await settled(page);
   const side = await metrics();
   expect(Math.abs(side.pinnedLeft - start.pinnedLeft)).toBeLessThan(1);
   expect(side.pinnedShadow.split("rgb").length).toBeGreaterThan(start.pinnedShadow.split("rgb").length);
@@ -281,7 +281,7 @@ test("sticky header and pinned column stay put while scrolling, with edge shadow
   expect(Math.abs(check)).toBeLessThan(1);
 });
 
-test("reduced motion: no glide or fold, things only fade", async ({ page }) => {
+test("reduced motion: no glide or fold, things only fade @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await slowMotion(page);
   await page.getByTestId("members-table").getByRole("button", { name: "이름" }).click();
@@ -317,7 +317,7 @@ test("payments: row click and Enter open a row; amounts align right", async ({ p
   expect(cell - text).toBeCloseTo(16, 0);
 });
 
-test("no axe violations: page, open selection bar, empty state, badge page", async ({ page }) => {
+test("no axe violations: page, open selection bar, empty state, badge page @chromium", async ({ page }) => {
   const check = async () => {
     const r = await new AxeBuilder({ page }).include("main").analyze();
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
@@ -325,18 +325,18 @@ test("no axe violations: page, open selection bar, empty state, badge page", asy
   await check();
   await page.locator(`${TABLE} .data-table-row`).nth(0).getByRole("checkbox").click();
   await page.getByTestId("files-toggle").click();
-  await page.waitForTimeout(600);
+  await settled(page);
   await check();
   await page.getByTestId("members-search").fill("없는사람");
-  await page.waitForTimeout(800);
+  await settled(page);
   await check();
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
-  await page.waitForTimeout(400);
+  await settled(page);
   await check();
   await page.evaluate(() => delete document.documentElement.dataset.theme);
   await page.goto("/#badge");
   await check();
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
-  await page.waitForTimeout(400);
+  await settled(page);
   await check();
 });

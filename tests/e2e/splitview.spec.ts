@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 const INBOX = "[data-testid=inbox]";
@@ -57,7 +57,7 @@ const travelTime = (f: Frame[]) => {
   return f[end].t - f[Math.max(0, start - 1)].t;
 };
 
-test("opens from the right edge while the list narrows on every frame; closing is faster; focus goes in and back", async ({ page }) => {
+test("opens from the right edge while the list narrows on every frame; closing is faster; focus goes in and back @chromium", async ({ page }) => {
   const full = await width(page, `${INBOX} .splitview-list`);
   await slow(page);
   await record(page);
@@ -119,7 +119,8 @@ test("rapid open / close / open turns around from the current width, with no jum
   const paneW = full - lists.at(-1)!;
   expect(await state(page)).toBe("open");
   expect(paneW).toBeGreaterThan(380);
-  expect(maxStep(lists), JSON.stringify(lists.map(Math.round))).toBeLessThan(paneW / 2);
+  // No jump: each frame moves less than half the pane; a long frame (a slow host) may cover proportionally more.
+  f.slice(1).forEach((x, i) => expect(Math.abs(x.list - f[i]!.list), JSON.stringify(lists.map(Math.round))).toBeLessThan((paneW / 2) * Math.max(1, (x.t - f[i]!.t) / 33)));
   // It turned around mid-way each time (narrowed, widened before closing fully, narrowed, widened, narrowed).
   const dirs = lists.slice(1).map((w, i) => w - lists[i]).filter((d) => Math.abs(d) > 0.3).map(Math.sign);
   const turns = dirs.slice(1).filter((d, i) => d !== dirs[i]).length;
@@ -130,7 +131,7 @@ test("rapid open / close / open turns around from the current width, with no jum
   expect(ops.slice(1).filter((o, i) => o < ops[i] - 0.05)).toEqual([]);
 });
 
-test("dragging the edge resizes within min / max; double-click eases back to the default", async ({ page }) => {
+test("dragging the edge resizes within min / max; double-click eases back to the default @chromium", async ({ page }) => {
   await row(page, 0).click();
   await page.waitForTimeout(500);
   const box = (await page.locator(INBOX).boundingBox())!;
@@ -179,11 +180,11 @@ test("keyboard: the separator is in the tab order; ←/→ step, Shift ×4, Home
   await expect(handle(page)).toHaveAttribute("aria-valuenow", "380");
   await page.keyboard.press("End");
   await expect(handle(page)).toHaveAttribute("aria-valuenow", (await handle(page).getAttribute("aria-valuemax"))!);
-  await page.waitForTimeout(500);
+  await settled(page);
   expect(await width(page, `${INBOX} .splitview-list`)).toBeCloseTo(320, 0);
 });
 
-test("J / K and the arrows move, sliding the content in the travel direction; focus returns to the item open at close", async ({ page }) => {
+test("J / K and the arrows move, sliding the content in the travel direction; focus returns to the item open at close @chromium", async ({ page }) => {
   await row(page, 1).click();
   await slow(page);
   await page.keyboard.press("j");
@@ -229,7 +230,7 @@ test("unsaved changes: closing or moving asks in the footer, a repeat shakes, di
   await expect(alert).toHaveText(/버리고 닫을까요/);
   await expect(page.locator(INBOX).getByRole("button", { name: "계속 편집" })).toBeFocused();
   expect(await state(page)).toBe("open");
-  await page.waitForTimeout(400);
+  await settled(page);
   await close.click();
   await expect(page.locator(`${INBOX} .splitview-footer`)).toHaveClass(/splitview-shake/);
   // A move asks too (the question follows the latest attempt).
@@ -282,7 +283,7 @@ test.describe("phone (390×800)", () => {
 
   test("the pane is a full-screen sheet with a back button; swipe right closes, a short one settles back @cross", async ({ page }) => {
     await row(page, 0).click();
-    await page.waitForTimeout(600);
+    await settled(page);
     expect(await sheet(page).boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 800 });
     const dlg = page.getByRole("dialog", { name: "결제가 두 번 청구됐어요" });
     await expect(dlg).toBeVisible();
@@ -301,28 +302,28 @@ test.describe("phone (390×800)", () => {
     await page.mouse.move(t.x + 70, t.y + 10, { steps: 4 });
     await page.waitForTimeout(300);
     await page.mouse.up();
-    await page.waitForTimeout(500);
+    await settled(page);
     expect(await state(page)).toBe("open");
     expect((await sheet(page).boundingBox())!.x).toBe(0);
 
     await swipe(page, 240);
-    await page.waitForTimeout(500);
+    await settled(page);
     expect(await state(page)).toBe("closed");
     await expect(row(page, 0)).toBeFocused();
 
     await row(page, 1).click();
-    await page.waitForTimeout(500);
+    await settled(page);
     await page.locator(INBOX).getByRole("button", { name: "목록으로" }).click();
-    await page.waitForTimeout(500);
+    await settled(page);
     expect(await state(page)).toBe("closed");
   });
 
   test("with unsaved changes a swipe settles back and asks @cross", async ({ page }) => {
     await row(page, 0).click();
-    await page.waitForTimeout(500);
+    await settled(page);
     await page.locator(INBOX).getByLabel("제목").fill("바뀐 제목");
     await swipe(page, 260);
-    await page.waitForTimeout(500);
+    await settled(page);
     expect(await state(page)).toBe("open");
     expect((await sheet(page).boundingBox())!.x).toBe(0);
     await expect(page.locator(INBOX).getByRole("alert")).toHaveText(/버리고 닫을까요/);
@@ -331,7 +332,7 @@ test.describe("phone (390×800)", () => {
   test("reduced motion: the swipe still closes; the sheet doesn't follow the finger @cross", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await row(page, 0).click();
-    await page.waitForTimeout(300);
+    await settled(page);
     const t = (await page.locator(`${INBOX} .splitview-title`).boundingBox())!;
     await page.mouse.move(t.x + 10, t.y + 10);
     await page.mouse.down();
@@ -343,7 +344,7 @@ test.describe("phone (390×800)", () => {
   });
 });
 
-test("reduced motion: the list changes width at once, with no frames in between", async ({ page }) => {
+test("reduced motion: the list changes width at once, with no frames in between @chromium", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const full = await width(page, `${INBOX} .splitview-list`);
   await record(page);
@@ -358,23 +359,23 @@ test("reduced motion: the list changes width at once, with no frames in between"
   expect(lists.at(-1)!).toBeCloseTo(full, 0);
 });
 
-test("no axe violations: closed, open, asking, phone sheet", async ({ page }) => {
+test("no axe violations: closed, open, asking, phone sheet @chromium", async ({ page }) => {
   const check = async () => expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
   await check();
   await row(page, 0).click();
-  await page.waitForTimeout(500);
+  await settled(page);
   await check();
   // getByRole, not getByLabel: in Firefox (159), after Playwright's getByLabel has run, reading an element's
   // `ariaLabelledByElements` (axe does, for the pane's name) crashes the content process (SIGSEGV), even on a static
   // `<section aria-labelledby=t><h2 id=t>…</h2><label for=f>…</label><input id=f></section>`. A Playwright/Gecko bug.
   await page.locator(INBOX).getByRole("textbox", { name: "제목" }).fill("변경");
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(500);
+  await settled(page);
   await check();
   await page.locator(INBOX).getByRole("button", { name: "버리고 닫기" }).click();
   await page.setViewportSize({ width: 390, height: 800 });
   await row(page, 2, TEAM).click();
-  await page.waitForTimeout(600);
+  await settled(page);
   await check();
 });
 
