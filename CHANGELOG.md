@@ -2,7 +2,7 @@
 
 ## 0.1.1
 
-- 공개 npm에 `stratum-ui`로 배포합니다. 라이선스는 Apache-2.0입니다(`LICENSE`). GitHub Packages에는 계속 `@yakisoba0728/stratum-ui`로 올라갑니다.
+- 공개 npm에 `@yakihyuk0728/stratum-ui`로 배포합니다(`stratum-ui`는 기존 `stratumui`와 비슷하다며 npm이 거부). 라이선스는 Apache-2.0입니다(`LICENSE`). GitHub Packages에는 계속 `@yakisoba0728/stratum-ui`로 올라갑니다.
 
 ## 0.1.0
 

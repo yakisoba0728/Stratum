@@ -32,7 +32,7 @@ test("the copy buttons put the exact code on the clipboard", async ({ page, cont
     expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied.at(-1))).toBe(code);
     if (browserName === "chromium") expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
   }
-  expect(await page.getByTestId("code-install").locator("pre").textContent()).toBe("npm install stratum-ui react react-dom");
+  expect(await page.getByTestId("code-install").locator("pre").textContent()).toBe("npm install @yakihyuk0728/stratum-ui react react-dom");
 });
 
 test("a refused clipboard says so instead of claiming success", async ({ page }) => {

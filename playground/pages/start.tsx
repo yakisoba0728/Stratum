@@ -3,16 +3,16 @@ import { Badge, Button, Switch } from "../../src/react";
 
 export const title = "시작하기";
 
-const INSTALL = "npm install stratum-ui react react-dom";
+const INSTALL = "npm install @yakihyuk0728/stratum-ui react react-dom";
 const CSS_ALL = `/* app.css — 토큰 + 최소 reset + 기본 스타일 + 컴포넌트 + 유틸리티 */
-@import "stratum-ui/stratum.css";`;
+@import "@yakihyuk0728/stratum-ui/stratum.css";`;
 const CSS_PARTS = `/* 컴포넌트 클래스 없이 토큰과 유틸리티만 */
-@import "stratum-ui/tokens.css";
-@import "stratum-ui/utilities.css";`;
+@import "@yakihyuk0728/stratum-ui/tokens.css";
+@import "@yakihyuk0728/stratum-ui/utilities.css";`;
 const FONT = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />`;
 const REACT = `import { useState } from "react";
-import { Badge, Button, Switch } from "stratum-ui";
-import "stratum-ui/stratum.css";
+import { Badge, Button, Switch } from "@yakihyuk0728/stratum-ui";
+import "@yakihyuk0728/stratum-ui/stratum.css";
 
 export function Example() {
   const [on, setOn] = useState(true);
@@ -73,7 +73,7 @@ export default function StartPage() {
 
       <section className="grid gap-3" aria-labelledby="start-css">
         <h2 id="start-css" className="text-title font-semibold">2. CSS 한 줄</h2>
-        <p>앱의 CSS(또는 진입 JS에서 <code className="font-mono">import "stratum-ui/stratum.css"</code>)에서 한 번 불러옵니다.</p>
+        <p>앱의 CSS(또는 진입 JS에서 <code className="font-mono">import "@yakihyuk0728/stratum-ui/stratum.css"</code>)에서 한 번 불러옵니다.</p>
         <Code id="css" label="CSS 불러오기" code={CSS_ALL} />
         <p className="text-text-hint">컴포넌트 클래스가 필요 없으면 토큰과 유틸리티만 따로 불러올 수 있습니다.</p>
         <Code id="css-parts" label="토큰과 유틸리티만" code={CSS_PARTS} />

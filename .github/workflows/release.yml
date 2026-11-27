@@ -1,4 +1,4 @@
-# A v* tag publishes the package after the same checks as CI: to npm as stratum-ui (secret NPM_TOKEN: a granular
+# A v* tag publishes the package after the same checks as CI: to npm as @yakihyuk0728/stratum-ui (npm refused stratum-ui as too close to stratumui; secret NPM_TOKEN: a granular
 # token with publish rights and 2FA bypass; npm trusted publishing needs GitHub-hosted runners), and to GitHub Packages
 # (private) as @yakisoba0728/stratum-ui, the scope that registry requires.
 # The tag must match package.json's version.
