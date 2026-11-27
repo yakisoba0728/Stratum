@@ -1,4 +1,4 @@
-import { test, expect, type Page, settled } from "./fixtures";
+import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
@@ -34,7 +34,7 @@ async function record<T = number>(page: Page, selector: string, read: string, ms
 }
 const opacity = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => Number(getComputedStyle(el).opacity));
 
-test("a real click opens the menu below, and clicking its trigger again closes it @chromium", async ({ page }) => {
+test("a real click opens the menu below, and clicking its trigger again closes it", async ({ page }) => {
   const trigger = page.getByTestId("row-0");
   await trigger.click();
   await expect.poll(() => isOpen(page, "row-menu-0")).toBe(true);
@@ -53,22 +53,27 @@ test("a real click opens the menu below, and clicking its trigger again closes i
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
 });
 
-// A frame's opacity, and whether an opacity transition is running then (a busy machine may skip the middle frames).
-const fading = "[Number(getComputedStyle(el).opacity), el.getAnimations().some((a) => a.transitionProperty === 'opacity' && a.playState === 'running')]";
-const midway = (frames: [number, boolean][]) => frames.some(([o, running]) => (o > 0.02 && o < 0.98) || (running && o < 0.98));
-// The fade's end is read once it is over, not on the last recorded frame: a busy machine can start it late in the window.
-const settle = (page: Page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
+const mid = (o: number) => o > 0.02 && o < 0.98;
+/** Reads the closing panel at points through its exit (the ease-in fade is still near 1 before halfway). */
+async function exit<T>(page: Page, selector: string, read: () => Promise<T>) {
+  const out: T[] = [];
+  for (const at of [0.5, 0.6, 0.7, 0.8, 0.9, 0.95]) {
+    await seek(page, at, selector);
+    out.push(await read());
+  }
+  return out;
+}
 
-test("the panel grows in mid-flight and rows stagger in @chromium", async ({ page }) => {
+test("the panel grows in mid-flight and rows stagger in", async ({ page }) => {
   const panelSel = "[data-testid=row-menu-0]", rowSel = "[data-testid=row-menu-0] [role=menuitem]:last-of-type";
-  expect(midway(await record<[number, boolean]>(page, panelSel, fading, 600, () => page.getByTestId("row-0").click()))).toBe(true);
-  await settle(page);
-  expect(await opacity(page, panelSel)).toBe(1);
+  await stretch(page);
   await page.getByTestId("row-0").click();
-  await expect.poll(() => isOpen(page, "row-menu-0")).toBe(false);
-  await page.waitForTimeout(300);
-  expect(midway(await record<[number, boolean]>(page, rowSel, fading, 600, () => page.getByTestId("row-0").click()))).toBe(true);
-  await settle(page);
+  const s = await scrub(page, panelSel, 12, () => Promise.all([opacity(page, panelSel), opacity(page, rowSel)]));
+  await release(page);
+  expect(s.some(([panel]) => mid(panel)), JSON.stringify(s)).toBe(true);
+  expect(s.some(([, row]) => mid(row)), JSON.stringify(s)).toBe(true);
+  await settled(page);
+  expect(await opacity(page, panelSel)).toBe(1);
   expect(await opacity(page, rowSel)).toBe(1);
 });
 
@@ -105,27 +110,34 @@ const slow = (page: Page) =>
     s.setProperty("--dur-slow", "3200ms");
   });
 
-test("closing fades the panel out through mid values in every engine; focus is back at once @chromium", async ({ page }) => {
+test("closing fades the panel out through mid values in every engine; focus is back at once", async ({ page }) => {
   const trigger = page.getByTestId("sort");
   await trigger.click();
-  await page.waitForTimeout(500);
-  await slow(page);
-  const read = "getComputedStyle(el).display === 'none' ? -1 : Number(getComputedStyle(el).opacity)";
-  const frames = await record<number>(page, "[data-testid=sort-menu]", read, 1600, () => page.keyboard.press("Escape"));
+  await settled(page);
+  await stretch(page);
+  await page.keyboard.press("Escape");
+  const frames = await exit(page, "[data-testid=sort-menu]", () =>
+    page.getByTestId("sort-menu").evaluate((el) => (getComputedStyle(el).display === "none" ? -1 : Number(getComputedStyle(el).opacity))));
+  await expect(trigger).toBeFocused(); // while the panel is still fading
+  await release(page);
   expect(frames.filter((o) => o > 0.05 && o < 0.95).length, JSON.stringify(frames)).toBeGreaterThan(3);
-  await expect(trigger).toBeFocused();
   expect(await isOpen(page, "sort-menu")).toBe(false);
 });
 
-test("the panel keeps its size and place while it fades out @chromium", async ({ page }) => {
+test("the panel keeps its size and place while it fades out", async ({ page }) => {
   const trigger = page.getByTestId("sort");
   await trigger.click();
-  await page.waitForTimeout(500);
-  const read = "getComputedStyle(el).display === 'none' ? null : [el.offsetWidth, el.offsetHeight, el.offsetLeft, el.offsetTop]";
-  const frames = await record<number[] | null>(page, "[data-testid=sort-menu]", read, 300, () => page.keyboard.press("Escape"));
-  const shown = frames.filter((f): f is number[] => f !== null);
-  for (const f of shown) expect(f).toEqual(shown[0]);
-  expect(frames.at(-1)).toBeNull();
+  await settled(page);
+  const menu = page.getByTestId("sort-menu");
+  const read = () => menu.evaluate((el: HTMLElement) => (getComputedStyle(el).display === "none" ? null : [el.offsetWidth, el.offsetHeight, el.offsetLeft, el.offsetTop]));
+  const before = await read();
+  await stretch(page);
+  await page.keyboard.press("Escape");
+  const frames = await exit(page, "[data-testid=sort-menu]", read);
+  await release(page);
+  for (const f of frames) expect(f).toEqual(before);
+  // Gone once the exit is over (WebKit and Firefox: the component's hold ends on a timer of the stretched length).
+  await expect.poll(() => read(), { timeout: 8000 }).toBeNull();
 });
 
 test("switching from one menu to another opens the second and closes the first", async ({ page }) => {
@@ -186,31 +198,37 @@ test("keyboard: arrows open and move, wrap, skip disabled, Escape returns focus 
   await expect.poll(() => isOpen(page, "row-menu-2")).toBe(false);
 });
 
-test("picking blinks the highlight, then closes, returns focus and runs onSelect @chromium", async ({ page }) => {
+test("picking blinks the highlight, then closes, returns focus and runs onSelect", async ({ page }) => {
   const trigger = page.getByTestId("row-0");
   await trigger.click();
-  await page.waitForTimeout(400);
-  const frames = await record<[boolean, boolean]>(page, "[data-testid=row-menu-0]", "[el.matches(':popover-open'), el.querySelector('.menu-hl').classList.contains('menu-hl-flash')]", 500, () =>
-    page.getByRole("menuitem", { name: "복제" }).click(),
-  );
+  await settled(page);
+  await stretch(page); // the blink and the close after it take their stretched time
+  await page.getByRole("menuitem", { name: "복제" }).click();
   // The blink plays while the menu is still up; only then does it close.
-  expect(frames.some(([open, flash]) => open && flash)).toBe(true);
-  expect(frames.at(-1)![0]).toBe(false);
+  expect(await page.getByTestId("row-menu-0").evaluate((el) => [el.matches(":popover-open"), el.querySelector(".menu-hl")!.classList.contains("menu-hl-flash")])).toEqual([true, true]);
+  await release(page);
+  await expect.poll(() => isOpen(page, "row-menu-0"), { timeout: 8000 }).toBe(false);
   await expect(trigger).toBeFocused();
   await expect(page.getByTestId("log")).toHaveText("복제 → 분기 보고서.pdf");
 });
 
-test("the highlight glides between rows under the pointer @chromium", async ({ page }) => {
+test("the highlight glides between rows under the pointer", async ({ page }) => {
   await page.getByTestId("row-0").click();
-  await page.waitForTimeout(400);
+  await settled(page);
   const a = (await page.getByRole("menuitem", { name: "편집" }).boundingBox())!;
   const b = (await page.getByRole("menuitem", { name: "공유" }).boundingBox())!;
   await page.mouse.move(a.x + 20, a.y + a.height / 2);
-  await page.waitForTimeout(300);
-  const ys = await record(page, "[data-testid=row-menu-0] .menu-hl", "parseFloat(getComputedStyle(el).translate.split(' ')[1] ?? '0')", 500, () => page.mouse.move(b.x + 20, b.y + b.height / 2));
-  const from = ys[0], to = ys.at(-1)!;
+  await settled(page);
+  const hl = "[data-testid=row-menu-0] .menu-hl";
+  const y = () => page.locator(hl).evaluate((el) => parseFloat(getComputedStyle(el).translate.split(" ")[1] ?? "0"));
+  const from = await y();
+  await stretch(page);
+  await page.mouse.move(b.x + 20, b.y + b.height / 2);
+  const ys = await scrub(page, hl, 12, y);
+  await release(page);
+  const to = await y();
   expect(to).toBeGreaterThan(from + 40);
-  expect(ys.some((y) => y > from + 4 && y < to - 4)).toBe(true);
+  expect(ys.some((y) => y > from + 4 && y < to - 4), JSON.stringify(ys)).toBe(true);
 });
 
 test("radio: the tick moves to the pick and the trigger shows it", async ({ page }) => {

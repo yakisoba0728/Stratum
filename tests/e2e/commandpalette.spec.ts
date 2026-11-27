@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
@@ -6,36 +6,12 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
 });
 
-/** Records an expression of the first match every frame while `act` runs and for `ms` after it, to sample mid-animation. */
-async function record<T>(page: Page, selector: string, read: string, ms: number, act: () => Promise<unknown>) {
-  const key = Math.random().toString(36).slice(2);
-  const done = page.evaluate(
-    ([sel, src, key]) =>
-      new Promise<unknown[]>((resolve) => {
-        const fn = new Function("el", `return ${src}`) as (el: Element) => unknown;
-        const out: unknown[] = [];
-        // Runs until `ms` after `act` has finished (set below): a busy machine can take long to deliver the input.
-        const w = window as unknown as { __rec?: Record<string, number> };
-        (w.__rec ??= {})[key as string] ??= Infinity;
-        const tick = () => {
-          const el = document.querySelector(sel as string);
-          out.push(el ? fn(el) : null);
-          if (performance.now() < w.__rec![key as string]) requestAnimationFrame(tick);
-          else resolve(out);
-        };
-        tick();
-      }),
-    [selector, read, key] as const,
-  );
-  await act();
-  await page.evaluate(([k, ms]) => void ((window as unknown as { __rec: Record<string, number> }).__rec[k] = performance.now() + ms), [key, ms] as const);
-  return (await done) as T[];
-}
 const settle = (page: Page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
 const dialog = (page: Page) => page.getByRole("dialog", { name: "명령 팔레트" });
 const search = (page: Page) => page.getByRole("combobox", { name: "명령 팔레트" });
 const names = (page: Page) => dialog(page).getByRole("option").locator(".command-palette-text > span:first-child");
 const active = (page: Page) => search(page).evaluate((el) => document.getElementById(el.getAttribute("aria-activedescendant") ?? "")?.querySelector(".command-palette-text > span")?.textContent ?? null);
+const hlY = (page: Page) => page.locator(".command-palette-hl").evaluate((el) => parseFloat(getComputedStyle(el).translate.split(" ")[1] ?? "0"));
 const open = async (page: Page) => {
   await page.keyboard.press("ControlOrMeta+k");
   await expect(dialog(page)).toBeVisible();
@@ -91,37 +67,56 @@ test("a mouse click runs an item; a disabled item does nothing; nothing matching
   await expect(page.getByTestId("log")).toHaveText("팀원 목록으로 이동");
 });
 
-test("it fades in, the highlight glides, and the height eases as the list shrinks @chromium", async ({ page }) => {
-  const fade = await record<[number, boolean] | null>(page, "dialog.command-palette", "[Number(getComputedStyle(el).opacity), el.getAnimations().some((a) => a.playState === 'running')]", 500, () => page.keyboard.press("ControlOrMeta+k"));
-  expect(fade.some((f) => f && ((f[0] > 0.02 && f[0] < 0.98) || (f[1] && f[0] < 0.98)))).toBe(true);
+test("it fades in, the highlight glides, and the height eases as the list shrinks", async ({ page }) => {
+  await stretch(page);
+  await open(page);
+  const fade = await scrub(page, "dialog.command-palette", 12, () => dialog(page).evaluate((el) => Number(getComputedStyle(el).opacity)));
+  await release(page);
+  expect(fade.some((o) => o > 0.02 && o < 0.98), JSON.stringify(fade)).toBe(true);
   await settle(page);
-  const ys = await record<[number, boolean]>(page, ".command-palette-hl", "[parseFloat(getComputedStyle(el).translate.split(' ')[1] ?? '0'), el.getAnimations().some((a) => a.transitionProperty === 'translate' && a.playState === 'running')]", 400, async () => {
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("ArrowDown");
-  });
-  const end = ys.at(-1)![0];
+  await stretch(page);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  const ys = await scrub(page, ".command-palette-hl", 12, () => hlY(page));
+  await release(page);
+  const end = await hlY(page);
   expect(end).toBeGreaterThan(60);
-  expect(ys.some(([y, running]) => (y > 1 && y < end - 1) || running)).toBe(true);
+  expect(ys.some((y) => y > 1 && y < end - 1), JSON.stringify(ys)).toBe(true);
   await settle(page);
   const before = (await dialog(page).boundingBox())!;
-  const hs = await record<[number, boolean]>(page, "dialog.command-palette", "[el.getBoundingClientRect().height, el.getAnimations().some((a) => a.playState === 'running')]", 600, () => page.keyboard.type("결제"));
+  await stretch(page);
+  await page.keyboard.type("결제");
+  // The height morph (WAAPI on the dialog) starts once the shorter list has rendered.
+  await page.waitForFunction(() => document.querySelector("dialog.command-palette")!.getAnimations()
+    .some((a) => a.playState === "running" && (a.effect as KeyframeEffect).getKeyframes().some((k) => "height" in k)));
+  const hs = await scrub(page, "dialog.command-palette", 12, () => dialog(page).evaluate((el) => el.getBoundingClientRect().height));
+  await release(page);
+  await settle(page);
   const after = (await dialog(page).boundingBox())!;
   expect(after.height).toBeLessThan(before.height - 100);
-  expect(hs.some(([h, running]) => (h < before.height - 1 && h > after.height + 1) || running)).toBe(true);
+  expect(hs.some((h) => h < before.height - 1 && h > after.height + 1), JSON.stringify(hs)).toBe(true);
   // The top edge stays put while the height changes.
   expect(Math.abs(after.y - before.y)).toBeLessThan(1);
 });
 
-test("reduced motion: no travel or growth on open, the highlight jumps @chromium", async ({ page }) => {
+test("reduced motion: no travel or growth on open, the highlight jumps", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const frames = await record<[string, string] | null>(page, "dialog.command-palette", "[getComputedStyle(el).translate, getComputedStyle(el).scale]", 300, () => page.keyboard.press("ControlOrMeta+k"));
-  for (const f of frames) if (f) {
-    expect(["none", "0px", "0px 0px"]).toContain(f[0]);
-    expect(["none", "1"]).toContain(f[1]);
+  await stretch(page); // travel or a glide would surely still be running when seek looks
+  await open(page);
+  for (const at of [0, 0.5]) {
+    await seek(page, at, "dialog.command-palette");
+    const [translate, scale] = await dialog(page).evaluate((el) => [getComputedStyle(el).translate, getComputedStyle(el).scale]);
+    expect(["none", "0px", "0px 0px"]).toContain(translate);
+    expect(["none", "1"]).toContain(scale);
   }
-  await page.waitForTimeout(100);
-  const ys = await record<string>(page, ".command-palette-hl", "getComputedStyle(el).translate", 200, () => page.keyboard.press("ArrowDown"));
-  expect(new Set(ys).size).toBeLessThanOrEqual(2);
+  await release(page);
+  await settle(page);
+  await stretch(page);
+  await page.keyboard.press("ArrowDown");
+  await seek(page, 0.5, ".command-palette-hl");
+  const mid = await hlY(page);
+  await release(page);
+  expect(mid).toBe(await hlY(page)); // halfway through anything still running, it is already where it ends
 });
 
 test("on a phone it hangs from the top edge, inside the screen", async ({ page }) => {

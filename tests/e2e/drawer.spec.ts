@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, stretch, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 const open = (page: Page) => page.locator("dialog.drawer[open]");
@@ -46,6 +46,14 @@ const samples = (page: Page) =>
     w.__stop = true;
     return w.__s;
   });
+// The visible drawer now, or null once it is hidden.
+const now = (page: Page) =>
+  page.evaluate((): S | null => {
+    const el = [...document.querySelectorAll<HTMLDialogElement>("dialog.drawer")].find((d) => getComputedStyle(d).display !== "none");
+    if (!el) return null;
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    return { t: 0, open: el.open ? 1 : 0, opacity: +cs.opacity, x: r.x, y: r.y, w: el.offsetWidth, h: el.offsetHeight, display: cs.display };
+  });
 const settle = (page: Page) => page.waitForTimeout(700);
 // After tokens are restored mid-flight, the running transition keeps its slow duration: wait it out.
 const still = (page: Page) => page.waitForFunction(() => [...document.querySelectorAll("dialog.drawer")].every((d) => d.getAnimations().length === 0));
@@ -80,20 +88,19 @@ test("slides in from the end edge; Escape closes and focus returns to the opener
   await expect(opener).toBeFocused();
 });
 
-test("closing slides back out at full size, without a blink or a jump @chromium", async ({ page }) => {
+test("closing slides back out at full size, without a blink or a jump", async ({ page }) => {
   await page.getByTestId("open-end").click();
   await settle(page);
   const before = await open(page).evaluate((el: HTMLElement) => ({ w: el.offsetWidth, h: el.offsetHeight, x: el.getBoundingClientRect().x }));
-  await slow(page);
-  await sample(page);
+  await stretch(page);
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(1000);
-  const s = await samples(page);
-  await fast(page);
+  // Few steps, read at once: in WebKit and Firefox only a real-time timer (the stretched --dur) holds the closing panel.
+  const s = (await scrub(page, "dialog.drawer", 10, () => now(page))).filter((x) => x !== null);
+  await release(page);
   const leaving = s.filter((x) => !x.open);
-  expect(leaving.length).toBeGreaterThan(2);
+  expect(leaving.length, JSON.stringify(s)).toBeGreaterThan(2);
   const mid = leaving.filter((x) => x.x > before.x + 2);
-  expect(mid.length).toBeGreaterThan(0);
+  expect(mid.length, JSON.stringify(s)).toBeGreaterThan(0);
   for (const x of leaving) {
     expect(x.display).toBe("flex");
     expect(x.opacity).toBe(1);
@@ -240,7 +247,7 @@ test("a bottom drawer follows a drag on its handle: a short one springs back, a 
   await expect(page.getByTestId("open-bottom")).toBeFocused();
 });
 
-test("reduced motion: no travel, only a fade @chromium", async ({ page }) => {
+test("reduced motion: no travel, only a fade", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await sample(page);
   await page.getByTestId("open-end").click();

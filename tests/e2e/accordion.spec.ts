@@ -1,4 +1,4 @@
-import { test, expect, type Page, settled } from "./fixtures";
+import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.describe.configure({ timeout: 60_000 });
@@ -39,22 +39,25 @@ const sampleHeights = async (page: Page, name: string, ms: number) => (await sam
 const panelOf = (page: Page, name: string) => page.getByRole("region", { name, includeHidden: true });
 const full = (page: Page, name: string) => panelOf(page, name).evaluate((p) => (p.firstElementChild as HTMLElement).scrollHeight);
 
-test("opening eases the height up from 0 and closing folds it back, both through intermediate frames @chromium", async ({ page }) => {
+test("opening eases the height up from 0 and closing folds it back, both through intermediate frames", async ({ page }) => {
   const multi = page.getByTestId("multi");
   const target = await full(page, "첨부 파일 3개");
   expect(target).toBeGreaterThan(20);
-  await slowMotion(page);
-  const opening = sampleHeights(page, "첨부 파일 3개", 3600);
+  // Frozen moments of the fold, read on one clock from its start to its end.
+  const fold = () => scrub(page, '[data-testid="multi"] .accordion-panel', 16, () => panelOf(page, "첨부 파일 3개").evaluate((p) => Math.round(p.getBoundingClientRect().height * 10) / 10));
+  await stretch(page);
   await multi.getByRole("button", { name: "첨부 파일 3개" }).click();
-  const up = await opening;
+  const up = await fold();
+  await release(page);
   for (let i = 1; i < up.length; i++) expect(up[i]).toBeGreaterThanOrEqual(up[i - 1] - 0.5);
   expect(up.filter((h) => h > 2 && h < target - 2).length).toBeGreaterThan(1);
   await expect.poll(async () => (await panelOf(page, "첨부 파일 3개").boundingBox())?.height, { timeout: 8000 }).toBeCloseTo(target, 0);
   await expect(page.getByTestId("multi-value")).toHaveText("열림: schedule, files");
 
-  const closing = sampleHeights(page, "첨부 파일 3개", 2200);
+  await stretch(page);
   await multi.getByRole("button", { name: "첨부 파일 3개" }).click();
-  const down = await closing;
+  const down = await fold();
+  await release(page);
   for (let i = 1; i < down.length; i++) expect(down[i]).toBeLessThanOrEqual(down[i - 1] + 0.5);
   expect(down.filter((h) => h > 2 && h < target - 2).length).toBeGreaterThan(1);
   await expect(panelOf(page, "첨부 파일 3개")).toBeHidden({ timeout: 8000 });
@@ -167,15 +170,14 @@ test("CSS-only <details name>: one open at a time; the height eases where the en
   expect(new Set(h.map(Math.round)).size).toBeGreaterThan(4);
 });
 
-test("reduced motion: opens and closes at once @chromium", async ({ page }) => {
+test("reduced motion: opens and closes at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await slowMotion(page); // even with long tokens nothing travels
   const target = await full(page, "참여자");
-  const sampler = sampleHeights(page, "참여자", 300);
+  await stretch(page); // even with long tokens nothing travels
   await page.getByTestId("multi").getByRole("button", { name: "참여자" }).click();
-  const h = await sampler;
-  expect(h.filter((v) => v > 1 && v < target - 1).length).toBeLessThanOrEqual(1);
-  expect(h.at(-1)).toBeCloseTo(target, 0);
+  await seek(page, 0.5, '[data-testid="multi"] .accordion-panel'); // anything still moving shows its middle
+  expect(await panelOf(page, "참여자").evaluate((p) => p.getBoundingClientRect().height)).toBeCloseTo(target, 0);
+  await release(page);
 });
 
 test("no axe violations, closed and open @chromium", async ({ page }) => {

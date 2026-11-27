@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
@@ -26,26 +26,8 @@ async function hover(page: Page, testId: string) {
   await page.mouse.move(c.x, c.y);
   return c;
 }
-/** Samples the bubble's position every frame for `ms` while `act` runs. */
-async function track(page: Page, ms: number, act: () => Promise<unknown>) {
-  const done = page.evaluate(
-    (dur) =>
-      new Promise<{ x: number; o: number; text: string }[]>((resolve) => {
-        const out: { x: number; o: number; text: string }[] = [];
-        const start = performance.now();
-        const tick = () => {
-          const el = document.getElementById("st-tooltip");
-          if (el) out.push({ x: el.getBoundingClientRect().left, o: Number(getComputedStyle(el).opacity), text: el.textContent ?? "" });
-          if (performance.now() - start < dur) requestAnimationFrame(tick);
-          else resolve(out);
-        };
-        tick();
-      }),
-    ms,
-  );
-  await act();
-  return done;
-}
+/** The bubble now: its left edge, opacity and text. */
+const bubble = (page: Page) => tip(page).evaluate((el) => ({ x: el.getBoundingClientRect().left, o: Number(getComputedStyle(el).opacity), text: el.textContent ?? "" }));
 
 test("hover waits ~500ms, then shows above the anchor with its shortcut and the arrow at the anchor's centre", async ({ page }) => {
   await page.mouse.move(5, 400);
@@ -82,16 +64,21 @@ test("a short grace keeps it up across a gap, then it hides", async ({ page }) =
   expect(await shown(page)).toBe(false);
 });
 
-test("warm-up: the neighbour shows at once and the bubble glides there @chromium", async ({ page }) => {
+test("warm-up: the neighbour shows at once and the bubble glides there", async ({ page }) => {
   await hover(page, "bold");
   await expect.poll(() => shown(page), { timeout: 1500 }).toBe(true);
-  await page.waitForTimeout(300);
+  await settled(page);
   const to = await centre(page, "link");
-  const frames = await track(page, 400, () => page.mouse.move(to.x, to.y));
-  const first = frames[0].x, last = frames.at(-1)!.x;
+  const first = (await bubble(page)).x;
+  await stretch(page);
+  await page.mouse.move(to.x, to.y);
+  await expect(tip(page)).toContainText("링크 넣기");
+  const frames = await scrub(page, "#st-tooltip", 12, () => bubble(page));
+  await release(page);
+  const last = (await bubble(page)).x;
   expect(last).toBeGreaterThan(first + 40);
   // Mid-flight frames between the two anchors, never hidden on the way.
-  expect(frames.some((f) => f.x > first + 4 && f.x < last - 4)).toBe(true);
+  expect(frames.some((f) => f.x > first + 4 && f.x < last - 4), JSON.stringify(frames)).toBe(true);
   expect(frames.every((f) => f.o > 0.5)).toBe(true);
   expect(frames.at(-1)!.text).toContain("링크 넣기");
 });
@@ -151,15 +138,19 @@ test("a label that changes while shown updates in place", async ({ page }) => {
   await expect(tip(page)).toContainText("알림 소리 켜기");
 });
 
-test("reduced motion: no nudge or scale, and it jumps between anchors instead of gliding @chromium", async ({ page }) => {
+test("reduced motion: no nudge or scale, and it jumps between anchors instead of gliding", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await hover(page, "bold");
   await expect.poll(() => shown(page), { timeout: 1500 }).toBe(true);
   expect(await tip(page).evaluate((el) => getComputedStyle(el).scale)).toMatch(/^(1|none)$/);
   const to = await centre(page, "link");
-  const frames = await track(page, 300, () => page.mouse.move(to.x, to.y));
-  const first = frames[0].x, last = frames.at(-1)!.x;
-  expect(frames.filter((f) => f.x > first + 4 && f.x < last - 4)).toEqual([]);
+  await stretch(page); // a glide would surely still be running when seek looks
+  await page.mouse.move(to.x, to.y);
+  await expect(tip(page)).toContainText("링크 넣기");
+  await seek(page, 0.5, "#st-tooltip");
+  const mid = (await bubble(page)).x;
+  await release(page);
+  expect(mid).toBe((await bubble(page)).x); // halfway through anything still running, it is already where it ends
   expect(await tip(page).getAttribute("data-glide")).toBeNull();
 });
 

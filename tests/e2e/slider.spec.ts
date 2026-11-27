@@ -1,7 +1,7 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
-// Motion is sampled frame by frame; one test after another per engine keeps a busy machine from starving the browsers.
+// One test after another per engine keeps a busy machine from starving the browsers.
 test.describe.configure({ mode: "default" });
 
 test.beforeEach(async ({ page }) => {
@@ -9,35 +9,9 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
 });
 
-/** Reads one computed property every frame until it has changed and then held still for 300ms (or `cap` ms pass unchanged). */
-const sample = (page: Page, selector: string, prop: string, cap = 3000) =>
-  page.evaluate(
-    ([sel, p, max]) =>
-      new Promise<string[]>((done) => {
-        const el = document.querySelector(sel as string)!;
-        const out: string[] = [];
-        const t0 = performance.now();
-        let changedAt = 0;
-        const tick = () => {
-          const v = getComputedStyle(el).getPropertyValue(p as string);
-          const now = performance.now();
-          if (out.length && v !== out.at(-1)) changedAt = now;
-          out.push(v);
-          if ((changedAt && now - changedAt > 300) || (!changedAt && now - t0 > (max as number))) done(out);
-          else requestAnimationFrame(tick);
-        };
-        tick();
-      }),
-    [selector, prop, cap] as const,
-  );
-/** Stretches the motion tokens ×4 so a loaded machine still lands several frames mid-flight. */
-const slow = (page: Page) =>
-  page.evaluate(() => {
-    const s = document.documentElement.style;
-    s.setProperty("--dur-fast", "480ms");
-    s.setProperty("--dur", "720ms");
-    s.setProperty("--dur-slow", "1280ms");
-  });
+/** One computed length of the first element matching `selector`, in px. */
+const px = (page: Page, selector: string, prop: string) =>
+  page.locator(selector).evaluate((el, p) => parseFloat(getComputedStyle(el).getPropertyValue(p)), prop);
 const thumb = (id: string, i = 0) => `[data-testid="${id}"] .slider-thumb[data-index="${i}"]`;
 const track = async (page: Page, id: string) => (await page.getByTestId(id).boundingBox())!;
 /** Thumb centre x relative to the track start. */
@@ -47,12 +21,12 @@ const thumbX = (page: Page, id: string, i = 0) =>
     return b.left + b.width / 2 - el.parentElement!.getBoundingClientRect().left;
   });
 
-test("pressing the track glides the thumb there, caught mid-flight @chromium", async ({ page }) => {
-  await slow(page);
+test("pressing the track glides the thumb there, caught mid-flight", async ({ page }) => {
+  await stretch(page);
   const t = await track(page, "volume");
-  const samples = sample(page, thumb("volume"), "left");
   await page.mouse.click(t.x + t.width * 0.9, t.y + t.height / 2);
-  const xs = (await samples).map(parseFloat);
+  const xs = await scrub(page, thumb("volume"), 12, () => px(page, thumb("volume"), "left"));
+  await release(page);
   const from = t.width * 0.4;
   const to = t.width * 0.9;
   expect(xs.some((x) => x > from + 10 && x < to - 10)).toBe(true);
@@ -66,8 +40,8 @@ test("pressing the track glides the thumb there, caught mid-flight @chromium", a
   expect(await page.locator(`${thumb("volume")} .slider-bubble`).evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
 });
 
-test("dragging follows the pointer exactly and shows the bubble @chromium", async ({ page }) => {
-  await slow(page);
+test("dragging follows the pointer exactly and shows the bubble", async ({ page }) => {
+  await stretch(page);
   const t = await track(page, "volume");
   const box = (await page.locator(thumb("volume")).boundingBox())!;
   const y = box.y + box.height / 2;
@@ -76,6 +50,7 @@ test("dragging follows the pointer exactly and shows the bubble @chromium", asyn
   await page.mouse.down();
   expect(await thumbX(page, "volume")).toBeCloseTo(t.width * 0.4, 0);
   const bubble = page.locator(`${thumb("volume")} .slider-bubble`);
+  await seek(page, 1, `${thumb("volume")} .slider-bubble`); // to the end of its (stretched) fade-in
   await expect.poll(() => bubble.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
   for (const f of [0.5, 0.62, 0.75]) {
     await page.mouse.move(t.x + t.width * f + 3, y);
@@ -84,6 +59,7 @@ test("dragging follows the pointer exactly and shows the bubble @chromium", asyn
     expect(Math.abs((await thumbX(page, "volume")) - t.width * f)).toBeLessThan(t.width / 100 + 1);
   }
   await expect(bubble).toHaveText("75%");
+  await release(page);
   await page.mouse.up();
   await expect(page.getByTestId("volume-value")).toHaveText("음량 75%");
   await page.mouse.move(t.x, t.y - 80);
@@ -111,14 +87,16 @@ test("keyboard: arrows, PageUp/PageDown, Home/End; the bubble and ring show on k
   await expect(s).toHaveAttribute("aria-valuetext", "0%");
 });
 
-test("rapid key presses end where the value is @chromium", async ({ page }) => {
-  await slow(page);
+test("rapid key presses end where the value is", async ({ page }) => {
+  await stretch(page);
   const s = page.getByRole("slider", { name: "음량" });
   await s.focus();
   for (let i = 0; i < 6; i++) await page.keyboard.press("PageUp");
   await expect(page.getByTestId("volume-value")).toHaveText("음량 100%");
   const t = await track(page, "volume");
-  await expect.poll(() => thumbX(page, "volume"), { timeout: 5000 }).toBeCloseTo(t.width, 0);
+  await seek(page, 1, thumb("volume")); // where the glide still in flight ends
+  expect(await thumbX(page, "volume")).toBeCloseTo(t.width, 0);
+  await release(page);
 });
 
 test("range: the nearest thumb comes to the press, and thumbs never cross", async ({ page }) => {
@@ -173,14 +151,13 @@ test("marks light up inside the fill; a disabled slider ignores the pointer", as
   await expect(off).toHaveValue("30");
 });
 
-test("reduced motion: the thumb jumps to the press @chromium", async ({ page }) => {
+test("reduced motion: the thumb jumps to the press", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await slow(page);
+  await stretch(page); // a glide that still ran would be far from its end a few frames on
   const t = await track(page, "volume");
-  const samples = sample(page, thumb("volume"), "left", 1000);
   await page.mouse.click(t.x + t.width * 0.9, t.y + t.height / 2);
-  const xs = [...new Set((await samples).map(parseFloat))];
-  expect(xs).toHaveLength(2); // from, to: nothing in between
+  await settled(page);
+  expect(await px(page, thumb("volume"), "left")).toBeCloseTo(t.width * 0.9, 0);
 });
 
 test("onValueCommit: once when a drag is released, once per key step", async ({ page }) => {
@@ -210,20 +187,21 @@ test.describe("vertical", () => {
       return el.parentElement!.getBoundingClientRect().bottom - (b.top + b.height / 2);
     });
 
-  test("pressing the track glides the thumb up, caught mid-flight; dragging follows exactly @chromium", async ({ page }) => {
-    await slow(page);
+  test("pressing the track glides the thumb up, caught mid-flight; dragging follows exactly", async ({ page }) => {
+    await stretch(page);
     await page.getByTestId("eq-0").scrollIntoViewIfNeeded(); // below the fold; page.mouse does not scroll
     const t = await track(page, "eq-0"); // -12…12, at 0
     expect(t.height).toBeGreaterThan(t.width * 3);
-    const samples = sample(page, thumb("eq-0"), "bottom");
     await page.mouse.click(t.x + t.width / 2, t.y + t.height * 0.25); // 75% up: +6
-    const ys = (await samples).map(parseFloat);
+    const ys = await scrub(page, thumb("eq-0"), 24, () => px(page, thumb("eq-0"), "bottom"));
+    await release(page);
     expect(ys.some((y) => y > t.height * 0.5 + 10 && y < t.height * 0.75 - 10), JSON.stringify(ys)).toBe(true);
     expect(ys.at(-1)).toBeCloseTo(t.height * 0.75, 0);
     await expect(page.getByTestId("eq-value")).toHaveText("저음 6dB");
     // Drag down from a little off the thumb's centre: no jump, then it is under the pointer on the next frame.
     const box = (await page.locator(thumb("eq-0")).boundingBox())!;
     const x = box.x + box.width / 2;
+    await stretch(page);
     await page.mouse.move(x, box.y + box.height / 2 + 3);
     await page.mouse.down();
     for (const f of [0.6, 0.45, 0.25]) {
@@ -233,10 +211,12 @@ test.describe("vertical", () => {
     }
     // The bubble sits beside the thumb, not over it.
     const bubble = page.locator(`${thumb("eq-0")} .slider-bubble`);
+    await seek(page, 1, `${thumb("eq-0")} .slider-bubble`); // to the end of its (stretched) entrance
     await expect.poll(() => bubble.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
     const bb = (await bubble.boundingBox())!, tb = (await page.locator(thumb("eq-0")).boundingBox())!;
     expect(bb.x).toBeGreaterThan(tb.x + tb.width);
     expect(Math.abs(bb.y + bb.height / 2 - (tb.y + tb.height / 2))).toBeLessThan(2);
+    await release(page);
     await page.mouse.up();
     await expect(page.getByTestId("eq-value")).toHaveText("저음 -6dB");
   });
@@ -261,14 +241,16 @@ test.describe("vertical", () => {
     await expect.poll(() => thumbUp(page, "eq-range", 0)).toBeCloseTo(t.height * 0.7, 0);
   });
 
-  test("reduced motion: the thumb jumps @chromium", async ({ page }) => {
+  test("reduced motion: the thumb jumps", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await slow(page);
+    await stretch(page);
     await page.getByTestId("eq-2").scrollIntoViewIfNeeded(); // below the fold; page.mouse does not scroll
-    const t = await track(page, "eq-2");
-    const samples = sample(page, thumb("eq-2"), "bottom", 1000);
+    const t = await track(page, "eq-2"); // -12…12, at -2
     await page.mouse.click(t.x + t.width / 2, t.y + t.height * 0.1);
-    expect([...new Set((await samples).map(parseFloat))]).toHaveLength(2);
+    await settled(page);
+    const v = Number(await page.locator('[data-testid="eq-2"] .slider-input').inputValue());
+    expect(v).toBeGreaterThan(-2);
+    expect(await px(page, thumb("eq-2"), "bottom")).toBeCloseTo((t.height * (v + 12)) / 24, 0);
   });
 });
 

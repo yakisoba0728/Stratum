@@ -1,8 +1,7 @@
-import { test, expect, type Page, settled } from "./fixtures";
+import { test, expect, type Page, settled, stretch, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
-// Motion is sampled frame by frame; running this file's tests one after another per engine keeps a busy machine from
-// starving the browsers.
+// One test after another per engine keeps a busy machine from starving the browsers.
 test.describe.configure({ mode: "default" });
 
 test.beforeEach(async ({ page }) => {
@@ -10,41 +9,9 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
 });
 
-/**
- * Reads one computed property every frame. Start it before the input: it runs until the value has changed and then
- * held still for 300ms (anchored to the input, not the clock, so a starved browser still records the whole motion),
- * or until `cap` ms pass without a change.
- */
-const sample = (page: Page, selector: string, prop: string, { pseudo = "", cap = 10_000 } = {}) =>
-  page.evaluate(
-    ([sel, p, ps, max]) =>
-      new Promise<string[]>((done) => {
-        const el = document.querySelector(sel as string)!;
-        const out: string[] = [];
-        const t0 = performance.now();
-        let changedAt = 0;
-        const tick = () => {
-          const v = getComputedStyle(el, (ps as string) || null).getPropertyValue(p as string);
-          const now = performance.now();
-          if (out.length && v !== out.at(-1)) changedAt = now;
-          out.push(v);
-          if ((changedAt && now - changedAt > 300) || (!changedAt && now - t0 > (max as number))) done(out);
-          else requestAnimationFrame(tick);
-        };
-        tick();
-      }),
-    [selector, prop, pseudo, cap] as const,
-  );
-/** Stretches the motion tokens ×4 (CSS and the JS helpers read the same tokens), so a loaded machine still lands
-    several frames mid-flight. Used only where a test samples the in-between state. */
-const slow = (page: Page) =>
-  page.evaluate(() => {
-    const s = document.documentElement.style;
-    s.setProperty("--dur-fast", "480ms");
-    s.setProperty("--dur", "720ms");
-    s.setProperty("--dur-slow", "1280ms");
-    s.setProperty("--stagger", "128ms");
-  });
+/** One computed property of the first element matching `selector` (optionally of its pseudo-element). */
+const css = (page: Page, selector: string, prop: string, pseudo = "") =>
+  page.locator(selector).evaluate((el, [p, ps]) => getComputedStyle(el, ps || null).getPropertyValue(p), [prop, pseudo] as const);
 const num = (v: string) => (v === "none" ? 0 : parseFloat(v));
 const knob = (id: string) => `label:has([data-testid="${id}"]) .switch-knob`;
 const center = async (page: Page, selector: string) => {
@@ -66,11 +33,11 @@ test("switch knob stretches while pressed and returns to its size", async ({ pag
   await expect(page.getByTestId("log")).toHaveText("주간 요약 받기 → 켬");
 });
 
-test("switch knob is caught mid-flight on the way across @chromium", async ({ page }) => {
-  await slow(page);
-  const samples = sample(page, knob("weekly"), "translate");
+test("switch knob is caught mid-flight on the way across", async ({ page }) => {
+  await stretch(page);
   await page.getByTestId("weekly").click();
-  const xs = (await samples).map(num);
+  const xs = (await scrub(page, knob("weekly"), 12, () => css(page, knob("weekly"), "translate"))).map(num);
+  await release(page);
   expect(xs.some((x) => x > 1 && x < 15)).toBe(true);
   await expect.poll(() => page.locator(knob("weekly")).evaluate((el) => getComputedStyle(el).translate)).toBe("16px");
 });
@@ -84,18 +51,17 @@ test("rapid toggling ends where the input is", async ({ page }) => {
   await expect.poll(() => page.locator(knob("weekly")).evaluate((el) => getComputedStyle(el).translate)).toBe("16px");
 });
 
-test("the tick draws itself @chromium", async ({ page }) => {
-  await slow(page);
+test("the tick draws itself", async ({ page }) => {
+  await stretch(page);
   const sel = `label:has(input[value="hayoon"]) .check-tick`;
-  const samples = sample(page, sel, "stroke-dashoffset");
   await page.getByRole("checkbox", { name: "이하윤" }).click();
-  const offs = (await samples).map(num);
+  const offs = (await scrub(page, sel, 12, () => css(page, sel, "stroke-dashoffset"))).map(num);
+  await release(page);
   expect(offs.some((o) => o > 0.05 && o < 0.95)).toBe(true);
   await expect.poll(() => page.locator(sel).evaluate((el) => getComputedStyle(el).strokeDashoffset)).toMatch(/^0(px)?$/);
 });
 
-test("select all derives its tri-state and cascades the children @chromium", async ({ page }) => {
-  await slow(page);
+test("select all derives its tri-state and cascades the children", async ({ page }) => {
   const all = page.getByRole("checkbox", { name: "모두 선택" });
   const isMixed = () => all.evaluate((el) => (el as HTMLInputElement).indeterminate);
   expect(await isMixed()).toBe(true);
@@ -141,11 +107,12 @@ test("radio arrow keys skip the disabled option", async ({ page }) => {
   await expect(page.getByRole("radio", { name: "분기" })).not.toBeChecked();
 });
 
-test("radio dot scales in on a spring @chromium", async ({ page }) => {
-  await slow(page);
-  const dot = sample(page, 'label:has(input[value="yearly"]) .radio-ring', "scale", { pseudo: "::after" });
+test("radio dot scales in on a spring", async ({ page }) => {
+  await stretch(page);
+  const ring = 'label:has(input[value="yearly"]) .radio-ring';
   await page.getByRole("radio", { name: "매년" }).click();
-  const scales = (await dot).map((v) => (v === "none" ? 1 : parseFloat(v)));
+  const scales = (await scrub(page, ring, 12, () => css(page, ring, "scale", "::after"))).map((v) => (v === "none" ? 1 : parseFloat(v)));
+  await release(page);
   expect(scales.some((s) => s > 0.05 && s < 0.95)).toBe(true);
   await expect.poll(() => page.locator('label:has(input[value="yearly"]) .radio-ring').evaluate((el) => getComputedStyle(el, "::after").scale)).toMatch(/^(1|none)$/);
 });
@@ -177,11 +144,12 @@ test("focus ring shows for the keyboard, not for the pointer", async ({ page, br
   await expect.poll(() => ring("mail")).toEqual({ color: accent, offset: "2px" });
 });
 
-test("an invalid attempt shakes once and explains @chromium", async ({ page }) => {
-  await slow(page);
-  const samples = sample(page, `label:has([data-testid="agree"])`, "translate");
+test("an invalid attempt shakes once and explains", async ({ page }) => {
+  await stretch(page);
+  const row = `label:has([data-testid="agree"])`;
   await page.getByRole("button", { name: "계속" }).click();
-  const xs = (await samples).map(num);
+  const xs = (await scrub(page, row, 12, () => css(page, row, "translate"))).map(num);
+  await release(page);
   expect(xs.some((x) => Math.abs(x) > 1)).toBe(true);
   await expect.poll(() => page.locator('label:has([data-testid="agree"])').evaluate((el) => getComputedStyle(el).translate)).toMatch(/^(0px|none)$/);
   const agree = page.getByRole("checkbox", { name: "서비스 이용약관과 개인정보 처리방침에 동의합니다" });
@@ -196,11 +164,12 @@ test("an invalid attempt shakes once and explains @chromium", async ({ page }) =
   await expect(page.getByTestId("done")).toHaveText("계속합니다");
 });
 
-test("turning a parent switch off fades the dependent checkboxes @chromium", async ({ page }) => {
-  await slow(page);
-  const samples = sample(page, `label:has([data-testid="dep"]) .check-box`, "opacity");
+test("turning a parent switch off fades the dependent checkboxes", async ({ page }) => {
+  await stretch(page);
+  const box = `label:has([data-testid="dep"]) .check-box`;
   await page.getByTestId("mail").click();
-  const ops = (await samples).map(Number);
+  const ops = (await scrub(page, box, 12, () => css(page, box, "opacity"))).map(Number);
+  await release(page);
   expect(ops.some((o) => o > 0.5 && o < 0.95)).toBe(true);
   await expect.poll(() => page.locator('label:has([data-testid="dep"]) .check-box').evaluate((el) => getComputedStyle(el).opacity)).toBe("0.45");
   await expect(page.getByTestId("dep")).toBeDisabled();
@@ -228,23 +197,25 @@ test("dark theme: the knob stays light and reads against the off track", async (
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("no travel, stretch, draw or shake: states change at once @chromium", async ({ page }) => {
+  // Stretched tokens: any motion that still ran would be far from its end a few frames after the input.
+  test("no travel, stretch, draw or shake: states change at once", async ({ page }) => {
+    await stretch(page);
     const [x, y] = await center(page, `label:has([data-testid="weekly"]) .switch-track`);
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.waitForTimeout(200);
+    await settled(page);
     expect(await page.locator(knob("weekly")).evaluate((el) => el.getBoundingClientRect().width)).toBe(16);
-    const knobXs = sample(page, knob("weekly"), "translate");
     await page.mouse.up();
-    expect((await knobXs).map(num).every((v) => v === 0 || v === 16)).toBe(true);
+    await settled(page);
+    expect(num(await css(page, knob("weekly"), "translate"))).toBe(16);
 
-    const ticks = sample(page, `label:has(input[value="hayoon"]) .check-tick`, "stroke-dashoffset");
     await page.getByRole("checkbox", { name: "이하윤" }).click();
-    expect((await ticks).map(num).every((v) => v === 0 || v === 1)).toBe(true);
+    await settled(page);
+    expect(num(await css(page, `label:has(input[value="hayoon"]) .check-tick`, "stroke-dashoffset"))).toBe(0);
 
-    const shake = sample(page, `label:has([data-testid="agree"])`, "translate", { cap: 1500 });
     await page.getByRole("button", { name: "계속" }).click();
-    expect((await shake).map(num).every((v) => v === 0)).toBe(true);
+    await settled(page);
+    expect(num(await css(page, `label:has([data-testid="agree"])`, "translate"))).toBe(0);
     await expect(page.getByText("동의해야 계속할 수 있습니다.")).toBeVisible();
   });
 });

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled, stretch, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { expectSlowSpin, reduceMotion } from "./motion.js";
 
@@ -9,7 +9,7 @@ test.setTimeout(45_000);
 type Life = { born: number; left?: number; kf: Keyframe[][]; restTop: number };
 type Card = { text: string; top: number; bottom: number; w: number; ph: number; scale: string; y: number; op: number; hidden: boolean; delay?: number };
 type Frame = { t: number; cards: Card[] };
-type W = { __life: Record<string, Life>; __hover: { in: number; out?: number }[]; __rec: Frame[] };
+type W = { __life: Record<string, Life>; __hover: { in: number; out?: number }[]; __rec: Frame[]; __cards: () => Card[] };
 
 test.beforeEach(async ({ page }) => {
   // Cut the dev server's HMR socket: other files changing mid-test would otherwise reload the page and its clocks.
@@ -21,6 +21,25 @@ test.beforeEach(async ({ page }) => {
     const w = window as unknown as W;
     w.__life = {};
     w.__hover = [];
+    // Every card as painted now.
+    w.__cards = () => [...document.querySelectorAll<HTMLElement>(".toast")].map((c) => {
+      const r = c.getBoundingClientRect();
+      const cs = getComputedStyle(c);
+      const tr = cs.translate === "none" ? [] : cs.translate.split(" ");
+      const move = c.getAnimations().find((a) => (a as CSSTransition).transitionProperty === "translate");
+      return {
+        text: c.querySelector(".toast-message")!.textContent!,
+        top: r.top,
+        bottom: r.bottom,
+        w: c.offsetWidth,
+        ph: c.querySelector<HTMLElement>(".toast-message")!.offsetHeight,
+        scale: cs.scale,
+        y: parseFloat(tr[1] ?? "0"),
+        op: parseFloat(cs.opacity),
+        hidden: c.hasAttribute("data-hidden"),
+        delay: move ? Number(move.effect!.getTiming().delay) : undefined,
+      };
+    });
     new MutationObserver(() => {
       const now = performance.now();
       for (const c of document.querySelectorAll<HTMLElement>(".toast")) {
@@ -66,27 +85,7 @@ async function record(page: Page, ms: number) {
     const count = document.querySelectorAll(".toast").length;
     let since = Infinity;
     const loop = () => {
-      w.__rec.push({
-        t: performance.now(),
-        cards: [...document.querySelectorAll<HTMLElement>(".toast")].map((c) => {
-          const r = c.getBoundingClientRect();
-          const cs = getComputedStyle(c);
-          const tr = cs.translate === "none" ? [] : cs.translate.split(" ");
-          const move = c.getAnimations().find((a) => (a as CSSTransition).transitionProperty === "translate");
-          return {
-            text: c.querySelector(".toast-message")!.textContent!,
-            top: r.top,
-            bottom: r.bottom,
-            w: c.offsetWidth,
-            ph: c.querySelector<HTMLElement>(".toast-message")!.offsetHeight,
-            scale: cs.scale,
-            y: parseFloat(tr[1] ?? "0"),
-            op: parseFloat(cs.opacity),
-            hidden: c.hasAttribute("data-hidden"),
-            delay: move ? Number(move.effect!.getTiming().delay) : undefined,
-          };
-        }),
-      });
+      w.__rec.push({ t: performance.now(), cards: w.__cards() });
       const now = performance.now();
       if (since === Infinity && (w.__rec.at(-1)!.cards.length !== count || w.__hover.length)) since = now;
       if (now - since < ms && now - t0 < 20_000) requestAnimationFrame(loop);
@@ -95,26 +94,29 @@ async function record(page: Page, ms: number) {
   }, ms);
 }
 const recorded = (page: Page) => page.evaluate(() => (window as unknown as W).__rec);
+const cards = (page: Page) => page.evaluate(() => (window as unknown as W).__cards());
+// Few steps: the toast's 5s clock is real and keeps running while the scrub walks its frozen motion.
+const walk = (page: Page, steps = 12) => scrub(page, ".toaster", steps, async () => ({ cards: await cards(page) }));
 const recordingDone = (page: Page) => page.waitForFunction(() => { const r = (window as unknown as W).__rec; return r.length > 1 && performance.now() - r.at(-1)!.t > 100; }, null, { timeout: 25_000 });
 
-test("enters from below the viewport's bottom edge and lands @chromium", async ({ page }) => {
+test("enters from below the viewport's bottom edge and lands", async ({ page }) => {
   const vh = page.viewportSize()!.height;
-  await record(page, 1200);
+  await stretch(page);
   await press(page, "saved");
-  await recordingDone(page);
+  const frames = await walk(page);
+  await release(page);
   const l = await life(page, "저장했습니다.");
   // The entry starts with the card fully below the bottom edge…
   const from = l.kf.flat().find((k) => String(k.transform).startsWith("translateY"))!;
   expect(l.restTop + parseFloat(String(from.transform).slice(11))).toBeGreaterThanOrEqual(vh);
-  const frames = (await recorded(page)).filter((f) => f.cards.length);
+  const tops = JSON.stringify(frames.map((f) => f.cards[0].top));
   const first = frames[0].cards[0];
   const rest = frames.at(-1)!.cards[0];
-  // …the first frames show it there (or, if the machine dropped frames, still on its way up)…
-  if (frames[0].t - l.born < 20) expect(first.top).toBeGreaterThanOrEqual(vh);
-  expect(first.top).toBeGreaterThan(rest.top + 4);
+  // …the first moment shows it there…
+  expect(first.top, tops).toBeGreaterThanOrEqual(vh);
   // …and it travels up through the viewport to rest above the edge.
   expect(rest.bottom).toBeLessThanOrEqual(vh - 20);
-  expect(frames.some((f) => f.cards[0].top < vh && f.cards[0].top > rest.top + 4)).toBe(true);
+  expect(frames.some((f) => f.cards[0].top < vh && f.cards[0].top > rest.top + 4), tops).toBe(true);
 });
 
 test("an older card is pushed back a beat after the new one arrives @chromium", async ({ page }) => {
@@ -138,29 +140,28 @@ test("an older card is pushed back a beat after the new one arrives @chromium", 
   expect(Number(end.scale)).toBeCloseTo(0.95, 3);
 });
 
-test("hover fans out every card at its own height; widths and line counts never change mid-flight @chromium", async ({ page }) => {
+test("hover fans out every card at its own height; widths and line counts never change mid-flight", async ({ page }) => {
   await press(page, "burst");
   await expect(live(page)).toHaveCount(5);
   await press(page, "long");
   await expect(live(page)).toHaveCount(6);
-  await page.waitForTimeout(300);
+  await settled(page); // the pile has landed, so the scrub starts from it
   const before = new Map(await page.$$eval(".toast-message", (ps) => ps.map((p) => [p.textContent!, (p as HTMLElement).offsetHeight] as [string, number])));
-  await record(page, 1000);
+  await stretch(page);
   const box = (await card(page, "다음 주 일정이").boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height - 10, { steps: 4 });
-  const hoverIn = () => page.evaluate(() => (window as unknown as W).__hover[0]?.in ?? Infinity);
-  await recordingDone(page);
-  const from = (await hoverIn()) - 50;
-  const frames = (await recorded(page)).filter((f) => f.t >= from);
+  await expect(page.locator(".toaster")).toHaveAttribute("data-expanded");
+  const frames = await walk(page, 16); // the clocks are paused while hovered
+  await release(page);
   for (const f of frames)
     for (const c of f.cards) {
       expect(c.w).toBe(420);
       expect(c.ph).toBe(before.get(c.text));
     }
   // Sampled mid-flight: some frame has a card between its pile spot and its fanned-out spot.
-  const y = (f: Frame, text: string) => f.cards.find((c) => c.text === text)!.y;
+  const y = (f: Pick<Frame, "cards">, text: string) => f.cards.find((c) => c.text === text)!.y;
   const [a, z] = [frames[0], frames.at(-1)!];
-  expect(frames.some((f) => f.cards.some((c) => Math.abs(c.y - y(a, c.text)) > 2 && Math.abs(c.y - y(z, c.text)) > 2))).toBe(true);
+  expect(frames.some((f) => f.cards.some((c) => Math.abs(c.y - y(a, c.text)) > 2 && Math.abs(c.y - y(z, c.text)) > 2)), JSON.stringify(frames.map((f) => f.cards.map((c) => c.y)))).toBe(true);
   // All six are shown (not just three), at their own heights, without overlap and inside the viewport.
   const end = frames.at(-1)!.cards.toSorted((a, b) => a.top - b.top);
   expect(end).toHaveLength(6);
@@ -293,17 +294,19 @@ test("loading turns into its result in place", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText("결제에 실패했습니다. 잠시 뒤 다시 시도하세요.", { timeout: 3000 });
 });
 
-test("reduced motion: no travel, only a fade, and clocks still run @chromium", async ({ page }) => {
+test("reduced motion: no travel, only a fade, and clocks still run", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await record(page, 1200);
+  await stretch(page);
   await press(page, "saved");
+  const frames = await walk(page, 8);
+  await release(page);
+  expect(frames.some((f) => f.cards[0].op > 0 && f.cards[0].op < 1), JSON.stringify(frames.map((f) => f.cards[0].op))).toBe(true);
   await expect(live(page)).toHaveCount(0, { timeout: 8000 });
   const l = await life(page, "저장했습니다.");
   expect(l.left! - l.born).toBeGreaterThan(4900);
   // Its only entry animation is an opacity fade.
   expect(l.kf.flat().every((k) => !("transform" in k) && !("translate" in k))).toBe(true);
   expect(l.kf.flat().some((k) => k.opacity === "0" || k.opacity === 0)).toBe(true);
-  const frames = (await recorded(page)).filter((f) => f.cards.length);
   for (const f of frames) expect(Math.abs(f.cards[0].top - frames[0].cards[0].top)).toBeLessThan(1);
 });
 

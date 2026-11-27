@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { expectSlowSpin, reduceMotion } from "./motion.js";
 
@@ -7,34 +7,11 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
 });
 
-/** Records an expression of the first match every frame while `act` runs and for `ms` after it, to sample mid-animation. */
-async function record<T>(page: Page, selector: string, read: string, ms: number, act: () => Promise<unknown>) {
-  const key = Math.random().toString(36).slice(2);
-  const done = page.evaluate(
-    ([sel, src, key]) =>
-      new Promise<unknown[]>((resolve) => {
-        const fn = new Function("el", `return ${src}`) as (el: Element) => unknown;
-        const out: unknown[] = [];
-        // Runs until `ms` after `act` has finished (set below): a busy machine can take long to deliver the input.
-        const w = window as unknown as { __rec?: Record<string, number> };
-        (w.__rec ??= {})[key as string] ??= Infinity;
-        const tick = () => {
-          const el = document.querySelector(sel as string);
-          if (el) out.push(fn(el));
-          if (performance.now() < w.__rec![key as string]) requestAnimationFrame(tick);
-          else resolve(out);
-        };
-        tick();
-      }),
-    [selector, read, key] as const,
-  );
-  await act();
-  await page.evaluate(([k, ms]) => void ((window as unknown as { __rec: Record<string, number> }).__rec[k] = performance.now() + ms), [key, ms] as const);
-  return (await done) as T[];
-}
 const settle = (page: Page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
 const city = (page: Page) => page.getByTestId("city");
 const list = (page: Page) => page.locator(".combobox-list:popover-open");
+const hlSel = ".combobox-list:popover-open .combobox-hl";
+const hlY = (page: Page) => page.locator(hlSel).evaluate((el) => parseFloat(getComputedStyle(el).translate.split(" ")[1] ?? "0"));
 const active = (page: Page) => city(page).evaluate((el) => document.getElementById(el.getAttribute("aria-activedescendant") ?? "")?.textContent ?? null);
 
 test("typing filters by Hangul initials; arrows and Enter pick; Escape closes, then clears @cross", async ({ page }) => {
@@ -104,33 +81,38 @@ test("allowCustom keeps typed text; async search shows a loading row, then resul
   await expect(page.getByTestId("log")).toContainText("담당자=강서준");
 });
 
-test("the panel grows in mid-flight and the highlight glides between options @chromium", async ({ page }) => {
-  const read = "[Number(getComputedStyle(el).opacity), el.getAnimations().some((a) => a.transitionProperty === 'opacity' && a.playState === 'running')]";
-  const frames = await record<[number, boolean]>(page, ".combobox-list", read, 500, () => city(page).click());
-  expect(frames.some(([o, running]) => (o > 0.02 && o < 0.98) || (running && o < 0.98))).toBe(true);
-  // Read the end once the fade is over, not on the last recorded frame: a busy machine can start it late in the window.
+test("the panel grows in mid-flight and the highlight glides between options", async ({ page }) => {
+  const o = () => list(page).evaluate((el) => Number(getComputedStyle(el).opacity));
+  await stretch(page);
+  await city(page).click();
+  const frames = await scrub(page, ".combobox-list:popover-open", 12, o);
+  await release(page);
+  expect(frames.some((x) => x > 0.02 && x < 0.98), JSON.stringify(frames)).toBe(true);
   await settle(page);
-  expect(await list(page).evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
+  expect(await o()).toBe(1);
   await page.keyboard.press("ArrowDown"); // onto 서울 (the chosen one)
   await settle(page);
-  // A frame's offset, and whether the glide is running then (a busy machine may skip the middle frames).
-  const glideRead = "[parseFloat(getComputedStyle(el).translate.split(' ')[1] ?? '0'), el.getAnimations().some((a) => a.transitionProperty === 'translate' && a.playState === 'running')]";
-  const ys = await record<[number, boolean]>(page, ".combobox-list .combobox-hl", glideRead, 400, async () => {
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("ArrowDown");
-  });
-  const end = ys.at(-1)![0];
+  await stretch(page);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  const ys = await scrub(page, hlSel, 12, () => hlY(page));
+  await release(page);
+  const end = await hlY(page);
   expect(end).toBeGreaterThan(60);
-  expect(ys.some(([y, running]) => (y > 1 && y < end - 1) || running)).toBe(true);
+  expect(ys.some((y) => y > 1 && y < end - 1), JSON.stringify(ys)).toBe(true);
 });
 
-test("reduced motion: the highlight jumps, the panel neither moves nor scales @chromium", async ({ page }) => {
+test("reduced motion: the highlight jumps, the panel neither moves nor scales", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await city(page).click();
   await page.keyboard.press("ArrowDown");
-  await page.waitForTimeout(100);
-  const ys = await record<string>(page, ".combobox-list .combobox-hl", "getComputedStyle(el).translate", 200, () => page.keyboard.press("ArrowDown"));
-  expect(new Set(ys).size).toBeLessThanOrEqual(2);
+  await settle(page);
+  await stretch(page); // a glide would surely still be running when seek looks
+  await page.keyboard.press("ArrowDown");
+  await seek(page, 0.5, hlSel);
+  const mid = await hlY(page);
+  await release(page);
+  expect(mid).toBe(await hlY(page)); // halfway through anything still running, it is already where it ends
   const [translate, scale] = await list(page).evaluate((el) => [getComputedStyle(el).translate, getComputedStyle(el).scale]);
   expect(["none", "0px"]).toContain(translate);
   expect(["none", "1"]).toContain(scale);

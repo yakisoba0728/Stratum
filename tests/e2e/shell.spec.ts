@@ -1,8 +1,8 @@
-import { test, expect, type Page, settled } from "./fixtures";
+import { test, expect, type Page, settled, seek, stretch, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
-// Other suites share the machine; frames can be sparse, so motion-shape tests run the motion tokens 10× slower
-// (every duration, CSS and WAAPI, comes from them) and sample every frame.
+// Motion shape without the clock: stretch() the tokens (CSS and WAAPI both read them), act, then scrub() walks the frozen
+// animations through their run and reads each moment.
 test.describe.configure({ timeout: 60_000 });
 
 const ready = async (page: Page) => {
@@ -18,29 +18,18 @@ test.beforeEach(async ({ page }) => {
 let TAB = "Tab";
 test.beforeEach(({ browserName }) => void (TAB = browserName === "webkit" ? "Alt+Tab" : "Tab"));
 
-const slowMotion = (page: Page) => page.evaluate(() => {
-  const s = document.documentElement.style;
-  for (const [k, v] of [["--dur-fast", 120], ["--dur", 180], ["--dur-slow", 320]] as const) s.setProperty(k, `${v * 10}ms`);
-});
+const SHELL = '[data-testid="shell"]', IND = ".nav-list > .nav-ind";
 const nav = (page: Page) => page.getByRole("navigation", { name: "주 메뉴" });
 const link = (page: Page, name: string | RegExp) => nav(page).getByRole("link", { name });
 // The outgoing copy of a changing header is aria-hidden, so the role query sees only the live title.
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 
 type Edge = { t: number; b: number; o: number };
-// The painted highlight (t from its translate, b = t + height) every frame for `ms`.
-const sampleHighlight = (page: Page, ms: number) =>
-  page.evaluate((ms) => new Promise<Edge[]>((done) => {
-    const ind = document.querySelector<HTMLElement>(".nav-list > .nav-ind")!;
-    const out: Edge[] = [];
-    const t0 = performance.now();
-    const tick = () => {
-      const cs = getComputedStyle(ind), t = parseFloat(cs.translate.split(" ")[1] ?? "0") || 0;
-      out.push({ t: Math.round(t * 100) / 100, b: Math.round((t + parseFloat(cs.height)) * 100) / 100, o: Number(cs.opacity) });
-      if (performance.now() - t0 < ms) requestAnimationFrame(tick); else done(out);
-    };
-    requestAnimationFrame(tick);
-  }), ms);
+// The painted highlight now: t from its translate, b = t + height.
+const highlight = (page: Page) => page.locator(IND).evaluate((ind): Edge => {
+  const cs = getComputedStyle(ind), t = parseFloat(cs.translate.split(" ")[1] ?? "0") || 0;
+  return { t: Math.round(t * 100) / 100, b: Math.round((t + parseFloat(cs.height)) * 100) / 100, o: Number(cs.opacity) };
+});
 // An item's box in the list's scroll coordinates (the highlight's space).
 const itemBox = (page: Page, name: string | RegExp) => link(page, name).evaluate((el) => {
   const list = el.closest(".nav-list")!, top = el.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
@@ -48,42 +37,48 @@ const itemBox = (page: Page, name: string | RegExp) => link(page, name).evaluate
 });
 const landsOn = (page: Page, name: string | RegExp) =>
   expect.poll(async () => {
-    const [[s], box] = [await sampleHighlight(page, 0), await itemBox(page, name)];
+    const [s, box] = [await highlight(page), await itemBox(page, name)];
     return Math.abs(s.t - box.t) < 0.6 && Math.abs(s.b - box.b) < 0.6 && s.o === 1;
   }, { timeout: 10_000 }).toBe(true);
 
 test.describe("desktop", () => {
-  test("the current-item highlight slides down and decelerates into place, never overshooting, bottom edge first @chromium", async ({ page }) => {
+  test("the current-item highlight slides down and decelerates into place, never overshooting, bottom edge first", async ({ page }) => {
     await landsOn(page, /웹사이트 개편/);
     // Real speed: ease-out over 320ms.
     expect(await page.locator(".nav-ind").evaluate((el) => getComputedStyle(el).transitionDuration)).toContain("0.32s");
-    await slowMotion(page);
     const start = await itemBox(page, /웹사이트 개편/), target = await itemBox(page, /알림/);
-    const samples = sampleHighlight(page, 4500);
+    await stretch(page);
     await link(page, /알림/).click();
-    const s = await samples;
+    // 16 steps: one lands inside the trailing edge's lag (40ms of 360ms).
+    const s = await scrub(page, IND, 16, () => highlight(page));
+    await release(page);
     for (const [i, x] of s.entries()) {
       expect(x.t).toBeLessThanOrEqual(target.t + 0.5);
       expect(x.b).toBeLessThanOrEqual(target.b + 0.5);
       if (i) { expect(x.t).toBeGreaterThanOrEqual(s[i - 1].t - 0.5); expect(x.b).toBeGreaterThanOrEqual(s[i - 1].b - 0.5); }
     }
-    expect(s.some((x) => x.t > start.t + 10 && x.t < target.t - 10)).toBe(true); // seen mid-flight
-    expect(s.some((x) => x.b > start.b + 2 && x.t === start.t)).toBe(true); // the leading (bottom) edge set off first
+    expect(s.some((x) => x.t > start.t + 10 && x.t < target.t - 10), JSON.stringify(s)).toBe(true); // seen mid-flight
+    expect(s.some((x) => x.b > start.b + 2 && x.t === start.t), JSON.stringify(s)).toBe(true); // the leading (bottom) edge set off first
     await landsOn(page, /알림/);
     await expect(link(page, /알림/)).toHaveAttribute("aria-current", "page");
     await expect(title(page)).toHaveText("알림");
 
     // And back up: never above the target either.
     const up = await itemBox(page, "홈");
-    const back = sampleHighlight(page, 4500);
+    await stretch(page);
     await link(page, "홈").click();
-    for (const x of await back) { expect(x.t).toBeGreaterThanOrEqual(up.t - 0.5); expect(x.b).toBeGreaterThanOrEqual(up.b - 0.5); }
+    const back = await scrub(page, IND, 16, () => highlight(page));
+    await release(page);
+    expect(back.some((x) => x.t < target.t - 10 && x.t > up.t + 10), JSON.stringify(back)).toBe(true);
+    for (const x of back) { expect(x.t).toBeGreaterThanOrEqual(up.t - 0.5); expect(x.b).toBeGreaterThanOrEqual(up.b - 0.5); }
     await landsOn(page, "홈");
   });
 
-  test("rapid clicks settle on the last item, with one current item and one highlight @chromium", async ({ page }) => {
-    await slowMotion(page);
+  test("rapid clicks settle on the last item, with one current item and one highlight", async ({ page }) => {
+    await stretch(page); // every switch is still in flight when the next click lands
     for (const name of [/알림/, "홈", /팀원/, "설정", /모바일 앱/]) await link(page, name).click({ delay: 0 });
+    expect(await seek(page, 1, SHELL)).toBeGreaterThan(0);
+    await release(page);
     await expect(nav(page).locator('.nav-list [aria-current="page"]')).toHaveCount(1);
     await expect(link(page, /모바일 앱/)).toHaveAttribute("aria-current", "page");
     await expect(title(page)).toHaveText("모바일 앱");
@@ -91,31 +86,24 @@ test.describe("desktop", () => {
     await expect(page.locator(".page-header-ghost")).toHaveCount(0, { timeout: 10_000 });
   });
 
-  test("a folding group eases its height and the highlight tracks the item that moves @chromium", async ({ page }) => {
+  test("a folding group eases its height and the highlight tracks the item that moves", async ({ page }) => {
     await link(page, "일정").click();
     await landsOn(page, "일정");
-    await slowMotion(page);
     const group = nav(page).getByRole("button", { name: "프로젝트" });
     const h0 = await page.locator(".nav-sub").evaluate((el) => el.getBoundingClientRect().height);
-    const sampler = page.evaluate(() => new Promise<{ ind: number; item: number; h: number; rot: string }[]>((done) => {
-      const ind = document.querySelector<HTMLElement>(".nav-list > .nav-ind")!, list = ind.parentElement!;
-      const item = list.querySelector<HTMLElement>('[aria-current="page"]')!, box = list.querySelector<HTMLElement>(".nav-sub")!;
-      const chev = list.querySelector<SVGElement>("[data-parent] .nav-chev")!;
-      const out: { ind: number; item: number; h: number; rot: string }[] = [];
-      const t0 = performance.now();
-      const tick = () => {
-        out.push({ ind: parseFloat(getComputedStyle(ind).translate.split(" ")[1] ?? "0"), item: item.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop, h: box.getBoundingClientRect().height, rot: getComputedStyle(chev).rotate });
-        if (performance.now() - t0 < 4500) requestAnimationFrame(tick); else done(out);
-      };
-      requestAnimationFrame(tick);
-    }));
+    await stretch(page);
     await group.click();
-    const s = await sampler;
+    const s = await scrub(page, ".nav-list", 16, () => page.locator(".nav-list").evaluate((list) => {
+      const ind = list.querySelector<HTMLElement>(":scope > .nav-ind")!, item = list.querySelector<HTMLElement>('[aria-current="page"]')!;
+      const box = list.querySelector<HTMLElement>(".nav-sub")!, chev = list.querySelector<SVGElement>("[data-parent] .nav-chev")!;
+      return { ind: parseFloat(getComputedStyle(ind).translate.split(" ")[1] ?? "0"), item: item.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop, h: box.getBoundingClientRect().height, rot: getComputedStyle(chev).rotate };
+    }));
+    await release(page);
     await expect(group).toHaveAttribute("aria-expanded", "false");
-    expect(s.some((x) => x.h > 5 && x.h < h0 - 5)).toBe(true); // the height eased
-    // Glued to its item the whole way (WebKit may run the CSS edge a frame apart from the WAAPI height: ≤ one frame's travel).
-    for (const x of s) expect(Math.abs(x.ind - x.item)).toBeLessThan(5);
-    expect(s.some((x) => x.rot !== "none" && x.rot !== "-90deg")).toBe(true); // the chevron turned, not snapped
+    expect(s.some((x) => x.h > 5 && x.h < h0 - 5), JSON.stringify(s)).toBe(true); // the height eased
+    // Glued to its item the whole way (the CSS edge and the WAAPI height share one clock here).
+    for (const x of s) expect(Math.abs(x.ind - x.item), JSON.stringify(s)).toBeLessThan(5);
+    expect(s.some((x) => x.rot !== "none" && x.rot !== "-90deg"), JSON.stringify(s)).toBe(true); // the chevron turned, not snapped
     await landsOn(page, "일정");
     await expect(link(page, /웹사이트 개편/)).toBeHidden();
 
@@ -125,71 +113,60 @@ test.describe("desktop", () => {
     await landsOn(page, /브랜드/);
     await group.click();
     await expect.poll(async () => {
-      const [[x], b] = [await sampleHighlight(page, 0), await group.evaluate((el) => el.getBoundingClientRect().top - el.closest(".nav-list")!.getBoundingClientRect().top)];
+      const [x, b] = [await highlight(page), await group.evaluate((el) => el.getBoundingClientRect().top - el.closest(".nav-list")!.getBoundingClientRect().top)];
       return Math.abs(x.t - b) < 0.6;
     }, { timeout: 10_000 }).toBe(true);
   });
 
-  test("folding one group leaves another whose items changed meanwhile alone @chromium", async ({ page }) => {
-    await slowMotion(page);
+  test("folding one group leaves another whose items changed meanwhile alone", async ({ page }) => {
     const sub = page.locator(".nav-sub");
     // A late-arriving entry (as if loaded after mount).
     await sub.evaluate((el) => { const extra = document.createElement("div"); extra.style.height = "40px"; el.append(extra); });
     const h = await sub.evaluate((el) => el.getBoundingClientRect().height);
-    const sampler = page.evaluate(() => new Promise<number[]>((done) => {
-      const el = document.querySelector(".nav-sub")!, out: number[] = [], t0 = performance.now();
-      const tick = () => { out.push(el.getBoundingClientRect().height); if (performance.now() - t0 < 1500) requestAnimationFrame(tick); else done(out); };
-      requestAnimationFrame(tick);
-    }));
+    await stretch(page);
     await nav(page).getByRole("button", { name: "팀" }).click();
-    for (const x of await sampler) expect(x).toBeCloseTo(h, 1);
+    // Through the whole fold of 팀, the other group's height never moves.
+    const hs = await scrub(page, ".nav-list", 12, () => sub.evaluate((el) => el.getBoundingClientRect().height));
+    await release(page);
+    for (const x of hs) expect(x).toBeCloseTo(h, 1);
   });
 
-  test("the hover shade glides between items @chromium", async ({ page }) => {
-    await slowMotion(page);
+  test("the hover shade glides between items", async ({ page }) => {
     const a = (await link(page, "홈").boundingBox())!, c = (await link(page, "일정").boundingBox())!;
+    // The first hover at real speed: the shade only glides once it has faded in (it jumps while still near 0).
     await page.mouse.move(a.x + 40, a.y + a.height / 2);
+    await settled(page);
     const hy = () => page.locator(".nav-hov").evaluate((el) => parseFloat(getComputedStyle(el).translate.split(" ")[1] ?? "0"));
     const y0 = await hy();
-    const samples = page.evaluate(() => new Promise<number[]>((done) => {
-      const el = document.querySelector(".nav-hov")!, out: number[] = [], t0 = performance.now();
-      const tick = () => { out.push(parseFloat(getComputedStyle(el).translate.split(" ")[1] ?? "0")); if (performance.now() - t0 < 2000) requestAnimationFrame(tick); else done(out); };
-      requestAnimationFrame(tick);
-    }));
+    await stretch(page);
     await page.mouse.move(c.x + 40, c.y + c.height / 2, { steps: 3 });
-    const ys = await samples;
+    const ys = await scrub(page, ".nav-list > .nav-hov", 12, hy);
+    await release(page);
     const y1 = await itemBox(page, "일정");
-    expect(ys.some((y) => y > y0 + 10 && y < y1.t - 10)).toBe(true);
+    expect(ys.some((y) => y > y0 + 10 && y < y1.t - 10), JSON.stringify(ys)).toBe(true);
     for (const y of ys) expect(y).toBeLessThanOrEqual(y1.t + 0.5);
   });
 
-  test("rail: icons keep their centres while the column narrows, labels fade, rail items get tooltips @chromium", async ({ page }) => {
-    await slowMotion(page);
+  test("rail: icons keep their centres while the column narrows, labels fade, rail items get tooltips", async ({ page }) => {
     const icon = link(page, "홈").locator("svg");
     const x0 = await icon.evaluate((el) => el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2);
     const w0 = await page.locator(".shell-sidebar").evaluate((el) => el.getBoundingClientRect().width);
-    const sampler = page.evaluate(() => new Promise<{ x: number; w: number; o: number }[]>((done) => {
-      const svg = [...document.querySelectorAll(".nav-list .nav-item")].find((el) => el.textContent === "홈")!.querySelector("svg")!;
-      const side = document.querySelector(".shell-sidebar")!, label = svg.parentElement!.querySelector(".nav-label")!;
-      const out: { x: number; w: number; o: number }[] = [], t0 = performance.now();
-      const tick = () => {
-        const r = svg.getBoundingClientRect();
-        out.push({ x: r.left + r.width / 2, w: side.getBoundingClientRect().width, o: Number(getComputedStyle(label).opacity) });
-        if (performance.now() - t0 < 4000) requestAnimationFrame(tick); else done(out);
-      };
-      requestAnimationFrame(tick);
-    }));
+    await stretch(page);
     await nav(page).getByRole("button", { name: "사이드바 접기" }).click();
-    const s = await sampler;
-    for (const x of s) expect(Math.abs(x.x - x0)).toBeLessThan(0.5);
-    expect(s.some((x) => x.w < w0 - 20 && x.w > 70)).toBe(true); // seen mid-collapse
-    expect(s.some((x) => x.o > 0.05 && x.o < 0.95)).toBe(true); // the label faded
+    const s = await scrub(page, SHELL, 16, () => page.evaluate(() => {
+      const svg = [...document.querySelectorAll(".nav-list .nav-item")].find((el) => el.textContent === "홈")!.querySelector("svg")!;
+      const side = document.querySelector(".shell-sidebar")!, label = svg.parentElement!.querySelector(".nav-label")!, r = svg.getBoundingClientRect();
+      return { x: r.left + r.width / 2, w: side.getBoundingClientRect().width, o: Number(getComputedStyle(label).opacity) };
+    }));
+    await release(page);
+    for (const x of s) expect(Math.abs(x.x - x0), JSON.stringify(s)).toBeLessThan(0.5);
+    expect(s.some((x) => x.w < w0 - 20 && x.w > 70), JSON.stringify(s)).toBe(true); // seen mid-collapse
+    expect(s.some((x) => x.o > 0.05 && x.o < 0.95), JSON.stringify(s)).toBe(true); // the label faded
     await expect.poll(() => page.locator(".shell-sidebar").evaluate((el) => el.getBoundingClientRect().width), { timeout: 10_000 }).toBe(64);
     // The nested list folds away; the highlight sits on its header.
     await expect(link(page, /웹사이트 개편/)).toBeHidden();
     await expect(page.getByTestId("shell")).toHaveAttribute("data-rail", "");
 
-    await page.evaluate(() => document.documentElement.style.cssText = "");
     const b = (await link(page, "일정").boundingBox())!;
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     const tip = page.locator("#st-tooltip");
@@ -251,48 +228,39 @@ test.describe("desktop", () => {
     await expect(link(page, "홈")).not.toHaveAttribute("data-dim");
   });
 
-  test("a page change cross-fades the title and the rows come in one after another @chromium", async ({ page }) => {
-    await slowMotion(page);
-    const sampler = page.evaluate(() => new Promise<{ ghost: number; first: number; late: number }[]>((done) => {
-      const out: { ghost: number; first: number; late: number }[] = [], t0 = performance.now();
-      const tick = () => {
-        const rows = document.querySelectorAll<HTMLElement>("[data-stagger] > *");
-        out.push({ ghost: document.querySelectorAll(".page-header-ghost").length, first: Number(getComputedStyle(rows[0]).opacity), late: Number(getComputedStyle(rows[6]).opacity) });
-        if (performance.now() - t0 < 2500) requestAnimationFrame(tick); else done(out);
-      };
-      requestAnimationFrame(tick);
-    }));
+  test("a page change cross-fades the title and the rows come in one after another", async ({ page }) => {
+    await stretch(page);
     await link(page, /팀원/).click();
-    const s = await sampler;
-    expect(s.some((x) => x.ghost === 1)).toBe(true);
+    const s = await scrub(page, ".shell-main", 16, () => page.evaluate(() => {
+      const rows = document.querySelectorAll<HTMLElement>("[data-stagger] > *");
+      return { ghost: document.querySelectorAll(".page-header-ghost").length, first: Number(getComputedStyle(rows[0]).opacity), late: Number(getComputedStyle(rows[6]).opacity) };
+    }));
+    await release(page);
+    expect(s.some((x) => x.ghost === 1), JSON.stringify(s)).toBe(true);
     expect(Math.max(...s.map((x) => x.ghost))).toBe(1);
-    expect(s.some((x) => x.first > x.late + 0.1)).toBe(true); // staggered
+    expect(s.some((x) => x.first > x.late + 0.1), JSON.stringify(s)).toBe(true); // staggered
     await expect(page.locator(".page-header-ghost")).toHaveCount(0, { timeout: 10_000 });
     await expect(page.locator(".page-header-ghost[aria-hidden]")).toHaveCount(0);
   });
 
-  test("a position: fixed element in the page content stays put on screen while the page enters @chromium", async ({ page }) => {
+  test("a position: fixed element in the page content stays put on screen while the page enters", async ({ page }) => {
     await page.evaluate(() => {
       const probe = Object.assign(document.createElement("div"), { id: "fixed-probe" });
       probe.style.cssText = "position: fixed; right: 24px; bottom: 24px; width: 40px; height: 40px";
       document.querySelector(".page-content")!.append(probe);
     });
-    await slowMotion(page);
-    const sampler = page.evaluate(() => new Promise<{ x: number; y: number; o: number; on: boolean }[]>((done) => {
-      const out: { x: number; y: number; o: number; on: boolean }[] = [], t0 = performance.now();
-      const tick = () => {
-        const probe = document.getElementById("fixed-probe")!, r = probe.getBoundingClientRect();
-        out.push({ x: r.left, y: r.top, o: Number(getComputedStyle(document.querySelector(".page-content")!).opacity), on: probe.isConnected });
-        if (performance.now() - t0 < 2500) requestAnimationFrame(tick); else done(out);
-      };
-      requestAnimationFrame(tick);
-    }));
+    await stretch(page);
     await link(page, /팀원/).click();
-    const s = await sampler;
+    // 30 steps: the content is mid-fade for about a quarter of the run (the rows' stagger is the rest).
+    const s = await scrub(page, ".page-content", 30, () => page.evaluate(() => {
+      const probe = document.getElementById("fixed-probe")!, r = probe.getBoundingClientRect();
+      return { x: r.left, y: r.top, o: Number(getComputedStyle(document.querySelector(".page-content")!).opacity), on: probe.isConnected };
+    }));
+    await release(page);
     const vp = page.viewportSize()!;
     expect(s.every((f) => f.on)).toBe(true);
     // The entrance really ran (the content faded through mid values)…
-    expect(s.filter((f) => f.o > 0.05 && f.o < 0.95).length).toBeGreaterThan(3);
+    expect(s.filter((f) => f.o > 0.05 && f.o < 0.95).length, JSON.stringify(s)).toBeGreaterThan(3);
     // …and on every frame the probe sat at its viewport coordinates.
     for (const f of s) expect([f.x, f.y]).toEqual([vp.width - 24 - 40, vp.height - 24 - 40]);
   });
@@ -420,7 +388,7 @@ test.describe("drawer (≤900px)", () => {
 });
 
 test.describe("reduced motion", () => {
-  test("the highlight lands at once, the rail snaps, the drawer only fades @chromium", async ({ page }) => {
+  test("the highlight lands at once, the rail snaps, the drawer only fades", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload();
     await ready(page);
@@ -428,7 +396,7 @@ test.describe("reduced motion", () => {
     expect(await page.locator(".shell-sidebar").evaluate((el) => new Promise((done) => requestAnimationFrame(() => done(el.getBoundingClientRect().width))))).toBe(64);
     await page.keyboard.press("ControlOrMeta+\\");
     await link(page, /알림/).click();
-    const [[first], box] = [await sampleHighlight(page, 0), await itemBox(page, /알림/)];
+    const [first, box] = [await highlight(page), await itemBox(page, /알림/)];
     expect(Math.abs(first.t - box.t)).toBeLessThan(0.6);
     // Reduced motion leaves 0.01ms transitions (base.css); under load WebKit can still report those as running, so only
     // count animations long enough to be seen.

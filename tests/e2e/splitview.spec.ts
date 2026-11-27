@@ -1,4 +1,4 @@
-import { test, expect, type Page, settled } from "./fixtures";
+import { test, expect, type Page, settled, seek, stretch, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 const INBOX = "[data-testid=inbox]";
@@ -49,6 +49,13 @@ const frames = (page: Page) =>
     w.__rec = false;
     return w.__f;
   }) as Promise<Frame[]>;
+/** The same, at the moment scrub() has frozen; t is the slot's own clock (everything frozen shares it). */
+const frame = (page: Page, root = INBOX) =>
+  page.evaluate((root): Frame => {
+    const list = document.querySelector(`${root} .splitview-list`)!, slot = document.querySelector(`${root} .splitview-slot`)!;
+    const s = slot.getBoundingClientRect(), head = document.querySelector(`${root} .splitview-header`);
+    return { t: Number(slot.getAnimations()[0]?.currentTime ?? 0), list: list.getBoundingClientRect().width, slot: s.width, x: s.left, op: head ? +getComputedStyle(head).opacity : -1 };
+  }, root);
 const maxStep = (v: number[]) => Math.max(0, ...v.slice(1).map((x, i) => Math.abs(x - v[i])));
 /** Time from the first change to the frame that reaches the final value. */
 const travelTime = (f: Frame[]) => {
@@ -57,14 +64,14 @@ const travelTime = (f: Frame[]) => {
   return f[end].t - f[Math.max(0, start - 1)].t;
 };
 
-test("opens from the right edge while the list narrows on every frame; closing is faster; focus goes in and back @chromium", async ({ page }) => {
+test("opens from the right edge while the list narrows on every frame; closing is faster; focus goes in and back", async ({ page }) => {
   const full = await width(page, `${INBOX} .splitview-list`);
-  await slow(page);
-  await record(page);
+  await stretch(page);
   await row(page, 2).click();
+  // 40 steps: --ease-emph covers ~45% of the trip in its first 5%, and the half-trip bound below must see that.
+  const open = await scrub(page, INBOX, 40, () => frame(page));
+  await release(page);
   await expect(pane(page)).toBeFocused();
-  await page.waitForTimeout(3600);
-  const open = await frames(page);
   const paneW = await width(page, `${INBOX} .splitview-slot`);
   expect(paneW).toBeGreaterThan(380);
   const lists = open.map((f) => f.list);
@@ -78,15 +85,16 @@ test("opens from the right edge while the list narrows on every frame; closing i
   expect(await width(page, `${INBOX} .splitview-pane`)).toBeCloseTo(paneW, 0);
   await expect(pane(page)).toHaveAccessibleName("팀원 초대 링크가 만료됐어요");
 
-  await record(page);
+  await stretch(page);
   await page.keyboard.press("Escape");
-  // Mid-exit the pane keeps its content and width (the app has already cleared its item).
-  await page.waitForTimeout(400);
+  // Mid-exit the pane keeps its content and width (the app has already cleared its item). Checked first: the content
+  // unmounts on a real-time timer.
+  expect(await seek(page, 0.25, INBOX)).toBeGreaterThan(0);
   expect(await state(page)).toBe("closed");
   await expect(page.locator(`${INBOX} .splitview-title`)).toHaveText("팀원 초대 링크가 만료됐어요");
   expect(await width(page, `${INBOX} .splitview-pane`)).toBeCloseTo(paneW, 0);
-  await page.waitForTimeout(1800);
-  const close = await frames(page);
+  const close = await scrub(page, INBOX, 20, () => frame(page));
+  await release(page);
   const back = close.map((f) => f.list);
   expect(back.at(-1)!).toBeCloseTo(full, 0);
   expect(back.every((w, i) => i === 0 || w >= back[i - 1] - 0.5)).toBe(true);
@@ -131,7 +139,7 @@ test("rapid open / close / open turns around from the current width, with no jum
   expect(ops.slice(1).filter((o, i) => o < ops[i] - 0.05)).toEqual([]);
 });
 
-test("dragging the edge resizes within min / max; double-click eases back to the default @chromium", async ({ page }) => {
+test("dragging the edge resizes within min / max; double-click eases back to the default", async ({ page }) => {
   await row(page, 0).click();
   await page.waitForTimeout(500);
   const box = (await page.locator(INBOX).boundingBox())!;
@@ -152,16 +160,16 @@ test("dragging the edge resizes within min / max; double-click eases back to the
   await page.mouse.up();
   expect(await width(page, `${INBOX} .splitview-slot`)).toBeCloseTo(380, 0);
 
-  await slow(page);
-  await record(page);
+  await stretch(page);
   const h2 = (await handle(page).boundingBox())!;
   await page.mouse.dblclick(h2.x + h2.width / 2, h2.y + h2.height / 2);
-  await page.waitForTimeout(3600);
-  const f = (await frames(page)).map((x) => x.slot);
+  // 40 steps, as on opening: the same --ease-emph and half-trip bound.
+  const f = (await scrub(page, INBOX, 40, () => frame(page))).map((x) => x.slot);
+  await release(page);
   await expect(handle(page)).toHaveAttribute("aria-valuenow", String(start));
   expect(f.at(-1)!).toBeCloseTo(start, 0);
-  expect(f.filter((w) => w > 388 && w < start - 8).length).toBeGreaterThan(3);
-  expect(maxStep(f)).toBeLessThan((start - 380) / 2);
+  expect(f.filter((w) => w > 388 && w < start - 8).length, JSON.stringify(f.map(Math.round))).toBeGreaterThan(3);
+  expect(maxStep(f), JSON.stringify(f.map(Math.round))).toBeLessThan((start - 380) / 2);
 });
 
 test("keyboard: the separator is in the tab order; ←/→ step, Shift ×4, Home / End", async ({ page }) => {
@@ -184,18 +192,23 @@ test("keyboard: the separator is in the tab order; ←/→ step, Shift ×4, Home
   expect(await width(page, `${INBOX} .splitview-list`)).toBeCloseTo(320, 0);
 });
 
-test("J / K and the arrows move, sliding the content in the travel direction; focus returns to the item open at close @chromium", async ({ page }) => {
+test("J / K and the arrows move, sliding the content in the travel direction; focus returns to the item open at close", async ({ page }) => {
+  const titles = `${INBOX} .splitview-titles`;
+  const ty = () => page.locator(titles).evaluate((el) => parseFloat(getComputedStyle(el).translate.split(" ")[1] ?? "0"));
   await row(page, 1).click();
-  await slow(page);
+  await stretch(page);
   await page.keyboard.press("j");
-  await page.waitForTimeout(50);
-  const down = await page.locator(`${INBOX} .splitview-titles`).evaluate((el) => parseFloat(getComputedStyle(el).translate.split(" ")[1] ?? "0"));
+  expect(await seek(page, 0.1, titles)).toBeGreaterThan(0);
+  const down = await ty();
+  await release(page);
   expect(down).toBeGreaterThan(0);
   await expect(pane(page)).toHaveAccessibleName("팀원 초대 링크가 만료됐어요");
   await expect(row(page, 2)).toHaveAttribute("aria-current", "true");
+  await stretch(page);
   await page.locator(INBOX).getByRole("button", { name: "이전 항목" }).click();
-  await page.waitForTimeout(50);
-  const up = await page.locator(`${INBOX} .splitview-titles`).evaluate((el) => parseFloat(getComputedStyle(el).translate.split(" ")[1] ?? "0"));
+  expect(await seek(page, 0.1, titles)).toBeGreaterThan(0);
+  const up = await ty();
+  await release(page);
   expect(up).toBeLessThan(0);
   await expect(pane(page)).toHaveAccessibleName("비밀번호 재설정 메일이 오지 않아요");
   await page.keyboard.press("j");
@@ -344,7 +357,7 @@ test.describe("phone (390×800)", () => {
   });
 });
 
-test("reduced motion: the list changes width at once, with no frames in between @chromium", async ({ page }) => {
+test("reduced motion: the list changes width at once, with no frames in between", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const full = await width(page, `${INBOX} .splitview-list`);
   await record(page);
