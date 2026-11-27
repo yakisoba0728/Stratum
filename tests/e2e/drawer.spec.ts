@@ -1,4 +1,4 @@
-import { test, expect, type Page, stretch, scrub, release } from "./fixtures";
+import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 const open = (page: Page) => page.locator("dialog.drawer[open]");
@@ -7,16 +7,6 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/#drawer");
   await page.evaluate(() => document.fonts.ready);
 });
-
-// Ten times slower (CSS and the JS that reads the tokens), so mid-flight states can be sampled in every engine.
-const slow = (page: Page) =>
-  page.evaluate(() => {
-    const s = document.documentElement.style;
-    s.setProperty("--dur-fast", "1200ms");
-    s.setProperty("--dur", "1800ms");
-    s.setProperty("--dur-slow", "3200ms");
-  });
-const fast = (page: Page) => page.evaluate(() => ["--dur-fast", "--dur", "--dur-slow"].forEach((p) => document.documentElement.style.removeProperty(p)));
 
 type S = { t: number; open: number; opacity: number; x: number; y: number; w: number; h: number; display: string };
 // Records the visible drawer's box and opacity every frame, and at each click (before the page handles it: a busy machine
@@ -55,20 +45,17 @@ const now = (page: Page) =>
     return { t: 0, open: el.open ? 1 : 0, opacity: +cs.opacity, x: r.x, y: r.y, w: el.offsetWidth, h: el.offsetHeight, display: cs.display };
   });
 const settle = (page: Page) => page.waitForTimeout(700);
-// After tokens are restored mid-flight, the running transition keeps its slow duration: wait it out.
-const still = (page: Page) => page.waitForFunction(() => [...document.querySelectorAll("dialog.drawer")].every((d) => d.getAnimations().length === 0));
 
 test("slides in from the end edge; Escape closes and focus returns to the opener @cross", async ({ page }) => {
   const opener = page.getByTestId("open-end");
-  await slow(page);
-  await sample(page);
+  await stretch(page);
   await opener.click();
-  await page.waitForTimeout(1200);
-  await fast(page);
+  // Fine steps: ease-emph does most of the slide early.
+  const s = (await scrub(page, "dialog.drawer[open]", 32, () => now(page))).filter((x) => x !== null);
+  await release(page);
+  await settled(page);
   const d = page.getByRole("dialog", { name: "알림" });
   await expect(d).toBeVisible();
-  await still(page);
-  const s = await samples(page);
   const vw = page.viewportSize()!.width;
   const box = (await d.boundingBox())!;
   expect(Math.round(box.x + box.width)).toBe(vw); // attached to the right edge, full height
@@ -76,7 +63,7 @@ test("slides in from the end edge; Escape closes and focus returns to the opener
   expect(Math.round(box.height)).toBe(page.viewportSize()!.height);
   // Mid-entrance it is part-way in from the right, opaque and at full size (it slides; it doesn't fade or grow).
   const mid = s.filter((x) => x.open && x.x > box.x + 4 && x.x < vw - 4);
-  expect(mid.length).toBeGreaterThan(2);
+  expect(mid.length, JSON.stringify(s)).toBeGreaterThan(2);
   for (const x of mid) {
     expect(x.opacity).toBe(1);
     expect(x.w).toBe(Math.round(box.width));
@@ -136,21 +123,24 @@ test("reopening mid-close turns around from where it is @cross", async ({ page }
   const opener = page.getByTestId("open-end");
   await opener.click();
   await settle(page);
-  await slow(page);
-  await sample(page);
+  const from = (await now(page))!;
+  await stretch(page);
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(500);
+  await seek(page, 0.5, "dialog.drawer");
+  const leaving = (await now(page))!; // where it is at the click
+  expect(leaving.open).toBe(0);
+  expect(leaving.x, JSON.stringify({ from, leaving })).toBeGreaterThan(from.x + 2); // it really was on its way out
   await opener.click();
-  await page.waitForTimeout(800);
-  const s = await samples(page);
-  await fast(page);
-  const turn = s.findIndex((x, i) => x.open && i > 0 && !s[i - 1].open);
-  expect(turn).toBeGreaterThan(0);
-  const leaving = s[turn - 1], back = s.slice(turn); // leaving: where it was at the click
-  expect(leaving.x).toBeGreaterThan(s[0].x + 2); // it really was on its way out
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const turned = (await now(page))!;
   // It picks up from where the exit left it and only moves back in: no jump off-screen and slide again.
-  expect(back[0].x).toBeLessThanOrEqual(leaving.x + 2);
-  for (let i = 1; i < back.length; i++) expect(back[i].x).toBeLessThanOrEqual(back[i - 1].x + 0.5);
+  expect(turned.open).toBe(1);
+  expect(turned.x, JSON.stringify({ leaving, turned })).toBeLessThanOrEqual(leaving.x + 2);
+  const back = (await scrub(page, "dialog.drawer[open]", 24, () => now(page))).filter((x) => x !== null);
+  await release(page);
+  expect(back[0].x, JSON.stringify({ leaving, back })).toBeLessThanOrEqual(leaving.x + 2);
+  for (let i = 1; i < back.length; i++) expect(back[i].x, JSON.stringify(back)).toBeLessThanOrEqual(back[i - 1].x + 0.5);
+  await settled(page);
   await expect(page.getByRole("dialog", { name: "알림" })).toBeVisible();
 });
 

@@ -1,4 +1,4 @@
-import { test, expect, type Page, settled } from "./fixtures";
+import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // WebKit follows the macOS default: Tab skips buttons, Option+Tab reaches them.
@@ -78,30 +78,20 @@ test("Escape closes a tooltip inside the popover first, and only then the popove
   await expect(trigger).toBeFocused();
 });
 
-test("the panel's height eases when its content grows and shrinks @chromium", async ({ page }) => {
+test("the panel's height eases when its content grows and shrinks", async ({ page }) => {
   await page.getByTestId("view").click();
-  await page.waitForTimeout(400);
+  await settled(page);
   const panel = page.getByTestId("view-popover");
+  const h = () => panel.evaluate((el: HTMLElement) => el.offsetHeight);
   const h0 = (await panel.boundingBox())!.height;
-  const frames = page.evaluate(
-    () =>
-      new Promise<number[]>((resolve) => {
-        const el = document.querySelector<HTMLElement>("[data-testid=view-popover]")!;
-        const out: number[] = [];
-        const start = performance.now();
-        const tick = () => {
-          out.push(el.offsetHeight);
-          if (performance.now() - start < 600) requestAnimationFrame(tick);
-          else resolve(out);
-        };
-        tick();
-      }),
-  );
+  await stretch(page);
   await page.getByTestId("more").click();
-  const hs = await frames;
-  const h1 = hs.at(-1)!;
+  await expect(panel).toHaveAttribute("data-sizing", ""); // the height animation has started
+  const hs = await scrub(page, "[data-testid=view-popover]", 12, h);
+  await release(page);
+  const h1 = await h();
   expect(h1).toBeGreaterThan(h0 + 60);
-  expect(hs.some((h) => h > h0 + 4 && h < h1 - 4)).toBe(true);
+  expect(hs.some((x) => x > h0 + 4 && x < h1 - 4), JSON.stringify(hs)).toBe(true);
   // The new rows fade in as well.
   await expect(page.getByRole("checkbox", { name: "최근 활동" })).toBeVisible();
   await page.getByTestId("more").click();
@@ -133,23 +123,15 @@ test("clicking the open popover's trigger closes it; another trigger switches", 
 test("on a phone it is a bottom sheet over a backdrop @cross", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await page.getByTestId("view").click();
-  await page.waitForTimeout(500);
+  await settled(page);
   const p = (await page.getByTestId("view-popover").boundingBox())!;
   expect(Math.round(p.width)).toBe(390);
   expect(Math.round(p.y + p.height)).toBe(760);
   expect(await page.getByTestId("view-popover").evaluate((el) => getComputedStyle(el, "::backdrop").backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
 });
 
-/** Ten times slower (CSS and the JS that reads the tokens), so mid-exit frames can be sampled in every engine. */
-const slow = (page: Page) =>
-  page.evaluate(() => {
-    const s = document.documentElement.style;
-    s.setProperty("--dur-fast", "1200ms");
-    s.setProperty("--dur", "1800ms");
-    s.setProperty("--dur-slow", "3200ms");
-  });
 type Exit = { shown: boolean; open: boolean; o: number; y: number; dim: number };
-/** Every frame for `ms`: whether the panel is drawn, its opacity and top, and how dark the backdrop is (the real
+/** Every frame for `ms` (0: one frame): whether the panel is drawn, its opacity and top, and how dark the backdrop is (the real
  * ::backdrop's alpha × opacity, or the full-screen shadow that stands in for it where the panel left the top layer). */
 const sampleExit = (page: Page, testId: string, ms: number) =>
   page.evaluate(([id, ms]) => new Promise<Exit[]>((done) => {
@@ -166,27 +148,39 @@ const sampleExit = (page: Page, testId: string, ms: number) =>
     tick();
   }), [testId, ms] as const);
 
-test("closing fades the panel out through mid values in every engine @chromium", async ({ page }) => {
+test("closing fades the panel out through mid values in every engine", async ({ page }) => {
   await page.getByTestId("view").click();
-  await page.waitForTimeout(500);
-  await slow(page);
-  const frames = sampleExit(page, "view-popover", 1600);
+  await settled(page);
+  await stretch(page);
   await page.keyboard.press("Escape");
-  const f = await frames;
-  expect(f.filter((x) => x.shown && x.o > 0.05 && x.o < 0.95).length).toBeGreaterThan(3);
+  // Points through the exit: the ease-in fade is still near 1 before halfway.
+  const f: number[] = [];
+  for (const at of [0.5, 0.6, 0.7, 0.8, 0.9, 0.95]) {
+    await seek(page, at, "[data-testid=view-popover]");
+    f.push(await page.getByTestId("view-popover").evaluate((el) => (getComputedStyle(el).display === "none" ? -1 : Number(getComputedStyle(el).opacity))));
+  }
+  await release(page);
+  expect(f.filter((o) => o > 0.05 && o < 0.95).length, JSON.stringify(f)).toBeGreaterThan(3);
   await expect(page.getByTestId("view")).toBeFocused();
 });
 
 test("on a phone the sheet slides down and its backdrop lifts gradually in every engine @cross", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await page.getByTestId("view").click();
-  await page.waitForTimeout(600);
+  await settled(page);
   const top = (await page.getByTestId("view-popover").boundingBox())!.y;
-  await slow(page);
-  const frames = sampleExit(page, "view-popover", 2200);
+  await stretch(page);
   await page.keyboard.press("Escape");
-  const f = (await frames).filter((x) => x.shown && !x.open);
-  expect(f.filter((x) => x.y > top + 20 && x.y < 740).length).toBeGreaterThan(3);
+  // Points through the exit: the ease-out backdrop lifts early, the ease-in sheet travels late. Few of them: where the
+  // exit is held in JS (WebKit, Firefox) a real-time timer ends it.
+  const all: Exit[] = [];
+  for (const at of [0.1, 0.15, 0.2, 0.25, 0.3, 0.65, 0.7, 0.75, 0.85, 0.95]) {
+    await seek(page, at, "[data-testid=view-popover]");
+    all.push(...(await sampleExit(page, "view-popover", 0))); // one frame
+  }
+  await release(page);
+  const f = all.filter((x) => x.shown && !x.open);
+  expect(f.filter((x) => x.y > top + 20 && x.y < 740).length, JSON.stringify({ top, y: all.map((x) => x.y) })).toBeGreaterThan(3);
   expect(f.filter((x) => x.dim > 0.02 && x.dim < 0.18).length, JSON.stringify(f.map((x) => x.dim))).toBeGreaterThan(3);
 });
 
@@ -194,17 +188,16 @@ test("on a phone a sheet reopened mid-exit turns around: it never drops back dow
   await page.setViewportSize({ width: 390, height: 760 });
   const trigger = page.getByTestId("view");
   await trigger.click();
-  await page.waitForTimeout(600);
-  await slow(page);
-  const sheet = page.getByTestId("view-popover");
-  const y0 = await sheet.evaluate((el) => el.getBoundingClientRect().y);
-  const frames = sampleExit(page, "view-popover", 2600);
+  await settled(page);
+  const f = await sampleExit(page, "view-popover", 0);
+  await stretch(page);
   await page.keyboard.press("Escape");
-  // Reopen once the sheet has really started down (ease-in), while the backdrop (ease-out) is still fading: waiting on
-  // the motion, not a fixed time, keeps a slow host from finishing the fade first.
-  await expect.poll(() => sheet.evaluate((el) => el.getBoundingClientRect().y), { intervals: [16] }).toBeGreaterThan(y0 + 2);
+  // Reopen from a frozen mid-exit moment (sheet started down, backdrop still fading), not a race with the host's clock.
+  expect(await seek(page, 0.4, "[data-testid=view-popover]")).toBeGreaterThan(0);
+  f.push(...(await sampleExit(page, "view-popover", 0)));
   await trigger.click(); // the leaving sheet lets the click through
-  const f = await frames;
+  f.push(...(await scrub(page, "[data-testid=view-popover]", 16, async () => (await sampleExit(page, "view-popover", 0))[0])));
+  await release(page);
   const back = f.findIndex((x, i) => i > 0 && x.open && !f[i - 1].open);
   expect(back).toBeGreaterThan(0);
   const low = f[back - 1], trace = JSON.stringify(f.map((x) => [Math.round(x.y), x.dim.toFixed(3)]));
@@ -213,6 +206,7 @@ test("on a phone a sheet reopened mid-exit turns around: it never drops back dow
   expect(low.dim, "the backdrop was mid-fade").toBeGreaterThan(0.005);
   // From the frame on screen: the sheet only rises again and the backdrop only darkens (the stand-in hands over to the
   // real ::backdrop without a dip).
+  expect(f.at(-1)!.y, trace).toBeLessThan(low.y); // it really rose again
   for (let i = back; i < f.length; i++) {
     expect(f[i].y, trace).toBeLessThanOrEqual(f[i - 1].y + 1);
     expect(f[i].dim, trace).toBeGreaterThanOrEqual(f[i - 1].dim - 0.005);
@@ -221,9 +215,11 @@ test("on a phone a sheet reopened mid-exit turns around: it never drops back dow
 
 test("reduced motion: fades without travel or scale", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await stretch(page);
   await page.getByTestId("view").click();
-  await page.waitForTimeout(30);
+  await seek(page, 0.2, "[data-testid=view-popover]"); // early in the entrance
   const s = await page.getByTestId("view-popover").evaluate((el) => getComputedStyle(el).scale);
+  await release(page);
   expect(s).toMatch(/^(1|none)$/);
   await page.getByTestId("more").click();
   expect(await page.getByTestId("view-popover").getAttribute("data-sizing")).toBeNull();

@@ -637,14 +637,21 @@ test("regression: the open menu's trigger closes it, and reopening mid-fade does
   await page.waitForTimeout(500);
   const row = "[data-testid=project-menu] .menu-item:nth-of-type(2)";
   const before = await page.locator(row).evaluate((el) => Number(getComputedStyle(el).opacity));
-  // Slowed down, so "30ms into the fade" stays inside it even when a busy machine delays the second click.
-  await slow(page);
-  const read = "[getComputedStyle(el).display, Number(getComputedStyle(el.querySelector('.menu-item:nth-of-type(2)')).opacity)]";
-  const samples = await frames<[string, number]>(page, "[data-testid=project-menu]", read, 500, async () => {
-    await trigger.click();
-    await page.waitForTimeout(30);
-    await trigger.click();
-  });
+  // Close, frozen early in the fade, then reopen there, with real clicks.
+  const panel = "[data-testid=project-menu]";
+  const read = () => page.locator(panel).evaluate((el) =>
+    [getComputedStyle(el).display, Number(getComputedStyle(el.querySelector(".menu-item:nth-of-type(2)")!).opacity)] as [string, number]);
+  await stretch(page);
+  await trigger.click();
+  const fading = await seek(page, 0.3, panel);
+  if (browserName === "chromium") expect(fading).toBeGreaterThan(0);
+  await trigger.click();
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const samples = [await read()];
+  if (await seek(page, 0, panel)) samples.push(...(await scrub(page, panel, 12, read)));
+  await release(page);
+  await settled(page);
+  samples.push(await read());
   expect(await isOpen(page, "project-menu")).toBe(true);
   // WebKit and Firefox hide a closing popover at once (no exit fade), so there the reopen is a fresh entrance.
   const stayedUp = samples.every(([display]) => display !== "none");

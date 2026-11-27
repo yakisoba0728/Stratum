@@ -1,4 +1,4 @@
-import { test, expect, type Page, settled } from "./fixtures";
+import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.describe.configure({ mode: "default" });
@@ -8,34 +8,6 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
 });
 
-/** Reads one computed property every frame until it has changed and then held still for 300ms (or `cap` ms pass unchanged). */
-const sample = (page: Page, selector: string, prop: string, cap = 3000) =>
-  page.evaluate(
-    ([sel, p, max]) =>
-      new Promise<string[]>((done) => {
-        const out: string[] = [];
-        const t0 = performance.now();
-        let changedAt = 0;
-        const tick = () => {
-          const el = document.querySelector(sel as string);
-          const v = el ? getComputedStyle(el).getPropertyValue(p as string) : "";
-          const now = performance.now();
-          if (out.length && v !== out.at(-1)) changedAt = now;
-          out.push(v);
-          if ((changedAt && now - changedAt > 300) || (!changedAt && now - t0 > (max as number))) done(out);
-          else requestAnimationFrame(tick);
-        };
-        tick();
-      }),
-    [selector, prop, cap] as const,
-  );
-const slow = (page: Page) =>
-  page.evaluate(() => {
-    const s = document.documentElement.style;
-    s.setProperty("--dur-fast", "480ms");
-    s.setProperty("--dur", "720ms");
-    s.setProperty("--dur-slow", "1280ms");
-  });
 const png = (name: string, size = 2000) => ({ name, mimeType: "image/png", buffer: Buffer.alloc(size) });
 const photos = (page: Page) => page.locator("section").filter({ has: page.getByTestId("photos") });
 const zone = '[aria-labelledby="album-h"] .dropzone';
@@ -94,11 +66,11 @@ for (const key of ["Enter", "Space"]) {
 }
 
 test("dragging files over the zone lights it up, mid-transition too, and dropping adds them @cross", async ({ page }) => {
-  await slow(page);
-  const bg = sample(page, zone, "background-color");
+  await stretch(page);
   await dropFiles(page, zone, ["여행.png"], { drop: false });
-  const colors = await bg;
-  expect(new Set(colors).size).toBeGreaterThan(2); // from, several in-between frames, to
+  const colors = await scrub(page, zone, 8, () => page.locator(zone).evaluate((el) => getComputedStyle(el).backgroundColor));
+  await release(page);
+  expect(new Set(colors).size, colors.join()).toBeGreaterThan(2); // from, several in-between frames, to
   await expect(page.locator(zone)).toHaveAttribute("data-over");
   await expect.poll(() => page.locator(`${zone} .dropzone-icon`).evaluate((el) => getComputedStyle(el).translate)).toBe("0px -6px");
   await dropFiles(page, zone, ["여행.png", "일정.txt"]);
@@ -107,16 +79,20 @@ test("dragging files over the zone lights it up, mid-transition too, and droppin
   await expect(photos(page).locator("[role=alert]").first()).toContainText("일정.txt");
 });
 
-test("progress eases forward, done turns green, a failure offers retry @chromium", async ({ page }) => {
-  await slow(page);
+test("progress eases forward, done turns green, a failure offers retry", async ({ page }) => {
   await page.getByTestId("photos").setInputFiles([png("바다.png"), png("실패-산.png")]);
+  await stretch(page); // before the first 20% step (300ms in)
   // The bar is a Progress: its fill slides in by `translate` (-100% empty, 0 full).
   const first = '[aria-labelledby="album-h"] .upload-item:nth-child(1) .upload-progress > .progress-bar';
-  const shifts = (await sample(page, first, "translate", 6000)).map((t) => parseFloat(t) || 0);
-  // Each 20% jump is eased: some frames land between the steps.
-  const box = await page.locator(first).evaluate((el) => el.parentElement!.getBoundingClientRect().width);
-  const widths = shifts.map((x) => box + x);
-  expect(widths.some((w) => Math.abs((w / box) * 5 - Math.round((w / box) * 5)) > 0.1)).toBe(true);
+  // Each 20% jump is eased: some moments land between the steps. Several are read, since the 300ms ticks keep
+  // starting new (unfrozen) jumps from wherever the fill is held.
+  await expect.poll(() => seek(page, 0, first), { timeout: 5000 }).toBeGreaterThan(0);
+  const fills = await scrub(page, first, 8, () => page.locator(first).evaluate((el) => {
+    const track = el.parentElement!.getBoundingClientRect();
+    return (el.getBoundingClientRect().right - track.left) / track.width;
+  }));
+  await release(page);
+  expect(fills.some((f) => Math.abs(f * 5 - Math.round(f * 5)) > 0.1), fills.join()).toBe(true);
   const items = photos(page).locator(".upload-item");
   await expect(items.nth(0)).toHaveAttribute("data-state", "done", { timeout: 10_000 });
   await expect(items.nth(0).getByRole("progressbar", { name: "바다.png 업로드" })).toHaveAttribute("aria-valuenow", "100");
@@ -139,111 +115,94 @@ test("removing a file moves focus to the next row, then back to the input @cross
   await expect(page.getByTestId("photos-count")).toHaveText("0장 · 거절 0건");
 });
 
-/** Every frame until `stop`: the time, the top of each named row (and its height), the top of what follows the upload,
-    and how many rows are leaving. */
-type Frame = { t: number; rows: Record<string, [number, number]>; below: number; leaving: number };
-const watch = (page: Page) =>
-  page.evaluate(() => {
-    const w = window as unknown as { __f: Frame[]; __stop: boolean };
-    w.__f = [];
-    w.__stop = false;
-    // Stamped with the frame's own time (what animations advance by), not the moment the callback got to run.
-    const tick = (t: number) => {
-      const rows: Record<string, [number, number]> = {};
-      for (const li of document.querySelectorAll<HTMLElement>('[aria-labelledby="album-h"] .upload-item')) {
-        const r = li.getBoundingClientRect();
-        rows[li.querySelector(".upload-item-name")!.textContent!] = [r.top, r.height];
-      }
-      w.__f.push({
-        t,
-        rows,
-        below: document.querySelector('[data-testid="photos-count"]')!.getBoundingClientRect().top,
-        leaving: document.querySelectorAll('[aria-labelledby="album-h"] .upload-item[data-leaving]').length,
-      });
-      if (!w.__stop) requestAnimationFrame(tick);
+const album = '[aria-labelledby="album-h"]';
+const item = (n: number) => `${album} .upload-item:nth-child(${n})`;
+/** The top of each named row (and its height), the top of what follows the upload, and how many rows are leaving. */
+type Frame = { rows: Record<string, [number, number]>; below: number; leaving: number };
+const frame = (page: Page) =>
+  page.evaluate((album): Frame => {
+    const rows: Record<string, [number, number]> = {};
+    for (const li of document.querySelectorAll<HTMLElement>(`${album} .upload-item`)) {
+      const r = li.getBoundingClientRect();
+      rows[li.querySelector(".upload-item-name")!.textContent!] = [r.top, r.height];
+    }
+    return {
+      rows,
+      below: document.querySelector('[data-testid="photos-count"]')!.getBoundingClientRect().top,
+      leaving: document.querySelectorAll(`${album} .upload-item[data-leaving]`).length,
     };
-    tick(document.timeline.currentTime as number);
-  });
-const frames = (page: Page) =>
-  page.evaluate(() => {
-    const w = window as unknown as { __f: Frame[]; __stop: boolean };
-    w.__stop = true;
-    return w.__f;
-  });
-/** Rises only, never faster than `max` px/ms between two frames: a smooth fold peaks near 0.25 at these timings, a whole
-    row jumping in one frame is above 3. */
-const glides = (ys: [number, number][], max = 0.6) => {
+  }, album);
+/** Rises only, and no step (1/24 of the run) covers a third of the whole rise: a whole row jumping at once would. */
+const glides = (ys: number[]) => {
   for (let i = 1; i < ys.length; i++) {
-    const [t0, y0] = ys[i - 1], [t1, y1] = ys[i];
-    expect(y1).toBeLessThanOrEqual(y0 + 0.5);
-    expect((y0 - y1) / Math.max(t1 - t0, 16)).toBeLessThan(max);
+    expect(ys[i]).toBeLessThanOrEqual(ys[i - 1] + 0.5);
+    expect(ys[i - 1] - ys[i], JSON.stringify(ys.map(Math.round))).toBeLessThan((ys[0] - ys.at(-1)!) / 3);
   }
 };
-/** The frame a folded row leaves the DOM moves nothing: it had already given up all of its room. */
-const noStepOnLeave = (f: Frame[], read: (x: Frame) => number | undefined) => {
-  let seen = 0;
-  for (let i = 1; i < f.length; i++) {
-    const a = read(f[i - 1]), b = read(f[i]);
-    if (f[i].leaving >= f[i - 1].leaving || a === undefined || b === undefined) continue;
-    seen++;
-    expect(Math.abs(b - a)).toBeLessThan(1);
-  }
-  expect(seen).toBeGreaterThan(0);
+/** Lets the folded animations under `selector` end (all of them when omitted), waits for `left` rows to be leaving, and
+    checks that the rows going from the DOM moved nothing: they had already given up all of their room. */
+const leaveInPlace = async (page: Page, left: number, selector?: string) => {
+  const was = await frame(page);
+  if (selector) await page.locator(selector).evaluate((el) => el.getAnimations().forEach((a) => a.finish()));
+  else await release(page);
+  await expect(page.locator(`${album} .upload-item[data-leaving]`)).toHaveCount(left);
+  const now = await frame(page);
+  expect(Math.abs(now.below - was.below)).toBeLessThan(1);
+  for (const [name, [top]] of Object.entries(now.rows)) expect(Math.abs(top - was.rows[name][0]), name).toBeLessThan(1);
+};
+const uploaded = async (page: Page) => {
+  await expect(page.locator(`${album} .upload-item:not([data-state=done])`)).toHaveCount(0, { timeout: 10_000 });
+  await settled(page); // the rows' own entrance and the bars' last step
 };
 
-test("a removed row folds away while the rows below rise into its room, also for two removals in a row @chromium", async ({ page }) => {
-  await page.evaluate(() => document.documentElement.style.setProperty("--dur", "1500ms"));
+test("a removed row folds away while the rows below rise into its room, also for two removals in a row", async ({ page }) => {
   await page.getByTestId("photos").setInputFiles([png("a.png"), png("b.png"), png("c.png"), png("d.png")]);
   await expect(rows(page)).toHaveCount(4);
-  await page.waitForTimeout(1700); // the rows' own entrance
-  const start = await page.locator('[aria-labelledby="album-h"] .upload-item').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+  await uploaded(page);
+  const start = await page.locator(`${album} .upload-item`).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
   const belowStart = await page.getByTestId("photos-count").evaluate((el) => el.getBoundingClientRect().top);
-  await watch(page);
+  await stretch(page);
   await page.getByRole("button", { name: "b.png 삭제" }).click();
   await expect(page.getByRole("button", { name: "c.png 삭제" })).toBeFocused(); // focus skips the folding row
-  await page.waitForTimeout(250);
   await page.keyboard.press("Enter"); // c goes too, while b is still folding
   await expect(page.getByRole("button", { name: "d.png 삭제" })).toBeFocused();
-  await expect(page.locator('[aria-labelledby="album-h"] .upload-item[data-leaving]')).toHaveCount(0, { timeout: 5000 });
-  await page.waitForTimeout(200);
-  const f = await frames(page);
-  await expect(rows(page)).toHaveText(["a.png", "d.png"]);
+  const f = await scrub(page, `${album} .upload-list`, 24, () => frame(page));
 
   // The folding row shrinks through many in-between heights and fades; the rows below and the line under the upload rise
-  // smoothly, with no step when a folded row finally leaves the DOM.
-  const bHeights = f.filter((x) => x.rows["b.png"]).map((x) => x.rows["b.png"][1]);
+  // smoothly, with no step when a folded row finally leaves the DOM (b first, then c).
+  const bHeights = f.map((x) => x.rows["b.png"][1]);
   expect(new Set(bHeights.filter((h) => h > 1 && h < bHeights[0] - 1).map(Math.round)).size).toBeGreaterThan(4);
   for (let i = 1; i < bHeights.length; i++) expect(bHeights[i]).toBeLessThanOrEqual(bHeights[i - 1] + 0.5);
-  glides(f.filter((x) => x.rows["d.png"]).map((x) => [x.t, x.rows["d.png"][0]]));
-  glides(f.map((x) => [x.t, x.below]));
-  noStepOnLeave(f, (x) => x.below);
-  noStepOnLeave(f, (x) => x.rows["d.png"]?.[0]);
+  glides(f.map((x) => x.rows["d.png"][0]));
+  glides(f.map((x) => x.below));
   expect(f.some((x) => x.leaving === 2)).toBe(true);
+  await leaveInPlace(page, 1, item(2));
+  await leaveInPlace(page, 0);
+  await expect(rows(page)).toHaveText(["a.png", "d.png"]);
   // Where it all lands: d where b stood, the text below up by exactly two rows' room.
-  const end = await page.locator('[aria-labelledby="album-h"] .upload-item').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+  const end = await page.locator(`${album} .upload-item`).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
   expect(end[0]).toBeCloseTo(start[0], 0);
   expect(end[1]).toBeCloseTo(start[1], 0);
   const belowEnd = await page.getByTestId("photos-count").evaluate((el) => el.getBoundingClientRect().top);
   expect(belowEnd).toBeCloseTo(belowStart - (start[2] - start[0]), 0);
 });
 
-test("removing the first row and then the last leaves no step behind @chromium", async ({ page }) => {
-  await page.evaluate(() => document.documentElement.style.setProperty("--dur", "1500ms"));
+test("removing the first row and then the last leaves no step behind", async ({ page }) => {
   const below = () => page.getByTestId("photos-count").evaluate((el) => el.getBoundingClientRect().top);
   const empty = await below();
   await page.getByTestId("photos").setInputFiles([png("a.png"), png("b.png")]);
   await expect(rows(page)).toHaveCount(2);
-  await page.waitForTimeout(1700);
-  await watch(page);
+  await uploaded(page);
+  await stretch(page);
   await page.getByRole("button", { name: "a.png 삭제" }).click();
-  await page.waitForTimeout(300);
+  await expect(page.getByRole("button", { name: "b.png 삭제" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("photos")).toBeFocused();
-  await expect(page.locator('[aria-labelledby="album-h"] .upload-list')).toHaveCount(0, { timeout: 5000 });
-  await page.waitForTimeout(200);
-  const f = await frames(page);
-  glides(f.map((x) => [x.t, x.below]));
-  noStepOnLeave(f, (x) => x.below);
+  const f = await scrub(page, `${album} .upload-list`, 24, () => frame(page));
+  glides(f.map((x) => x.below));
+  await leaveInPlace(page, 1, item(1));
+  await leaveInPlace(page, 0);
+  await expect(page.locator(`${album} .upload-list`)).toHaveCount(0);
   expect(await below()).toBeCloseTo(empty, 0);
 });
 
@@ -259,12 +218,13 @@ test("no axe violations while a row folds away @chromium", async ({ page }) => {
 });
 
 test("a required upload in a form: the message and a shake, then the chosen file is submitted @cross", async ({ page }) => {
-  await slow(page);
   const receipt = page.getByTestId("receipt");
   const box = '[aria-labelledby="expense-h"] .dropzone';
-  const shake = sample(page, box, "transform");
+  await stretch(page);
   await page.getByRole("button", { name: "청구하기" }).click();
-  expect((await shake).some((t) => t !== "none" && t !== "matrix(1, 0, 0, 1, 0, 0)")).toBe(true);
+  const shake = await scrub(page, box, 12, () => page.locator(box).evaluate((el) => getComputedStyle(el).transform));
+  await release(page);
+  expect(shake.some((t) => t !== "none" && t !== "matrix(1, 0, 0, 1, 0, 0)"), shake.join()).toBe(true);
   await expect(page.locator('[aria-labelledby="expense-h"] .field-reveal[data-open] [role=alert]')).not.toBeEmpty();
   await expect(receipt).toBeFocused();
   await receipt.setInputFiles([{ name: "택시.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF") }]);
@@ -274,17 +234,18 @@ test("a required upload in a form: the message and a shake, then the chosen file
   await expect(page.getByTestId("sent")).toHaveText("보냄: 식대.pdf");
 });
 
-test("reduced motion: rows appear without travel and go at once @chromium", async ({ page }) => {
+test("reduced motion: rows appear without travel and go at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const tr = sample(page, '[aria-labelledby="album-h"] .upload-item', "translate", 1500);
+  await stretch(page);
   await page.getByTestId("photos").setInputFiles([png("a.png"), png("b.png")]);
-  expect((await tr).filter(Boolean).every((v) => v === "none" || v === "0px")).toBe(true);
-  await watch(page);
+  await expect(rows(page)).toHaveCount(2);
+  await seek(page, 0.5, `${album} .upload-list`); // mid-entrance, if anything runs
+  const tr = await page.locator(`${album} .upload-item`).evaluateAll((els) => els.map((el) => getComputedStyle(el).translate));
+  expect(tr.every((v) => v === "none" || v === "0px"), tr.join()).toBe(true);
+  await release(page);
   await page.getByRole("button", { name: "a.png 삭제" }).click();
+  expect((await frame(page)).leaving).toBe(0); // gone in the same commit, no folding row kept
   await expect(rows(page)).toHaveText(["b.png"]);
-  await page.waitForTimeout(300);
-  const f = await frames(page);
-  expect(f.every((x) => x.leaving === 0)).toBe(true);
 });
 
 test("a disabled upload takes nothing", async ({ page }) => {

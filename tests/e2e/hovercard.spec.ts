@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled, stretch, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 const shown = (page: Page, id: string) => page.getByTestId(id).evaluate((el) => el.matches(":popover-open"));
@@ -8,35 +8,12 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
 });
 
-const slow = (page: Page) =>
-  page.evaluate(() => {
-    const s = document.documentElement.style;
-    s.setProperty("--dur-fast", "1200ms");
-    s.setProperty("--dur", "1800ms");
-    s.setProperty("--dur-slow", "3200ms");
-  });
-type S = { o: number; y: number; x: number; w: number; open: number };
-const sample = (page: Page, id: string) =>
-  page.evaluate((id) => {
-    const w = window as unknown as { __s: S[]; __stop: boolean };
-    w.__s = [];
-    w.__stop = false;
-    const el = document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-    const tick = () => {
-      const cs = getComputedStyle(el);
-      if (cs.display !== "none") {
-        const r = el.getBoundingClientRect();
-        w.__s.push({ o: +cs.opacity, y: r.y, x: r.x, w: el.offsetWidth, open: el.matches(":popover-open") ? 1 : 0 });
-      }
-      if (!w.__stop) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }, id);
-const samples = (page: Page) =>
-  page.evaluate(() => {
-    const w = window as unknown as { __s: S[]; __stop: boolean };
-    w.__stop = true;
-    return w.__s;
+const CARD = "[data-testid=card-haneul]";
+// The card now: opacity, place, width, whether it is open; null while hidden.
+const now = (page: Page) =>
+  page.getByTestId("card-haneul").evaluate((el) => {
+    const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+    return cs.display === "none" ? null : { o: +cs.opacity, y: r.y, x: r.x, w: (el as HTMLElement).offsetWidth, open: el.matches(":popover-open") ? 1 : 0 };
   });
 
 test("shows after the pointer rests on the link, beside it, rising into place @chromium", async ({ page }) => {
@@ -49,23 +26,22 @@ test("shows after the pointer rests on the link, beside it, rising into place @c
     document.querySelector('[data-testid="link-haneul"]')!.addEventListener("pointerenter", () => w.__t.push(performance.now()), { once: true });
     document.querySelector('[data-testid="card-haneul"]')!.addEventListener("toggle", () => w.__t.push(performance.now()), { once: true });
   });
-  await slow(page);
-  await sample(page, "card-haneul");
+  await stretch(page); // the delays are fixed times, not motion tokens: only the entrance is stretched
   await page.mouse.move(box.x + 10, box.y + box.height / 2);
   await expect.poll(() => shown(page, "card-haneul")).toBe(true);
   const [entered, opened] = await page.evaluate(() => (window as unknown as { __t: number[] }).__t);
   expect(opened - entered).toBeGreaterThan(450);
-  await page.waitForTimeout(900);
-  const s = await samples(page);
-  await page.evaluate(() => document.documentElement.removeAttribute("style"));
+  const s = (await scrub(page, CARD, 12, () => now(page))).filter((x) => x !== null);
+  await release(page);
+  await settled(page);
   const c = (await page.getByTestId("card-haneul").boundingBox())!;
   expect(Math.round(c.x)).toBe(Math.round(box.x)); // aligned with the link's start
   expect(c.y).toBeGreaterThan(box.y + box.height);
   // Mid-entrance: partly faded and a little higher than where it lands (it rises in), never blinking.
   const mid = s.filter((x) => x.o > 0.02 && x.o < 0.98);
-  expect(mid.length).toBeGreaterThan(2);
-  expect(mid[0].y).toBeLessThan(s.at(-1)!.y + 0.5);
-  for (let i = 1; i < s.length; i++) expect(s[i].o).toBeGreaterThanOrEqual(s[i - 1].o - 0.02);
+  expect(mid.length, JSON.stringify(s)).toBeGreaterThan(2);
+  expect(mid[0].y, JSON.stringify(s)).toBeLessThan(s.at(-1)!.y + 0.5);
+  for (let i = 1; i < s.length; i++) expect(s[i].o, JSON.stringify(s)).toBeGreaterThanOrEqual(s[i - 1].o - 0.02);
   for (const x of s) expect(x.w).toBe(s[0].w);
 });
 
@@ -89,16 +65,19 @@ test("stays while the pointer crosses into the card and works there; leaves a be
     el.addEventListener("pointerleave", () => w.__t.push(performance.now()), { once: true });
     el.addEventListener("toggle", () => w.__t.push(performance.now()), { once: true });
   });
-  await sample(page, "card-haneul");
+  const w = (await now(page))!.w;
+  await stretch(page);
   await page.mouse.move(card.x + card.width + 200, card.y + card.height + 150, { steps: 4 });
   await expect.poll(() => shown(page, "card-haneul")).toBe(false);
-  await page.waitForTimeout(300);
-  const s = await samples(page);
+  // Few steps, read at once: in WebKit and Firefox only a real-time timer (the stretched token) holds the closing card.
+  const s = (await scrub(page, CARD, 10, () => now(page))).filter((x) => x !== null);
+  await release(page);
   const [left, closed] = await page.evaluate(() => (window as unknown as { __t: number[] }).__t);
   expect(closed - left).toBeGreaterThan(250);
   const leaving = s.filter((x) => !x.open);
-  for (let i = 1; i < leaving.length; i++) expect(leaving[i].o).toBeLessThanOrEqual(leaving[i - 1].o + 0.02);
-  for (const x of leaving) expect(x.w).toBe(s[0].w);
+  expect(leaving.filter((x) => x.o > 0.02 && x.o < 0.98).length, JSON.stringify(s)).toBeGreaterThan(0);
+  for (let i = 1; i < leaving.length; i++) expect(leaving[i].o, JSON.stringify(s)).toBeLessThanOrEqual(leaving[i - 1].o + 0.02);
+  for (const x of leaving) expect(x.w).toBe(w);
 });
 
 test("a pointer that passes over without resting never opens it", async ({ page }) => {
@@ -192,14 +171,14 @@ test("no axe violations with a card open, and with focus inside it @chromium", a
   const link = (await page.getByTestId("link-haneul").boundingBox())!;
   await page.mouse.move(link.x + 10, link.y + 5);
   await expect.poll(() => shown(page, "card-haneul")).toBe(true);
-  await page.waitForTimeout(500);
+  await settled(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   const { tab, back } = keys(browserName);
   await page.getByTestId("link-doyun").focus();
   await page.keyboard.press(back);
   await page.keyboard.press(tab);
   await expect(page.getByTestId("message-haneul")).toBeFocused();
-  await page.waitForTimeout(500);
+  await settled(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 

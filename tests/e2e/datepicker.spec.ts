@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page, settled } from "./fixtures";
+import { test, expect, type Locator, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // Not page.clock: faking time makes WebKit report stale WAAPI values. Days that depend on today are computed in the page.
@@ -25,21 +25,12 @@ const fromToday = (page: Page, n = 0) => page.evaluate((n) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }, n);
 
-/** Records the month body's translate-x and opacity every frame while `act` runs (real input). */
-async function sampleSlide(scope: Locator, act: () => Promise<void>, frames = 36) {
-  const rec = scope.locator("tbody").evaluate((el, n) => new Promise<{ x: number; o: number; anims: number }[]>((done) => {
-    const out: { x: number; o: number; anims: number }[] = [];
-    const tick = () => {
-      const cs = getComputedStyle(el);
-      out.push({ x: parseFloat(cs.translate.split(" ")[0]!) || 0, o: parseFloat(cs.opacity), anims: el.getAnimations().length });
-      if (out.length < n) requestAnimationFrame(tick);
-      else done(out);
-    };
-    requestAnimationFrame(tick);
-  }), frames);
-  await act();
-  return rec;
-}
+/** Each month body's translate-x, opacity and own animations (not its cells'), as painted now. */
+const bodies = (scope: Locator) => scope.locator("tbody").evaluateAll((els) => els.map((el) => {
+  const cs = getComputedStyle(el);
+  return { x: parseFloat(cs.translate.split(" ")[0]!) || 0, o: parseFloat(cs.opacity), anims: el.getAnimations().length };
+}));
+const slide = async (scope: Locator) => (await bodies(scope))[0]!;
 
 test("Calendar: arrows, Home/End and PageUp/PageDown move one tab stop, across months", async ({ page }) => {
   const single = card(page, "single");
@@ -69,39 +60,52 @@ test("Calendar: arrows, Home/End and PageUp/PageDown move one tab stop, across m
   await expect(title(card(page, "en"))).toHaveText("November 2026");
 });
 
-test("Calendar: the new month slides in from the side it came from, never stacking @chromium", async ({ page }) => {
+test("Calendar: the new month slides in from the side it came from, never stacking", async ({ page }) => {
   const single = card(page, "single");
   const next = single.getByRole("button", { name: "다음 달" });
   const prev = single.getByRole("button", { name: "이전 달" });
+  const body = '[data-testid="single"] tbody';
 
-  const forward = await sampleSlide(single, () => next.click());
+  await stretch(page);
+  await next.click();
+  const forward = await scrub(page, body, 12, () => slide(single));
+  await release(page);
   const moving = forward.filter((s) => s.x !== 0);
   expect(moving.length, JSON.stringify(forward)).toBeGreaterThan(3);
   expect(moving[0]!.x).toBeGreaterThan(0); // from the right
-  expect(moving.some((s) => s.x > 2 && s.x < 30 && s.o > 0 && s.o < 1)).toBe(true); // a real middle frame
+  expect(moving.some((s) => s.x > 2 && s.x < 30 && s.o > 0 && s.o < 1), JSON.stringify(forward)).toBe(true); // a real middle frame
   for (let i = 1; i < moving.length; i++) expect(moving[i]!.x, JSON.stringify(forward)).toBeLessThanOrEqual(moving[i - 1]!.x + 0.5); // eases in, one way
   await expect.poll(() => single.locator("tbody").evaluate((el) => getComputedStyle(el).translate)).toBe("none"); // lands still
   await expect(title(single)).toHaveText("2026년 12월");
 
-  const back = await sampleSlide(single, () => prev.click());
-  expect(back.find((s) => s.x !== 0)!.x).toBeLessThan(0); // from the left
+  await stretch(page);
+  await prev.click();
+  await seek(page, 0.1, body); // one early moment is enough for the side (WebKit's CI frames are slow)
+  const back = await slide(single);
+  await release(page);
+  expect(back.x, JSON.stringify(back)).toBeLessThan(0); // from the left
 
   // Rapid paging: one animation at a time, and the last month lands still.
-  const rapid = await sampleSlide(single, async () => {
-    for (let i = 0; i < 5; i++) await next.click({ delay: 0 });
-  }, 50);
-  expect(Math.max(...rapid.map((s) => s.anims))).toBeLessThanOrEqual(1);
+  await stretch(page); // every slide is still running when the next click lands
+  for (let i = 0; i < 5; i++) {
+    await next.click({ delay: 0 });
+    expect((await slide(single)).anims).toBeLessThanOrEqual(1);
+  }
+  await seek(page, 1, body); // release() only finishes what a seek froze
+  await release(page);
   await expect(title(single)).toHaveText("2027년 4월");
   await expect.poll(() => single.locator("tbody").evaluate((el) => el.getAnimations().length)).toBe(0);
   expect(await single.locator("tbody").evaluate((el) => getComputedStyle(el).translate)).toBe("none");
 });
 
-test("Calendar: reduced motion switches months without travel @chromium", async ({ page }) => {
+test("Calendar: reduced motion switches months without travel", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const single = card(page, "single");
-  const frames = await sampleSlide(single, () => single.getByRole("button", { name: "다음 달" }).click(), 20);
-  expect(frames.every((s) => s.x === 0)).toBe(true);
+  await stretch(page); // a slide, if any, would surely still be running
+  await single.getByRole("button", { name: "다음 달" }).click();
   await expect(title(single)).toHaveText("2026년 12월");
+  expect(await slide(single)).toMatchObject({ x: 0, anims: 0 });
+  await release(page);
 });
 
 test("Calendar: a range takes two picks and previews under the pointer", async ({ page }) => {
@@ -164,30 +168,14 @@ test("DatePicker: a browsed month stays put while the panel leaves, and the next
   await page.keyboard.press("PageDown");
   await page.keyboard.press("PageDown");
   await expect(title(p)).toHaveText("2027년 2월");
-  // Motion tokens ×4 for the exit: in software-painted WebKit a 120 ms fade can fit between two frames.
-  await page.evaluate(() => {
-    const st = document.documentElement.style;
-    st.setProperty("--dur-fast", "480ms");
-    st.setProperty("--dur", "720ms");
-    st.setProperty("--dur-slow", "1280ms");
-  });
-  // The recorder is running (one sample taken) before Escape is pressed: started in the same evaluate as the key, it
-  // could begin after a busy engine had already hidden the panel and record nothing.
-  await p.evaluate((el) => {
-    const out: { title: string; open: boolean }[] = [];
-    (window as { leaving?: Promise<typeof out> }).leaving = new Promise((done) => {
-      const tick = () => {
-        if (getComputedStyle(el).display === "none" || out.length > 60) return done(out);
-        out.push({ title: el.querySelector(".calendar-title")!.textContent!, open: el.matches(":popover-open") });
-        requestAnimationFrame(tick);
-      };
-      tick();
-    });
-  });
+  await stretch(page);
   await page.keyboard.press("Escape");
-  const frames = await page.evaluate(() => (window as { leaving?: Promise<{ title: string; open: boolean }[]> }).leaving!);
-  expect(frames.some((f) => !f.open), JSON.stringify(frames)).toBe(true); // frames from the exit itself
-  expect(new Set(frames.map((f) => f.title)), JSON.stringify(frames)).toEqual(new Set(["2027년 2월"]));
+  // A moment of the exit itself (closed but still shown), on the browsed month. Not required to be moving: WebKit at
+  // times drops the panel's exit transition (the closing hold still keeps it shown).
+  await seek(page, 0.5, ".datepicker-panel");
+  const frame = await p.evaluate((el) => ({ title: el.querySelector(".calendar-title")!.textContent!, open: el.matches(":popover-open"), shown: getComputedStyle(el).display !== "none" }));
+  await release(page);
+  expect(frame).toEqual({ title: "2027년 2월", open: false, shown: true });
   await expect.poll(() => isOpen(p)).toBe(false);
   await small.click(); // at once: the next open starts on the value however soon it comes
   await expect.poll(() => isOpen(p)).toBe(true);
@@ -290,46 +278,28 @@ test("axe: no violations, with a picker open and a range chosen @chromium", asyn
   await card(page, "range").locator('[data-day="2026-12-08"]').click();
   await page.getByTestId("form").getByRole("button", { name: "달력 열기" }).first().click();
   await expect.poll(() => isOpen(panel(page))).toBe(true);
-  await page.waitForTimeout(500);
+  await settled(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-/** Records every month body's translate-x each frame while `act` runs (real input). */
-async function sampleBodies(scope: Locator, act: () => Promise<void>, frames = 30) {
-  await scope.evaluate((el, n) => {
-    const out: number[][] = [];
-    (window as { bodies?: Promise<number[][]> }).bodies = new Promise((done) => {
-      const tick = () => {
-        out.push([...el.querySelectorAll("tbody")].map((b) => parseFloat(getComputedStyle(b).translate.split(" ")[0]!) || 0));
-        if (out.length < n) requestAnimationFrame(tick);
-        else done(out);
-      };
-      tick();
-    });
-  }, frames);
-  await act();
-  return page(scope).evaluate(() => (window as { bodies?: Promise<number[][]> }).bodies!);
-}
-const page = (l: Locator) => l.page();
-
-test("months={2}: the arrows cross between the two months without paging; leaving them slides both in @chromium", async ({ page: p }) => {
+test("months={2}: the arrows cross between the two months without paging; leaving them slides both in", async ({ page: p }) => {
   const two = card(p, "two");
   await expect(two.locator(".calendar-title")).toHaveText(["2026년 12월", "2027년 1월"]);
   await expect(two.getByRole("grid")).toHaveCount(2);
   await two.locator('[data-day="2026-12-31"]').focus();
-  const still = await sampleBodies(two, async () => {
-    await p.keyboard.press("ArrowRight");
-    expect(await focusedDay(p)).toBe("2027-01-01");
-    await p.keyboard.press("ArrowLeft");
-    await p.keyboard.press("ArrowRight");
-  }, 20);
-  expect(still.flat().every((x) => x === 0), JSON.stringify(still)).toBe(true);
+  await stretch(p); // a slide, if any, would surely still be running when read
+  for (const [i, key] of ["ArrowRight", "ArrowLeft", "ArrowRight"].entries()) {
+    await p.keyboard.press(key);
+    if (i === 0) expect(await focusedDay(p)).toBe("2027-01-01");
+    const still = await bodies(two);
+    expect(still.every((b) => b.x === 0 && b.anims === 0), JSON.stringify(still)).toBe(true);
+  }
   await expect(two.locator(".calendar-title")).toHaveText(["2026년 12월", "2027년 1월"]);
   expect(await two.locator(".calendar-day[tabindex='0']").count()).toBe(1);
   // Past the second month: the view pages once, both months coming in from the right.
-  const paging = await sampleBodies(two, async () => {
-    await p.keyboard.press("PageDown");
-  }, 36);
+  await p.keyboard.press("PageDown");
+  const paging = await scrub(p, '[data-testid="two"] tbody', 12, async () => (await bodies(two)).map((b) => b.x));
+  await release(p);
   expect(await focusedDay(p)).toBe("2027-02-01");
   await expect(two.locator(".calendar-title")).toHaveText(["2027년 1월", "2027년 2월"]);
   const moving = paging.filter(([a, b]) => a !== 0 || b !== 0);

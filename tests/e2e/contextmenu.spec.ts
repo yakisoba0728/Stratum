@@ -1,23 +1,14 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 const fileMenu = (page: Page) => page.getByTestId("file-menu");
 const boardMenu = (page: Page) => page.getByTestId("board-menu");
 const isOpen = (page: Page, id: string) => page.getByTestId(id).evaluate((el) => el.matches(":popover-open"));
-const settle = (page: Page) => page.waitForTimeout(450);
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/#contextmenu");
   await page.evaluate(() => document.fonts.ready);
 });
-
-const slow = (page: Page) =>
-  page.evaluate(() => {
-    const s = document.documentElement.style;
-    s.setProperty("--dur-fast", "1200ms");
-    s.setProperty("--dur", "1800ms");
-    s.setProperty("--dur-slow", "3200ms");
-  });
 
 test("a right-click opens it at the pointer and it stays open after the button is let go", async ({ page }) => {
   const row = (await page.getByTestId("file-1").boundingBox())!;
@@ -26,7 +17,7 @@ test("a right-click opens it at the pointer and it stays open after the button i
   await page.mouse.down({ button: "right" });
   await page.waitForTimeout(80);
   await page.mouse.up({ button: "right" });
-  await settle(page);
+  await settled(page);
   expect(await isOpen(page, "file-menu")).toBe(true);
   const m = (await fileMenu(page).boundingBox())!;
   expect(Math.abs(m.x - x)).toBeLessThanOrEqual(1);
@@ -53,7 +44,7 @@ test("a right-click opens it at the pointer and it stays open after the button i
 test("it grows out of the pointer's corner; near the right and bottom edges it opens to the left and above", async ({ page }) => {
   const board = (await page.getByTestId("board").boundingBox())!;
   await page.mouse.click(board.x + 40, board.y + 40, { button: "right" });
-  await settle(page);
+  await settled(page);
   let m = (await boardMenu(page).boundingBox())!;
   expect(Math.round(m.x)).toBe(Math.round(board.x + 40));
   expect(await boardMenu(page).evaluate((el) => el.style.transformOrigin)).toMatch(/^left top/);
@@ -65,7 +56,7 @@ test("it grows out of the pointer's corner; near the right and bottom edges it o
   const b2 = (await page.getByTestId("board").boundingBox())!;
   const y2 = Math.min(b2.y + b2.height - 10, page.viewportSize()!.height - 20);
   await page.mouse.click(x, y2, { button: "right" });
-  await settle(page);
+  await settled(page);
   m = (await boardMenu(page).boundingBox())!;
   expect(Math.abs(m.x + m.width - x)).toBeLessThanOrEqual(1); // its right edge at the pointer
   expect(m.y + m.height).toBeLessThanOrEqual(y2);
@@ -75,14 +66,14 @@ test("it grows out of the pointer's corner; near the right and bottom edges it o
 test("a second right-click while open moves it; a click outside closes it", async ({ page }) => {
   const board = (await page.getByTestId("board").boundingBox())!;
   await page.mouse.click(board.x + 40, board.y + 30, { button: "right" });
-  await settle(page);
+  await settled(page);
   await page.mouse.click(board.x + 400, board.y + 60, { button: "right" });
-  await settle(page);
+  await settled(page);
   expect(await isOpen(page, "board-menu")).toBe(true);
   const m = (await boardMenu(page).boundingBox())!;
   expect(Math.round(m.x)).toBe(Math.round(board.x + 400));
   await page.mouse.click(board.x + 600, board.y + 200);
-  await settle(page);
+  await settled(page);
   expect(await isOpen(page, "board-menu")).toBe(false);
 });
 
@@ -91,7 +82,7 @@ test("Shift+F10 opens it under the focused element with the keyboard ring; Escap
   await page.keyboard.press("ArrowDown");
   await expect(page.getByTestId("file-1")).toBeFocused();
   await page.keyboard.press("Shift+F10");
-  await settle(page);
+  await settled(page);
   expect(await isOpen(page, "file-menu")).toBe(true);
   const row = (await page.getByTestId("file-1").boundingBox())!;
   const m = (await fileMenu(page).boundingBox())!;
@@ -102,7 +93,7 @@ test("Shift+F10 opens it under the focused element with the keyboard ring; Escap
   await page.keyboard.press("End");
   await expect(page.getByRole("menuitem", { name: /삭제/ })).toBeFocused();
   await page.keyboard.press("Escape");
-  await settle(page);
+  await settled(page);
   expect(await isOpen(page, "file-menu")).toBe(false);
   await expect(page.getByTestId("file-1")).toBeFocused();
   // Arrow keys on the area are the area's again (the menu's trigger keys don't stay on it).
@@ -114,52 +105,45 @@ test("Shift+F10 opens it under the focused element with the keyboard ring; Escap
 test("radio items in a context menu", async ({ page }) => {
   const board = (await page.getByTestId("board").boundingBox())!;
   await page.mouse.click(board.x + 40, board.y + 40, { button: "right" });
-  await settle(page);
+  await settled(page);
   await page.getByRole("menuitemradio", { name: "격자" }).click();
   await expect(page.getByTestId("log")).toHaveText("보기 → 격자");
   await expect.poll(() => isOpen(page, "board-menu")).toBe(false); // the pick blinks, then the menu leaves
   await page.mouse.click(board.x + 40, board.y + 40, { button: "right" });
-  await settle(page);
+  await settled(page);
   await expect(page.getByRole("menuitemradio", { name: "격자" })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("menuitemradio", { name: "격자" })).toBeFocused(); // opens on the checked one
 });
 
 test("the entrance fades and grows in, never blinking on a quick reopen @cross", async ({ page }) => {
   const board = (await page.getByTestId("board").boundingBox())!;
-  await slow(page);
-  await page.evaluate(() => {
-    const w = window as unknown as { __s: { o: number; s: string }[]; __stop: boolean };
-    w.__s = [];
-    w.__stop = false;
-    const el = document.querySelector<HTMLElement>('[data-testid="board-menu"]')!;
-    const tick = () => {
-      const cs = getComputedStyle(el);
-      if (cs.display !== "none") w.__s.push({ o: +cs.opacity, s: cs.scale });
-      if (!w.__stop) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
+  const sel = "[data-testid=board-menu]";
+  const read = () => boardMenu(page).evaluate((el) => ({ d: getComputedStyle(el).display, o: +getComputedStyle(el).opacity, s: getComputedStyle(el).scale }));
+  await stretch(page);
   await page.mouse.click(board.x + 40, board.y + 40, { button: "right" });
-  await page.waitForTimeout(500);
+  expect(await seek(page, 0.3, sel)).toBeGreaterThan(0);
+  const at = await read();
+  // The reopen mid-entrance: it carries on from where it is, never back to hidden or transparent.
   await page.mouse.click(board.x + 80, board.y + 50, { button: "right" });
-  await page.waitForTimeout(500);
-  const s = await page.evaluate(() => {
-    const w = window as unknown as { __s: { o: number; s: string }[]; __stop: boolean };
-    w.__stop = true;
-    return w.__s;
-  });
-  await page.evaluate(() => document.documentElement.removeAttribute("style"));
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const after = await read();
+  expect(after.d, JSON.stringify({ at, after })).not.toBe("none");
+  expect(after.o, JSON.stringify({ at, after })).toBeGreaterThanOrEqual(at.o - 0.02);
+  const s = await scrub(page, sel, 12, read);
+  await release(page);
   const mid = s.filter((x) => x.o > 0.02 && x.o < 0.98);
-  expect(mid.length).toBeGreaterThan(2);
-  expect(mid.some((x) => parseFloat(x.s) < 0.995)).toBe(true);
-  for (let i = 1; i < s.length; i++) expect(s[i].o).toBeGreaterThanOrEqual(s[i - 1].o - 0.02);
+  expect(mid.length, JSON.stringify(s)).toBeGreaterThan(2);
+  expect(mid.some((x) => parseFloat(x.s) < 0.995), JSON.stringify(s)).toBe(true);
+  for (let i = 1; i < s.length; i++) expect(s[i].o, JSON.stringify(s)).toBeGreaterThanOrEqual(s[i - 1].o - 0.02);
+  await settled(page);
+  expect(await isOpen(page, "board-menu")).toBe(true);
 });
 
 test("reduced motion: a fade with no growth", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const board = (await page.getByTestId("board").boundingBox())!;
   await page.mouse.click(board.x + 40, board.y + 40, { button: "right" });
-  await settle(page);
+  await settled(page);
   const cs = await boardMenu(page).evaluate((el) => ({ scale: getComputedStyle(el).scale, translate: getComputedStyle(el).translate }));
   expect(["none", "1"]).toContain(cs.scale);
   expect(["none", "0px", "0px 0px"]).toContain(cs.translate);
@@ -176,12 +160,12 @@ test("a touch long press opens it and the release leaves it open (Chromium touch
   await page.waitForTimeout(450);
   expect(await isOpen(page, "file-menu")).toBe(true);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await settle(page);
+  await settled(page);
   expect(await isOpen(page, "file-menu")).toBe(true);
   await expect(fileMenu(page).locator(".menu-label")).toHaveText("고객 인터뷰 메모.docx");
   // A finger that moves scrolls instead.
   await page.keyboard.press("Escape");
-  await settle(page);
+  await settled(page);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [p] });
   await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: p.x, y: p.y + 40 }] });
   await page.waitForTimeout(700);
@@ -193,6 +177,6 @@ test("no axe violations, closed and open @chromium", async ({ page }) => {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   const row = (await page.getByTestId("file-0").boundingBox())!;
   await page.mouse.click(row.x + 40, row.y + 20, { button: "right" });
-  await settle(page);
+  await settled(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

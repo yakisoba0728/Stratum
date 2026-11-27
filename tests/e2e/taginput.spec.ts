@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
@@ -6,33 +6,18 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
 });
 
-/** Records an expression of the first match every frame for `ms` while `act` runs, to sample mid-animation. */
-async function record<T>(page: Page, selector: string, read: string, ms: number, act: () => Promise<unknown>) {
-  const done = page.evaluate(
-    ([sel, src, dur]) =>
-      new Promise<unknown[]>((resolve) => {
-        const fn = new Function("el", `return ${src}`) as (el: Element) => unknown;
-        const out: unknown[] = [];
-        const start = performance.now();
-        const tick = () => {
-          const el = document.querySelector(sel as string);
-          out.push(el ? fn(el) : null);
-          if (performance.now() - start < (dur as number)) requestAnimationFrame(tick);
-          else resolve(out);
-        };
-        tick();
-      }),
-    [selector, read, ms] as const,
-  );
-  await act();
-  return (await done) as T[];
-}
+/** The computed transform of the first match. */
+const transform = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).transform);
 const settle = (page: Page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
 const box = '.field:has([data-testid="labels"]) .tag-input';
+/** How many removed chips are fading in the ghost layer, and where the 문서 chip is drawn. */
+const ghostsAndLeft = (page: Page) =>
+  page.locator(box).evaluate((el) => [el.querySelectorAll(".tag-ghosts > .tag").length, el.querySelector('[data-tag="문서"]')!.getBoundingClientRect().left]);
+const moved = (t: string) => t !== "none" && t !== "matrix(1, 0, 0, 1, 0, 0)";
 const chips = (page: Page) => page.locator(`${box} .tag-input-list .tag-label`);
 const log = (page: Page) => page.getByTestId("log");
 
-test("Enter and comma add, a duplicate is refused with a shake, Backspace in the empty input removes the last @chromium", async ({ page }) => {
+test("Enter and comma add, a duplicate is refused with a shake, Backspace in the empty input removes the last", async ({ page }) => {
   const input = page.getByTestId("labels");
   await input.click();
   await page.keyboard.type("디자인");
@@ -41,11 +26,12 @@ test("Enter and comma add, a duplicate is refused with a shake, Backspace in the
   await expect(chips(page)).toHaveText(["긴급", "문서", "다음 주", "디자인", "회의록", "예산"]);
   await expect(input).toHaveValue("");
   // The duplicate's chip shakes (a transform runs on it) and nothing is added.
-  const xs = await record<string>(page, `${box} [data-tag="긴급"]`, "getComputedStyle(el).transform", 400, async () => {
-    await page.keyboard.type("긴급");
-    await page.keyboard.press("Enter");
-  });
-  expect(xs.some((t) => t !== "none" && t !== "matrix(1, 0, 0, 1, 0, 0)")).toBe(true);
+  await stretch(page);
+  await page.keyboard.type("긴급");
+  await page.keyboard.press("Enter");
+  const xs = await scrub(page, `${box} [data-tag="긴급"]`, 8, () => transform(page, `${box} [data-tag="긴급"]`));
+  await release(page);
+  expect(xs.some(moved)).toBe(true);
   await expect(chips(page)).toHaveCount(6);
   await page.keyboard.press("Backspace");
   await page.keyboard.press("Backspace");
@@ -78,37 +64,41 @@ test("← walks into the chips; arrows move, Delete and Backspace remove, focus 
   await expect(log(page)).toHaveText("라벨=[]");
 });
 
-test("a new chip pops in; a removed one fades out while the rest slide into place @chromium", async ({ page }) => {
+test("a new chip pops in; a removed one fades out while the rest slide into place", async ({ page }) => {
   const input = page.getByTestId("labels");
   await input.click();
-  // A frame's scale, and whether the pop is running then (a busy machine may skip the middle frames).
-  const pop = await record<[number, boolean] | null>(page, `${box} [data-tag="새 항목"]`, "[Number(getComputedStyle(el).scale === 'none' ? 1 : getComputedStyle(el).scale), el.getAnimations().some((a) => a.transitionProperty === 'scale' && a.playState === 'running')]", 500, async () => {
-    await page.keyboard.type("새 항목");
-    await page.keyboard.press("Enter");
-  });
-  expect(pop.some((f) => f && (f[0] < 0.98 || f[1]))).toBe(true);
+  await stretch(page);
+  await page.keyboard.type("새 항목");
+  await page.keyboard.press("Enter");
+  const fresh = page.locator(`${box} [data-tag="새 항목"]`);
+  const pop = await scrub(page, `${box} [data-tag="새 항목"]`, 8, () => fresh.evaluate((el) => getComputedStyle(el).scale));
+  await release(page);
+  expect(pop.some((s) => s !== "none" && Number(s) < 0.98), pop.join()).toBe(true);
   await settle(page);
   expect(await page.locator(`${box} [data-tag="새 항목"]`).evaluate((el) => getComputedStyle(el).scale)).toMatch(/^(none|1)$/);
   // Removing the first chip: a ghost fades where it stood, the next chip slides left from its old place.
   const before = (await page.locator(`${box} [data-tag="문서"]`).boundingBox())!;
-  const frames = await record<[number, number, boolean] | null>(page, `${box}`, "[el.querySelectorAll('.tag-ghosts > .tag').length, el.querySelector('[data-tag=\"문서\"]').getBoundingClientRect().left, el.querySelector('[data-tag=\"문서\"]').getAnimations().some((a) => a.playState === 'running')]", 400, () =>
-    page.getByRole("button", { name: "긴급 삭제" }).click(),
-  );
+  await stretch(page);
+  await page.getByRole("button", { name: "긴급 삭제" }).click();
+  const frames = await scrub(page, box, 10, () => ghostsAndLeft(page));
+  await release(page);
   const after = (await page.locator(`${box} [data-tag="문서"]`).boundingBox())!;
   expect(after.x).toBeLessThan(before.x - 20);
-  expect(frames.some((f) => f && f[0] === 1)).toBe(true);
-  expect(frames.some((f) => f && ((f[1] < before.x - 1 && f[1] > after.x + 1) || f[2]))).toBe(true);
+  expect(frames.some((f) => f[0] === 1)).toBe(true);
+  expect(frames.some((f) => f[1] < before.x - 1 && f[1] > after.x + 1), JSON.stringify(frames)).toBe(true);
   await expect(page.locator(`${box} .tag-ghosts > *`)).toHaveCount(0);
 });
 
-test("reduced motion: no pop, no ghost, no slide @chromium", async ({ page }) => {
+test("reduced motion: no pop, no ghost, no slide", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByTestId("labels").click();
-  const frames = await record<[number, number]>(page, box, "[el.querySelectorAll('.tag-ghosts > .tag').length, el.querySelector('[data-tag=\"문서\"]').getBoundingClientRect().left]", 300, () =>
-    page.getByRole("button", { name: "긴급 삭제" }).click(),
-  );
-  expect(frames.every((f) => f[0] === 0)).toBe(true);
-  expect(new Set(frames.map((f) => Math.round(f[1]))).size).toBeLessThanOrEqual(2);
+  await stretch(page);
+  await page.getByRole("button", { name: "긴급 삭제" }).click();
+  await seek(page, 0.5, box); // mid-way through anything that runs
+  const [ghosts, mid] = await ghostsAndLeft(page);
+  await release(page);
+  expect(ghosts).toBe(0);
+  expect(mid).toBeCloseTo((await ghostsAndLeft(page))[1], 0); // already where it ends up
 });
 
 test("suggestions: type, ↓, Enter adds one; the form submits every tag", async ({ page }) => {
@@ -144,20 +134,23 @@ test("on a phone the box wraps its chips without pushing the page sideways", asy
 
 const invite = '.field:has([data-testid="invite"])';
 const inviteChips = (page: Page) => page.locator(`${invite} .tag-input-list .tag-label`);
-const moved = (t: string) => t !== "none" && t !== "matrix(1, 0, 0, 1, 0, 0)";
 /** A paste of plain text with the events a real paste fires (Playwright has no clipboard in WebKit and Firefox). */
 const paste = (page: Page, selector: string, text: string) =>
   page.locator(selector).evaluate((el, t) => {
-    const dt = new DataTransfer();
-    dt.setData("text/plain", t);
-    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+    const e = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+    // Firefox ignores `clipboardData` in the init dict, so set it on the event itself.
+    Object.defineProperty(e, "clipboardData", { value: { getData: () => t } });
+    el.dispatchEvent(e);
   }, text);
 
-test("validate: a refused value shakes the box, shows its reason as an error and stays to be fixed @chromium", async ({ page }) => {
+test("validate: a refused value shakes the box, shows its reason as an error and stays to be fixed", async ({ page }) => {
   const input = page.getByTestId("invite");
   await input.click();
   await page.keyboard.type("jisu");
-  const xs = await record<string>(page, `${invite} .tag-input`, "getComputedStyle(el).transform", 400, () => page.keyboard.press("Enter"));
+  await stretch(page);
+  await page.keyboard.press("Enter");
+  const xs = await scrub(page, `${invite} .tag-input`, 8, () => transform(page, `${invite} .tag-input`));
+  await release(page);
   expect(xs.some(moved)).toBe(true);
   await expect(inviteChips(page)).toHaveText(["minji@example.com"]);
   await expect(input).toHaveValue("jisu");
@@ -173,7 +166,7 @@ test("validate: a refused value shakes the box, shows its reason as an error and
   await expect(inviteChips(page)).toHaveText(["minji@example.com", "jisu@example.com"]);
 });
 
-test("max: a pasted list fills up to the limit, the input locks with a note, Backspace opens it again @chromium", async ({ page }) => {
+test("max: a pasted list fills up to the limit, the input locks with a note, Backspace opens it again", async ({ page }) => {
   const input = page.getByTestId("invite");
   await input.click();
   await paste(page, '[data-testid="invite"]', "a@team.io, 오타, b@team.io, c@team.io, d@team.io");
@@ -189,7 +182,10 @@ test("max: a pasted list fills up to the limit, the input locks with a note, Bac
   await expect(input).toHaveValue("");
   await expect(input).toHaveAttribute("readonly");
   expect((await input.getAttribute("aria-describedby"))!.split(" ")).toContain(await note.getAttribute("id"));
-  const xs = await record<string>(page, `${invite} .tag-input`, "getComputedStyle(el).transform", 400, () => page.keyboard.type("e"));
+  await stretch(page);
+  await page.keyboard.type("e");
+  const xs = await scrub(page, `${invite} .tag-input`, 8, () => transform(page, `${invite} .tag-input`));
+  await release(page);
   expect(xs.some(moved)).toBe(true);
   await expect(input).toHaveValue("");
   await page.keyboard.press("Backspace");
@@ -200,12 +196,15 @@ test("max: a pasted list fills up to the limit, the input locks with a note, Bac
   await expect(inviteChips(page)).toHaveText(["minji@example.com", "a@team.io", "b@team.io", "e@team.io"]);
 });
 
-test("reduced motion: a refusal does not shake @chromium", async ({ page }) => {
+test("reduced motion: a refusal does not shake", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByTestId("invite").click();
   await page.keyboard.type("x");
-  const xs = await record<string>(page, `${invite} .tag-input`, "getComputedStyle(el).transform", 300, () => page.keyboard.press("Enter"));
-  expect(xs.some(moved)).toBe(false);
+  await stretch(page);
+  await page.keyboard.press("Enter");
+  await seek(page, 0.5, `${invite} .tag-input`); // mid-way through anything that runs
+  expect(moved(await transform(page, `${invite} .tag-input`))).toBe(false);
+  await release(page);
   await expect(page.locator(`${invite} .field-reveal[data-open] [role=alert]`)).toHaveCount(1);
 });
 

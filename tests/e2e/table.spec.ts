@@ -1,8 +1,9 @@
-import { test, expect, type Page, settled } from "./fixtures";
+import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 const TABLE = "[data-testid=members-table]";
-// The slowed-motion tests wait seconds; give busy machines (Firefox especially) room.
+const SELBAR = "[data-testid=members-selbar]";
+// Motion is read without the clock: stretch() the tokens, act, then seek()/scrub() the frozen animations.
 test.describe.configure({ timeout: 60_000 });
 
 test.beforeEach(async ({ page }) => {
@@ -28,49 +29,15 @@ const snapshot = (page: Page) =>
       };
     });
   }, TABLE);
-/** Stretches the motion tokens 4× (the table and bar read them), so mid-flight samples hold on a busy machine. */
-const slowMotion = (page: Page) =>
-  page.evaluate(() => {
-    const s = document.documentElement.style;
-    s.setProperty("--dur-fast", "480ms");
-    s.setProperty("--dur", "720ms");
-    s.setProperty("--dur-slow", "1280ms");
-  });
-const settleSlow = (page: Page) => page.waitForTimeout(2200);
-type Row = Awaited<ReturnType<typeof snapshot>>[number];
-/** Records every member row on every frame from now until `frames()` is called, so mid-flight checks don't race. */
-const record = (page: Page) =>
-  page.evaluate((sel) => {
-    const w = window as unknown as { __frames: unknown[]; __rec: boolean };
-    w.__frames = [];
-    w.__rec = true;
-    const tick = () => {
-      if (!w.__rec) return;
-      const body = document.querySelector(`${sel} .data-table-body`)!.getBoundingClientRect().top;
-      w.__frames.push([...document.querySelectorAll<HTMLElement>(`${sel} .data-table-row`)].map((el) => {
-        const r = el.getBoundingClientRect();
-        return { name: el.querySelector(".data-table-cell:nth-child(2)")!.textContent!, top: r.top - body, h: r.height, op: +getComputedStyle(el).opacity, leaving: el.hasAttribute("data-leaving"), anims: [] };
-      }));
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }, TABLE);
-const frames = (page: Page) =>
-  page.evaluate(() => {
-    const w = window as unknown as { __frames: unknown[]; __rec: boolean };
-    w.__rec = false;
-    return w.__frames;
-  }) as Promise<Row[][]>;
 const names = async (page: Page) => (await snapshot(page)).filter((r) => !r.leaving).map((r) => r.name);
 
-test("sorting glides rows from their old place to the new one, and the arrow turns @chromium", async ({ page }) => {
-  await slowMotion(page);
+test("sorting glides rows from their old place to the new one, and the arrow turns", async ({ page }) => {
   const before = await snapshot(page);
-  await record(page);
+  await stretch(page);
   await page.getByTestId("members-table").getByRole("button", { name: "이름" }).click();
   const mid = await snapshot(page);
-  await settleSlow(page);
-  const seen = await frames(page);
+  const seen = await scrub(page, TABLE, 16, () => snapshot(page));
+  await release(page);
   const after = await snapshot(page);
   expect(after.map((r) => r.name)).toEqual([...after.map((r) => r.name)].sort((a, b) => a.localeCompare(b, "ko")));
   // The row that travels furthest is somewhere between its old and new position mid-flight.
@@ -78,7 +45,7 @@ test("sorting glides rows from their old place to the new one, and the arrow tur
   expect(Math.abs(far.to - far.from)).toBeGreaterThan(200);
   const between = (t: number) => t > Math.min(far.from, far.to) + 4 && t < Math.max(far.from, far.to) - 4;
   expect(seen.some((f) => between(f.find((r) => r.name === far.name)!.top))).toBe(true);
-  // It never jumps: no frame-to-frame step covers more than half the trip.
+  // It never jumps: no step (1/16 of the run) covers more than half the trip.
   const path = seen.map((f) => f.find((r) => r.name === far.name)!.top);
   expect(Math.max(...path.slice(1).map((t, i) => Math.abs(t - path[i]))), JSON.stringify(path.map(Math.round))).toBeLessThan(Math.abs(far.to - far.from) / 2);
   expect(mid.some((r) => r.anims.includes("flip"))).toBe(true);
@@ -86,20 +53,24 @@ test("sorting glides rows from their old place to the new one, and the arrow tur
   await expect(header).toHaveAttribute("aria-sort", "ascending");
   await page.getByTestId("members-table").getByRole("button", { name: "이름" }).click();
   await expect(header).toHaveAttribute("aria-sort", "descending");
-  await page.waitForTimeout(1600);
+  await settled(page);
   expect(await header.locator("svg").evaluate((el) => getComputedStyle(el).rotate)).toBe("180deg");
 });
 
-test("rapid double sort restarts each row from where it is, one animation per row @chromium", async ({ page }) => {
-  await slowMotion(page);
+test("rapid double sort restarts each row from where it is, one animation per row", async ({ page }) => {
+  await stretch(page);
   const btn = (await page.getByTestId("members-table").getByRole("button", { name: "이름" }).boundingBox())!;
   await page.mouse.click(btn.x + btn.width / 2, btn.y + btn.height / 2);
-  await page.waitForTimeout(150);
+  expect(await seek(page, 0.3, TABLE)).toBeGreaterThan(0); // the first glide part-way
+  const was = await snapshot(page);
   await page.mouse.click(btn.x + btn.width / 2, btn.y + btn.height / 2);
   const mid = await snapshot(page);
   for (const r of mid) expect(r.anims.filter((id) => id === "flip").length).toBeLessThanOrEqual(1);
   expect(mid.every((r) => r.anims.length <= 1)).toBe(true);
-  await settleSlow(page);
+  // The new glides start where the frozen ones left each row.
+  await seek(page, 0, TABLE);
+  for (const r of await snapshot(page)) expect(Math.abs(r.top - was.find((w) => w.name === r.name)!.top), r.name).toBeLessThan(1);
+  await release(page);
   const after = await snapshot(page);
   expect(after.map((r) => r.name)).toEqual([...after.map((r) => r.name)].sort((a, b) => b.localeCompare(a, "ko")));
   expect(after.every((r, i) => Math.abs(r.top - i * after[0].h) < 1)).toBe(true);
@@ -121,52 +92,47 @@ test("shift-click selects a range; select-all is tri-state", async ({ page }) =>
   expect(await rows.evaluateAll((els) => els.some((e) => e.getAttribute("aria-selected") === "true"))).toBe(false);
 });
 
-test("the selection bar slides up from the card's bottom edge and the count rolls @chromium", async ({ page }) => {
-  await slowMotion(page);
+test("the selection bar slides up from the card's bottom edge and the count rolls", async ({ page }) => {
   const bar = page.getByTestId("members-selbar");
   const card = (await page.getByTestId("members").boundingBox())!;
   const closedTop = (await bar.boundingBox())!.y;
   expect(closedTop).toBeGreaterThan(card.y + card.height);
   await expect(bar).toHaveAttribute("inert", "");
+  await stretch(page);
   await page.locator(`${TABLE} .data-table-row`).nth(0).getByRole("checkbox").click();
-  // Sample several frames: under load the first frame can still sit at the start, so look for any in-between one.
-  const tops = await bar.evaluate(async (el) => {
-    const out: number[] = [];
-    for (let i = 0; i < 24; i++) {
-      await new Promise((r) => requestAnimationFrame(r));
-      out.push(el.getBoundingClientRect().top);
-    }
-    return out;
-  });
-  await page.waitForTimeout(1600);
+  const tops = await scrub(page, SELBAR, 12, () => bar.evaluate((el) => el.getBoundingClientRect().top));
+  await release(page);
   const open = (await bar.boundingBox())!;
   expect(Math.abs(open.y + open.height - (card.y + card.height))).toBeLessThan(1.5);
   expect(tops.some((t) => t < closedTop - 1 && t > open.y + 1)).toBe(true);
   await expect(bar).toContainText("1명 선택됨");
+  await stretch(page);
   await page.locator(`${TABLE} .data-table-row`).nth(1).getByRole("checkbox").click();
   // Mid-roll the old number is still leaving beside the new one.
   expect(await bar.locator(".selection-bar-roll > span").count()).toBe(2);
-  await page.waitForTimeout(1600);
-  expect(await bar.locator(".selection-bar-roll > span").count()).toBe(1);
+  await seek(page, 1, SELBAR);
+  await release(page);
+  await expect(bar.locator(".selection-bar-roll > span")).toHaveCount(1);
   await expect(bar).toContainText("2명 선택됨");
   await page.getByRole("button", { name: "선택 해제" }).click();
-  await page.waitForTimeout(1600);
+  await settled(page);
   const after = (await page.getByTestId("members").boundingBox())!;
   expect((await bar.boundingBox())!.y).toBeGreaterThan(after.y + after.height);
   await expect(bar).toHaveAttribute("inert", "");
 });
 
+// @chromium: the undo bar closes on a real 6 s timer, which a loaded Firefox runner outran before the restore click.
 test("deleting folds the rows away; undo brings them back in order @chromium", async ({ page }) => {
-  await slowMotion(page);
   const original = await names(page);
   const rows = page.locator(`${TABLE} .data-table-row`);
   await rows.nth(1).getByRole("checkbox").click();
   await rows.nth(2).getByRole("checkbox").click();
-  await page.waitForTimeout(1600);
-  await record(page);
+  await settled(page);
+  await stretch(page);
   await page.getByTestId("members-delete").click();
-  await settleSlow(page);
-  const out = await frames(page);
+  const out = await scrub(page, TABLE, 16, () => snapshot(page));
+  await seek(page, 1, "[data-testid=members-undo]"); // the undo bar's stretched rise too, so it holds still for the click
+  await release(page);
   const folding = out.filter((f) => f.some((r) => r.leaving));
   expect(folding[0].filter((r) => r.leaving).map((r) => r.name)).toEqual(original.slice(1, 3));
   // Mid-fold: both leavers part-way down to zero, and the row after them between its old and new place (pulled up, not jumped).
@@ -179,10 +145,11 @@ test("deleting folds the rows away; undo brings them back in order @chromium", a
   await expect(undo).toHaveAttribute("data-open", "");
   await expect(undo).toContainText("팀원 2명을 삭제했습니다.");
   await expect(page.getByTestId("members-restore")).toBeFocused();
-  await record(page);
+  await stretch(page);
   await page.getByTestId("members-restore").click();
-  await settleSlow(page);
-  const back = await frames(page);
+  const back = await scrub(page, TABLE, 16, () => snapshot(page));
+  await release(page);
+  await settled(page);
   // Returning rows unfold from nothing: first seen short, later part-way, finally full.
   const arriving = back.map((f) => f.filter((r) => original.slice(1, 3).includes(r.name))).filter((a) => a.length === 2);
   expect(arriving[0].every((r) => r.h < 24)).toBe(true);
@@ -225,8 +192,8 @@ test("search: leaving rows fold, then the empty state fades in; loading shows a 
   await expect(page.locator(`${TABLE} .data-table-row`)).toHaveCount(24);
 });
 
-test("rows that arrive as loading ends come in staggered, with no stale rows folding away @chromium", async ({ page }) => {
-  await slowMotion(page);
+test("rows that arrive as loading ends come in staggered, with no stale rows folding away", async ({ page }) => {
+  await stretch(page);
   const t = page.getByTestId("files-table");
   await page.getByTestId("files-refresh").click();
   await expect(t.locator(".data-table-row .data-table-cell").first()).toHaveText("디자인 시안_12월.fig", { timeout: 10_000 });
@@ -281,9 +248,9 @@ test("sticky header and pinned column stay put while scrolling, with edge shadow
   expect(Math.abs(check)).toBeLessThan(1);
 });
 
-test("reduced motion: no glide or fold, things only fade @chromium", async ({ page }) => {
+test("reduced motion: no glide or fold, things only fade", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await slowMotion(page);
+  await stretch(page);
   await page.getByTestId("members-table").getByRole("button", { name: "이름" }).click();
   const mid = await snapshot(page);
   expect(mid.some((r) => r.anims.includes("flip"))).toBe(false);
@@ -294,6 +261,7 @@ test("reduced motion: no glide or fold, things only fade @chromium", async ({ pa
   const bar = page.getByTestId("members-selbar");
   expect(await bar.evaluate((el) => getComputedStyle(el).translate)).toMatch(/^(none|0px( 0px)?)$/);
   await page.getByTestId("members-delete").click();
+  await seek(page, 0.5, TABLE);
   const fading = await snapshot(page);
   expect(fading.some((r) => r.anims.includes("fold") || r.anims.includes("flip"))).toBe(false);
   const leavers = fading.filter((x) => x.leaving);
@@ -301,8 +269,8 @@ test("reduced motion: no glide or fold, things only fade @chromium", async ({ pa
   expect(leavers[0].h).toBeCloseTo(48, 0);
   expect(leavers[0].anims).toEqual(["fade"]);
   expect(leavers[0].op).toBeLessThan(1);
-  await settleSlow(page);
-  expect(await page.locator(`${TABLE} .data-table-row[data-leaving]`).count()).toBe(0);
+  await release(page);
+  await expect(page.locator(`${TABLE} .data-table-row[data-leaving]`)).toHaveCount(0);
 });
 
 test("payments: row click and Enter open a row; amounts align right", async ({ page }) => {

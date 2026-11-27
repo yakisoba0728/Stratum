@@ -7,31 +7,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 const isOpen = (page: Page, testId: string) => page.getByTestId(testId).evaluate((el) => el.matches(":popover-open"));
-/** Records a computed style of the first match every frame while `act` runs and for `ms` after it: samples mid-animation without timing races. */
-async function record<T = number>(page: Page, selector: string, read: string, ms: number, act: () => Promise<unknown>) {
-  const key = Math.random().toString(36).slice(2);
-  const done = page.evaluate(
-    ([sel, src, key]) =>
-      new Promise<unknown[]>((resolve) => {
-        const fn = new Function("el", `return ${src}`) as (el: Element) => unknown;
-        const out: unknown[] = [];
-        // Runs until `ms` after `act` has finished (set below): a busy machine can take long to deliver the input.
-        const w = window as unknown as { __rec?: Record<string, number> };
-        (w.__rec ??= {})[key as string] ??= Infinity;
-        const tick = () => {
-          const el = document.querySelector(sel as string);
-          if (el) out.push(fn(el));
-          if (performance.now() < w.__rec![key as string]) requestAnimationFrame(tick);
-          else resolve(out);
-        };
-        tick();
-      }),
-    [selector, read, key] as const,
-  );
-  await act();
-  await page.evaluate(([k, ms]) => void ((window as unknown as { __rec: Record<string, number> }).__rec[k] = performance.now() + ms), [key, ms] as const);
-  return (await done) as T[];
-}
 const opacity = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => Number(getComputedStyle(el).opacity));
 
 test("a real click opens the menu below, and clicking its trigger again closes it", async ({ page }) => {
@@ -80,35 +55,32 @@ test("the panel grows in mid-flight and rows stagger in", async ({ page }) => {
 test("reopening during the close fade doesn't blink the rows @cross", async ({ page }) => {
   const trigger = page.getByTestId("row-1");
   await trigger.click();
-  await page.waitForTimeout(500);
-  // Slowed down, so "30ms into the fade" stays early in it even when a busy machine delays the second click.
-  await slow(page);
-  const before = await opacity(page, "[data-testid=row-menu-1] .menu-item:nth-of-type(3)");
-  // Every frame: is the panel still on screen, and how opaque are it and a row? Close, then reopen mid-fade, with real clicks.
-  const read = "[getComputedStyle(el).display, Number(getComputedStyle(el.querySelector('.menu-item:nth-of-type(3)')).opacity), Number(getComputedStyle(el).opacity)]";
-  const samples = await record<[string, number, number]>(page, "[data-testid=row-menu-1]", read, 500, async () => {
-    await trigger.click();
-    await page.waitForTimeout(30);
-    await trigger.click();
-  });
+  await settled(page);
+  const panelSel = "[data-testid=row-menu-1]";
+  const before = await opacity(page, `${panelSel} .menu-item:nth-of-type(3)`);
+  // Is the panel still on screen, and how opaque are it and a row?
+  const read = () => page.locator(panelSel).evaluate((el) =>
+    [getComputedStyle(el).display, Number(getComputedStyle(el.querySelector(".menu-item:nth-of-type(3)")!).opacity), Number(getComputedStyle(el).opacity)] as [string, number, number]);
+  // Close, frozen early in the fade, then reopen there, with real clicks.
+  await stretch(page);
+  await trigger.click();
+  expect(await seek(page, 0.3, panelSel)).toBeGreaterThan(0);
+  await trigger.click();
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const samples = [await read()];
+  if (await seek(page, 0, panelSel)) samples.push(...(await scrub(page, panelSel, 12, read)));
+  await release(page);
+  await settled(page);
+  samples.push(await read());
   expect(await isOpen(page, "row-menu-1")).toBe(true);
   // The panel stays up through the reopen in every engine (WebKit and Firefox: held by the component), the rows never
   // dip, and the panel turns around rather than restarting its entrance from 0.
   for (const [display, row, panel] of samples) {
-    expect(display).not.toBe("none");
-    expect(row).toBeGreaterThanOrEqual(before - 0.001);
-    expect(panel).toBeGreaterThan(0.5);
+    expect(display, JSON.stringify(samples)).not.toBe("none");
+    expect(row, JSON.stringify(samples)).toBeGreaterThanOrEqual(before - 0.001);
+    expect(panel, JSON.stringify(samples)).toBeGreaterThan(0.5);
   }
 });
-
-/** Ten times slower (CSS and the JS that reads the tokens), so mid-exit frames can be sampled in every engine. */
-const slow = (page: Page) =>
-  page.evaluate(() => {
-    const s = document.documentElement.style;
-    s.setProperty("--dur-fast", "1200ms");
-    s.setProperty("--dur", "1800ms");
-    s.setProperty("--dur-slow", "3200ms");
-  });
 
 test("closing fades the panel out through mid values in every engine; focus is back at once", async ({ page }) => {
   const trigger = page.getByTestId("sort");

@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page, settled } from "./fixtures";
+import { test, expect, type Locator, type Page, settled, stretch, seek, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.describe.configure({ timeout: 60_000 });
@@ -128,21 +128,27 @@ test("the motion samples run on each curve, and stand still with reduced motion"
   const dots = page.getByTestId("motion").locator(".pg-theme-dot");
   const lefts = () => dots.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().left));
   const start = await lefts();
+  await stretch(page);
   await page.getByTestId("play").click();
-  await page.waitForTimeout(60);
+  // One shared moment (60 ms at real speed): the rows of different durations and curves are at different places.
+  expect(await seek(page, { ms: 60 * 20 }, "[data-testid=motion]")).toBeGreaterThan(0);
   const mid = await lefts();
-  await page.waitForTimeout(700);
+  await release(page);
+  await settled(page);
   const end = await lefts();
   for (let i = 0; i < start.length; i++) {
     expect(end[i]! - start[i]!, `dot ${i} travels`).toBeGreaterThan(50);
   }
   // Mid-flight, the curves are at different places (spring, emph, out, in…).
-  expect(new Set(mid.map((x) => Math.round(x))).size).toBeGreaterThan(2);
+  // (Each track starts at its own x, after a label of its own width: compare how far each dot has gone.)
+  expect(new Set(mid.map((x, i) => Math.round(x - start[i]!))).size, JSON.stringify({ start, mid })).toBeGreaterThan(2);
 
+  // Back at once: 60 ms in, a real transition (120 ms or more) would still be part-way.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByTestId("play").click();
-  await page.waitForTimeout(60);
+  await seek(page, { ms: 60 }, "[data-testid=motion]");
   expect(await lefts()).toEqual(start);
+  await release(page);
 });
 
 test("fits a phone: tables scroll inside their region, the page never scrolls sideways", async ({ page }) => {
