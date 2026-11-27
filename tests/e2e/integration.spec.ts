@@ -1,9 +1,10 @@
-import { test, expect, type Locator, type Page, settled } from "./fixtures";
+import { test, expect, type Locator, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // Cross-component rules on one composite screen (playground/pages/integration.tsx): overlays stacked on each other,
 // toasts over a real modal Dialog, Escape order, themes and reduced motion across the page, and the user-reported
-// regressions re-checked where several components meet. Real input throughout; motion is sampled every frame.
+// regressions re-checked where several components meet. Real input throughout; motion is frozen and read at chosen
+// moments (seek/scrub) where it can be, sampled every frame where it cannot.
 test.describe.configure({ timeout: 60_000 });
 
 let TAB = "Tab";
@@ -60,6 +61,28 @@ async function frames<T>(page: Page, selector: string, read: string, ms: number,
   await act();
   await page.evaluate(([k, ms]) => void ((window as unknown as { __rec: Record<string, number> }).__rec[k] = performance.now() + ms), [key, ms] as const);
   return (await done) as T[];
+}
+
+/**
+ * `read` (an expression of `el`, the first match of `selector`) before `act`, then at the start, quarters and end of
+ * whatever `act` set moving under `scope` (frozen there, with the tokens stretched, so any host speed shows each moment)
+ * and once released. Nothing moving at all is fine: every read is then the end state.
+ */
+async function moments<T>(page: Page, selector: string, read: string, act: () => Promise<unknown>, scope = selector) {
+  const get = () => page.evaluate(([sel, src]) => {
+    const el = document.querySelector(sel);
+    return el ? [(new Function("el", `return ${src}`) as (el: Element) => unknown)(el)] : [];
+  }, [selector, read] as const);
+  const out = await get();
+  await stretch(page);
+  await act();
+  for (const at of [0, 0.25, 0.5, 0.75, 1]) {
+    await seek(page, at, scope);
+    out.push(...(await get()));
+  }
+  await release(page);
+  out.push(...(await get()));
+  return out as T[];
 }
 
 // Toast lives, by message: when each card was first shown, the keyframes of every card element that showed it (a host
@@ -450,7 +473,7 @@ test("switching light ↔ dark with a dialog, a menu in it and toasts open keeps
 
 // ---- reduced motion -------------------------------------------------------------------------------------------------
 
-test("reduced motion: across the page, overlays, toasts, tabs and the selection bar only fade @chromium", async ({ page }) => {
+test("reduced motion: across the page, overlays, toasts, tabs and the selection bar only fade", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const RECT = "getComputedStyle(el).display === 'none' || Number(getComputedStyle(el).opacity) < 0.01 ? null : (() => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 2) / 2); })()";
   const still = (rects: (number[] | null)[], what: string) => {
@@ -463,25 +486,26 @@ test("reduced motion: across the page, overlays, toasts, tabs and the selection 
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   };
 
-  still(await frames(page, "#st-tooltip", RECT, 900, () => hover("refresh")), "tooltip");
+  // The tooltip waits out its rest delay (a timer) before it shows; its fade is looked at once it has.
+  still(await moments(page, "#st-tooltip", RECT, async () => { await hover("refresh"); await expect.poll(() => tipShown(page)).toBe(true); }), "tooltip");
   await page.mouse.move(5, 5);
-  still(await frames(page, "[data-testid=view-popover]", RECT, 400, () => page.getByTestId("view").click()), "popover");
-  still(await frames(page, "[data-testid=project-menu]", RECT, 400, () => page.getByTestId("project-more").click()), "menu");
-  // The dialog and its title in the same frames (one recorder, so both cover the whole of the click).
-  const opening = await frames<[number[] | null, number[] | null]>(page, "[data-testid=remove-dialog]", `[${RECT}, ((el) => el ? ${RECT} : null)(el.querySelector(".dialog-title"))]`, 500, () => page.getByRole("menuitem", { name: "프로젝트 삭제" }).click());
+  still(await moments(page, "[data-testid=view-popover]", RECT, () => page.getByTestId("view").click()), "popover");
+  still(await moments(page, "[data-testid=project-menu]", RECT, () => page.getByTestId("project-more").click()), "menu");
+  // The dialog and its title at the same moments.
+  const opening = await moments<[number[] | null, number[] | null]>(page, "[data-testid=remove-dialog]", `[${RECT}, ((el) => el ? ${RECT} : null)(el.querySelector(".dialog-title"))]`, () => page.getByRole("menuitem", { name: "프로젝트 삭제" }).click());
   still(opening.map(([d]) => d), "dialog");
   still(opening.map(([, t]) => t), "dialog title");
-  still(await frames(page, ".toast", RECT, 600, () => press(page, "remove-toast")), "toast");
-  still(await frames(page, ".toast", RECT, 500, () => page.locator(".toast-close").click()), "leaving toast");
-  still(await frames(page, "[data-testid=remove-dialog]", RECT, 500, () => page.keyboard.press("Escape")), "closing dialog");
+  still(await moments(page, ".toast", RECT, () => press(page, "remove-toast")), "toast");
+  still(await moments(page, ".toast", RECT, () => page.locator(".toast-close").click()), "leaving toast");
+  still(await moments(page, "[data-testid=remove-dialog]", RECT, () => page.keyboard.press("Escape")), "closing dialog");
   await expect.poll(() => dialogOpen(page, "remove-dialog")).toBe(false);
-  still(await frames(page, "[data-testid=project-frame] > [role=tabpanel]:nth-child(2)", RECT, 500, () => page.getByRole("tab", { name: "일정" }).click()), "schedule panel");
+  still(await moments(page, "[data-testid=project-frame] > [role=tabpanel]:nth-child(2)", RECT, () => page.getByRole("tab", { name: "일정" }).click(), "[data-testid=project-frame]"), "schedule panel");
   // The underline jumps: only its old and new spots are ever painted, nothing in between.
-  const xs = await frames<number>(page, "[data-testid=project-tabs]", "parseFloat(getComputedStyle(el, '::after').translate) || 0", 400, () => page.getByRole("tab", { name: /팀원/ }).click());
+  const xs = await moments<number>(page, "[data-testid=project-tabs]", "parseFloat(getComputedStyle(el, '::after').translate) || 0", () => page.getByRole("tab", { name: /팀원/ }).click());
   expect(xs.at(-1)).not.toBe(xs[0]);
   expect(xs.every((x) => x === xs[0] || x === xs.at(-1))).toBe(true);
-  still(await frames(page, "[data-testid=selbar]", RECT, 500, () => page.getByRole("checkbox", { name: "이도윤 선택" }).click()), "selection bar");
-  still(await frames(page, "[data-testid=selbar]", RECT, 500, () => page.getByRole("checkbox", { name: "이도윤 선택" }).click()), "closing selection bar");
+  still(await moments(page, "[data-testid=selbar]", RECT, () => page.getByRole("checkbox", { name: "이도윤 선택" }).click()), "selection bar");
+  still(await moments(page, "[data-testid=selbar]", RECT, () => page.getByRole("checkbox", { name: "이도윤 선택" }).click()), "closing selection bar");
 });
 
 // ---- keyboard only and axe ------------------------------------------------------------------------------------------
@@ -582,16 +606,18 @@ for (const [name, setup] of STATES)
 
 // ---- the user-reported regressions, in this context -----------------------------------------------------------------
 
-test("regression: a dialog opened from a menu keeps its size and column layout while it closes @chromium", async ({ page }) => {
+test("regression: a dialog opened from a menu keeps its size and column layout while it closes", async ({ page }) => {
   await page.getByTestId("project-more").click();
   await page.waitForTimeout(300);
   await page.getByRole("menuitem", { name: "프로젝트 삭제" }).click();
   const d = page.getByTestId("remove-dialog");
   await settle(page);
-  const read = "getComputedStyle(el).display === 'none' ? null : [el.open ? 1 : 0, Number(getComputedStyle(el).opacity), el.offsetWidth, el.offsetHeight, getComputedStyle(el).flexDirection, el.querySelector('.dialog-actions').offsetWidth]";
+  const read = () => d.evaluate((el: HTMLDialogElement) => getComputedStyle(el).display === "none" ? null : [el.open ? 1 : 0, Number(getComputedStyle(el).opacity), el.offsetWidth, el.offsetHeight, getComputedStyle(el).flexDirection, el.querySelector<HTMLElement>(".dialog-actions")!.offsetWidth] as [number, number, number, number, string, number]);
   const before = await d.evaluate((el: HTMLDialogElement) => [el.offsetWidth, el.offsetHeight, getComputedStyle(el).flexDirection, el.querySelector<HTMLElement>(".dialog-actions")!.offsetWidth]);
-  await slow(page);
-  const s = await frames<[number, number, number, number, string, number] | null>(page, "[data-testid=remove-dialog]", read, 1000, () => page.keyboard.press("Escape"));
+  await stretch(page);
+  await page.keyboard.press("Escape");
+  const s = await scrub(page, "[data-testid=remove-dialog]", 12, read);
+  await release(page);
   const mid = s.filter((x): x is [number, number, number, number, string, number] => !!x && !x[0] && x[1] > 0.05 && x[1] < 0.99);
   expect(mid.length).toBeGreaterThan(0);
   for (const x of mid) expect(x.slice(2)).toEqual(before);
@@ -626,19 +652,30 @@ test("regression: the open menu's trigger closes it, and reopening mid-fade does
   if (stayedUp) for (const [, o] of samples) expect(o).toBeGreaterThanOrEqual(before - 0.001);
 });
 
-test("regression: toasts enter from the bottom edge; fanning out keeps each card's width and line count and shows them all @chromium", async ({ page }) => {
+test("regression: toasts enter from the bottom edge; fanning out keeps each card's width and line count and shows them all", async ({ page }) => {
   await trackToasts(page);
   // A selection first, so the bar's "메시지 보내기" can add two more toasts later without waiting for it to slide up.
   await page.getByRole("checkbox", { name: "이도윤 선택" }).click();
   await page.waitForTimeout(600);
   const vh = page.viewportSize()!.height;
-  const enter = frames<number>(page, ".toast", "el.getBoundingClientRect().top", 900, () => press(page, "notify"));
-  const tops = await enter;
+  // A few frozen moments of the rise (its toast's 5 s clock runs meanwhile, so only a few), then where it rests.
+  await stretch(page);
+  await press(page, "notify");
+  const tops: number[] = [];
+  for (const at of [0, 0.25, 0.5, 1]) {
+    await seek(page, at, ".toast");
+    tops.push(await page.locator(".toast").first().evaluate((el) => el.getBoundingClientRect().top));
+  }
+  await release(page);
   const l = await life(page, "다음 주 일정이 바뀌었습니다. 화요일 회의는 수요일 오후 3시로 옮겨졌고 장소도 7층 큰 회의실로 바뀌었습니다. 참석자에게는 새 초대장이 따로 갑니다.");
   const from = l.kf[0].flat().find((k) => String(k.transform ?? "").startsWith("translateY"))!;
   expect(l.restTop + parseFloat(String(from.transform).slice(11))).toBeGreaterThanOrEqual(vh);
   expect(tops[0]).toBeGreaterThan(tops.at(-1)! + 4); // it was seen on the way up…
   expect(tops.some((t) => t < vh && t > tops.at(-1)! + 4)).toBe(true); // …inside the viewport, mid-flight
+  // Its 5 s clock ran through those reads: the pile below starts from a fresh one.
+  await page.locator(".toast-close").click();
+  await expect(page.locator(".toast")).toHaveCount(0);
+  await press(page, "notify");
   await page.waitForTimeout(300);
   await press(page, "refresh");
   await page.waitForTimeout(300);
@@ -651,9 +688,17 @@ test("regression: toasts enter from the bottom edge; fanning out keeps each card
   await page.waitForTimeout(500);
   const lines = new Map(await page.$$eval(".toast-message", (ps) => ps.map((p) => [p.textContent!, (p as HTMLElement).offsetHeight] as [string, number])));
   const width = await page.locator(".toast").first().evaluate((el) => (el as HTMLElement).offsetWidth);
-  const READ = "[...document.querySelectorAll('.toast')].map((c) => { const r = c.getBoundingClientRect(); return [c.querySelector('.toast-message').textContent, c.offsetWidth, c.querySelector('.toast-message').offsetHeight, r.top, r.bottom, c.hasAttribute('data-hidden') ? 1 : 0, Number(getComputedStyle(c).opacity)]; })";
+  const read = () => page.$$eval(".toast", (cs) => cs.map((c) => {
+    const r = c.getBoundingClientRect(), m = c.querySelector<HTMLElement>(".toast-message")!;
+    return [m.textContent!, (c as HTMLElement).offsetWidth, m.offsetHeight, r.top, r.bottom, c.hasAttribute("data-hidden") ? 1 : 0, Number(getComputedStyle(c).opacity)] as [string, number, number, number, number, number, number];
+  }));
   const b = (await card(page, "팀원 2명에게 메시지를 보냈습니다.").boundingBox())!;
-  const fan = await frames<[string, number, number, number, number, number, number][]>(page, ".toaster", READ, 900, () => page.mouse.move(b.x + b.width / 2, b.y + b.height - 8, { steps: 3 }));
+  // The pile at rest, then the fan-out walked on one clock (the stagger keeps its order).
+  const pile = await read();
+  await stretch(page);
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height - 8, { steps: 3 });
+  const fan = [pile, ...(await scrub(page, ".toaster", 12, read))];
+  await release(page);
   for (const f of fan)
     for (const [text, w, h] of f) {
       expect(w).toBe(width);
@@ -695,67 +740,59 @@ test("regression: each toast keeps its own clock; hover pauses without a reset; 
   expect(await unpaused(page, "공유 링크를 복사했습니다.")).toBeLessThan(7500); // …before its own 8s were up
 });
 
-test("regression: the tab underline never overshoots, and rapid switching over a table doesn't stack @chromium", async ({ page }) => {
+test("regression: the tab underline never overshoots, and rapid switching over a table doesn't stack", async ({ page }) => {
   const list = page.getByTestId("project-tabs");
-  const edges = (ms: number) =>
-    page.evaluate((ms) => new Promise<{ l: number; r: number }[]>((done) => {
-      const row = document.querySelector<HTMLElement>("[data-testid=project-tabs]")!;
-      const out: { l: number; r: number }[] = [];
-      const t0 = performance.now();
-      const tick = () => {
-        const cs = getComputedStyle(row, "::after"), l = parseFloat(cs.translate) || 0;
-        out.push({ l, r: l + parseFloat(cs.width) });
-        if (performance.now() - t0 < ms) requestAnimationFrame(tick); else done(out);
-      };
-      requestAnimationFrame(tick);
-    }), ms);
+  // What is painted now: the underline's left edge from its translate, its right from that plus its width.
+  const edges = () => list.evaluate((row) => {
+    const cs = getComputedStyle(row, "::after"), l = parseFloat(cs.translate) || 0;
+    return { l, r: l + parseFloat(cs.width) };
+  });
+  const switchTo = async (name: string | RegExp) => {
+    await stretch(page);
+    await list.getByRole("tab", { name }).click();
+    const s = await scrub(page, "[data-testid=project-tabs]", 16, edges);
+    await release(page);
+    return s;
+  };
   const box = (name: string | RegExp) => list.getByRole("tab", { name }).evaluate((el: HTMLElement) => ({ l: el.offsetLeft, r: el.offsetLeft + el.offsetWidth }));
-  await slow(page);
   const start = await box(/팀원/), target = await box("파일");
-  const fwd = edges(1500);
-  await list.getByRole("tab", { name: "파일" }).click();
-  const f = await fwd;
+  const f = await switchTo("파일");
   for (const s of f) {
     expect(s.l).toBeLessThanOrEqual(target.l + 0.5);
     expect(s.r).toBeLessThanOrEqual(target.r + 0.5);
     expect(s.l).toBeGreaterThanOrEqual(start.l - 0.5);
   }
   expect(f.some((s) => s.l > start.l + 5 && s.l < target.l - 5)).toBe(true);
-  await page.waitForTimeout(2500);
+  await settled(page);
   const back = await box(/팀원/);
-  const bwd = edges(1500);
-  await list.getByRole("tab", { name: /팀원/ }).click();
-  for (const s of await bwd) {
+  for (const s of await switchTo(/팀원/)) {
     expect(s.l).toBeGreaterThanOrEqual(back.l - 0.5);
     expect(s.r).toBeGreaterThanOrEqual(back.r - 0.5);
   }
-  await page.waitForTimeout(2500);
+  await settled(page);
 
   // Rapid clicks, each landing while the previous switch is in flight: at most one animation per panel or frame.
-  const most = page.evaluate(() => new Promise<number>((done) => {
-    const frame = document.querySelector("[data-testid=project-frame]")!;
-    let most = 0;
-    const t0 = performance.now();
-    const tick = () => {
-      const per = new Map<Element, number>();
-      for (const a of document.getAnimations()) {
-        const t = (a.effect as KeyframeEffect | null)?.target;
-        if (a.playState === "running" && t && (t === frame || (frame.contains(t) && t.getAttribute("role") === "tabpanel"))) per.set(t, (per.get(t) ?? 0) + 1);
-      }
-      most = Math.max(most, ...per.values(), 0);
-      if (performance.now() - t0 < 2500) requestAnimationFrame(tick); else done(most);
-    };
-    requestAnimationFrame(tick);
-  }));
-  for (const name of ["일정", "파일", /팀원/, "일정"]) await list.getByRole("tab", { name }).click({ delay: 0 });
-  expect(await most).toBe(1);
+  await stretch(page);
+  const most = () => page.evaluate(() => {
+    const frame = document.querySelector("[data-testid=project-frame]")!, per = new Map<Element, number>();
+    for (const a of document.getAnimations()) {
+      const t = (a.effect as KeyframeEffect | null)?.target;
+      if (a.playState === "running" && t && (t === frame || (frame.contains(t) && t.getAttribute("role") === "tabpanel"))) per.set(t, (per.get(t) ?? 0) + 1);
+    }
+    return Math.max(0, ...per.values());
+  });
+  for (const name of ["일정", "파일", /팀원/, "일정"]) {
+    await list.getByRole("tab", { name }).click({ delay: 0 });
+    expect(await most()).toBeLessThanOrEqual(1);
+  }
+  await release(page);
   const frame = page.getByTestId("project-frame");
   await expect(frame).not.toHaveAttribute("data-swapping", { timeout: 10_000 });
   await expect(frame.locator("[role=tabpanel]:visible")).toHaveCount(1);
   await expect(frame.getByRole("tabpanel", { name: "일정" })).toBeVisible();
   await expect(frame.locator("[data-leaving]")).toHaveCount(0);
   const sel = await box("일정");
-  await expect.poll(async () => JSON.stringify((await edges(0))[0]) === JSON.stringify(sel), { timeout: 8000 }).toBe(true);
+  await expect.poll(async () => JSON.stringify(await edges()) === JSON.stringify(sel), { timeout: 8000 }).toBe(true);
 });
 
 test("a selection inside a tab panel drives the selection bar, survives a tab switch and fires a toast", async ({ page }) => {
@@ -920,18 +957,21 @@ test("a Select inside a Dialog: Escape closes only the listbox, the next one the
   await expect(page.getByTestId("open-rules")).toBeFocused();
 });
 
-test("a docked SaveBar and the toast stack: toasts sit above the bar while it rises, rests and leaves; both stay clickable @chromium", async ({ page }) => {
+test("a docked SaveBar and the toast stack: toasts sit above the bar while it rises, rests and leaves; both stay clickable", async ({ page }) => {
   await go(page, "settings");
   await press(page, "settings-toast");
   await expect(card(page, "테스트 알림을 보냈습니다.")).toBeVisible();
   await settle(page);
   const restBottom = (await rect(page, ".toaster")).b;
-  await slow(page);
+  const gap = () => page.getByTestId("savebar").evaluate((el, src) => new Function("el", `return ${src}`)(el) as Gap, OVERLAP);
 
-  // Rising: sampled every frame, the stack moves up with the bar and never lies over it.
+  // Rising: the bar and the stack walked on one clock, the stack moves up with the bar and never lies over it.
   const field = page.getByTestId("workspace");
   await field.click();
-  const up = await frames<Gap>(page, "[data-testid=savebar]", OVERLAP, 3600, () => page.keyboard.type("!"));
+  await stretch(page);
+  await page.keyboard.type("!");
+  const up = await scrub(page, "[data-testid=savebar], .toaster", 12, gap);
+  await release(page);
   noOverlap(up, "rising");
   const barTop = (await rect(page, "[data-testid=savebar]")).t;
   expect(up.some((x) => x.shown && x.top > barTop + 10), "the bar was seen mid-rise").toBe(true);
@@ -939,20 +979,26 @@ test("a docked SaveBar and the toast stack: toasts sit above the bar while it ri
   expect((await rect(page, ".toaster")).b).toBeLessThan(restBottom - 40);
 
   // Both clickable: the toast's buttons and the bar's.
-  await page.evaluate(() => ["--dur-fast", "--dur", "--dur-slow"].forEach((k) => document.documentElement.style.removeProperty(k)));
   expect(await hitAt(page, ".toast:not([data-leaving]) .toast-action")).toBe(true);
   expect(await hitAt(page, "[data-testid=savebar] .btn:last-child")).toBe(true);
   await page.locator(".toast:not([data-leaving]) .toast-action").click();
   await expect(card(page, "테스트 알림을 다시 보냈습니다.")).toBeVisible();
   await settle(page);
 
-  // Leaving: saving slides the bar away (faster than it came); the stack comes down only once it has gone.
-  await slow(page);
+  // Leaving: saving slides the bar away (faster than it came); the stack comes down only once it has gone (a timer as
+  // long as the slide, stretched too: the few frozen moments are read well inside it). Moments in ms of the stretched
+  // 3600 ms slide: its visibility flips by a 0s transition delayed to the end, which a fraction would land on.
+  await stretch(page);
   await page.keyboard.press("ControlOrMeta+s");
   await expect(page.getByTestId("savebar")).toHaveAttribute("data-state", "saved", { timeout: 5000 });
-  const down = await frames<Gap>(page, "[data-testid=savebar]", OVERLAP, 5000, async () => {});
+  await expect(page.getByTestId("savebar")).toHaveAttribute("data-state", "hidden", { timeout: 5000 });
+  const down: Gap[] = [];
+  for (const ms of [0, 900, 1800]) {
+    await seek(page, { ms }, "[data-testid=savebar]");
+    down.push(await gap());
+  }
+  await release(page);
   noOverlap(down, "leaving");
-  await expect(page.getByTestId("savebar")).toHaveAttribute("data-state", "hidden");
   await expect.poll(async () => Math.round((await rect(page, ".toaster")).b), { timeout: 10_000 }).toBe(Math.round(restBottom));
 });
 
@@ -1172,7 +1218,7 @@ for (const [name, setup] of APP_STATES)
     expect(await axe(page)).toEqual([]);
   });
 
-test("reduced motion on the composite app: drawer, sheet, SaveBar, toast lift and page switch never translate or scale @chromium", async ({ page }) => {
+test("reduced motion on the composite app: drawer, sheet, SaveBar, toast lift and page switch never translate or scale", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const RECT = "getComputedStyle(el).display === 'none' || getComputedStyle(el).visibility === 'hidden' || Number(getComputedStyle(el).opacity) < 0.01 ? null : (() => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 2) / 2); })()";
   const still = (rects: (number[] | null)[], what: string) => {
@@ -1188,8 +1234,8 @@ test("reduced motion on the composite app: drawer, sheet, SaveBar, toast lift an
   const TRANSFORM = "[getComputedStyle(el).translate, getComputedStyle(el).scale, getComputedStyle(el).transform].join(' ')";
 
   // Page switch: the title cross-fades in place; the nav highlight jumps.
-  // The highlight and the title in the same frames (one recorder, so both cover the whole of the click).
-  const sw = await frames<[number, string | null]>(page, ".nav-ind", `[Math.round(el.getBoundingClientRect().top), ((el) => el ? ${TRANSFORM} : null)(document.querySelector(".page-header-text"))]`, 600, () => page.getByTestId("nav-settings").click());
+  // The highlight and the title at the same moments.
+  const sw = await moments<[number, string | null]>(page, ".nav-ind", `[Math.round(el.getBoundingClientRect().top), ((el) => el ? ${TRANSFORM} : null)(document.querySelector(".page-header-text"))]`, () => page.getByTestId("nav-settings").click(), ".shell");
   for (const [, t] of sw) if (t !== null) expect(t).toBe("none none none");
   jumps(sw.map(([y]) => y), "nav highlight");
   await settle(page);
@@ -1198,19 +1244,19 @@ test("reduced motion on the composite app: drawer, sheet, SaveBar, toast lift an
   await press(page, "settings-toast");
   await settle(page);
   await page.getByTestId("workspace").click();
-  // The bar and the stack above it in the same frames (one recorder, so both cover the whole of the keypress).
-  const rise = await frames<[number[] | null, number]>(page, "[data-testid=savebar]", `[${RECT}, Math.round(document.querySelector(".toaster").getBoundingClientRect().bottom)]`, 600, () => page.keyboard.type("!"));
+  // The bar and the stack above it at the same moments.
+  const rise = await moments<[number[] | null, number]>(page, "[data-testid=savebar]", `[${RECT}, Math.round(document.querySelector(".toaster").getBoundingClientRect().bottom)]`, () => page.keyboard.type("!"), "[data-testid=savebar], .toaster");
   still(rise.map(([r]) => r), "rising SaveBar");
   jumps(rise.map(([, b]) => b), "toast lift");
-  still(await frames(page, "[data-testid=savebar]", RECT, 800, () => page.getByTestId("savebar").getByRole("button", { name: "되돌리기" }).click()), "leaving SaveBar");
+  still(await moments(page, "[data-testid=savebar]", RECT, () => page.getByTestId("savebar").getByRole("button", { name: "되돌리기" }).click()), "leaving SaveBar");
 
   // Phone: the drawer and the sheet only fade.
   await page.setViewportSize(PHONE);
   await settle(page);
-  still(await frames(page, ".shell-sidebar", RECT, 600, () => page.getByRole("button", { name: "메뉴 열기" }).click()), "drawer");
+  still(await moments(page, ".shell-sidebar", RECT, () => page.getByRole("button", { name: "메뉴 열기" }).click()), "drawer");
   await page.getByTestId("nav-inbox").click(); // a pick closes the drawer
   await expect(page.getByTestId("app-shell")).not.toHaveAttribute("data-open");
   await settle(page);
-  still(await frames(page, ".splitview-slot", RECT, 600, () => page.getByTestId("request-r1").click()), "sheet");
-  still(await frames(page, ".splitview-slot", RECT, 600, () => page.keyboard.press("Escape")), "closing sheet");
+  still(await moments(page, ".splitview-slot", RECT, () => page.getByTestId("request-r1").click()), "sheet");
+  still(await moments(page, ".splitview-slot", RECT, () => page.keyboard.press("Escape")), "closing sheet");
 });
