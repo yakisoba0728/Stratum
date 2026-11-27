@@ -24,7 +24,7 @@ try {
 
   // 2. Empty consumer: the package is a real directory (not a symlink) so its peer imports resolve from the consumer.
   const app = join(tmp, "consumer");
-  const pkg = join(app, "node_modules/@yakisoba0728/stratum-ui");
+  const pkg = join(app, "node_modules/stratum-ui");
   mkdirSync(pkg, { recursive: true });
   execFileSync("tar", ["-xzf", join(tmp, info.filename), "-C", pkg, "--strip-components=1"]);
   for (const dep of ["react", "react-dom", "@types/react", "@types/react-dom"]) {
@@ -35,11 +35,11 @@ try {
 
   // 3. Runtime import in Node, and every CSS export plus its @import targets.
   const probe = `
-    const m = await import("@yakisoba0728/stratum-ui");
+    const m = await import("stratum-ui");
     for (const name of ["Button", "Dialog", "Menu", "toast", "DataTable"]) if (!m[name]) throw new Error("export 없음: " + name);
     const { readFileSync, existsSync } = await import("node:fs");
     const { fileURLToPath } = await import("node:url");
-    for (const css of ["@yakisoba0728/stratum-ui/stratum.css", "@yakisoba0728/stratum-ui/utilities.css", "@yakisoba0728/stratum-ui/tokens.css"]) {
+    for (const css of ["stratum-ui/stratum.css", "stratum-ui/utilities.css", "stratum-ui/tokens.css"]) {
       const url = import.meta.resolve(css), file = fileURLToPath(url);
       if (!existsSync(file)) throw new Error("CSS 없음: " + css);
       for (const [, dep] of readFileSync(file, "utf8").matchAll(/@import\\s+(?:url\\()?["']([^"']+)["']/g))
@@ -47,7 +47,7 @@ try {
     }
     // stratum.css ships flattened: no @import (webpack rewrites \`@import … layer()\` into a media query that matches
     // nothing), the layer order first, tokens outside any layer, then one block per layer in that order.
-    const all = readFileSync(fileURLToPath(import.meta.resolve("@yakisoba0728/stratum-ui/stratum.css")), "utf8");
+    const all = readFileSync(fileURLToPath(import.meta.resolve("stratum-ui/stratum.css")), "utf8");
     const code = all.replace(/\\/\\*[\\s\\S]*?\\*\\//g, "");
     if (/@import\\b/.test(code)) throw new Error("stratum.css에 @import가 남아 있습니다.");
     const layers = ["reset", "base", "components", "utilities"].map((l) => "stratum." + l);
@@ -66,7 +66,7 @@ try {
   });
   writeFileSync(join(app, "app.tsx"), `
 import { useState } from "react";
-import { Button, Dialog, Menu, DataTable, toast, type ButtonProps, type Column } from "@yakisoba0728/stratum-ui";
+import { Button, Dialog, Menu, DataTable, toast, type ButtonProps, type Column } from "stratum-ui";
 
 const props: ButtonProps = { variant: "secondary", size: "sm" };
 const columns: Column<{ id: number; title: string }>[] = [{ key: "title", header: "제목" }];
@@ -86,7 +86,7 @@ export function App() {
   execFileSync(tsc, ["-p", app], { cwd: app, stdio: "inherit" });
 
   // Negative control: the same setup must reject a missing export, or the check above proves nothing.
-  writeFileSync(join(app, "bad.ts"), `import { NoSuchExport } from "@yakisoba0728/stratum-ui";\nexport default NoSuchExport;\n`);
+  writeFileSync(join(app, "bad.ts"), `import { NoSuchExport } from "stratum-ui";\nexport default NoSuchExport;\n`);
   writeFileSync(join(app, "tsconfig.bad.json"), tsconfig(["bad.ts"]));
   let rejected = false;
   try { execFileSync(tsc, ["-p", join(app, "tsconfig.bad.json")], { cwd: app, stdio: "pipe" }); } catch { rejected = true; }

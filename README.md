@@ -6,38 +6,30 @@
 - **Tailwind 같은 쓰임새, 의존성은 없습니다.** `flex items-center gap-2`, `p-4`, `text-text-hint`, `bg-surface-2`, `rounded-md`, `md:grid-cols-2` 같은 유틸리티 클래스를 Stratum이 직접 제공합니다. 값은 Stratum 토큰입니다.
 - **React 19 컴포넌트를 함께 제공합니다.** 접근성(역할·키보드·포커스)과 모션이 들어 있고, 모든 컴포넌트가 `prefers-reduced-motion`을 지킵니다.
 
-> 상태: 0.1.0. 공개 npm이 아니라 GitHub Packages(비공개)에 올라가 있습니다.
+> 상태: 0.1.1. 공개 npm에 `stratum-ui`로 올라가 있습니다(Apache-2.0). 같은 버전이 GitHub Packages(비공개)에도 `@yakisoba0728/stratum-ui`로 올라갑니다.
 
 ## 설치와 사용
 
-GitHub Packages에서 받으므로, 쓰는 프로젝트에 `.npmrc`를 두고 `read:packages` 권한이 있는 GitHub 토큰을 환경 변수 `GITHUB_TOKEN`으로 넣어 둡니다(`gh auth token`의 값도 됩니다. 권한이 모자라면 `gh auth refresh -s read:packages`).
-
-```ini
-# .npmrc
-@yakisoba0728:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
-```
-
 ```bash
-npm install @yakisoba0728/stratum-ui react react-dom
+npm install stratum-ui react react-dom
 ```
 
-새 버전을 올리려면 `package.json`의 `version`을 올려 커밋하고 같은 이름의 태그(`v0.1.1`)를 push합니다. `.github/workflows/release.yml`이 점검을 거쳐 배포합니다.
+새 버전은 `package.json`의 `version`을 올려 커밋하고 같은 이름의 태그(`v0.1.2`)를 push하면 `.github/workflows/release.yml`이 점검을 거쳐 npm과 GitHub Packages에 올립니다(저장소 비밀값 `NPM_TOKEN` 필요).
 
 ### CSS 불러오기
 
 ```css
 /* app.css */
-@import "@yakisoba0728/stratum-ui/stratum.css"; /* 토큰 + 최소 reset + 기본 스타일 + 컴포넌트 + 유틸리티 */
+@import "stratum-ui/stratum.css"; /* 토큰 + 최소 reset + 기본 스타일 + 컴포넌트 + 유틸리티 */
 ```
 
-JS에서 불러와도 됩니다(`import "@yakisoba0728/stratum-ui/stratum.css";`). 배포되는 `stratum.css`는 `@import`가 하나도 없는 펼쳐진 파일입니다(맨 앞에 레이어 순서 선언, 토큰은 레이어 밖, 나머지는 `@layer stratum.* { … }` 블록). webpack 같은 번들러가 `@import … layer()`를 잘못 바꿔 스타일이 사라지는 일이 없습니다. 일부만 필요하면 따로 불러옵니다.
+JS에서 불러와도 됩니다(`import "stratum-ui/stratum.css";`). 배포되는 `stratum.css`는 `@import`가 하나도 없는 펼쳐진 파일입니다(맨 앞에 레이어 순서 선언, 토큰은 레이어 밖, 나머지는 `@layer stratum.* { … }` 블록). webpack 같은 번들러가 `@import … layer()`를 잘못 바꿔 스타일이 사라지는 일이 없습니다. 일부만 필요하면 따로 불러옵니다.
 
 | 파일 | 내용 |
 | --- | --- |
-| `@yakisoba0728/stratum-ui/stratum.css` | 전부 (아래 레이어 순서로 묶음) |
-| `@yakisoba0728/stratum-ui/tokens.css` | `:root` 토큰 변수만 |
-| `@yakisoba0728/stratum-ui/utilities.css` | 유틸리티 클래스만 (토큰 변수를 읽으므로 `tokens.css`와 함께) |
+| `stratum-ui/stratum.css` | 전부 (아래 레이어 순서로 묶음) |
+| `stratum-ui/tokens.css` | `:root` 토큰 변수만 |
+| `stratum-ui/utilities.css` | 유틸리티 클래스만 (토큰 변수를 읽으므로 `tokens.css`와 함께) |
 
 `tokens.css`+`utilities.css`만 쓰면 reset이 없어 `box-sizing`이 브라우저 기본(content-box)입니다. `p-4 w-full`처럼 쓸 때 크기가 `stratum.css`와 같으려면 앱 CSS에 한 줄을 둡니다: `*, ::before, ::after { box-sizing: border-box; }`.
 
@@ -77,13 +69,13 @@ JS에서 불러와도 됩니다(`import "@yakisoba0728/stratum-ui/stratum.css";`
 
 ### Tailwind와 함께 써야 한다면
 
-Stratum은 Tailwind 없이 쓰도록 만들었습니다. Tailwind v4 앱에서 토큰을 쓰려면 `@yakisoba0728/stratum-ui/tokens.css`를 Tailwind 뒤에 불러오고, 쓸 토큰을 자기 `@theme`에 같은 이름으로 등록합니다(`--color-accent: #336791;`처럼 값은 자리표시). 그러면 Tailwind의 `bg-accent`가 `var(--color-accent)`를 읽고, 실제 값은 레이어 밖에 있는 `tokens.css`의 `:root`가 정합니다. `stratum.css` 전체를 Tailwind와 섞는 경우(이름이 같은 유틸리티, 레이어 순서)와 이 방법 모두 저장소에서 시험하지 않았습니다.
+Stratum은 Tailwind 없이 쓰도록 만들었습니다. Tailwind v4 앱에서 토큰을 쓰려면 `stratum-ui/tokens.css`를 Tailwind 뒤에 불러오고, 쓸 토큰을 자기 `@theme`에 같은 이름으로 등록합니다(`--color-accent: #336791;`처럼 값은 자리표시). 그러면 Tailwind의 `bg-accent`가 `var(--color-accent)`를 읽고, 실제 값은 레이어 밖에 있는 `tokens.css`의 `:root`가 정합니다. `stratum.css` 전체를 Tailwind와 섞는 경우(이름이 같은 유틸리티, 레이어 순서)와 이 방법 모두 저장소에서 시험하지 않았습니다.
 
 ### React
 
 ```tsx
 import { useState } from "react";
-import { Button, ConfirmDialog, Menu, Toaster, toast, Tooltip, IconButton } from "@yakisoba0728/stratum-ui";
+import { Button, ConfirmDialog, Menu, Toaster, toast, Tooltip, IconButton } from "stratum-ui";
 
 export function Example() {
   const [confirm, setConfirm] = useState(false);
@@ -191,3 +183,7 @@ npm run size       # Button 하나만 import한 번들과 전체 번들 크기 �
 - CSS만 쓰는 `<details name>` Accordion은 Chromium에서만 높이가 움직입니다. WebKit·Firefox에서는 바로 열리고 닫힙니다.
 - 유틸리티에는 임의값과 상태 변형(`hover:` 등)이 없고, 반응형 접두사는 레이아웃 계열에만 있습니다.
 - `data-theme`은 `<html>`에서만 동작합니다. 한 영역만 다른 테마로 보이려면 그 요소에 `color-scheme: dark`를 거는 방법이 있지만(플레이그라운드 "테마" 페이지의 미리보기), body에 붙는 Toaster는 따라오지 않습니다.
+
+## 라이선스
+
+[Apache-2.0](LICENSE)

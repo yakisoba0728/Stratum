@@ -1,4 +1,6 @@
-# A v* tag publishes the package to GitHub Packages (private npm registry) after the same checks as CI.
+# A v* tag publishes the package after the same checks as CI: to npm as stratum-ui (secret NPM_TOKEN: a granular
+# token with publish rights and 2FA bypass; npm trusted publishing needs GitHub-hosted runners), and to GitHub Packages
+# (private) as @yakisoba0728/stratum-ui, the scope that registry requires.
 # The tag must match package.json's version.
 name: Release
 
@@ -12,7 +14,7 @@ permissions:
 
 jobs:
   publish:
-    name: GitHub Packages 배포
+    name: npm·GitHub Packages 배포
     runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__release', github.run_id, github.run_attempt) }}
     timeout-minutes: 15
     steps:
@@ -21,8 +23,7 @@ jobs:
         with:
           node-version: 24 # lts/* resolved to Node 26, whose binary does not start on the runner image (exit 127)
           cache: npm
-          registry-url: https://npm.pkg.github.com
-          scope: "@yakisoba0728"
+          registry-url: https://registry.npmjs.org
       - name: 태그와 버전 일치
         run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
       - run: npm ci
@@ -30,6 +31,13 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run check:pack
-      - run: npm publish
+      - name: npm에 배포
+        run: npm publish --access public
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: GitHub Packages에 배포
+        run: |
+          npm pkg set name=@yakisoba0728/stratum-ui
+          npm publish --registry https://npm.pkg.github.com --//npm.pkg.github.com/:_authToken="$GH_TOKEN"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
