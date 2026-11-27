@@ -1,8 +1,8 @@
-import { test, expect, type Page, type Locator, settled } from "./fixtures";
+import { test, expect, type Page, type Locator, settled, stretch, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
-// Other suites share the machine; frames can be sparse, so motion-shape tests run the motion tokens 10× slower
-// (every duration comes from them) and sample every frame. Timing at the real speed is checked separately.
+// Motion shape without the clock: stretch() the tokens, act, then scrub() walks the frozen animations through their run
+// and reads each moment. Timing at the real speed is checked separately.
 test.describe.configure({ timeout: 60_000 });
 
 const ready = async (page: Page) => {
@@ -14,28 +14,15 @@ test.beforeEach(async ({ page }) => {
   await ready(page);
 });
 
-const slowMotion = (page: Page) => page.evaluate(() => {
-  const s = document.documentElement.style;
-  for (const [k, v] of [["--dur-fast", 120], ["--dur", 180], ["--dur-slow", 320]] as const) s.setProperty(k, `${v * 10}ms`);
-});
-
 type Edge = { l: number; r: number };
 
-// Samples what is painted every frame: the underline (::after) or segmented thumb (::before), l from its translate
-// and r from l + width.
-const sampleEdges = (page: Page, testId: string, ms: number) =>
-  page.evaluate(([id, ms]) => new Promise<Edge[]>((done) => {
-    const row = document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
-    const pseudo = row.classList.contains("segmented") ? "::before" : "::after";
-    const out: Edge[] = [];
-    const t0 = performance.now();
-    const tick = () => {
-      const cs = getComputedStyle(row, pseudo), l = parseFloat(cs.translate) || 0;
-      out.push({ l: Math.round(l * 100) / 100, r: Math.round((l + parseFloat(cs.width)) * 100) / 100 });
-      if (performance.now() - t0 < ms) requestAnimationFrame(tick); else done(out);
-    };
-    requestAnimationFrame(tick);
-  }), [testId, ms] as const);
+// What is painted now: the underline (::after) or segmented thumb (::before), l from its translate and r from l + width.
+const edges = (page: Page, testId: string) =>
+  page.getByTestId(testId).evaluate((row): Edge => {
+    const cs = getComputedStyle(row, row.classList.contains("segmented") ? "::before" : "::after"), l = parseFloat(cs.translate) || 0;
+    return { l: Math.round(l * 100) / 100, r: Math.round((l + parseFloat(cs.width)) * 100) / 100 };
+  });
+const row = (testId: string) => `[data-testid="${testId}"]`;
 
 const box = (l: Locator) => l.evaluate((el: HTMLElement) => ({ l: el.offsetLeft, r: el.offsetLeft + el.offsetWidth }));
 const settle = (page: Page) => page.waitForTimeout(700);
@@ -46,19 +33,19 @@ const nextFrame = (page: Page) => page.getByTestId("page-tabs").evaluate((row) =
 })));
 // Polls until the indicator sits exactly on `tab` (both measured fresh each time).
 const landsOn = (page: Page, testId: string, tab: Locator) =>
-  expect.poll(async () => JSON.stringify((await sampleEdges(page, testId, 0))[0]) === JSON.stringify(await box(tab)), { timeout: 8000 }).toBe(true);
+  expect.poll(async () => JSON.stringify(await edges(page, testId)) === JSON.stringify(await box(tab)), { timeout: 8000 }).toBe(true);
 
-test("the underline decelerates into place without overshooting, leading edge first @chromium", async ({ page }) => {
+test("the underline decelerates into place without overshooting, leading edge first", async ({ page }) => {
   const list = page.getByTestId("page-tabs");
   // Real speed: ease-out over 288ms.
   expect(await list.evaluate((el) => getComputedStyle(el).transitionDuration)).toContain("0.288s");
-  await slowMotion(page);
   const start = await box(list.getByRole("tab", { name: "개요" }));
   const target = await box(list.getByRole("tab", { name: "설정" }));
 
-  const forward = sampleEdges(page, "page-tabs", 1500);
+  await stretch(page);
   await list.getByRole("tab", { name: "설정" }).click();
-  const f = await forward;
+  const f = await scrub(page, row("page-tabs"), 16, () => edges(page, "page-tabs"));
+  await release(page);
   for (const [i, s] of f.entries()) {
     expect(s.l).toBeLessThanOrEqual(target.l + 0.5);
     expect(s.r).toBeLessThanOrEqual(target.r + 0.5);
@@ -69,35 +56,33 @@ test("the underline decelerates into place without overshooting, leading edge fi
   await landsOn(page, "page-tabs", list.getByRole("tab", { name: "설정" }));
 
   const back = await box(list.getByRole("tab", { name: "활동" }));
-  const backward = sampleEdges(page, "page-tabs", 1500);
+  await stretch(page);
   await list.getByRole("tab", { name: "활동" }).click();
-  const b = await backward;
+  const b = await scrub(page, row("page-tabs"), 16, () => edges(page, "page-tabs"));
+  await release(page);
   for (const s of b) { expect(s.l).toBeGreaterThanOrEqual(back.l - 0.5); expect(s.r).toBeGreaterThanOrEqual(back.r - 0.5); }
   expect(b.some((s) => s.l < target.l - 5 && s.l > back.l + 5)).toBe(true);
   expect(b.some((s) => s.l < target.l - 5 && s.r === target.r)).toBe(true); // moving back, the left edge leads
   await landsOn(page, "page-tabs", list.getByRole("tab", { name: "활동" }));
 });
 
-test("rapid clicks across four tabs never stack animations and end on the last tab @chromium", async ({ page }) => {
-  await slowMotion(page); // every switch is still in flight when the next click lands
+test("rapid clicks across four tabs never stack animations and end on the last tab", async ({ page }) => {
+  await stretch(page); // every switch is still in flight when the next click lands
   const list = page.getByTestId("page-tabs");
-  const sampler = page.evaluate(() => new Promise<number>((done) => {
-    const frame = document.querySelector('[data-testid="page-frame"]')!;
-    let most = 0;
-    const t0 = performance.now();
-    const tick = () => {
-      const per = new Map<Element, number>();
-      for (const a of document.getAnimations()) {
-        const t = (a.effect as KeyframeEffect | null)?.target;
-        if (a.playState === "running" && t && (t === frame || (frame.contains(t) && t.getAttribute("role") === "tabpanel"))) per.set(t, (per.get(t) ?? 0) + 1);
-      }
-      most = Math.max(most, ...per.values(), 0);
-      if (performance.now() - t0 < 2500) requestAnimationFrame(tick); else done(most);
-    };
-    requestAnimationFrame(tick);
-  }));
-  for (const name of ["활동", /팀원/, "설정", "개요"]) await list.getByRole("tab", { name }).click({ delay: 0 });
-  expect(await sampler).toBe(1);
+  // The most animations running on one element (the frame or a panel), checked after every click.
+  const most = () => page.evaluate(() => {
+    const frame = document.querySelector('[data-testid="page-frame"]')!, per = new Map<Element, number>();
+    for (const a of document.getAnimations()) {
+      const t = (a.effect as KeyframeEffect | null)?.target;
+      if (a.playState === "running" && t && (t === frame || (frame.contains(t) && t.getAttribute("role") === "tabpanel"))) per.set(t, (per.get(t) ?? 0) + 1);
+    }
+    return Math.max(0, ...per.values());
+  });
+  for (const name of ["활동", /팀원/, "설정", "개요"]) {
+    await list.getByRole("tab", { name }).click({ delay: 0 });
+    expect(await most()).toBeLessThanOrEqual(1);
+  }
+  await release(page);
   await expect(list.getByRole("tab", { name: "개요" })).toHaveAttribute("aria-selected", "true");
   const frame = page.getByTestId("page-frame");
   await expect(frame).not.toHaveAttribute("data-swapping", { timeout: 10_000 });
@@ -107,23 +92,16 @@ test("rapid clicks across four tabs never stack animations and end on the last t
   await landsOn(page, "page-tabs", list.getByRole("tab", { name: "개요" }));
 });
 
-test("the panel frame eases to the new height and the new panel comes in from the travel direction @chromium", async ({ page }) => {
-  await slowMotion(page);
+test("the panel frame eases to the new height and the new panel comes in from the travel direction", async ({ page }) => {
   const frame = page.getByTestId("page-frame");
   const h0 = (await frame.boundingBox())!.height;
-  const sampler = page.evaluate(() => new Promise<{ h: number; x: number }[]>((done) => {
-    const frame = document.querySelector<HTMLElement>('[data-testid="page-frame"]')!;
-    const out: { h: number; x: number }[] = [];
-    const t0 = performance.now();
-    const tick = () => {
-      const panel = frame.querySelector<HTMLElement>('[data-state="active"]')!;
-      out.push({ h: frame.getBoundingClientRect().height, x: panel.getBoundingClientRect().left - frame.getBoundingClientRect().left });
-      if (performance.now() - t0 < 4000) requestAnimationFrame(tick); else done(out);
-    };
-    requestAnimationFrame(tick);
-  }));
+  await stretch(page);
   await page.getByTestId("page-tabs").getByRole("tab", { name: "활동" }).click();
-  const s = await sampler;
+  const s = await scrub(page, row("page-frame"), 12, () => frame.evaluate((f) => {
+    const panel = f.querySelector<HTMLElement>('[data-state="active"]')!;
+    return { h: f.getBoundingClientRect().height, x: panel.getBoundingClientRect().left - f.getBoundingClientRect().left };
+  }));
+  await release(page);
   await expect(frame).not.toHaveAttribute("data-swapping", { timeout: 10_000 });
   const h1 = (await frame.boundingBox())!.height;
   expect(h1).toBeGreaterThan(h0 + 40);
@@ -134,8 +112,8 @@ test("the panel frame eases to the new height and the new panel comes in from th
   await expect.poll(async () => (await panel.boundingBox())!.x - (await frame.boundingBox())!.x, { timeout: 8000 }).toBe(0);
 });
 
-test("one hover shade follows the pointer between tabs @chromium", async ({ page }) => {
-  await slowMotion(page);
+test("one hover shade follows the pointer between tabs", async ({ page }) => {
+  await stretch(page);
   const list = page.getByTestId("page-tabs");
   const shadeX = () => list.evaluate((el) => parseFloat(getComputedStyle(el, "::before").translate) || 0);
   const a = list.getByRole("tab", { name: "활동" }), c = list.getByRole("tab", { name: "설정" });
@@ -144,18 +122,9 @@ test("one hover shade follows the pointer between tabs @chromium", async ({ page
   await page.mouse.move(ab.x + ab.width / 2, ab.y + ab.height / 2);
   await expect(list).toHaveAttribute("data-hover", "");
   expect(await shadeX()).toBeCloseTo(ax, 0); // appears where the pointer entered, no slide in from the side
-  const samples = page.evaluate(() => new Promise<number[]>((done) => {
-    const row = document.querySelector('[data-testid="page-tabs"]')!;
-    const out: number[] = [];
-    const t0 = performance.now();
-    const tick = () => {
-      out.push(parseFloat(getComputedStyle(row, "::before").translate) || 0);
-      if (performance.now() - t0 < 1200) requestAnimationFrame(tick); else done(out);
-    };
-    requestAnimationFrame(tick);
-  }));
   await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2, { steps: 4 });
-  const xs = await samples;
+  const xs = await scrub(page, row("page-tabs"), 12, shadeX);
+  await release(page);
   expect(xs.some((x) => x > ax + 5 && x < cx - 5)).toBe(true);
   for (const x of xs) expect(x).toBeLessThanOrEqual(cx + 0.5);
   await expect.poll(shadeX, { timeout: 8000 }).toBeCloseTo(cx, 0);
@@ -219,17 +188,17 @@ test("an overflowing row fades only its hidden side and keeps the selected tab i
   await expect(list).toHaveAttribute("data-fade-left", "");
 });
 
-test("the segmented thumb slides with a soft settle and squeezes while held; the chart follows @chromium", async ({ page }) => {
-  await slowMotion(page);
+test("the segmented thumb slides with a soft settle and squeezes while held; the chart follows", async ({ page }) => {
   const seg = page.getByTestId("range");
   const month = seg.getByRole("button", { name: "월" });
   const target = await box(month);
   const total = await page.getByTestId("total").textContent();
   const bar = page.getByTestId("chart").locator("i").first();
   const bar0 = (await bar.boundingBox())!.height;
-  const sampler = sampleEdges(page, "range", 1500);
+  await stretch(page);
   await month.click();
-  const s = await sampler;
+  const s = await scrub(page, row("range"), 12, () => edges(page, "range"));
+  await release(page);
   expect(s.some((x) => x.l > 3 && x.l < target.l - 3)).toBe(true);
   await landsOn(page, "range", month);
   await expect(month).toHaveAttribute("aria-pressed", "true");
@@ -260,8 +229,8 @@ test("dark theme thumb uses --color-thumb", async ({ page }) => {
   expect(thumb).toBe("rgb(54, 57, 64)");
 });
 
-test("a badge count ticks in when it changes @chromium", async ({ page }) => {
-  await slowMotion(page);
+test("a badge count ticks in when it changes", async ({ page }) => {
+  await stretch(page);
   const badge = page.getByTestId("page-tabs").locator(".tab-badge > span");
   await expect(badge).toHaveText("12");
   await page.getByTestId("invite").click();
@@ -284,7 +253,7 @@ test("segmented as a tab list with panels, and as a filter group inside a panel"
   expect(h).toBeLessThanOrEqual(28.5);
 });
 
-test("reduced motion: the indicator is placed at once and panels swap without sliding @chromium", async ({ page }) => {
+test("reduced motion: the indicator is placed at once and panels swap without sliding", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await ready(page);

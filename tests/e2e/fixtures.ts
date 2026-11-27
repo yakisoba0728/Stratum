@@ -86,11 +86,31 @@ export const stretch = (page: Page) =>
     for (const [k, v] of [["--dur-fast", 120], ["--dur", 180], ["--dur-slow", 320]] as const) st.setProperty(k, `${v * 20}ms`);
   });
 
-/** Lets the animations `seek` froze run to their end. */
+/**
+ * The frame sampling of old without the clock: freezes the animations running under `selector` and walks them on one
+ * shared clock (`{ ms }`, so delays and staggers keep their order) through `steps` + 1 moments from now to the end of
+ * the last one, calling `read` at each. They stay frozen at the end: `release(page)` after.
+ */
+export async function scrub<T>(page: Page, selector: string, steps: number, read: () => Promise<T>) {
+  expect(await seek(page, 0, selector), `nothing animating under ${selector}`).toBeGreaterThan(0);
+  const [from, to] = await page.evaluate(() => {
+    const all = (window as unknown as { __frozen: Animation[] }).__frozen;
+    return [Math.min(...all.map((a) => Number(a.currentTime))), Math.max(...all.map((a) => Number(a.effect!.getComputedTiming().endTime)))];
+  });
+  const out: T[] = [];
+  for (let i = 0; i <= steps; i++) {
+    await seek(page, { ms: from + ((to - from) * i) / steps }, selector);
+    out.push(await read());
+  }
+  return out;
+}
+
+/** Lets the animations `seek` froze run to their end, and puts the motion tokens `stretch` changed back. */
 export async function release(page: Page) {
   await page.evaluate(() => {
     const w = window as unknown as { __frozen?: Animation[] };
     for (const a of w.__frozen ?? []) if (a.playState !== "finished" && a.playState !== "idle") a.finish();
     w.__frozen = [];
+    for (const k of ["--dur-fast", "--dur", "--dur-slow"]) document.documentElement.style.removeProperty(k);
   });
 }
