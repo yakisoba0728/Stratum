@@ -1,6 +1,6 @@
-# A v* tag publishes the package after the same checks as CI: to npm as @yakihyuk0728/stratum-ui (npm refused stratum-ui as too close to stratumui; secret NPM_TOKEN: a granular
-# token with publish rights and 2FA bypass; npm trusted publishing needs GitHub-hosted runners), and to GitHub Packages
-# (private) as @yakisoba0728/stratum-ui, the scope that registry requires.
+# A v* tag publishes the package to npm as @yakihyuk0728/stratum-ui after the same checks as CI (npm refused stratum-ui
+# as too close to stratumui). Secret NPM_TOKEN: a granular token with publish rights and 2FA bypass (npm trusted
+# publishing needs GitHub-hosted runners). 0.1.0–0.1.1 also went to GitHub Packages (private); that stopped after 0.1.1.
 # The tag must match package.json's version.
 name: Release
 
@@ -10,11 +10,10 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   publish:
-    name: npm·GitHub Packages 배포
+    name: npm 배포
     runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__release', github.run_id, github.run_attempt) }}
     timeout-minutes: 15
     steps:
@@ -35,9 +34,3 @@ jobs:
         run: npm publish --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      - name: GitHub Packages에 배포
-        run: |
-          npm pkg set name=@yakisoba0728/stratum-ui
-          npm publish --registry https://npm.pkg.github.com --//npm.pkg.github.com/:_authToken="$GH_TOKEN"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
