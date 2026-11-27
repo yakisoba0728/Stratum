@@ -43,11 +43,13 @@ export async function settled(page: Page, timeout = 5000) {
 /**
  * Motion without the clock: pauses the animations now running under `selector` (CSS transitions, CSS animations and
  * WAAPI, the element and its subtree; the whole document when omitted) and seeks each to `at` of its own run (0 = start,
- * 1 = end, after its delay). Computed styles then show that moment, on any host speed. Without a selector, long ones
+ * 1 = end, after its delay), or with `{ ms }` each to that many ms of its own clock, delay included (animations an action
+ * started together then stay in step, so a later or longer one shows where it really is). Computed styles then show that
+ * moment, on any host speed. Without a selector, long ones
  * (over 1.5 s: a toast's countdown) are left alone. Returns how many it froze; 0 means nothing was moving yet or any more.
  * Call `release(page)` to let them finish.
  */
-export async function seek(page: Page, at: number, selector?: string) {
+export async function seek(page: Page, at: number | { ms: number }, selector?: string) {
   // Two frames: the transition an action causes starts on the next style update.
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   return page.evaluate(async ([at, selector]) => {
@@ -63,7 +65,7 @@ export async function seek(page: Page, at: number, selector?: string) {
       // Without a selector, long ones (a toast countdown) are left alone; with one, everything under it is fair game.
       if ((!selector && active > 1500) || (a.playState !== "running" && !w.__frozen.includes(a))) continue;
       a.pause();
-      a.currentTime = Number(t.delay ?? 0) + Math.min(1, Math.max(0, at)) * active;
+      a.currentTime = typeof at === "number" ? Number(t.delay ?? 0) + Math.min(1, Math.max(0, at)) * active : at.ms;
       if (!w.__frozen.includes(a)) w.__frozen.push(a);
       n++;
     }
