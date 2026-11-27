@@ -1,8 +1,8 @@
 # 변경 기록
 
-## 0.1.0 (미발행)
+## 0.1.0
 
-첫 공개 묶음입니다. 아직 npm에 배포하지 않았고 `package.json`의 버전은 `0.0.0`으로 남아 있습니다.
+첫 묶음입니다. GitHub Packages(비공개)에 `@yakisoba0728/stratum-ui`로 올렸습니다. 공개 npm에는 아직 올리지 않았습니다.
 
 ### 구성
 - **CSS:** 토큰(`tokens.css`), 유틸리티 클래스(`utilities.css`), 전체 묶음(`stratum.css`: 토큰 + 최소 reset + 기본 + 컴포넌트 + 유틸리티를 레이어로), 컴포넌트 클래스. 색은 `light-dark()`·`color-mix()` 식이라 `--color-accent` 하나로 파생 색이 따라오고, `<html data-theme>`로 테마를 고정할 수 있습니다.

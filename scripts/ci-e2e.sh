@@ -51,4 +51,6 @@ if [ "$conclusion" != "success" ]; then
   echo "ci-e2e: $conclusion (전체 결과물: gh run download $id)"
   exit 1
 fi
+# Success alone says nothing about what ran (--pass-with-no-tests, one retry): print each job's counts.
+gh run view "$id" --log | grep -E "[0-9]+ (passed|failed|flaky|skipped)" | sed -E 's/\t[^\t]*\t[0-9TZ:.-]+ +/  /' | head -40
 echo "ci-e2e: success"

@@ -1,0 +1,35 @@
+# A v* tag publishes the package to GitHub Packages (private npm registry) after the same checks as CI.
+# The tag must match package.json's version.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: GitHub Packages 배포
+    runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__release', github.run_id, github.run_attempt) }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24 # lts/* resolved to Node 26, whose binary does not start on the runner image (exit 127)
+          cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: "@yakisoba0728"
+      - name: 태그와 버전 일치
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run check:pack
+      - run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
