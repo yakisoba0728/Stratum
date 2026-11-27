@@ -1,4 +1,4 @@
-import { test, expect, type Page, settled } from "./fixtures";
+import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { expectSlowSpin, reduceMotion } from "./motion.js";
 
@@ -34,11 +34,16 @@ const bar = (page: Page) => page.getByTestId("savebar");
 const listbox = (page: Page, testId: string) => page.locator(`[data-testid=${testId}] ~ [role=listbox]`);
 const isOpen = (page: Page, testId: string) => listbox(page, testId).evaluate((el) => el.matches(":popover-open"));
 // How far the bar sits below its docked place (16px above the viewport's bottom edge).
-const barY = "el.getBoundingClientRect().bottom - (innerHeight - 16)";
+const barY = (page: Page) => bar(page).evaluate((el) => el.getBoundingClientRect().bottom - (innerHeight - 16));
 
-test("the focus ring grows out of the edge @chromium", async ({ page }) => {
-  const widths = await record(page, "[data-testid=slug]", "parseFloat(getComputedStyle(el).outlineWidth)", 800, () => page.getByTestId("slug").focus());
-  expect(widths.some((w) => w > 0.2 && w < 2.8)).toBe(true);
+test("the focus ring grows out of the edge", async ({ page }) => {
+  await stretch(page);
+  await page.getByTestId("slug").focus();
+  await seek(page, 0.1, ".field:has([data-testid=slug])");
+  const w = await page.getByTestId("slug").evaluate((el) => parseFloat(getComputedStyle(el).outlineWidth));
+  expect(w).toBeGreaterThan(0.2);
+  expect(w).toBeLessThan(2.8);
+  await release(page);
   await expect.poll(() => page.getByTestId("slug").evaluate((el) => getComputedStyle(el).outlineWidth)).toBe("3px");
   // The label takes the accent while its field has focus.
   const label = page.locator(".field-label", { hasText: "프로젝트 주소" });
@@ -52,18 +57,18 @@ test("the focus ring grows out of the edge @chromium", async ({ page }) => {
   }));
 });
 
-test("the textarea grows with its text, eased (sampled while typing) @chromium", async ({ page }) => {
+test("the textarea grows with its text, eased", async ({ page }) => {
   const about = page.getByTestId("about");
   await about.click();
   await page.keyboard.press("ControlOrMeta+End");
   const start = (await about.boundingBox())!.height;
-  const heights = await record(page, "[data-testid=about]", "el.getBoundingClientRect().height", 1900, async () => {
-    for (let i = 0; i < 6; i++) {
-      await page.keyboard.press("Enter");
-      await page.keyboard.type("준비물");
-      await page.waitForTimeout(180);
-    }
-  });
+  await stretch(page);
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("준비물");
+  }
+  const heights = await scrub(page, "[data-testid=about]", 16, () => about.evaluate((el) => el.getBoundingClientRect().height));
+  await release(page);
   const end = heights.at(-1)!;
   expect(end).toBeGreaterThan(start + 40);
   // Continuous: many distinct in-between heights, never shrinking while lines are added.
@@ -74,7 +79,7 @@ test("the textarea grows with its text, eased (sampled while typing) @chromium",
   await expect(page.locator(".field-count").first()).toHaveText(/^\d+ \/ 200$/);
 });
 
-test("Select: a click opens the listbox under the trigger; keyboard picks; the value swaps in and the chevron turns @chromium", async ({ page }) => {
+test("Select: a click opens the listbox under the trigger; keyboard picks; the value swaps in and the chevron turns", async ({ page }) => {
   const trigger = page.getByTestId("visibility");
   await trigger.click();
   await expect.poll(() => isOpen(page, "visibility")).toBe(true);
@@ -91,9 +96,14 @@ test("Select: a click opens the listbox under the trigger; keyboard picks; the v
   await page.keyboard.press("Home");
   await expect(page.getByRole("option", { name: "비공개" })).toHaveAttribute("data-active", "");
   await page.keyboard.press("End");
-  const swapped = await record<string>(page, "[data-testid=visibility] .select-value", "el.textContent + '|' + getComputedStyle(el).opacity", 250, () => page.keyboard.press("Enter"));
+  await stretch(page);
+  await page.keyboard.press("Enter");
+  await seek(page, 0.1, ".field:has([data-testid=visibility])");
+  const swapped = await trigger.locator(".select-value").evaluate((el) => [el.textContent, Number(getComputedStyle(el).opacity)] as const);
+  await release(page);
   await expect(trigger).toHaveText("전체 공개");
-  expect(swapped.some((s) => s.startsWith("전체 공개|") && Number(s.split("|")[1]) < 0.98)).toBe(true);
+  expect(swapped[0]).toBe("전체 공개");
+  expect(swapped[1]).toBeLessThan(0.98);
   await expect.poll(() => isOpen(page, "visibility")).toBe(false);
   await expect(trigger).toBeFocused();
   // Escape closes without choosing.
@@ -187,7 +197,7 @@ test("number: press and hold repeats, speeds up and stops at the limit; focus st
   await expect(input).toHaveValue("95");
 });
 
-test("buttons inside a box keep the focus in its input (reveal, clear) @chromium", async ({ page }) => {
+test("buttons inside a box keep the focus in its input (reveal, clear)", async ({ page }) => {
   const secret = page.getByTestId("secret");
   await secret.click();
   await page.keyboard.type("abcdef");
@@ -205,8 +215,8 @@ test("buttons inside a box keep the focus in its input (reveal, clear) @chromium
   await page.keyboard.type("서명");
   await expect(page.getByTestId("log")).toContainText("1개 설정");
   const clear = page.locator(".field-search").first().getByRole("button", { name: "검색어 지우기" });
-  const pop = await record<number>(page, ".field-search .field-clear", "Number(getComputedStyle(el).scale)", 200, async () => {});
-  expect(pop.at(-1)).toBeCloseTo(1, 1);
+  await settled(page);
+  expect(await clear.evaluate((el) => Number(getComputedStyle(el).scale))).toBeCloseTo(1, 1);
   await clear.click();
   await expect(search).toHaveValue("");
   await expect(search).toBeFocused();
@@ -229,25 +239,32 @@ test("search: / and ⌘K / Ctrl+K focus it; Escape clears, then leaves @cross", 
   await expect(page.getByTestId("search")).toBeFocused();
 });
 
-test("SaveBar slides up on the first change, the count rolls, 되돌리기 restores and blinks each box @chromium", async ({ page }) => {
+test("SaveBar slides up on the first change, the count rolls, 되돌리기 restores and blinks each box", async ({ page }) => {
   await expect(bar(page)).toHaveAttribute("data-state", "hidden");
   await page.getByTestId("slug").click();
-  const ys = await record(page, "[data-testid=savebar]", barY, 900, () => page.keyboard.type("-2"));
+  await stretch(page);
+  await page.keyboard.type("-2");
   await expect(bar(page)).toHaveAttribute("data-state", "dirty");
+  const ys = await scrub(page, "[data-testid=savebar]", 12, () => barY(page));
+  await release(page);
   expect(ys[0]).toBeGreaterThan(40);
   expect(ys.some((y) => y > 2 && y < ys[0] - 2)).toBe(true); // mid-slide
-  await expect.poll(() => bar(page).evaluate((el) => Math.round(el.getBoundingClientRect().bottom - (innerHeight - 16)))).toBe(0);
+  await expect.poll(async () => Math.round(await barY(page))).toBe(0);
   await expect(bar(page)).toContainText("저장하지 않은 변경 1건");
 
   await page.getByTestId("maxSize").focus();
-  const rolled = await record<number>(page, "[data-testid=savebar] .savebar-num", "el.children.length", 600, () => page.keyboard.press("ArrowUp"));
-  expect(Math.max(...rolled)).toBe(2); // the old digit leaves while the new one arrives
+  await stretch(page);
+  await page.keyboard.press("ArrowUp");
+  // The old digit leaves while the new one arrives.
+  await expect.poll(() => bar(page).locator(".savebar-num").evaluate((el) => el.children.length)).toBe(2);
+  await release(page);
   await expect(bar(page)).toContainText("저장하지 않은 변경 2건");
 
-  const flashed = await record<string>(page, "[data-testid=slug]", "el.classList.contains('field-flash') + '|' + getComputedStyle(el).backgroundColor", 700, () =>
-    page.getByRole("button", { name: "되돌리기" }).click(),
-  );
-  expect(flashed.some((f) => f.startsWith("true"))).toBe(true);
+  await stretch(page);
+  await page.getByRole("button", { name: "되돌리기" }).click();
+  await seek(page, 0.5, "body");
+  expect(await page.getByTestId("slug").evaluate((el) => el.classList.contains("field-flash"))).toBe(true);
+  await release(page);
   await expect(page.getByTestId("slug")).toHaveValue("spring-offsite");
   await expect(page.getByTestId("maxSize")).toHaveValue("10");
   await expect(page.getByTestId("log")).toHaveText("2개 칸을 되돌렸습니다");
@@ -285,7 +302,7 @@ test("a failed save keeps the bar in the error tone with 다시 시도", async (
   await expect(page.locator("code").first()).toHaveText("autumn-offsite");
 });
 
-test("an invalid field blocks the save: it gets focus, its error eases open and its box shakes once @chromium", async ({ page }) => {
+test("an invalid field blocks the save: it gets focus, its error eases open and its box shakes once", async ({ page }) => {
   await page.getByTestId("maxSize").click();
   await page.keyboard.press("ArrowUp");
   const slug = page.getByTestId("slug");
@@ -296,7 +313,10 @@ test("an invalid field blocks the save: it gets focus, its error eases open and 
   await expect(err).toHaveAttribute("data-open");
   await slug.fill("Bad Slug!");
   await page.getByTestId("about").focus();
-  const shakes = await record<string>(page, "[data-testid=slug]", "getComputedStyle(el).transform", 800, () => page.keyboard.press("ControlOrMeta+s"));
+  await stretch(page);
+  await page.keyboard.press("ControlOrMeta+s");
+  const shakes = await scrub(page, "[data-testid=slug]", 10, () => slug.evaluate((el) => getComputedStyle(el).transform));
+  await release(page);
   expect(shakes.some((t) => t !== "none" && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(t))).toBe(true);
   await expect(slug).toBeFocused();
   await expect(slug).toHaveAttribute("aria-invalid", "true");
@@ -307,12 +327,15 @@ test("an invalid field blocks the save: it gets focus, its error eases open and 
   await expect(err).not.toHaveAttribute("data-open");
 });
 
-test("guard: leaving with changes shakes the bar and offers 버리고 이동 @chromium", async ({ page }) => {
+test("guard: leaving with changes shakes the bar and offers 버리고 이동", async ({ page }) => {
   await page.getByTestId("slug").fill("winter-offsite");
   await expect(bar(page)).toHaveAttribute("data-state", "dirty");
   await settle(page);
   await page.getByTestId("leave").focus();
-  const shake = await record<string>(page, "[data-testid=savebar]", "getComputedStyle(el).transform", 800, () => page.keyboard.press("Enter"));
+  await stretch(page);
+  await page.keyboard.press("Enter");
+  const shake = await scrub(page, "[data-testid=savebar]", 10, () => bar(page).evaluate((el) => getComputedStyle(el).transform));
+  await release(page);
   expect(shake.some((t) => t !== "none" && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(t))).toBe(true);
   await expect(bar(page)).toContainText("이동하지 않았습니다");
   await page.getByRole("button", { name: "버리고 이동" }).click();
@@ -321,18 +344,20 @@ test("guard: leaving with changes shakes the bar and offers 버리고 이동 @ch
   await expect(bar(page)).toHaveAttribute("data-state", "hidden");
 });
 
-test("reduced motion: no travel — the bar fades in place, the ring starts at full width @chromium", async ({ page }) => {
+// Stretched, any motion the reduce rule missed is still running when seek freezes it mid-way, and the read shows it.
+test("reduced motion: no travel — the bar fades in place, the ring starts at full width", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const ys = await record(page, "[data-testid=savebar]", barY + " + '|' + getComputedStyle(el).opacity", 300, async () => {
-    await page.getByTestId("slug").click();
-    await page.keyboard.type("x");
-  });
-  const shownFrames = (ys as unknown as string[]).map((s) => s.split("|").map(Number)).filter(([, o]) => o > 0);
-  for (const [y] of shownFrames) expect(Math.abs(y)).toBeLessThan(1);
+  await stretch(page);
+  await page.getByTestId("slug").click();
+  await page.keyboard.type("x");
   await expect(bar(page)).toHaveAttribute("data-state", "dirty");
-  const widths = await record(page, "[data-testid=webhook]", "parseFloat(getComputedStyle(el.closest('.field-control')).outlineWidth)", 200, () => page.getByTestId("webhook").click());
-  expect(widths.at(-1)).toBe(3);
-  expect(widths.filter((w) => w > 0 && w < 3)).toEqual([]);
+  await seek(page, 0.5, "[data-testid=savebar]");
+  expect(await bar(page).evaluate((el) => Number(getComputedStyle(el).opacity))).toBeGreaterThan(0);
+  expect(Math.abs(await barY(page))).toBeLessThan(1);
+  await page.getByTestId("webhook").click();
+  await seek(page, 0.5, ".field:has([data-testid=webhook])");
+  expect(await page.getByTestId("webhook").evaluate((el) => parseFloat(getComputedStyle(el.closest(".field-control")!).outlineWidth))).toBe(3);
+  await release(page);
 });
 
 test("no axe violations: at rest, with an error, an open Select and the SaveBar up @chromium", async ({ page }) => {

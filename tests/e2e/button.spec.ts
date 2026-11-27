@@ -1,4 +1,4 @@
-import { test, expect, settled } from "./fixtures";
+import { test, expect, settled, stretch, seek, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { expectSlowSpin, reduceMotion } from "./motion.js";
 
@@ -12,14 +12,17 @@ test("click with a real pointer counts once", async ({ page }) => {
   await expect(page.getByTestId("count")).toHaveText("눌린 횟수 1");
 });
 
-test("pressing shrinks the button mid-press and it springs back @chromium", async ({ page }) => {
+test("pressing shrinks the button mid-press and it springs back", async ({ page }) => {
   const b = page.getByTestId("primary-md");
   const box = (await b.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await stretch(page);
   await page.mouse.down();
-  await page.waitForTimeout(200);
-  const pressed = await b.evaluate((el) => getComputedStyle(el).scale);
-  expect(Number(pressed)).toBeLessThan(1);
+  await seek(page, 0.1, '[data-testid="primary-md"]');
+  const pressed = Number(await b.evaluate((el) => getComputedStyle(el).scale));
+  expect(pressed).toBeLessThan(1);
+  expect(pressed).toBeGreaterThan(0.96); // on its way to --press, not there at once
+  await release(page);
   await page.mouse.up();
   await settled(page);
   expect(await b.evaluate((el) => getComputedStyle(el).scale)).toMatch(/^(1|none)$/);

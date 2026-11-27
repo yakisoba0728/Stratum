@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, stretch, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.describe.configure({ timeout: 60_000 });
@@ -67,20 +67,21 @@ test("skeletons shimmer in step, and stand still under reduced motion", async ({
 
 const fill = "(el) => { const t = el.getBoundingClientRect(), b = el.firstElementChild.getBoundingClientRect(); return Math.round((b.right - t.left) / t.width * 1000) / 10; }";
 
-test("the bar eases to each new value and reports it @chromium", async ({ page }) => {
+test("the bar eases to each new value and reports it", async ({ page }) => {
   const upload = page.getByTestId("upload");
+  const now = async () => (await sample<number>(page, '[data-testid="upload"]', 0, fill))[0];
   await expect(upload).toHaveAccessibleName("파일 업로드");
   await expect(upload).toHaveAttribute("aria-valuenow", "40");
-  expect((await sample<number>(page, '[data-testid="upload"]', 0, fill))[0]).toBeCloseTo(40, 0);
-  await page.evaluate(() => document.documentElement.style.setProperty("--dur-slow", "3200ms"));
-  const frames = sample<number>(page, '[data-testid="upload"]', 1500, fill);
+  expect(await now()).toBeCloseTo(40, 0);
+  await stretch(page);
   await page.getByRole("button", { name: "+20%" }).click();
-  const f = await frames;
+  const f = await scrub(page, '[data-testid="upload"]', 12, now);
+  await release(page);
   for (let i = 1; i < f.length; i++) expect(f[i]).toBeGreaterThanOrEqual(f[i - 1] - 0.1);
   expect(f.some((v) => v > 41 && v < 59)).toBe(true);
   await expect(upload).toHaveAttribute("aria-valuenow", "60");
   await expect(page.getByTestId("ring")).toHaveAttribute("aria-valuenow", "60");
-  await expect.poll(async () => (await sample<number>(page, '[data-testid="upload"]', 0, fill))[0], { timeout: 8000 }).toBeCloseTo(60, 0);
+  await expect.poll(now, { timeout: 8000 }).toBeCloseTo(60, 0);
 });
 
 test("indeterminate bar sweeps and spinner turns; reduced motion holds both still but visible", async ({ page }) => {
@@ -121,7 +122,7 @@ test("coming back to the page keeps the (cached) pictures", async ({ page }) => 
   await expect(page.getByTestId("broken").locator("img")).toHaveCount(0);
 });
 
-test("reduced motion: spinner and ring keep turning, slower; the indeterminate bar pulses in place @chromium", async ({ page }) => {
+test("reduced motion: spinner and ring keep turning, slower; the indeterminate bar pulses in place", async ({ page }) => {
   const ring = '.progress-circle[data-state="indeterminate"] > svg';
   const dur = (sel: string) => page.locator(sel).first().evaluate((el) => parseFloat(getComputedStyle(el).animationDuration));
   const normal = { spinner: await dur('[data-testid="spinner"]'), ring: await dur(ring) };
