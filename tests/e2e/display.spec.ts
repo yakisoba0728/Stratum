@@ -79,7 +79,9 @@ test("card: a plain card pads itself; with parts, the parts pad and the footer's
 });
 
 test("card: the title link covers the whole card, other buttons stay clickable, and focus rings the card", async ({ page }) => {
-  const card = page.getByTestId("project-pay"), cb = await box(card);
+  const card = page.getByTestId("project-pay");
+  await card.scrollIntoViewIfNeeded(); // page.mouse takes viewport coordinates
+  const cb = await box(card);
   // A click in the empty space under the description opens the project.
   await page.mouse.click(cb.x + cb.width - 12, (await box(card.locator(".card-description"))).y + 4);
   await expect(page.getByTestId("opened")).toHaveText("결제 흐름 정리");
@@ -140,7 +142,8 @@ test("kbd: Mod reads Ctrl off Apple platforms; one cap per key, styled like Comm
 
 test("kbd: on a Mac, Mod reads ⌘ and the modifiers their symbols", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "platform", { get: () => "MacIntel" }));
-  await go(page);
+  await page.reload(); // a goto to the same URL only changes the hash, so the init script would not run
+  await page.evaluate(() => document.fonts.ready);
   await expect(page.getByTestId("kbd-mod-k").locator("kbd")).toHaveText(["⌘", "K"]);
   await expect(page.getByTestId("shortcuts").locator(".kbd-group").nth(1).locator("kbd")).toHaveText(["⌘", "⇧", "N"]);
 });
