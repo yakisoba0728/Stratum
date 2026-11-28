@@ -102,6 +102,20 @@ test("the panel grows in mid-flight and the highlight glides between options", a
   expect(ys.some((y) => y > 1 && y < end - 1), JSON.stringify(ys)).toBe(true);
 });
 
+test("the option the keys reach carries the accent ring; one under the pointer is only tinted", async ({ page }) => {
+  const ring = () => page.locator(hlSel).evaluate((el) => getComputedStyle(el).boxShadow);
+  await city(page).click();
+  await page.keyboard.press("ArrowDown");
+  await settle(page);
+  expect(await ring()).toContain("inset");
+  await list(page).getByRole("option").nth(3).hover();
+  await settle(page);
+  expect(await ring()).toBe("none");
+  await page.keyboard.press("ArrowDown");
+  await settle(page);
+  expect(await ring()).toContain("inset");
+});
+
 test("reduced motion: the highlight jumps, the panel neither moves nor scales", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await city(page).click();

@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { IconButton } from "../button/index.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
 import { useControllable } from "../internal/controllable.js";
@@ -43,7 +43,8 @@ const defaultStatus = (n: number) => (n ? `결과 ${n}개` : "결과 없음");
 /**
  * A text box that filters a list as you type and picks one value (WAI-ARIA APG combobox, list autocomplete). Focus
  * stays in the input; ↓/↑ open and move, Home/End jump once in the list, Enter picks, Escape closes (then clears),
- * Alt+↓ opens. Lone Hangul consonants match by initial. `name` submits the value through a hidden input.
+ * Alt+↓ opens. Lone Hangul consonants match by initial. `name` submits the value through a hidden input. `readOnly`
+ * shows the value but neither opens the list nor clears it.
  */
 export function Combobox({
   options, value: valueProp, defaultValue = null, onValueChange, inputValue, defaultInputValue, onInputChange,
@@ -53,6 +54,8 @@ export function Combobox({
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
   const input = useRef<HTMLInputElement>(null);
+  const announce = useRef(false);
+  const readOnly = !!rest.readOnly;
   const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
   // Labels of chosen options, so the text survives options that change under it (async search).
   const known = useRef(new Map<string, string>());
@@ -70,16 +73,26 @@ export function Combobox({
   };
   // Filtering starts with typing; opening on a chosen value shows every option, not just the one that matches its label.
   const [typed, setTyped] = useState(false);
-  // A value changed from outside replaces the text.
-  const [seen, setSeen] = useState(value);
-  if (value !== seen) {
-    setSeen(value);
-    setOwnText(labelOf(value));
+  // A value changed from outside replaces the text; so does its label arriving after it (options loaded later), unless
+  // the text was typed over.
+  const label = labelOf(value);
+  const [seen, setSeen] = useState({ value, label });
+  if (value !== seen.value || label !== seen.label) {
+    setSeen({ value, label });
+    if (value !== seen.value || (!typed && ownText === seen.label)) setOwnText(label);
   }
+  // A change made here (a pick, a clear, the text put back) is an `input` on the form, so form-level listeners (a Field,
+  // a SaveBar) see it with the new value in place; typing sends its own.
+  useLayoutEffect(() => {
+    if (!announce.current) return;
+    announce.current = false;
+    input.current?.dispatchEvent(new Event("input", { bubbles: true }));
+  });
 
   const shown = filter && typed ? options.filter((o) => filter(o, text)) : options;
   const commit = (v: string | null, label = labelOf(v)) => {
     setTyped(false);
+    if (v !== value || label !== text) announce.current = true;
     if (v !== value) setValue(v);
     if (label !== text) setText(label);
   };
@@ -138,13 +151,14 @@ export function Combobox({
           }}
           onClick={(e) => {
             onClick?.(e);
-            if (!e.defaultPrevented && !lb.open) lb.show();
+            if (!e.defaultPrevented && !readOnly && !lb.open) lb.show();
           }}
           onKeyDown={(e) => {
             onKeyDown?.(e);
-            if (e.defaultPrevented) return;
+            if (e.defaultPrevented || readOnly) return;
             lb.keyDown(e);
-            if (e.defaultPrevented || e.nativeEvent.isComposing) return;
+            // A key that ends a Hangul syllable belongs to the IME (Safari reports it as keyCode 229 instead of isComposing).
+            if (e.defaultPrevented || e.nativeEvent.isComposing || e.keyCode === 229) return;
             if (e.key === "Enter" && (allowCustom || lb.open)) {
               // Free text (or nothing to pick): take what is typed and keep the form from submitting mid-search.
               e.preventDefault();
@@ -158,7 +172,7 @@ export function Combobox({
           onBlur={(e) => {
             onBlur?.(e);
             lb.hide();
-            settle();
+            if (!readOnly) settle();
           }}
         />
         <IconButton
@@ -167,7 +181,7 @@ export function Combobox({
           label={openLabel}
           icon={CHEVRON}
           tabIndex={-1}
-          disabled={field.disabled}
+          disabled={field.disabled || readOnly}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             input.current?.focus();

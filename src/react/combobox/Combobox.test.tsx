@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { installPopoverShim } from "../popover/test-popover.js";
@@ -123,5 +123,92 @@ describe("Combobox", () => {
     rerender(<Combobox aria-label="팀원" options={[{ value: "a", label: "김민지" }, { value: "b", label: "박서연" }]} filter={false} />);
     expect(options()).toEqual(["김민지", "박서연"]);
     expect(screen.getByRole("listbox")).not.toHaveAttribute("aria-busy");
+  });
+
+  it("a value set before its option loads shows the option's label once it arrives, unless typed over", async () => {
+    const team = [{ value: "u1", label: "김민지" }, { value: "u2", label: "박서연" }];
+    const { rerender } = render(<Combobox aria-label="담당자" options={[]} defaultValue="u1" />);
+    const input = screen.getByRole("combobox");
+    expect(input).toHaveValue("u1");
+    rerender(<Combobox aria-label="담당자" options={team} defaultValue="u1" />);
+    expect(input).toHaveValue("김민지");
+    // Typed text stays while the options change under it.
+    const { rerender: again } = render(<Combobox aria-label="검토자" options={[]} defaultValue="u2" />);
+    const other = screen.getAllByRole("combobox")[1]!;
+    await userEvent.clear(other);
+    await userEvent.type(other, "박");
+    again(<Combobox aria-label="검토자" options={team} defaultValue="u2" />);
+    expect(other).toHaveValue("박");
+  });
+
+  it("readOnly shows the value but neither opens the list nor clears it", async () => {
+    const onValueChange = vi.fn();
+    render(<Combobox aria-label="도시" options={cities} defaultValue="부산" readOnly onValueChange={onValueChange} />);
+    const input = screen.getByRole("combobox");
+    await userEvent.click(input);
+    expect(isOpen()).toBe(false);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(isOpen()).toBe(false);
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    expect(isOpen()).toBe(false);
+    await userEvent.keyboard("{Escape}{Enter}");
+    expect(input).toHaveValue("부산");
+    expect(screen.getByRole("button", { name: "목록 열기" })).toBeDisabled();
+    input.blur();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("the option the keys reach gets the accent ring; one under the pointer is only tinted", async () => {
+    render(<Combobox aria-label="도시" options={cities} />);
+    const input = screen.getByRole("combobox");
+    const hl = document.querySelector(".combobox-hl")!;
+    input.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(hl).toHaveAttribute("data-on");
+    expect(hl).toHaveAttribute("data-kbd");
+    fireEvent.pointerMove(screen.getByRole("option", { name: "부산" }));
+    expect(hl).toHaveAttribute("data-on");
+    expect(hl).not.toHaveAttribute("data-kbd");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(hl).toHaveAttribute("data-kbd");
+    // Typing makes the first match the one Enter takes: ringed too.
+    await userEvent.type(input, "제");
+    expect(hl).toHaveAttribute("data-kbd");
+  });
+
+  it("an Enter that ends an IME composition (keyCode 229) doesn't pick", async () => {
+    const onValueChange = vi.fn();
+    render(<Combobox aria-label="도시" options={cities} onValueChange={onValueChange} />);
+    const input = screen.getByRole("combobox");
+    await userEvent.type(input, "서");
+    expect(isOpen()).toBe(true);
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(isOpen()).toBe(true);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onValueChange).toHaveBeenLastCalledWith("서울");
+  });
+
+  it("a pick, a clear and the text put back are `input` events on the form, so a shown Field error clears", async () => {
+    const onInput = vi.fn((e: { target: EventTarget }) => (e.target as HTMLInputElement).form!.elements.namedItem("city") as HTMLInputElement);
+    render(
+      <form onInput={onInput}>
+        <Field label="도시"><Combobox options={cities} name="city" required /></Field>
+        <button>보내기</button>
+      </form>,
+    );
+    const input = screen.getByRole("combobox", { name: "도시" });
+    await userEvent.click(screen.getByRole("button", { name: "보내기" }));
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    await userEvent.click(input);
+    onInput.mockClear();
+    await userEvent.click(screen.getByRole("option", { name: "세종" }));
+    expect(onInput).toHaveBeenCalledTimes(1);
+    expect(onInput.mock.results[0]!.value.value).toBe("세종"); // the hidden input already holds the new value
+    await waitFor(() => expect(input).not.toHaveAttribute("aria-invalid"));
+    onInput.mockClear();
+    await userEvent.keyboard("{Escape}");
+    expect(input).toHaveValue("");
+    expect(onInput).toHaveBeenCalledTimes(1);
   });
 });
