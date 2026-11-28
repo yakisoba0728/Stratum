@@ -228,4 +228,27 @@ export const cases: Record<string, ReactElement[]> = {
   DisclosureTrigger: [disclosureNamed], DisclosureContent: [disclosureNamed],
   ContextMenuItem: [contextMenuNamed], ContextMenuRadioGroup: [contextMenuNamed], ContextMenuRadioItem: [contextMenuNamed],
   ContextMenuLabel: [contextMenuNamed], ContextMenuSeparator: [contextMenuNamed],
+  // Display components (by S.*: they were added after the destructuring above).
+  Alert: [
+    <S.Alert tone="warning" title="결제 수단이 곧 만료됩니다" action={<Button size="sm">카드 변경</Button>} onDismiss={() => {}}>다음 달 3일까지 바꿔 주세요.</S.Alert>,
+    <S.Alert live="assertive" tone="danger" icon={null}>업로드에 실패했습니다</S.Alert>,
+  ],
+  AlertTitle: [<S.Alert><S.AlertTitle>새 팀원</S.AlertTitle><S.AlertDescription>김하나 님이 합류했습니다.</S.AlertDescription><S.AlertActions><a href="/team">팀 보기</a></S.AlertActions></S.Alert>],
+  AlertDescription: [<S.Alert><S.AlertDescription>설명</S.AlertDescription></S.Alert>],
+  AlertActions: [<S.Alert><S.AlertActions><Button>확인</Button></S.AlertActions></S.Alert>],
+  Card: [
+    <S.Card>본문만 있는 카드</S.Card>,
+    <S.Card variant="elevated" interactive>
+      <S.Card.Header><S.Card.Title><a className="card-link" href="/p/1">디자인 시스템</a></S.Card.Title><S.Card.Description>파일 12개</S.Card.Description><Badge>공개</Badge></S.Card.Header>
+      <S.Card.Body>지난주에 업데이트됨</S.Card.Body>
+      <S.Card.Footer><Button size="sm">열기</Button></S.Card.Footer>
+    </S.Card>,
+  ],
+  CardHeader: [<S.Card><S.CardHeader><S.CardTitle level={2}>결제</S.CardTitle><S.CardDescription>다음 결제일 12월 1일</S.CardDescription></S.CardHeader><S.CardBody>₩12,000</S.CardBody><S.CardFooter>영수증</S.CardFooter></S.Card>],
+  CardTitle: [<S.CardTitle>제목</S.CardTitle>],
+  CardDescription: [<S.CardDescription>설명</S.CardDescription>],
+  CardBody: [<S.CardBody>본문</S.CardBody>],
+  CardFooter: [<S.CardFooter>바닥</S.CardFooter>],
+  Separator: [<S.Separator />, <div className="flex"><span>왼쪽</span><S.Separator orientation="vertical" decorative={false} /><span>오른쪽</span></div>],
+  Kbd: [<S.Kbd>Esc</S.Kbd>, <S.Kbd keys="Mod+K" />, <S.Kbd keys="Mod+Shift+N" />],
 };

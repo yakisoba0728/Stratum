@@ -27,4 +27,8 @@ export * from "./pagination/index.js";
 export * from "./emptystate/index.js";
 export * from "./slider/index.js";
 export * from "./fileupload/index.js";
+export * from "./alert/index.js";
+export * from "./card/index.js";
+export * from "./separator/index.js";
+export * from "./kbd/index.js";
 export { reducedMotion, duration, easing } from "./internal/motion.js";

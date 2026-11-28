@@ -1,0 +1,41 @@
+/* Alert: .alert[data-tone] > .alert-icon + .alert-content (> .alert-title, text, .alert-actions) + .alert-close.
+   An inline message in the page flow. Like Badge, a tone gets a soft wash and a hairline in the tone; the text keeps
+   the body colour (tone-coloured paragraphs read poorly), only the icon takes the tone. Info is the accent (as in
+   Toast); neutral is a quiet grey. The icon sits centred on the first line, so it lines up with a title or one line of
+   text alike. */
+.alert {
+  --alert-tone: var(--color-text-hint);
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 16px; border-radius: var(--radius-lg);
+  background: var(--color-surface-1); color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  font-size: var(--text-sm); line-height: var(--text-sm--line-height);
+  text-align: start;
+}
+.alert[data-tone="info"] { --alert-tone: var(--color-accent); background: var(--color-accent-soft); }
+.alert[data-tone="success"] { --alert-tone: var(--color-success); background: var(--color-success-soft); }
+.alert[data-tone="warning"] { --alert-tone: var(--color-warning); background: var(--color-warning-soft); }
+.alert[data-tone="danger"] { --alert-tone: var(--color-danger); background: var(--color-danger-soft); }
+.alert:is([data-tone="info"], [data-tone="success"], [data-tone="warning"], [data-tone="danger"]) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--alert-tone), transparent 76%);
+}
+/* With a close button the right padding shrinks so the button's hover square sits in the corner like the icon. */
+.alert:has(> .alert-close) { padding-right: 8px; }
+
+.alert-icon { display: grid; place-items: center; flex: none; height: var(--text-sm--line-height); color: var(--alert-tone); }
+.alert-icon > svg { width: var(--icon); height: var(--icon); }
+/* Amber on its own wash is too light; pull the mark toward the body colour (as Badge does with its text). */
+.alert[data-tone="warning"] .alert-icon { color: color-mix(in srgb, var(--alert-tone), var(--color-text) 30%); }
+/* A title is a line taller than the body text; keep the icon on its centre. */
+.alert:has(> .alert-content > .alert-title:first-child) > .alert-icon { height: var(--text-base--line-height); }
+
+.alert-content { display: grid; gap: 2px; flex: 1; min-width: 0; text-wrap: pretty; }
+.alert-content > p { margin: 0; }
+.alert-title { margin: 0; font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 600; }
+.alert-description { color: inherit; }
+.alert-description > p { margin: 0; }
+.alert-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+
+/* The close button sits on the first line, its square trimmed so it does not push the alert taller. */
+.alert-close { margin-block: calc((var(--text-sm--line-height) - var(--control-xs)) / 2); }
+.alert:has(> .alert-content > .alert-title:first-child) > .alert-close { margin-block: calc((var(--text-base--line-height) - var(--control-xs)) / 2); }

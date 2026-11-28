@@ -1,0 +1,9 @@
+/* Kbd: a key cap (.kbd), or a combination (.kbd-group: an outer <kbd> holding one cap per key, 3px apart). The same
+   cap CommandPalette draws in its list and hints, so a hint in a page and one in the palette match. */
+.kbd {
+  display: inline-block; min-width: 20px; padding: 1px 5px;
+  border-radius: var(--radius-xs); background: var(--color-surface-2); color: var(--color-text-hint);
+  font: 500 var(--text-xs) / var(--text-xs--line-height) var(--font-mono); text-align: center; white-space: nowrap;
+  vertical-align: baseline;
+}
+.kbd-group { display: inline-flex; gap: 3px; vertical-align: baseline; font: inherit; font-family: var(--font-mono); white-space: nowrap; }

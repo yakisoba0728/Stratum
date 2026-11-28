@@ -1,0 +1,16 @@
+/* Link: .link on an <a> (or a <button> that reads as one) inside running text. Accent text with a soft underline a
+   little below the baseline, so it is told apart from the text by more than colour; the line firms up under the
+   pointer. Visited links keep the same colour (an app's links are mostly navigation, not reading history). Focus shows
+   the usual ring. */
+.link {
+  padding: 0; border: 0; background: none; font: inherit;
+  color: var(--color-accent); cursor: pointer;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor, transparent 55%);
+  border-radius: var(--radius-xs);
+  transition: color var(--dur) var(--ease-out), text-decoration-color var(--dur) var(--ease-out);
+}
+.link:visited { color: var(--color-accent); }
+.link:hover { color: var(--color-accent-hover); text-decoration-color: currentColor; }
+.link:active { color: var(--color-accent-active); }
+.link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
