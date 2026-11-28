@@ -1,6 +1,6 @@
 import { Fragment, useId, useRef, useState, type ComponentProps, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { useControllable } from "../internal/controllable.js";
 import { useFormReset } from "../internal/reset.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
@@ -114,10 +114,11 @@ export function Slider<T extends SliderValue = number>({
 
   // Form reset: the native inputs would go back to their value attribute, which React keeps equal to the current value.
   useFormReset(root, () => String(sent.current) !== String(initial) && setValue(initial));
+  const rootRef = useMergedRefs(root, ref);
 
   return (
     <div
-      ref={mergeRefs(root, ref)}
+      ref={rootRef}
       className={cx("slider", className)}
       style={{ ...style, "--lo": `${pct(lo)}%`, "--hi": `${pct(hi)}%` } as CSSProperties}
       data-range={range || undefined}

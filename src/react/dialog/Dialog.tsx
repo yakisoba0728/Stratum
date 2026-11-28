@@ -4,7 +4,7 @@ import { animateOnce, dropsAtOnce, duration, easing } from "../internal/motion.j
 import { useControllable } from "../internal/controllable.js";
 import { quietly, returnFocus } from "../internal/focus.js";
 import { registerModal, topModal } from "../internal/layers.js";
-import { setRef } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 
 type Part = "title" | "description";
 /** `mark` records the id a part ended up with (its own, or ours), or "" when it unmounts. */
@@ -81,6 +81,7 @@ export interface DialogProps extends Omit<ComponentProps<"dialog">, "open"> {
 function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, size = "md", dismissible = true, className, children, ref, ...rest }: DialogProps) {
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
   const inner = useRef<HTMLDialogElement | null>(null);
+  const dialogRef = useMergedRefs(inner, ref);
   const from = useRef<HTMLElement | null>(null);
   const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const id = useId();
@@ -265,10 +266,7 @@ function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, size = 
 
   return (
     <dialog
-      ref={(node) => {
-        inner.current = node;
-        setRef(ref, node);
-      }}
+      ref={dialogRef}
       className={cx("dialog", className)}
       data-size={size === "lg" ? "lg" : undefined}
       aria-labelledby={parts.title || undefined}

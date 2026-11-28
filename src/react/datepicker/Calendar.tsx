@@ -4,7 +4,7 @@ import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
 import { useHydrated } from "../internal/platform.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { addDays, addMonths, clamp, fromISODate, monthGrid, monthOf, today, weekday, weekStart } from "./dates.js";
 
 /** A range of days as "YYYY-MM-DD" strings; "" is an open end. */
@@ -90,6 +90,7 @@ export function Calendar(props: CalendarProps) {
   const [hover, setHover] = useState("");
   const refocus = useRef(false);
   const root = useRef<HTMLDivElement>(null);
+  const rootRef = useMergedRefs(root, ref);
   const titleId = useId();
   const first = weekStartsOn ?? weekStart(locale);
   const phone = useSyncExternalStore(months > 1 ? watchPhone : (_: () => void) => () => {}, isPhone, () => false);
@@ -186,7 +187,7 @@ export function Calendar(props: CalendarProps) {
   const next = <IconButton size="xs" label={nextLabel} icon={NEXT} aria-disabled={nextOff || undefined} onClick={() => !nextOff && page(1)} />;
 
   return (
-    <div ref={mergeRefs(root, ref)} role="group" className={cx("calendar", className)} data-months={count > 1 ? count : undefined} {...rest}>
+    <div ref={rootRef} role="group" className={cx("calendar", className)} data-months={count > 1 ? count : undefined} {...rest}>
       {shown.map((month, k) => (
         <div key={k} className="calendar-month">
           <div className="calendar-head">

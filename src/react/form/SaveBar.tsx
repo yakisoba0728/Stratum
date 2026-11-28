@@ -3,7 +3,7 @@ import { Button } from "../button/index.js";
 import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing, reducedMotion, replayClass } from "../internal/motion.js";
 import { useIsMac } from "../internal/platform.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 
 export interface SaveBarMessages {
   /** `n` is the rolling count element. */
@@ -97,6 +97,7 @@ export function SaveBar({
   const m = { ...MESSAGES, ...messages };
   const mac = useIsMac();
   const bar = useRef<HTMLDivElement>(null);
+  const barRef = useMergedRefs(bar, ref);
   const [phase, setPhase] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [failure, setFailure] = useState<unknown>(null);
   const [guarding, setGuarding] = useState(false);
@@ -263,7 +264,7 @@ export function SaveBar({
       role="region"
       aria-label={m.region}
       {...rest}
-      ref={mergeRefs(bar, ref)}
+      ref={barRef}
       className={cx("savebar", className)}
       data-state={state}
       data-was={shown ? undefined : view.state}

@@ -3,7 +3,7 @@ import { IconButton } from "../button/index.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { optionText, useListbox, type ComboboxOption } from "./listbox.js";
 import { matchQuery } from "./match.js";
 
@@ -54,6 +54,7 @@ export function Combobox({
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
   const input = useRef<HTMLInputElement>(null);
+  const inputRef = useMergedRefs(input, ref);
   const announce = useRef(false);
   const readOnly = !!rest.readOnly;
   const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
@@ -141,7 +142,7 @@ export function Combobox({
           {...rest}
           {...lb.inputProps}
           {...field}
-          ref={mergeRefs(input, ref)}
+          ref={inputRef}
           value={text}
           onChange={(e) => {
             setText(e.target.value);

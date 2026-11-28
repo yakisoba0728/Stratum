@@ -2,7 +2,7 @@ import { Children, cloneElement, useCallback, useEffect, useRef, type HTMLAttrib
 import { cx } from "../internal/cx.js";
 import { focusIsQuiet } from "../internal/focus.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import type { OpenProps } from "../popover/place.js";
 
 export type Placement = "top" | "bottom" | "left" | "right";
@@ -268,8 +268,9 @@ export function Tooltip({ content, shortcut, placement = "top", disabled, open, 
   config.current = { content, shortcut, placement, disabled, open, onOpenChange };
 
   // Listeners follow the child's element: a new element (the child swapped, or re-rendered as another tag) is
-  // attached and the old one let go. The merged ref below is new every render, so React hands it null and then the
-  // same element on each commit; only a null that is still there a microtask later lets go.
+  // attached and the old one let go. The merged ref below changes when the child's own ref does (often an inline
+  // callback), so React hands it null and then the same element on such commits; only a null that is still there a
+  // microtask later lets go.
   const bind = useCallback(() => {
     const t = anchor.current;
     if (bound.current?.el === t) return;
@@ -323,6 +324,7 @@ export function Tooltip({ content, shortcut, placement = "top", disabled, open, 
   }
   if (rest.className && own.className) merged.className = cx(own.className as string, rest.className);
   if (rest.style && own.style) merged.style = { ...(own.style as object), ...rest.style };
+  const childRef = useMergedRefs(own.ref as Ref<HTMLElement>, ref, setAnchor);
   // `title` would show the browser's own tooltip on top of this one.
-  return cloneElement(child, { ...merged, title: undefined, ref: mergeRefs(child.props.ref as Ref<HTMLElement>, ref, setAnchor) });
+  return cloneElement(child, { ...merged, title: undefined, ref: childRef });
 }

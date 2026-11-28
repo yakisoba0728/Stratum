@@ -1,6 +1,6 @@
 import { cloneElement, useEffect, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactElement } from "react";
 import { returnFocus } from "../internal/focus.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { Menu, type MenuProps } from "../menu/index.js";
 import { place } from "../popover/place.js";
 
@@ -31,6 +31,7 @@ export interface ContextMenuProps extends Omit<MenuProps, "trigger" | "align"> {
  */
 export function ContextMenu({ trigger, label = "바로 가기 메뉴", children, onContextMenu, ref, ...rest }: ContextMenuProps) {
   const panel = useRef<HTMLDivElement>(null);
+  const panelRef = useMergedRefs(panel, ref);
   const anchor = useRef<HTMLSpanElement>(null);
   // Menu's own trigger ref, aimed by hand: the point for a pointer, the focused element for the keyboard.
   const aim = useRef<(node: HTMLElement | null) => void>(() => {});
@@ -157,7 +158,7 @@ export function ContextMenu({ trigger, label = "바로 가기 메뉴", children,
       {region}
       <Menu
         {...rest}
-        ref={mergeRefs(panel, ref)}
+        ref={panelRef}
         aria-label={label}
         onContextMenu={(e) => {
           onContextMenu?.(e);

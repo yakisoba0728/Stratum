@@ -6,7 +6,7 @@ import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing, reducedMotion, replayClass } from "../internal/motion.js";
 import { useControllable } from "../internal/controllable.js";
 import { topModal } from "../internal/layers.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { Button, IconButton } from "../button/index.js";
 
 // Same query as splitview.css: at or below it the pane is a full-screen sheet.
@@ -401,9 +401,10 @@ function SplitViewRoot({
     attempt: ctx.attempt, requestClose: ctx.requestClose, asking, keep: ctx.keep, discard: ctx.discard,
     hasTitle, markTitle: setHasTitle, navigation, refs,
   };
+  const rootRef = useMergedRefs(refs.root, ref);
   return (
     <div
-      ref={mergeRefs(refs.root, ref)}
+      ref={rootRef}
       className={cx("splitview", className)}
       data-state={open ? "open" : "closed"}
       style={{ ...style, "--splitview-w": `${width}px` } as CSSProperties}
@@ -417,9 +418,10 @@ function SplitViewRoot({
 /** The list side. It narrows while the pane opens; style its rows with `aria-current` on the open one. */
 function SplitViewList({ className, ref, ...rest }: ComponentProps<"div">) {
   const ctx = useCtx("List");
+  const listRef = useMergedRefs(ctx.refs.list, ref);
   return (
     <div
-      ref={mergeRefs(ctx.refs.list, ref)}
+      ref={listRef}
       className={cx("splitview-list", className)}
       inert={(ctx.open && ctx.narrow) || undefined}
       {...rest}
@@ -435,6 +437,7 @@ function SplitViewPane({
   const ctx = useCtx("Pane");
   const { open, narrow, refs, navigation: nav } = ctx;
   const paneId = idProp ?? ctx.ids.pane;
+  const paneRef = useMergedRefs(refs.pane, ref);
 
   // Content stays mounted (as last rendered while open) through the exit, then unmounts.
   const [mounted, setMounted] = useState(open);
@@ -583,7 +586,7 @@ function SplitViewPane({
           {/* The pane's own props come last: the sheet's role, focus target and swipe must not be replaced. */}
           <section
             {...rest}
-            ref={mergeRefs(refs.pane, ref)}
+            ref={paneRef}
             id={paneId}
             className={cx("splitview-pane", className)}
             tabIndex={-1}
@@ -665,6 +668,7 @@ function SplitViewPaneBody({ className, ...rest }: ComponentProps<"div">) {
 function SplitViewPaneFooter({ className, children, ref, ...rest }: ComponentProps<"footer">) {
   const ctx = useCtx("PaneFooter");
   const { asking, labels, refs } = ctx;
+  const footerRef = useMergedRefs(refs.footer, ref);
   const askRef = useRef<HTMLDivElement>(null);
   const askId = useId();
   const first = useRef(true);
@@ -724,7 +728,7 @@ function SplitViewPaneFooter({ className, children, ref, ...rest }: ComponentPro
   }, [ctx.open]);
   return (
     <footer
-      ref={mergeRefs(refs.footer, ref)}
+      ref={footerRef}
       className={cx("splitview-footer", className)}
       data-asking={asking ? "" : undefined}
       {...rest}

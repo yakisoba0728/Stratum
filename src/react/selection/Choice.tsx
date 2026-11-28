@@ -36,7 +36,6 @@ export const pop = (el: Element | null) =>
   el && animateOnce(el, "pop", [{ scale: 0.86 }, { scale: 1 }], { duration: duration("--dur-slow"), easing: easing("--ease-spring") });
 
 // Kept here under their old names: form imports them from this module.
-export { mergeRefs as setRefs } from "../internal/refs.js";
 export { useControllable } from "../internal/controllable.js";
 
 interface FrameProps extends ChoiceProps {

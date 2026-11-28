@@ -1,6 +1,6 @@
 // Shared anchoring for Menu and Popover: placement beside the trigger, open state from the native toggle events,
 // focus return, and the trigger props (popovertarget). Tooltip reads `focusIsQuiet` so a returned focus doesn't pop it.
-import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type Ref } from "react";
+import { cloneElement, isValidElement, useCallback, useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type Ref } from "react";
 import { returnFocus } from "../internal/focus.js";
 import { dropsAtOnce, easing, ms } from "../internal/motion.js";
 import { mergeRefs } from "../internal/refs.js";
@@ -63,6 +63,7 @@ export function renderTrigger(trigger: Trigger, props: TriggerProps): ReactNode 
   if (typeof trigger === "function") return trigger(props);
   if (!isValidElement<Record<string, unknown>>(trigger)) return trigger;
   const own = trigger.props;
+  // Not a hook (a render-prop trigger skips this), so the merged ref is made here: it changes with the element's own ref.
   return cloneElement(trigger, { ...props, id: (own.id as string) ?? props.id, ref: mergeRefs(own.ref as Ref<HTMLElement>, props.ref) });
 }
 
@@ -197,10 +198,10 @@ export function useAnchored(align: Align, onToggle?: (open: boolean, panel: HTML
   // Every render, not only when the prop changes: a toggle the parent refused is put back.
   useEffect(() => sync(options.open));
 
+  // Stable, so a component merging it with its own ref (useMergedRefs) keeps one callback across renders.
+  const setTrigger = useCallback((node: HTMLElement | null) => void (triggerRef.current = node), []);
   const triggerProps: TriggerProps = {
-    ref: (node: HTMLElement | null) => {
-      triggerRef.current = node;
-    },
+    ref: setTrigger,
     id: triggerId,
     popoverTarget: id,
     "aria-expanded": open,

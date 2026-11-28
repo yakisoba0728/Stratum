@@ -2,7 +2,7 @@ import { cloneElement, createContext, isValidElement, useContext, useEffect, use
 import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
 import { useControllable } from "../internal/controllable.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { Dialog, DialogDescription, DialogTitle, type DialogProps } from "../dialog/index.js";
 
 const CloseContext = createContext<() => void>(() => {});
@@ -30,6 +30,7 @@ const X = () => (
 function DrawerRoot({ side = "end", size = "md", open: openProp, defaultOpen = false, onOpenChange, dismissible = true, className, children, ref, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, ...rest }: DrawerProps) {
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
   const el = useRef<HTMLDialogElement | null>(null);
+  const elRef = useMergedRefs(el, ref);
   const drag = useRef<{ id: number; y: number; dy: number; vy: number; t: number; on: boolean } | null>(null);
   const close = () => setOpen(false);
 
@@ -68,7 +69,7 @@ function DrawerRoot({ side = "end", size = "md", open: openProp, defaultOpen = f
   return (
     <Dialog
       {...rest}
-      ref={mergeRefs(el, ref)}
+      ref={elRef}
       open={open}
       onOpenChange={setOpen}
       dismissible={dismissible}
@@ -115,6 +116,7 @@ function DrawerDescription({ className, ...rest }: ComponentProps<"p">) {
 /** Takes the room between header and footer and scrolls on its own (then it is a tab stop, so keys can scroll it). */
 function DrawerBody({ className, ref, ...rest }: ComponentProps<"div">) {
   const body = useRef<HTMLDivElement>(null);
+  const bodyRef = useMergedRefs(body, ref);
   useEffect(() => {
     const b = body.current;
     if (!b || typeof ResizeObserver !== "function") return;
@@ -132,7 +134,7 @@ function DrawerBody({ className, ref, ...rest }: ComponentProps<"div">) {
     mo?.observe(b, { childList: true });
     return () => { ro.disconnect(); mo?.disconnect(); };
   }, []);
-  return <div ref={mergeRefs(body, ref)} className={cx("drawer-body", className)} {...rest} />;
+  return <div ref={bodyRef} className={cx("drawer-body", className)} {...rest} />;
 }
 
 /** A row of actions pinned to the bottom. Put the primary action last. */

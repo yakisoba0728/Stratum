@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentProps, type HTMLAttributes, type ReactNode, type Ref } from "react";
+import { useEffect, useLayoutEffect, useRef, type ComponentProps, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { cx } from "../internal/cx.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
 import { useChange, useShell } from "./AppShell.js";
 import { enter, still } from "./motion.js";
@@ -72,7 +72,7 @@ export function PageHeader({ title, description, breadcrumb, actions, tabs, clas
   // (scroll-padding-top in shell.css reads this height). An effect, not a layout effect: the shell attaches its main
   // element after the page inside it has run its layout effects.
   const header = useRef<HTMLElement>(null);
-  const headerRef = useMemo(() => mergeRefs(header, ref), [ref]);
+  const headerRef = useMergedRefs(header, ref);
   const scroller = shell?.main;
   useEffect(() => {
     const m = scroller?.current, h = header.current!;
@@ -145,6 +145,7 @@ export interface PageTransitionProps extends ComponentProps<"div"> {
 /** Page content that enters with a short fade and rise when `page` changes, its rows staggered. */
 export function PageTransition({ page, stagger = "[data-stagger] > *", className, ref, ...rest }: PageTransitionProps) {
   const el = useRef<HTMLDivElement>(null);
+  const elRef = useMergedRefs(el, ref);
   const shell = useShell();
   useChange(page, () => {
     const m = shell?.main.current;
@@ -152,5 +153,5 @@ export function PageTransition({ page, stagger = "[data-stagger] > *", className
     if (still()) return;
     enter(el.current!, [...el.current!.querySelectorAll(stagger)], "page");
   });
-  return <div {...rest} ref={mergeRefs(el, ref)} className={cx("page-content", className)} />;
+  return <div {...rest} ref={elRef} className={cx("page-content", className)} />;
 }

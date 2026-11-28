@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
 import { topModal } from "../internal/layers.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { still } from "./motion.js";
 
 /** Renders a link: given the anchor props (href, className, children, aria-*, onClick, ref), returns your router's link. */
@@ -261,10 +261,11 @@ export function AppShell({
     () => ({ rail, setRail, phone, open, setOpen, renderLink, main, setHeading, shortcut }),
     [rail, setRail, phone, open, setOpen, renderLink, setHeading, shortcut],
   );
+  const rootRef = useMergedRefs(root, ref);
 
   return (
     <ShellContext value={ctx}>
-      <div ref={mergeRefs(root, ref)} className={cx("shell", className)} data-rail={rail ? "" : undefined} data-open={open ? "" : undefined} {...rest}>
+      <div ref={rootRef} className={cx("shell", className)} data-rail={rail ? "" : undefined} data-open={open ? "" : undefined} {...rest}>
         <div
           ref={side}
           id={sideId}

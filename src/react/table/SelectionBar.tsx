@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
 import { reducedMotion } from "../internal/motion.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { canAnimate, focusHere, IN, ms, OUT, play } from "./play.js";
 
 export interface SelectionBarProps extends ComponentProps<"div"> {
@@ -57,6 +57,7 @@ export function SelectionBar({ count, label = "선택한 항목", unit = "개 �
 
   // Closing turns the bar inert, and the browser would drop focus held inside to <body>.
   const self = useRef<HTMLDivElement>(null);
+  const selfRef = useMergedRefs(self, ref);
   const wasOpen = useRef(open);
   useLayoutEffect(() => {
     const was = wasOpen.current, bar = self.current;
@@ -74,7 +75,7 @@ export function SelectionBar({ count, label = "선택한 항목", unit = "개 �
   }, [open]);
 
   return (
-    <div ref={mergeRefs(self, ref)} role="region" aria-label={label} className={cx("selection-bar", className)} data-state={open ? "open" : "closed"} inert={!open || undefined} {...rest}>
+    <div ref={selfRef} role="region" aria-label={label} className={cx("selection-bar", className)} data-state={open ? "open" : "closed"} inert={!open || undefined} {...rest}>
       <span className="selection-bar-count" aria-live="polite" aria-atomic="true">
         <span className="selection-bar-roll" ref={roll}><span>{shown}</span></span>
         {unit}

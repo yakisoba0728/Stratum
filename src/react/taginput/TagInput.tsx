@@ -5,7 +5,7 @@ import { Reveal, shake, useFieldContext, useFieldControl } from "../form/Field.j
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 
 export interface TagInputProps extends Omit<ComponentProps<"input">, "value" | "defaultValue" | "onChange" | "size" | "type" | "children" | "prefix" | "required"> {
   value?: string[];
@@ -222,10 +222,12 @@ export function TagInput({
     }
   };
 
+  const inputRef = useMergedRefs(input, ref);
+  const boxRef = useMergedRefs(box, lb.anchor);
   return (
     <>
       <div
-        ref={mergeRefs(box, lb.anchor)}
+        ref={boxRef}
         className={cx("field-control field-box tag-input", size === "sm" && "control-sm", className)}
         style={style}
         data-ready={ready || undefined}
@@ -269,7 +271,7 @@ export function TagInput({
           {...field}
           required={undefined}
           aria-required={field.required || undefined}
-          ref={mergeRefs(input, ref)}
+          ref={inputRef}
           readOnly={locked || readOnly}
           aria-invalid={error ? true : field["aria-invalid"]}
           aria-describedby={cx(field["aria-describedby"], error && errorId, full && maxId) || undefined}

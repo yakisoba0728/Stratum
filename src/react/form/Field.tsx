@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, u
 import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { hasContent } from "../internal/content.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 
 export interface FieldContextValue {
   /** The control's id (the label points at it). */
@@ -117,6 +117,7 @@ export function Field({ label, description, error, required, disabled, htmlFor, 
   const uid = useId();
   const id = htmlFor ?? `${uid}c`;
   const root = useRef<HTMLDivElement>(null);
+  const rootRef = useMergedRefs(root, ref);
   const [aside, setAside] = useState<HTMLElement | null>(null);
   const [native, setNative] = useState("");
   // How a changed native message is announced. A blur or a submit reveals it as an alert; after that it follows the
@@ -197,7 +198,7 @@ export function Field({ label, description, error, required, disabled, htmlFor, 
   };
 
   return (
-    <div ref={mergeRefs(root, ref)} className={cx("field", className)} {...rest}>
+    <div ref={rootRef} className={cx("field", className)} {...rest}>
       {hasContent(label) && (
         <label
           id={labelId}

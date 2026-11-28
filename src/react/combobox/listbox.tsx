@@ -48,7 +48,7 @@ export function useListbox(c: ListboxConfig) {
   const pointed = useRef(false);
   const hl = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const { id, panelRef, triggerRef, openRef, open } = useAnchored("start", (now) => {
+  const { id, panelRef, triggerRef, openRef, open, triggerProps } = useAnchored("start", (now) => {
     if (now) return;
     setWant(false);
     setActive(null);
@@ -185,7 +185,7 @@ export function useListbox(c: ListboxConfig) {
     },
     keyDown,
     /** Ref callback for the element the list lines up under. */
-    anchor: (node: HTMLElement | null) => void (triggerRef.current = node),
+    anchor: triggerProps.ref,
     inputProps: {
       role: "combobox",
       "aria-expanded": open,

@@ -1,5 +1,5 @@
 import {
-  Children, createContext, isValidElement, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
+  Children, createContext, isValidElement, useContext, useEffect, useId, useLayoutEffect, useRef, useState,
   type ComponentProps, type HTMLAttributes, type MouseEvent, type ReactElement, type ReactNode, type Ref, type RefObject,
 } from "react";
 import { flushSync } from "react-dom";
@@ -7,7 +7,7 @@ import { IconButton } from "../button/index.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { useIsMac } from "../internal/platform.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { Tooltip } from "../tooltip/index.js";
 import { useChange, useShell } from "./AppShell.js";
 import { hoverOff, hoverOn, place, sync } from "./motion.js";
@@ -109,6 +109,7 @@ function NavSearch({
   const nav = useNav("Nav.Search");
   const shell = useShell();
   const input = useRef<HTMLInputElement>(null);
+  const inputRef = useMergedRefs(input, ref);
   const mac = useIsMac();
   const shortcut = shortcutProp ?? (mac ? "⌘K" : "Ctrl K");
   // The items read the query from the Nav, so the field's value (controlled or not) is mirrored there.
@@ -143,7 +144,7 @@ function NavSearch({
             placeholder={placeholder}
             autoComplete="off"
             {...rest}
-            ref={mergeRefs(input, ref)}
+            ref={inputRef}
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -172,7 +173,7 @@ function NavList({ className, children, onKeyDown, onFocus, onPointerOver, onPoi
   const rail = !!shell?.rail, phone = !!shell?.phone;
   const roving = useRef<HTMLElement | null>(null);
   // Stable, so the list ref never reads null while the items' layout effects run (a new callback is re-attached after them).
-  const listRef = useMemo(() => mergeRefs(nav.list, ref), [nav.list, ref]);
+  const listRef = useMergedRefs(nav.list, ref);
   const lastCurrent = useRef<HTMLElement | null>(null);
 
   // The tab stop follows the current item when it changes, else stays where focus last was.

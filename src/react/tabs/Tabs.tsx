@@ -3,7 +3,7 @@ import {
   type ComponentProps, type ReactNode, type RefObject,
 } from "react";
 import { cx } from "../internal/cx.js";
-import { setRef } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { useDocumentLang } from "../internal/platform.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
 import { arrowKey, edges, hover, place, reveal, still, swapPanels } from "./motion.js";
@@ -149,10 +149,11 @@ export interface TabsListProps extends ComponentProps<"div"> {
 function TabsList({ className, children, ref, onKeyDown, onPointerOver, onPointerLeave, onScroll, ...rest }: TabsListProps) {
   const ctx = useTabs("Tabs.List");
   const row = useRef<HTMLDivElement>(null);
+  const rowRef = useMergedRefs(row, ref);
   useIndicator(row, ctx.value, ctx, { scroll: true });
   return (
     <div
-      ref={(el) => { row.current = el; setRef(ref, el); }}
+      ref={rowRef}
       role="tablist"
       aria-orientation="horizontal"
       className={cx("tabs-list", className)}
@@ -309,6 +310,7 @@ export function SegmentedControl({ options, value: controlled, defaultValue, onV
     onValueChange?.(v);
   };
   const row = useRef<HTMLDivElement>(null);
+  const rowRef = useMergedRefs(row, ref);
   useIndicator(row, value, tabs, {});
 
   // The thumb gives a little while a segment is held down.
@@ -321,7 +323,7 @@ export function SegmentedControl({ options, value: controlled, defaultValue, onV
 
   return (
     <div
-      ref={(el) => { row.current = el; setRef(ref, el); }}
+      ref={rowRef}
       role={tabs ? "tablist" : "group"}
       className={cx("segmented", size === "sm" && "segmented-sm", className)}
       onKeyDown={(e) => {

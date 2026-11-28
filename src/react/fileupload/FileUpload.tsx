@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type ComponentProps, type DragEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { useControllable } from "../internal/controllable.js";
 import { useFormReset } from "../internal/reset.js";
 import { hasContent } from "../internal/content.js";
@@ -102,6 +102,7 @@ export function FileUpload({
   const [over, setOver] = useState(false);
   const depth = useRef(0);
   const el = useRef<HTMLInputElement>(null);
+  const inputRef = useMergedRefs(el, ref);
   const zone = useRef<HTMLLabelElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const focusAt = useRef<number | null>(null);
@@ -252,7 +253,7 @@ export function FileUpload({
         <input
           {...input}
           {...field}
-          ref={mergeRefs(el, ref)}
+          ref={inputRef}
           type="file"
           className="dropzone-input"
           accept={accept}

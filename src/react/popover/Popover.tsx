@@ -3,7 +3,7 @@ import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { Tooltip } from "../tooltip/Tooltip.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { renderTrigger, useAnchored, type Align, type OpenProps, type Trigger } from "./place.js";
 
 const PopoverContext = createContext("");
@@ -83,12 +83,13 @@ export function Popover({ trigger, content, title, footer, align = "end", closeL
     ro.observe(box);
     return () => ro.disconnect();
   }, [panelRef, openRef]);
+  const setPanel = useMergedRefs(panelRef, ref);
 
   return (
     <>
       {renderTrigger(trigger, { ...triggerProps, "aria-haspopup": "dialog" })}
       <div
-        ref={mergeRefs(panelRef, ref)}
+        ref={setPanel}
         id={id}
         popover="auto"
         role="dialog"

@@ -2,7 +2,7 @@ import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ComponentPro
 import { cx } from "../internal/cx.js";
 import { reducedMotion } from "../internal/motion.js";
 import { useDocumentLang } from "../internal/platform.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { canAnimate, focusHere, ms, OUT, play } from "./play.js";
 import { drop, merge, type Item } from "./rows.js";
 
@@ -134,6 +134,7 @@ export function DataTable<T>({
   const listRef = useRef(list);
   const els = useRef(new Map<RowId, HTMLDivElement>());
   const root = useRef<HTMLDivElement>(null);
+  const rootRef = useMergedRefs(root, ref);
   const grid = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const doomed = useRef<Set<RowId> | null>(null);
@@ -423,7 +424,7 @@ export function DataTable<T>({
 
   return (
     <div
-      ref={mergeRefs(root, ref)}
+      ref={rootRef}
       className={cx("data-table", className)}
       data-density={density}
       tabIndex={scrollStop ? 0 : undefined}

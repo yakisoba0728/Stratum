@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { cx } from "../internal/cx.js";
 import { useControllable } from "../internal/controllable.js";
 import { focusIsQuiet, returnFocus } from "../internal/focus.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { place, type Align, type OpenProps } from "../popover/place.js";
 import { focusables } from "../shell/AppShell.js";
 
@@ -42,6 +42,7 @@ export function HoverCard({ children, content, align = "start", openDelay = 500,
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
   const trigger = useRef<HTMLElement | null>(null);
   const card = useRef<HTMLDivElement>(null);
+  const cardRef = useMergedRefs(card, ref);
   const timer = useRef(0);
   const hovering = useRef(false);
   const autoId = useId();
@@ -134,11 +135,12 @@ export function HoverCard({ children, content, align = "start", openDelay = 500,
 
   const child = Children.only(children) as ReactElement<Handlers>;
   const own = child.props;
+  const triggerRef = useMergedRefs(own.ref, trigger);
   const both = <E,>(a: ((e: E) => void) | undefined, b: (e: E) => void) => (e: E) => { a?.(e); b(e); };
   return (
     <>
       {cloneElement(child, {
-        ref: mergeRefs(own.ref, (n: HTMLElement | null) => void (trigger.current = n)),
+        ref: triggerRef,
         onPointerEnter: both(own.onPointerEnter, enter),
         onPointerLeave: both(own.onPointerLeave, leave),
         onFocus: both(own.onFocus, focusIn),
@@ -148,7 +150,7 @@ export function HoverCard({ children, content, align = "start", openDelay = 500,
       {host &&
         createPortal(
           <div
-            ref={mergeRefs(card, ref)}
+            ref={cardRef}
             id={cardId}
             popover="manual"
             className={cx("hovercard", className)}

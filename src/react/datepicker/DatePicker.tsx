@@ -4,7 +4,7 @@ import { useFieldContext, useFieldControl } from "../form/Field.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { flushSync } from "react-dom";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { Popover } from "../popover/index.js";
 import { Calendar, type DateRange } from "./Calendar.js";
 import { parseISODate } from "./dates.js";
@@ -193,6 +193,7 @@ export function DatePicker({
   const [open, setOpen] = useState(false);
   const [blurred, setBlurred] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const inputRef = useMergedRefs(input, ref);
   const announce = useRef(false);
   const { day, problem } = useDayText({ min, max, isDateDisabled, invalidMessage, unavailableMessage });
   const message = problem(text);
@@ -236,7 +237,7 @@ export function DatePicker({
           placeholder={placeholder}
           {...rest}
           {...field}
-          ref={mergeRefs(input, ref)}
+          ref={inputRef}
           className="field-input"
           // Inside a Field, the Field decides when the error shows.
           aria-invalid={field["aria-invalid"] ?? ((!ctx && blurred && !!message) || undefined)}
@@ -295,6 +296,7 @@ export function DateRangePicker({
   const [open, setOpen] = useState(false);
   const [blurred, setBlurred] = useState(false);
   const startInput = useRef<HTMLInputElement>(null);
+  const startRef = useMergedRefs(startInput, ref);
   const endInput = useRef<HTMLInputElement>(null);
   const announce = useRef(false);
   const { day, problem } = useDayText({ min, max, isDateDisabled, invalidMessage, unavailableMessage });
@@ -368,7 +370,7 @@ export function DateRangePicker({
       disabled={field.disabled || rest.readOnly}
       inputs={
         <>
-          <input {...shared(0, startLabel, startMessage)} ref={mergeRefs(startInput, ref)} name={startName} />
+          <input {...shared(0, startLabel, startMessage)} ref={startRef} name={startName} />
           <span className="datepicker-dash" aria-hidden>–</span>
           <input {...shared(1, endLabel, endMessage)} ref={endInput} id={endId} name={endName} />
         </>

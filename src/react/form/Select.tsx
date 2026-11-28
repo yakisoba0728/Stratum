@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type ComponentProps, type Key
 import { cx } from "../internal/cx.js";
 import { useAnchored } from "../popover/place.js";
 import { useControllable } from "../internal/controllable.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import { matchesTypeahead } from "../internal/typeahead.js";
 import { useFieldContext, useFieldControl } from "./Field.js";
@@ -156,6 +156,7 @@ export function Select({
 
   const chosen = options.find((o) => o.value === value);
   const activeIndex = options.findIndex((o) => o.value === active);
+  const setTrigger = useMergedRefs(triggerProps.ref, ref);
   return (
     <>
       <button
@@ -173,7 +174,7 @@ export function Select({
         onKeyUp={(e) => { onKeyUp?.(e); if (e.key === " ") e.preventDefault(); }}
         {...rest}
         id={buttonId}
-        ref={mergeRefs(triggerProps.ref, ref)}
+        ref={setTrigger}
         aria-describedby={field["aria-describedby"]}
         aria-invalid={field["aria-invalid"]}
         disabled={field.disabled}

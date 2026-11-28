@@ -4,7 +4,7 @@ import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { useIsMac } from "../internal/platform.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import { setNativeValue, useFieldContext, useFieldControl } from "./Field.js";
 
@@ -89,6 +89,7 @@ export function Textarea({ limit, limitMessage = (over, max) => `${max}자를 �
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
   const el = useRef<HTMLTextAreaElement>(null);
+  const elRef = useMergedRefs(el, ref);
   const mirror = useRef<HTMLTextAreaElement>(null);
   const count = useRef<HTMLSpanElement>(null);
   const [ownLength, setOwnLength] = useState(() => String(rest.defaultValue ?? "").length);
@@ -147,7 +148,7 @@ export function Textarea({ limit, limitMessage = (over, max) => `${max}자를 �
   return (
     <>
       <textarea
-        ref={mergeRefs(el, ref)}
+        ref={elRef}
         className={cx("field-control field-textarea", className)}
         rows={minRows}
         onChange={(e) => {
@@ -176,6 +177,7 @@ export interface SearchInputProps extends Omit<InputProps, "type" | "prefix" | "
 export function SearchInput({ size = "md", shortcut, clearLabel = "검색어 지우기", onClear, placeholder = "검색", className, style, onChange, onKeyDown, ref, ...rest }: SearchInputProps) {
   const field = useFieldControl(rest);
   const input = useRef<HTMLInputElement>(null);
+  const inputRef = useMergedRefs(input, ref);
   const [own, setOwn] = useState(() => String(rest.defaultValue ?? "") !== "");
   const filled = rest.value !== undefined ? String(rest.value) !== "" : own;
   const mac = useIsMac();
@@ -208,7 +210,7 @@ export function SearchInput({ size = "md", shortcut, clearLabel = "검색어 지
     <Box size={size} kind="field-search" className={className} style={style} filled={filled}>
       {SEARCH}
       <input
-        ref={mergeRefs(input, ref)}
+        ref={inputRef}
         type="search"
         className="field-input"
         placeholder={placeholder}
@@ -262,6 +264,7 @@ export interface PasswordInputProps extends Omit<InputProps, "type" | "suffix"> 
 export function PasswordInput({ size = "md", prefix, revealLabel = "비밀번호 보기", capsLockMessage = "Caps Lock이 켜져 있습니다.", className, style, onKeyDown, onKeyUp, onBlur, ref, ...rest }: PasswordInputProps) {
   const field = useFieldControl(rest);
   const input = useRef<HTMLInputElement>(null);
+  const inputRef = useMergedRefs(input, ref);
   const [shown, setShown] = useState(false);
   const [caps, setCaps] = useState(false);
   // Each time the warning turns on its text is a new node, so the status region announces it again.
@@ -283,7 +286,7 @@ export function PasswordInput({ size = "md", prefix, revealLabel = "비밀번호
       <Box size={size} className={className} style={style}>
         {affix(prefix)}
         <input
-          ref={mergeRefs(input, ref)}
+          ref={inputRef}
           type={shown ? "text" : "password"}
           className="field-input"
           spellCheck={false}
@@ -343,6 +346,7 @@ export function NumberInput({
 }: NumberInputProps) {
   const field = useFieldControl(rest);
   const input = useRef<HTMLInputElement>(null);
+  const inputRef = useMergedRefs(input, ref);
   const hold = useRef(0);
   const [text, setText] = useState(() => (value ?? defaultValue)?.toString() ?? "");
   const [initial] = useState(() => (value !== undefined ? value : defaultValue));
@@ -430,7 +434,7 @@ export function NumberInput({
     <Box size={size} kind="field-number" className={className} style={style}>
       {affix(prefix)}
       <input
-        ref={mergeRefs(input, ref)}
+        ref={inputRef}
         className="field-input"
         inputMode={step % 1 || (min ?? 0) < 0 ? "decimal" : "numeric"}
         role="spinbutton"

@@ -3,7 +3,7 @@ import { cx } from "../internal/cx.js";
 import { matchesTypeahead } from "../internal/typeahead.js";
 import { duration, reducedMotion, replayClass } from "../internal/motion.js";
 import { returnFocus } from "../internal/focus.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { renderTrigger, useAnchored, type Align, type OpenProps, type Trigger } from "../popover/place.js";
 
 type Select = (item: HTMLElement, onSelect?: () => void) => void;
@@ -157,12 +157,13 @@ export function Menu({ trigger, align = "start", children, open, defaultOpen, on
     const it = (e.target as Element).closest<HTMLElement>(ITEMS);
     if (it && !it.hasAttribute("data-current")) current(it);
   };
+  const setPanel = useMergedRefs(panelRef, ref);
 
   return (
     <>
       {renderTrigger(trigger, { ...triggerProps, "aria-haspopup": "menu" })}
       <div
-        ref={mergeRefs(panelRef, ref)}
+        ref={setPanel}
         id={id}
         popover="auto"
         role="menu"

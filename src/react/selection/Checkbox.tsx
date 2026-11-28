@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { cx } from "../internal/cx.js";
 import { duration, reducedMotion } from "../internal/motion.js";
 import { useFormReset } from "../internal/reset.js";
-import { ChoiceRow, hasContent, pop, setRefs, useControllable, useGroupText, useShake, type ChoiceProps } from "./Choice.js";
+import { ChoiceRow, hasContent, pop, useControllable, useGroupText, useShake, type ChoiceProps } from "./Choice.js";
+import { useMergedRefs } from "../internal/refs.js";
 
 export interface CheckboxProps extends ChoiceProps {
   /** Shows a bar instead of the tick ("some selected"); the input reports `mixed`. */
@@ -27,6 +28,7 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
 export function Checkbox({ indeterminate = false, onCheckedChange, onChange, ref, ...props }: CheckboxProps) {
   const group = useContext(Group);
   const input = useRef<HTMLInputElement>(null);
+  const inputRef = useMergedRefs(input, ref);
   const box = useRef<HTMLSpanElement>(null);
   const value = props.value == null ? undefined : String(props.value);
   const grouped = group && value !== undefined ? group : null;
@@ -57,7 +59,7 @@ export function Checkbox({ indeterminate = false, onCheckedChange, onChange, ref
       {...props}
       kind="check"
       type="checkbox"
-      ref={setRefs(input, ref)}
+      ref={inputRef}
       name={props.name ?? grouped?.name}
       checked={checked}
       onChange={(e) => {
