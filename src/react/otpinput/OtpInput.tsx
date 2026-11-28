@@ -204,6 +204,11 @@ export function OtpInput({
         onKeyDown={(ev) => {
           lastKey.current = ev.key;
           onKeyDown?.(ev);
+          // Home/End go to the first box and the first empty one on every platform (macOS doesn't move the caret).
+          if (!ev.defaultPrevented && (ev.key === "Home" || ev.key === "End") && !ev.shiftKey && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
+            ev.preventDefault();
+            place(ev.key === "Home" ? 0 : length);
+          }
         }}
         onSelect={(ev) => {
           sync();
