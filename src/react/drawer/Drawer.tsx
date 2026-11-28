@@ -118,12 +118,19 @@ function DrawerBody({ className, ref, ...rest }: ComponentProps<"div">) {
   useEffect(() => {
     const b = body.current;
     if (!b || typeof ResizeObserver !== "function") return;
-    const ro = new ResizeObserver(() => {
+    const check = () => {
       if (b.scrollHeight > b.clientHeight + 1) b.tabIndex = 0;
       else b.removeAttribute("tabindex");
-    });
+    };
+    const ro = new ResizeObserver(check);
     for (const el of [b, ...b.children]) ro.observe(el);
-    return () => ro.disconnect();
+    // The body's own box doesn't grow with its content (it scrolls), so rows added or removed later are watched too.
+    const mo = typeof MutationObserver === "function" ? new MutationObserver((records) => {
+      for (const r of records) r.addedNodes.forEach((n) => n instanceof Element && ro.observe(n));
+      check();
+    }) : null;
+    mo?.observe(b, { childList: true });
+    return () => { ro.disconnect(); mo?.disconnect(); };
   }, []);
   return <div ref={mergeRefs(body, ref)} className={cx("drawer-body", className)} {...rest} />;
 }

@@ -129,9 +129,10 @@
   .dialog[aria-busy="true"]::before { width: 100%; animation: none; opacity: 0.6; }
 }
 :root[data-motion="reduce"] .dialog { --dialog-scale: 1; --dialog-enter-y: 0px; --dialog-exit-y: 0px; }
-/* The JS timings read 0 in this mode, so the CSS must change at once too (base.css only covers the media query).
+/* The JS timings read 0 in this mode, so the CSS must change at once too (base.css only covers the media query); 0s,
+   not 0.01ms, for the same reason as base.css: a transition waiting to start paints the old value for a frame or two.
    Pseudo-elements stay out of :is() (it never matches them). */
-:root[data-motion="reduce"] .dialog, :root[data-motion="reduce"] .dialog::backdrop { transition-duration: 0.01ms; }
+:root[data-motion="reduce"] .dialog, :root[data-motion="reduce"] .dialog::backdrop { transition-duration: 0s; }
 /* Busy marks inside keep turning, slowed by their own CSS (the same list base.css exempts). */
 :root[data-motion="reduce"] .dialog *:not(.spinner, .progress-circle > svg, .progress[data-state="indeterminate"] > .progress-bar, .btn-spinner, .toast-spin, .savebar-spin, .combobox-spinner), :root[data-motion="reduce"] .dialog *::after { animation: none !important; }
 :root[data-motion="reduce"] .dialog[aria-busy="true"]::before { width: 100%; animation: none; opacity: 0.6; }

@@ -105,4 +105,28 @@ describe("Drawer", () => {
     expect(d.querySelector(".drawer-handle")).toHaveAttribute("aria-hidden", "true");
     expect(screen.queryByRole("button", { name: "닫기" })).toBeNull();
   });
+
+  it("the body becomes a tab stop when rows added later make it overflow, and stops being one when they go", async () => {
+    // jsdom has no layout: the body "overflows" once it holds more than three rows, and observed sizes report at once.
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(private cb: () => void) {}
+      observe() { this.cb(); }
+      unobserve() {}
+      disconnect() {}
+    });
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => <p key={i}>알림 {i + 1}</p>);
+    const ui = (n: number) => <Drawer defaultOpen><Drawer.Header><Drawer.Title>알림</Drawer.Title></Drawer.Header><Drawer.Body data-testid="body">{rows(n)}</Drawer.Body></Drawer>;
+    const { rerender } = render(ui(2));
+    const body = screen.getByTestId("body");
+    Object.defineProperty(body, "clientHeight", { get: () => 300 });
+    Object.defineProperty(body, "scrollHeight", { get: () => (body.children.length > 3 ? 600 : 300) });
+    expect(body).not.toHaveAttribute("tabindex");
+    rerender(ui(6));
+    await act(async () => {});
+    expect(body).toHaveAttribute("tabindex", "0");
+    rerender(ui(1));
+    await act(async () => {});
+    expect(body).not.toHaveAttribute("tabindex");
+    vi.unstubAllGlobals();
+  });
 });

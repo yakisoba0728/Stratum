@@ -68,7 +68,8 @@ export interface DialogProps extends Omit<ComponentProps<"dialog">, "open"> {
   /** Called with false when the user asks to close (Escape, backdrop click, a native `<form method="dialog">`). */
   onOpenChange?: (open: boolean) => void;
   size?: "md" | "lg";
-  /** When false, Escape and backdrop clicks are refused with a small nudge instead of closing (e.g. while work runs). */
+  /** When false, Escape, backdrop clicks and `<form method="dialog">` submits are refused with a small nudge instead of
+   * closing (e.g. while work runs). */
   dismissible?: boolean;
 }
 
@@ -207,7 +208,31 @@ function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, size = 
       request();
     };
     const onCancel = (e: Event) => { e.preventDefault(); request(); };
-    const onClose = () => { if (latest.current.open && !el.open) latest.current.setOpen(false); };
+    // A `<form method="dialog">` would close it natively, past `dismissible` and a parent that keeps it open: it asks
+    // instead, and the exit plays like any other close. Heard on the document, after the form's own onSubmit, so one
+    // that calls preventDefault (validation, its own save) still keeps it open. The button's value becomes returnValue.
+    const onSubmit = (e: SubmitEvent) => {
+      const form = e.target as HTMLFormElement, by = e.submitter as HTMLButtonElement | null;
+      const method = by?.hasAttribute("formmethod") ? by.formMethod : form.method;
+      if (e.defaultPrevented || method !== "dialog" || form.closest("dialog") !== el) return;
+      e.preventDefault();
+      if (latest.current.dismissible && by?.hasAttribute("value")) el.returnValue = by.value;
+      request();
+    };
+    // Closed natively all the same (a close request the browser wouldn't let us cancel, Android Back, form.submit()):
+    // it asks like Escape does, and while the answer is still open it is put back, so it never sits closed with `open`
+    // true (the scroll lock, the modal stack and a later reopen all follow `open`). The answer lands before a 0ms timer.
+    const reopen = () => {
+      if (!latest.current.open || el.open || !el.isConnected) return;
+      el.showModal();
+      el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    };
+    const onClose = () => {
+      if (!latest.current.open || el.open) return;
+      if (!latest.current.dismissible) return void (reopen(), nudge());
+      latest.current.setOpen(false);
+      setTimeout(reopen);
+    };
     // Backdrop click closes; a drag that starts inside (text selection) does not.
     let downOutside = false;
     const outside = (e: MouseEvent) => {
@@ -223,6 +248,7 @@ function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, size = 
     document.addEventListener("keydown", onKey);
     el.addEventListener("cancel", onCancel);
     el.addEventListener("close", onClose);
+    document.addEventListener("submit", onSubmit);
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("click", onClick);
     el.addEventListener("scroll", onScroll, { capture: true, passive: true });
@@ -230,6 +256,7 @@ function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, size = 
       document.removeEventListener("keydown", onKey);
       el.removeEventListener("cancel", onCancel);
       el.removeEventListener("close", onClose);
+      document.removeEventListener("submit", onSubmit);
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("click", onClick);
       el.removeEventListener("scroll", onScroll, { capture: true });

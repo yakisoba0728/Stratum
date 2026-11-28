@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "../button/index.js";
 import { useControllable } from "../internal/controllable.js";
 import { animateOnce, duration, easing, replayClass } from "../internal/motion.js";
@@ -51,27 +51,34 @@ export function ConfirmDialog({
   const doneBtn = useRef<HTMLButtonElement>(null);
   const fieldId = useId();
   const matches = requireText === undefined || typed.trim() === requireText;
+  // Counts closes: an onConfirm still running from an earlier opening must not close, error or swap the next one.
+  const opening = useRef(0);
+  useLayoutEffect(() => { if (!open) opening.current++; }, [open]);
 
   useEffect(() => { if (done) doneBtn.current?.focus(); }, [done]);
 
   const confirm = async () => {
     if (busy || !matches) return;
+    const at = opening.current, stale = () => at !== opening.current;
     setError(null);
     try {
       const result = onConfirm?.();
       if (isThenable(result)) { setBusy(true); await result; }
     } catch (e) {
+      if (stale()) return;
       setBusy(false);
       setError(e instanceof Error && e.message ? e.message : errorMessage);
       // Enter in the phrase field (disabled while busy) dropped focus; give it to the button so the retry is one key away.
       if (document.activeElement === document.body) requestAnimationFrame(() => confirmBtn.current?.focus());
       return;
     }
+    if (stale()) return;
     if (!success) { setBusy(false); onOpenChange(false); return; }
     setBusy(true); // stays busy through the fade so a second click or Escape can't land mid-swap
     // Swap: the old content fades out quickly, then the new content fills in while the panel morphs its height.
     const parts = body.current?.parentElement?.querySelectorAll(":scope > .dialog-body, :scope > .dialog-actions") ?? [];
     await Promise.all([...parts].map((p) => animateOnce(p, "swap", [{ opacity: 1 }, { opacity: 0 }], { duration: duration("--dur-fast"), easing: easing("--ease-in"), fill: "forwards" })?.finished.catch(() => {})));
+    if (stale()) return;
     setBusy(false);
     setDone(true);
   };
@@ -90,12 +97,15 @@ export function ConfirmDialog({
         <>
           <Dialog.Body key="done" ref={body}>
             <Dialog.Icon tone="success" />
-            <Dialog.Title>{success.title}</Dialog.Title>
-            {success.description && <Dialog.Description>{success.description}</Dialog.Description>}
+            <Dialog.Title id={`${fieldId}-done`}>{success.title}</Dialog.Title>
+            {success.description && <Dialog.Description id={`${fieldId}-done-desc`}>{success.description}</Dialog.Description>}
             {success.children}
           </Dialog.Body>
           <Dialog.Actions key="done-actions">
-            <Button ref={doneBtn} onClick={() => onOpenChange(false)}>{success.closeLabel ?? "완료"}</Button>
+            {/* Focus lands here inside the same dialog, so its new name isn't read: the button carries it. */}
+            <Button ref={doneBtn} aria-describedby={success.description ? `${fieldId}-done ${fieldId}-done-desc` : `${fieldId}-done`} onClick={() => onOpenChange(false)}>
+              {success.closeLabel ?? "완료"}
+            </Button>
           </Dialog.Actions>
         </>
       ) : (
@@ -123,7 +133,7 @@ export function ConfirmDialog({
                   }}
                   onKeyDown={onKeyDown}
                 />
-                {invalid && <div className="field-error" id={`${fieldId}-error`}>{mismatchMessage}</div>}
+                {invalid && <div className="field-error" id={`${fieldId}-error`} role="alert">{mismatchMessage}</div>}
               </div>
             )}
             {error && <p className="field-error" role="alert">{error}</p>}
