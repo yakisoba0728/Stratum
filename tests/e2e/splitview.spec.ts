@@ -181,6 +181,32 @@ test("dragging the edge resizes within min / max; double-click eases back to the
   expect(maxStep(f), JSON.stringify(f.map(Math.round))).toBeLessThan((start - 380) / 2);
 });
 
+test("the edge is grabbed over 24px around the same 1px line; a pane opened from the keyboard shows its focus inside", async ({ page }) => {
+  await row(page, 0).focus();
+  await page.keyboard.press("Enter");
+  await expect(pane(page)).toBeFocused();
+  const ring = await pane(page).evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { style: cs.outlineStyle, width: parseFloat(cs.outlineWidth), offset: parseFloat(cs.outlineOffset) };
+  });
+  expect(ring.style).toBe("solid");
+  expect(ring.width).toBeGreaterThanOrEqual(2);
+  expect(ring.offset).toBeLessThan(0); // inside: the clip would cut an outer ring
+  await settled(page);
+  const h = (await handle(page).boundingBox())!;
+  const slot = await page.locator(`${INBOX} .splitview-slot`).evaluate((el) => el.getBoundingClientRect().left);
+  expect(h.width).toBeGreaterThanOrEqual(24);
+  expect(slot - h.x).toBeLessThanOrEqual(5); // no further over the list (its scrollbar)
+  expect(await handle(page).evaluate((el) => parseFloat(getComputedStyle(el, "::after").width))).toBe(1);
+  // Grabbed 16px into the pane, the edge still follows the pointer.
+  const start = Number(await handle(page).getAttribute("aria-valuenow"));
+  await page.mouse.move(slot + 16, h.y + h.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(slot + 16 - 40, h.y + h.height / 2, { steps: 4 });
+  await page.mouse.up();
+  expect(Math.abs(Number(await handle(page).getAttribute("aria-valuenow")) - (start + 40))).toBeLessThanOrEqual(1);
+});
+
 test("keyboard: the separator is in the tab order; ←/→ step, Shift ×4, Home / End", async ({ page }) => {
   await row(page, 0).click();
   await expect(pane(page)).toBeFocused();

@@ -99,6 +99,9 @@ interface Ctx {
   max: number;
   setWidth: (w: number) => void;
   resetWidth: () => void;
+  /** A drag or a run of resize keys starts / ends: onSizeCommit gets the width once, at the end. */
+  startResize: () => void;
+  commitResize: () => void;
   attempt: (kind: Kind, run: () => void) => void;
   requestClose: () => void;
   setOpen: (open: boolean) => void;
@@ -124,12 +127,15 @@ export function useSplitView() {
   return { open, narrow, asking, requestClose, attempt: (run: () => void) => attempt("switch", run), openPane: () => setOpen(true) };
 }
 
+// Guarded: a test environment (jsdom) may have no matchMedia; that is the wide layout.
+const hasMatchMedia = () => typeof matchMedia === "function";
 const subscribeNarrow = (cb: () => void) => {
+  if (!hasMatchMedia()) return () => {};
   const mq = matchMedia(NARROW);
   mq.addEventListener?.("change", cb);
   return () => mq.removeEventListener?.("change", cb);
 };
-const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => matchMedia(NARROW).matches, () => false);
+const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => hasMatchMedia() && matchMedia(NARROW).matches, () => false);
 
 // Both guarded: engines (jsdom) without the pseudo-class throw.
 const inPopover = (el: Element | null) => {
@@ -176,7 +182,12 @@ export interface SplitViewProps extends ComponentProps<"div"> {
   minSize?: number;
   /** Upper bound in px; the list always keeps at least 320px. */
   maxSize?: number;
+  /** Every width change, on each pointer move of a drag. */
   onSizeChange?: (size: number) => void;
+  /** The width once a resize ends (pointer released, a resize key let go, a double-click reset): the moment to save it. */
+  onSizeCommit?: (size: number) => void;
+  /** J / K move to the next / previous item (single-letter keys). On by default; false turns them off (WCAG 2.1.4). */
+  shortcuts?: boolean;
   /** Unsaved changes in the pane: closing or moving to another item first asks in the pane footer. */
   dirty?: boolean;
   /** Called before every close request; return false to refuse it (the footer shakes), e.g. while a save runs. */
@@ -195,8 +206,8 @@ export interface SplitViewProps extends ComponentProps<"div"> {
  * into the pane on open and returns to the list's current item (`aria-current`), else the opener, on close.
  */
 function SplitViewRoot({
-  open: openProp, defaultOpen = false, onOpenChange, size, defaultSize, minSize = 380, maxSize, onSizeChange, dirty = false, onRequestClose, onDiscard,
-  navigation, labels: labelsProp, className, style, children, ref, ...rest
+  open: openProp, defaultOpen = false, onOpenChange, size, defaultSize, minSize = 380, maxSize, onSizeChange, onSizeCommit, shortcuts = true,
+  dirty = false, onRequestClose, onDiscard, navigation, labels: labelsProp, className, style, children, ref, ...rest
 }: SplitViewProps) {
   const id = useId();
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
@@ -216,11 +227,20 @@ function SplitViewRoot({
   const max = Math.max(minSize, Math.min(maxSize ?? Infinity, avail - MIN_LIST));
   const clamp = (w: number) => Math.round(Math.min(Math.max(w, minSize), max));
   const width = clamp(size ?? own ?? base);
+  // The width a resize started at, and the last one it asked for (state may not have caught up when it ends).
+  const resize = useRef<{ from: number; to: number } | null>(null);
   const setWidth = (w: number) => {
     const v = clamp(w);
     if (v === width) return;
+    if (resize.current) resize.current.to = v;
     setOwn(v);
     onSizeChange?.(v);
+  };
+  const startResize = () => void (resize.current ??= { from: width, to: width });
+  const commitResize = () => {
+    const r = resize.current;
+    resize.current = null;
+    if (r && r.to !== r.from) onSizeCommit?.(r.to);
   };
   useLayoutEffect(() => {
     const el = refs.root.current!;
@@ -238,8 +258,8 @@ function SplitViewRoot({
   const pending = useRef<(() => void) | null>(null);
   const back = useRef<Element | null>(null);
   const restore = useRef(false);
-  const latest = useRef({ open, narrow, dirty, asking, setOpen, onRequestClose, onDiscard, navigation });
-  latest.current = { open, narrow, dirty, asking, setOpen, onRequestClose, onDiscard, navigation };
+  const latest = useRef({ open, narrow, dirty, asking, setOpen, onRequestClose, onDiscard, navigation, shortcuts });
+  latest.current = { open, narrow, dirty, asking, setOpen, onRequestClose, onDiscard, navigation, shortcuts };
   const [ctx] = useState(() => {
     const shake = () => {
       const f = refs.footer.current;
@@ -358,7 +378,7 @@ function SplitViewRoot({
         else ctx.requestClose();
         return;
       }
-      if (e.shiftKey || t?.closest(EDITABLE)) return;
+      if (!l.shortcuts || e.shiftKey || t?.closest(EDITABLE)) return;
       const go = e.key === "j" || e.key === "J" ? l.navigation?.goNext : e.key === "k" || e.key === "K" ? l.navigation?.goPrev : undefined;
       if (go) {
         e.preventDefault();
@@ -376,7 +396,8 @@ function SplitViewRoot({
 
   const value: Ctx = {
     open, narrow, labels: { ...LABELS, ...labelsProp }, ids: { pane: `${id}-pane`, title: `${id}-title` },
-    width, min: minSize, max, setWidth, resetWidth: () => setWidth(base), setOpen,
+    width, min: minSize, max, setWidth, setOpen, startResize, commitResize,
+    resetWidth: () => { startResize(); setWidth(base); commitResize(); },
     attempt: ctx.attempt, requestClose: ctx.requestClose, asking, keep: ctx.keep, discard: ctx.discard,
     hasTitle, markTitle: setHasTitle, navigation, refs,
   };
@@ -421,10 +442,10 @@ function SplitViewPane({
   const kept = useRef<ReactNode>(children);
   if (open) kept.current = children; // render-time write: the exit shows what was last on screen
   useEffect(() => {
-    if (open) return;
+    if (open || !mounted) return; // nothing to unmount (a pane that starts closed)
     const t = setTimeout(() => setMounted(false), Math.max(duration("--dur"), 100) + 50);
     return () => clearTimeout(t);
-  }, [open]);
+  }, [open, mounted]);
 
   // A fresh open: the content settles a beat after the surface. A reopen mid-exit keeps what is on screen.
   const first = useRef(true);
@@ -460,6 +481,7 @@ function SplitViewPane({
     e.currentTarget.focus({ preventScroll: true });
     grab.current = e.clientX - refs.slot.current!.getBoundingClientRect().left;
     refs.root.current?.setAttribute("data-resizing", "");
+    ctx.startResize();
   };
   const onHandleMove = (e: PointerEvent<HTMLDivElement>) => {
     if (grab.current === null) return;
@@ -469,9 +491,12 @@ function SplitViewPane({
     if (grab.current === null) return;
     grab.current = null;
     refs.root.current?.removeAttribute("data-resizing");
+    ctx.commitResize();
   };
+  const resizeKey = (key: string) => key === "ArrowLeft" || key === "ArrowRight" || key === "Home" || key === "End";
   const onHandleKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const d = e.key === "ArrowLeft" ? STEP : e.key === "ArrowRight" ? -STEP : 0;
+    if (resizeKey(e.key)) ctx.startResize();
     if (d) ctx.setWidth(ctx.width + d * (e.shiftKey ? 4 : 1));
     else if (e.key === "Home") ctx.setWidth(ctx.min); // APG: Home → min, End → max
     else if (e.key === "End") { if (Number.isFinite(ctx.max)) ctx.setWidth(ctx.max); }
@@ -548,6 +573,9 @@ function SplitViewPane({
           onLostPointerCapture={endDrag}
           onDoubleClick={ctx.resetWidth}
           onKeyDown={onHandleKey}
+          // Held keys repeat: the run ends when the key comes up (or focus leaves mid-press).
+          onKeyUp={(e) => { if (resizeKey(e.key)) ctx.commitResize(); }}
+          onBlur={ctx.commitResize}
         >
           <span className="splitview-grip" />
         </div>
@@ -638,6 +666,7 @@ function SplitViewPaneFooter({ className, children, ref, ...rest }: ComponentPro
   const ctx = useCtx("PaneFooter");
   const { asking, labels, refs } = ctx;
   const askRef = useRef<HTMLDivElement>(null);
+  const askId = useId();
   const first = useRef(true);
   const morph = useRef<Animation | null>(null);
   const publish = useRef(() => {});
@@ -701,8 +730,9 @@ function SplitViewPaneFooter({ className, children, ref, ...rest }: ComponentPro
       {...rest}
     >
       <div className="splitview-footer-main" hidden={!!asking}>{children}</div>
-      <div className="splitview-ask" ref={askRef} hidden={!asking}>
-        <span className="splitview-ask-text" role="alert">
+      {/* The question names its two answers. */}
+      <div className="splitview-ask" ref={askRef} hidden={!asking} role="group" aria-labelledby={askId}>
+        <span className="splitview-ask-text" id={askId} role="alert">
           {asking && <><Alert />{asking === "switch" ? labels.askSwitch : labels.askClose}</>}
         </span>
         <Button variant="secondary" data-splitview-keep="" onClick={ctx.keep}>{labels.keepEditing}</Button>
