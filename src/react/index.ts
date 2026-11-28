@@ -27,4 +27,6 @@ export * from "./pagination/index.js";
 export * from "./emptystate/index.js";
 export * from "./slider/index.js";
 export * from "./fileupload/index.js";
+export * from "./otpinput/index.js";
+export * from "./relativetime/index.js";
 export { reducedMotion, duration, easing } from "./internal/motion.js";

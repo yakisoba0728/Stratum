@@ -1,0 +1,4 @@
+/* RelativeTime: "3분 전" that keeps its width steady as the digits change and never breaks across lines. Its full date
+   is in the title; a dotted underline on hover says there is more to see. */
+.relative-time { white-space: nowrap; font-variant-numeric: tabular-nums; text-decoration: underline dotted transparent; text-underline-offset: 3px; transition: text-decoration-color var(--dur) var(--ease-out); }
+.relative-time[title]:hover { text-decoration-color: var(--color-text-hint); }

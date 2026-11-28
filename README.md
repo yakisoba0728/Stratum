@@ -141,6 +141,8 @@ export function Example() {
 | EmptyState | `EmptyState` | 아이콘·제목·설명·동작 슬롯 |
 | Slider | `Slider` | 네이티브 range 기반, 단일·범위, 트랙 클릭 시 미끄러짐, 값 말풍선, 눈금, 폼 제출 |
 | FileUpload | `FileUpload`, `acceptsFile`, `formatBytes` | 드롭존(클릭·키보드·드래그), 형식·크기·개수 검증, 파일 목록(진행률·오류·재시도 슬롯) |
+| OtpInput | `OtpInput`, `cleanOtp` | 인증 코드 칸(네이티브 input 하나: 붙여넣기·문자 자동 완성 `one-time-code`·IME·폼 제출), 숫자·영숫자, 전각 숫자 정리, 가리기, Field 연동 |
+| RelativeTime | `RelativeTime`, `formatRelative`, `formatAbsolute` | `<time>`에 "방금·3분 전·어제", 제목에 전체 날짜, 기준 넘으면 날짜로, 타이머 하나로 갱신, 하이드레이션 안전(`now`), `formatRelative`는 서버에서도 |
 
 하위 부품은 점 접근(`Tabs.List`)과 이름 있는 export(`TabsList`, `MenuItem`, `NavItem`, `AccordionItem`, `PopoverClose`, `BreadcrumbItem`, `ContextMenuItem` 등) 둘 다 됩니다. Next.js 서버 컴포넌트에서는 이름 있는 export를 쓰세요(점 접근은 클라이언트 경계를 넘지 못합니다). `"use client"`는 React를 쓰는 모듈에만 붙어서, `formatBytes`·`pageItems`·`toISODate`·`parseISODate`·`reducedMotion` 같은 순수 함수는 서버에서도 부를 수 있습니다.
 

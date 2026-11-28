@@ -1,0 +1,43 @@
+/* OtpInput: one native <input> (paste, SMS autofill, IME, form) laid over a row of boxes that draw its value.
+   The input stays on top for pointer and touch but paints nothing (transparent text, caret and selection); the boxes
+   (pointer-events: none) show the characters, the active box and a blinking caret. The active box takes the field focus
+   look (accent edge, a 3px ring growing out of it); a new character pops in once (@starting-style, small spring). */
+.otp { position: relative; display: inline-flex; max-width: 100%; vertical-align: middle; }
+.otp-input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; outline: 0;
+  background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent;
+  /* 16px or more: iOS zooms into a smaller focused field. */
+  font-size: max(16px, var(--text-base)); letter-spacing: 0; cursor: text;
+  /* The browser paints an autofilled field's background with !important; a transition that never starts keeps it out. */
+  transition: background-color 0s 600000s;
+}
+.otp-input::selection { background: transparent; color: transparent; }
+.otp-input::placeholder { color: transparent; }
+.otp-input:focus-visible { outline: 0; }
+.otp-input:disabled { cursor: not-allowed; }
+.otp-slots { position: relative; display: flex; gap: 8px; min-width: 0; pointer-events: none; }
+.otp-slot {
+  position: relative; display: grid; place-items: center; flex: 0 1 44px; min-width: 0; height: 52px;
+  border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background-color: var(--color-surface);
+  color: var(--color-text); font: 600 var(--text-title) / 1 var(--font-mono); font-variant-numeric: tabular-nums;
+  outline: 0 solid transparent;
+  transition: border-color var(--dur) var(--ease-out), outline-color var(--dur) var(--ease-out), outline-width var(--dur) var(--ease-out), background-color var(--dur);
+}
+.otp-sm .otp-slots { gap: 6px; }
+.otp-sm .otp-slot { flex-basis: var(--control-sm); height: var(--control-md); border-radius: var(--radius-sm); font-size: var(--text-base); }
+.otp:hover:not(:focus-within, [data-disabled], [data-readonly], [data-invalid]) .otp-slot { border-color: var(--color-text-hint); }
+.otp-slot[data-active] { z-index: 1; border-color: var(--color-accent); outline: 3px solid var(--color-focus-ring); outline-offset: 0; }
+.otp[data-invalid] .otp-slot { border-color: var(--color-danger); }
+.otp:is([data-disabled], [data-readonly]) .otp-slot { background-color: var(--color-surface-1); color: var(--color-text-hint); }
+.otp[data-disabled] .otp-slot { border-color: var(--color-line); }
+
+.otp-char { display: block; transition: scale var(--dur-slow) var(--ease-spring), opacity var(--dur-fast) var(--ease-out); }
+@starting-style { .otp-char { scale: 0.6; opacity: 0; } }
+/* The caret starts solid on each move (a new element) and blinks at an OS-like pace; reduced motion keeps it solid. */
+.otp-caret { width: 2px; height: 1.2em; border-radius: 1px; background-color: var(--color-text); animation: otp-blink calc(var(--dur-slow) * 3.5) step-end infinite; }
+@keyframes otp-blink { 50% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { .otp-slot { outline-width: 3px; } .otp-caret { animation: none; } }
+:root[data-motion="reduce"] .otp-slot { outline-width: 3px; }
+:root[data-motion="reduce"] .otp-caret { animation: none; }
+:root[data-motion="reduce"] .otp-char { transition-property: opacity; }
