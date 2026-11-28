@@ -3,6 +3,7 @@ import { cx } from "../internal/cx.js";
 import { useAnchored } from "../popover/place.js";
 import { useControllable } from "../internal/controllable.js";
 import { mergeRefs } from "../internal/refs.js";
+import { useFormReset } from "../internal/reset.js";
 import { matchesTypeahead } from "../internal/typeahead.js";
 import { useFieldContext, useFieldControl } from "./Field.js";
 
@@ -44,12 +45,15 @@ const textOf = (o: SelectOption) => o.textValue ?? (typeof o.label === "string" 
  */
 export function Select({
   options, value: valueProp, defaultValue = "", onValueChange, name, form, required, requiredMessage = "항목을 선택하세요.", placeholder = "선택하세요",
-  size = "md", className, onKeyDown, onKeyUp, ref, ...rest
+  size = "md", className, onKeyDown, onKeyUp, onPointerDown, ref, ...rest
 }: SelectProps) {
   const ctx = useFieldContext();
   const field = useFieldControl({ ...rest, required });
   const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
   const [active, setActive] = useState<string | null>(null);
+  // The highlight came from the keyboard: it adds the accent ring (as in Menu), since the hover tint alone barely shows.
+  const [kbd, setKbd] = useState(false);
+  const [initial] = useState(() => (valueProp !== undefined ? valueProp : defaultValue));
   const native = useRef<HTMLInputElement>(null);
   const typed = useRef({ text: "", at: 0 });
   const swapTo = useRef<string | null>(null);
@@ -96,6 +100,10 @@ export function Select({
     }
   });
 
+  // A form reset brings back the first value (a controlled select asks for it through onValueChange). The hidden input
+  // alone would keep the current one: React keeps its value attribute equal to it.
+  useFormReset(native, () => valueRef.current !== initial && setValue(initial));
+
   const show = () => {
     const panel = panelRef.current as (HTMLElement & { showPopover(o?: { source?: HTMLElement }): void }) | null;
     if (panel && triggerRef.current) panel.showPopover({ source: triggerRef.current });
@@ -117,15 +125,18 @@ export function Select({
     const move = (i: number) => setActive(enabled[Math.max(0, Math.min(enabled.length - 1, i))]?.value ?? null);
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
+      setKbd(true);
       if (!open) return show();
       return move(at < 0 ? 0 : at + (e.key === "ArrowDown" ? 1 : -1));
     }
     if ((e.key === "Home" || e.key === "End") && open) {
       e.preventDefault();
+      setKbd(true);
       return move(e.key === "Home" ? 0 : enabled.length - 1);
     }
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
+      setKbd(true);
       return open ? choose(active) : show();
     }
     if (e.key === "Tab" && open) return panelRef.current?.hidePopover();
@@ -137,6 +148,7 @@ export function Select({
       const hit = enabled.find((o, i) => i > at && fits(o)) ?? enabled.find(fits);
       if (!hit) return;
       e.preventDefault();
+      setKbd(true);
       if (open) setActive(hit.value);
       else choose(hit.value);
     }
@@ -156,6 +168,7 @@ export function Select({
         aria-required={field.required || undefined}
         className={cx("field-control select", size === "sm" && "control-sm", className)}
         onKeyDown={keyDown}
+        onPointerDown={(e) => { onPointerDown?.(e); setKbd(false); }}
         // Space activates a button on keyup; the keydown above already handled it.
         onKeyUp={(e) => { onKeyUp?.(e); if (e.key === " ") e.preventDefault(); }}
         {...rest}
@@ -189,10 +202,12 @@ export function Select({
         role="listbox"
         aria-labelledby={ctx?.labelId ?? buttonId}
         className="menu select-list"
+        data-kbd={kbd || undefined}
         onMouseDown={(e) => e.preventDefault()}
         onPointerMove={(e) => {
           const v = (e.target as Element).closest<HTMLElement>("[role=option]:not([aria-disabled=true])")?.dataset.value;
           if (v !== undefined && v !== active) setActive(v);
+          setKbd(false);
         }}
         onClick={(e) => {
           const el = (e.target as Element).closest<HTMLElement>("[role=option]");

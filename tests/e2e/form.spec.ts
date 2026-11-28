@@ -119,6 +119,24 @@ test("Select: a click opens the listbox under the trigger; keyboard picks; the v
   await expect(trigger).toHaveText("팀만");
 });
 
+test("Select: a keyboard highlight has the accent ring; a hovered one only the tint", async ({ page }) => {
+  const trigger = page.getByTestId("visibility");
+  await trigger.focus();
+  await page.keyboard.press("ArrowDown"); // opens on the current value
+  await expect.poll(() => isOpen(page, "visibility")).toBe(true);
+  await page.keyboard.press("Home");
+  const first = listbox(page, "visibility").locator("[role=option]").first();
+  await expect(first).toHaveAttribute("data-active", "");
+  await settled(page);
+  expect(await first.evaluate((el) => getComputedStyle(el).boxShadow)).toContain("inset");
+  const last = listbox(page, "visibility").locator("[role=option]").last();
+  await last.hover();
+  await expect(last).toHaveAttribute("data-active", "");
+  await settled(page);
+  expect(await last.evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
+  expect(await last.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+});
+
 test("Select typeahead with real typing: closed it changes the value, open it moves the highlight", async ({ page }) => {
   const trigger = page.getByTestId("lang");
   await trigger.focus();

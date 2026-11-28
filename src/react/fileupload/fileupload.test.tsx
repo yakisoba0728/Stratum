@@ -163,4 +163,38 @@ describe("FileUpload", () => {
     fireEvent.drop(zone, { dataTransfer: { types: ["Files"], files: [file("y.pdf")] } });
     expect(names()).toEqual(["x.pdf"]);
   });
+
+  it("a drop or a removal is an input event on the form (a pick already is, natively)", async () => {
+    const seen = vi.fn();
+    const { container } = render(<form><Field label="첨부"><FileUpload multiple defaultFiles={[file("a.pdf")]} /></Field></form>);
+    container.querySelector("form")!.addEventListener("input", (e) => seen((e.target as HTMLElement).getAttribute("type")));
+    fireEvent.drop(container.querySelector(".dropzone")!, { dataTransfer: { types: ["Files"], files: [file("b.pdf")] } });
+    expect(seen).toHaveBeenCalledTimes(1);
+    expect(seen).toHaveBeenLastCalledWith("file");
+    await userEvent.setup().click(screen.getByRole("button", { name: "a.pdf 삭제" }));
+    expect(seen).toHaveBeenCalledTimes(2);
+    pick(container.querySelector("input")!, [file("c.pdf")]);
+    expect(seen).toHaveBeenCalledTimes(2);
+    expect(names()).toEqual(["b.pdf", "c.pdf"]);
+  });
+
+  it("a form reset brings back the first files and clears the rejections (controlled: through onFilesChange)", async () => {
+    const a = file("a.pdf");
+    const change = vi.fn();
+    function Controlled() {
+      const [files, setFiles] = useState<File[]>([]);
+      return <FileUpload aria-label="증빙" multiple files={files} onFilesChange={(f) => { change(f); setFiles(f); }} />;
+    }
+    const { container } = render(<form><FileUpload aria-label="계약서" accept=".pdf" defaultFiles={[a]} /><Controlled /></form>);
+    pick(screen.getByLabelText("계약서"), [file("b.pdf")]);
+    pick(screen.getByLabelText("계약서"), [file("c.zip")]);
+    pick(screen.getByLabelText("증빙"), [file("d.png")]);
+    expect(names()).toEqual(["b.pdf", "d.png"]);
+    expect(container.querySelector(".field-reveal[data-open]")).toHaveTextContent("c.zip");
+    act(() => container.querySelector("form")!.reset());
+    await act(() => new Promise((r) => setTimeout(r)));
+    expect(names()).toEqual(["a.pdf"]);
+    expect(change).toHaveBeenLastCalledWith([]);
+    expect(container.querySelector(".field-reveal[data-open]")).toBeNull();
+  });
 });

@@ -5,6 +5,7 @@ import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { useIsMac } from "../internal/platform.js";
 import { mergeRefs } from "../internal/refs.js";
+import { useFormReset } from "../internal/reset.js";
 import { setNativeValue, useFieldContext, useFieldControl } from "./Field.js";
 
 const icon = (d: string[]) => (
@@ -113,6 +114,11 @@ export function Textarea({ limit, limitMessage = (over, max) => `${max}자를 �
     grow();
     el.current?.setCustomValidity(message);
   });
+  // A form reset puts the text back to its default: the count (and with it the constraint) and the height follow it.
+  useFormReset(el, () => {
+    if (el.current) setOwnLength(el.current.value.length);
+    grow();
+  });
   const growRef = useRef(grow);
   growRef.current = grow;
   // Re-measured whenever the box changes width (a late stylesheet, a resize) and once fonts load. Height changes are
@@ -173,6 +179,8 @@ export function SearchInput({ size = "md", shortcut, clearLabel = "검색어 지
   const [own, setOwn] = useState(() => String(rest.defaultValue ?? "") !== "");
   const filled = rest.value !== undefined ? String(rest.value) !== "" : own;
   const mac = useIsMac();
+  // A form reset puts the text back to its default; the clear button follows.
+  useFormReset(input, () => input.current && setOwn(input.current.value !== ""));
 
   const clear = () => {
     if (!input.current) return;
@@ -213,7 +221,8 @@ export function SearchInput({ size = "md", shortcut, clearLabel = "검색어 지
         }}
         onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
           onKeyDown?.(e);
-          if (e.defaultPrevented || e.key !== "Escape") return;
+          // Escape during an IME composition cancels the composition; it must not clear the field too.
+          if (e.defaultPrevented || e.key !== "Escape" || e.nativeEvent.isComposing || e.keyCode === 229) return;
           if (e.currentTarget.value) {
             e.preventDefault();
             clear();
@@ -336,6 +345,10 @@ export function NumberInput({
   const input = useRef<HTMLInputElement>(null);
   const hold = useRef(0);
   const [text, setText] = useState(() => (value ?? defaultValue)?.toString() ?? "");
+  const [initial] = useState(() => (value !== undefined ? value : defaultValue));
+  // Set by each change of the text: once the owner has had its say, a controlled value that didn't follow puts its own
+  // text back (like a controlled native input), so the box never shows or submits a number the owner refused.
+  const asked = useRef(false);
   // A controlled value that changes from outside (a revert) replaces the text unless it already reads as that number.
   const [seen, setSeen] = useState(value);
   if (value !== seen) {
@@ -349,7 +362,20 @@ export function NumberInput({
     return v == null || (min != null && v < min) || (max != null && v > max) ? rangeMessage(min, max) : "";
   };
   useLayoutEffect(() => input.current?.setCustomValidity(error(text)));
+  useLayoutEffect(() => {
+    if (!asked.current) return;
+    asked.current = false;
+    if (value !== undefined && parse(text) !== value) setText(value?.toString() ?? "");
+  });
   useEffect(() => () => clearTimeout(hold.current), []);
+  // A form reset brings back the first value (a controlled field asks for it through onValueChange). The browser alone
+  // would keep the current text: React keeps the value attribute equal to it.
+  useFormReset(input, () => {
+    if (text === (initial?.toString() ?? "")) return;
+    asked.current = true;
+    setText(initial?.toString() ?? "");
+    onValueChange?.(initial ?? null);
+  });
 
   const clamp = (v: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, v));
   const tick = (dir: number) => {
@@ -361,7 +387,8 @@ export function NumberInput({
     const el = input.current;
     if (!el || field.disabled || el.readOnly) return false;
     const cur = parse(el.value) ?? clamp(0);
-    const next = Number(clamp(cur + dir * step * by).toFixed(decimals(step)));
+    // Kept to the finest of step, min and the current value (step 1 from 2.5 is 3.5, not 4), without float noise.
+    const next = Number(clamp(cur + dir * step * by).toFixed(Math.max(decimals(step), decimals(min ?? 0), decimals(cur))));
     if (String(next) === el.value) return false;
     setNativeValue(el, String(next));
     tick(dir);
@@ -419,6 +446,7 @@ export function NumberInput({
           const clean = typed.replace(/[^\d.,\-]/g, "");
           e.target.setCustomValidity(error(clean));
           setText(clean);
+          asked.current = true;
           onValueChange?.(parse(clean));
           onChange?.(e);
         }}

@@ -74,7 +74,7 @@ export function ChoiceRow({ kind, visual, rowClass, rowAttrs, after, onShake, cl
         <span className="choice-text">
           {hasContent(label) && <span id={`${id}l`} className="choice-label">{label}</span>}
           {hasContent(description) && <span id={`${id}d`} className="field-hint">{description}</span>}
-          {showError && <span id={`${id}e`} className="field-error">{error}</span>}
+          {showError && <span id={`${id}e`} className="field-error" role="alert">{error}</span>}
         </span>
       )}
       {after}
@@ -87,7 +87,7 @@ export function useGroupText(label: ReactNode, description: ReactNode, error: Re
   const id = useId();
   const legend = hasContent(label) ? <legend id={`${id}l`} className="field-label">{label}</legend> : null;
   const hint = hasContent(description) ? <p id={`${id}d`} className="field-hint">{description}</p> : null;
-  const err = hasContent(error) ? <p id={`${id}e`} className="field-error">{error}</p> : null;
+  const err = hasContent(error) ? <p id={`${id}e`} className="field-error" role="alert">{error}</p> : null;
   return {
     legend,
     footer: <>{hint}{err}</>,

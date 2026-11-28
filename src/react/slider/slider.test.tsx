@@ -68,6 +68,40 @@ describe("Slider", () => {
     await user.keyboard("{PageUp}");
     expect(change).toHaveBeenLastCalledWith([30, 40]);
     expect(new FormData(container.querySelector("form")!).getAll("price")).toEqual(["30", "40"]);
+    // Each thumb reports the range it can move in: up to the other thumb (APG multi-thumb).
+    expect([lo.getAttribute("min"), lo.getAttribute("max"), hi.getAttribute("min"), hi.getAttribute("max")]).toEqual(["0", "40", "30", "100"]);
+  });
+
+  it("the grid is min + k·step with the decimals of both; every step gets a mark, the last one too", async () => {
+    const { container } = render(
+      <>
+        <Slider aria-label="평점" defaultValue={0.5} min={0.5} max={4.5} />
+        <Slider aria-label="불투명도" defaultValue={0} max={0.7} step={0.1} marks />
+      </>,
+    );
+    const [rating, opacity] = screen.getAllByRole("slider");
+    rating!.focus();
+    await userEvent.setup().keyboard("{ArrowRight}");
+    expect(rating).toHaveValue("1.5");
+    expect(container.querySelectorAll(".slider-mark")).toHaveLength(8);
+    opacity!.focus();
+    await userEvent.setup().keyboard("{End}");
+    expect(opacity).toHaveValue("0.7");
+  });
+
+  it("the app's own pointer handlers run as well", () => {
+    const seen: string[] = [];
+    const log = (e: { type: string }) => seen.push(e.type);
+    const ref = createRef<HTMLDivElement>();
+    render(<Slider ref={ref} aria-label="음량" onPointerDown={log} onPointerMove={log} onPointerUp={log} onPointerCancel={log} onLostPointerCapture={log} />);
+    layout(ref.current!);
+    fireEvent.pointerDown(ref.current!, { button: 0, clientX: 50, pointerId: 1 });
+    fireEvent.pointerMove(ref.current!, { clientX: 80, pointerId: 1 });
+    fireEvent.pointerUp(ref.current!, { pointerId: 1 });
+    fireEvent.pointerCancel(ref.current!, { pointerId: 1 });
+    fireEvent(ref.current!, new Event("lostpointercapture", { bubbles: true }));
+    expect(seen).toEqual(["pointerdown", "pointermove", "pointerup", "pointercancel", "lostpointercapture"]);
+    expect(screen.getByRole("slider")).toHaveValue("40");
   });
 
   it("pressing the track moves the nearest thumb there and dragging follows", () => {

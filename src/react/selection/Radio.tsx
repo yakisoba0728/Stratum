@@ -1,5 +1,6 @@
-import { createContext, useContext, useId, type ComponentProps, type ReactNode } from "react";
+import { createContext, useContext, useId, useState, type ComponentProps, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
+import { useFormReset } from "../internal/reset.js";
 import { ChoiceRow, hasContent, useControllable, useGroupText, useShake, type ChoiceProps } from "./Choice.js";
 
 interface RadioContext { name: string; value: string | undefined; select: (value: string) => void; required?: boolean; shake: () => void }
@@ -25,8 +26,18 @@ export function RadioGroup({
 }: RadioGroupProps) {
   const auto = useId();
   const [value, setValue] = useControllable<string | undefined>(valueProp, defaultValue, onValueChange as (v: string | undefined) => void);
+  const [initial] = useState(() => valueProp ?? defaultValue);
   const text = useGroupText(label, description, error);
   const [root, shake] = useShake<HTMLFieldSetElement>(hasContent(error));
+  // A form reset checks the radio that was checked at mount (React doesn't keep `checked` in the attribute); the value
+  // follows (a controlled group asks for it through onValueChange). Back to nothing chosen, it reports "". The redraw
+  // puts the checked radio back on the value when a controlled owner keeps its own.
+  const [, redraw] = useState(0);
+  useFormReset(root, () => {
+    if ((value ?? "") === (initial ?? "")) return;
+    setValue(initial ?? "");
+    redraw((n) => n + 1);
+  });
   return (
     <fieldset
       ref={root}

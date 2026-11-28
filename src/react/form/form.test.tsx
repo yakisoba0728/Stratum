@@ -442,3 +442,167 @@ describe("passthrough on every control", () => {
     expect(refs.textarea.current).toHaveClass("field-textarea");
   });
 });
+
+describe("form reset", () => {
+  const reset = async (form: HTMLFormElement) => {
+    act(() => form.reset());
+    await act(() => new Promise((r) => setTimeout(r)));
+  };
+
+  it("Textarea: the count and the limit follow the restored text, so the form can submit again", async () => {
+    const { container } = render(<form><Field label="소개"><Textarea limit={10} defaultValue="12345" /></Field></form>);
+    const t = screen.getByRole("textbox", { name: "소개" }) as HTMLTextAreaElement;
+    await userEvent.type(t, "abcdefgh");
+    expect(t.validity.valid).toBe(false);
+    await reset(container.querySelector("form")!);
+    expect(t).toHaveValue("12345");
+    expect(document.querySelector(".field-count")).toHaveTextContent("5 / 10");
+    expect(t.validity.valid).toBe(true);
+  });
+
+  it("SearchInput: the clear button follows the restored text", async () => {
+    const { container } = render(<form><SearchInput aria-label="파일 검색" /></form>);
+    const input = screen.getByRole("searchbox");
+    await userEvent.type(input, "견적");
+    expect(input.closest(".field-search")).toHaveAttribute("data-filled");
+    await reset(container.querySelector("form")!);
+    expect(input).toHaveValue("");
+    expect(input.closest(".field-search")).not.toHaveAttribute("data-filled");
+  });
+
+  it("NumberInput and Select go back to their first value (uncontrolled and controlled)", async () => {
+    const onSeats = vi.fn();
+    const onPlan = vi.fn();
+    const Controlled = () => {
+      const [v, setV] = useState("team");
+      return <Select aria-label="요금제" name="plan" options={plans} value={v} onValueChange={(x) => { onPlan(x); setV(x); }} />;
+    };
+    const { container } = render(
+      <form>
+        <NumberInput aria-label="좌석" name="seats" defaultValue={3} onValueChange={onSeats} />
+        <Controlled />
+      </form>,
+    );
+    const form = container.querySelector("form")!;
+    const seats = screen.getByRole("spinbutton");
+    seats.focus();
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+    const plan = screen.getByRole("combobox");
+    plan.focus();
+    await userEvent.keyboard("ㅇ"); // closed, typeahead changes the value: 엔터프라이즈
+    expect(new FormData(form).get("plan")).toBe("enterprise");
+    expect(new FormData(form).get("seats")).toBe("5");
+    await reset(form);
+    expect(seats).toHaveValue("3");
+    expect(onSeats).toHaveBeenLastCalledWith(3);
+    expect(plan).toHaveTextContent("팀");
+    expect(onPlan).toHaveBeenLastCalledWith("team");
+    expect(new FormData(form).get("plan")).toBe("team");
+    // A prevented reset keeps them.
+    form.addEventListener("reset", (e) => e.preventDefault(), { once: true });
+    seats.focus();
+    await userEvent.keyboard("{ArrowUp}");
+    await reset(form);
+    expect(seats).toHaveValue("4");
+  });
+});
+
+describe("NumberInput values", () => {
+  it("steps keep the current value's decimals: step 1 from 2.5 is 3.5", async () => {
+    render(<NumberInput aria-label="시간" defaultValue={2.5} />);
+    const spin = screen.getByRole("spinbutton");
+    spin.focus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(spin).toHaveValue("3.5");
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(spin).toHaveValue("1.5");
+  });
+
+  it("a controlled value the owner refuses puts its own text back (and that is what the form submits)", async () => {
+    const Kept = () => {
+      const [v, setV] = useState<number | null>(10);
+      // The owner takes nothing over 10 and keeps its value instead.
+      return <form data-testid="f"><NumberInput aria-label="인원" name="n" value={v} onValueChange={(x) => { if (x == null || x <= 10) setV(x); }} /></form>;
+    };
+    render(<Kept />);
+    const spin = screen.getByRole("spinbutton");
+    await userEvent.type(spin, "0"); // 100: refused
+    expect(spin).toHaveValue("10");
+    expect(new FormData(screen.getByTestId("f") as HTMLFormElement).get("n")).toBe("10");
+    await userEvent.keyboard("{ArrowUp}"); // 11: refused
+    expect(spin).toHaveValue("10");
+    await userEvent.keyboard("{ArrowDown}"); // 9: taken
+    expect(spin).toHaveValue("9");
+  });
+});
+
+describe("Field announcements and focus", () => {
+  it("submit focuses the control that failed, not the first one in the Field", () => {
+    render(
+      <form data-testid="f">
+        <Field label="숙박 기간">
+          <Input aria-label="체크인" name="in" defaultValue="2030-12-24" required />
+          <Input aria-label="체크아웃" name="out" required />
+        </Field>
+      </form>,
+    );
+    act(() => void (screen.getByTestId("f") as HTMLFormElement).checkValidity());
+    expect(screen.getByRole("textbox", { name: "체크아웃" })).toHaveFocus();
+  });
+
+  it("the error is an alert when a submit or blur reveals it; while typing it doesn't interrupt for each new wording", async () => {
+    render(
+      <form data-testid="f">
+        <Field label="소개"><Textarea limit={5} defaultValue="1234567" /></Field>
+        <Field label="이메일" required><Input onChange={(e) => e.target.setCustomValidity(e.target.value.includes("@") ? "" : "@가 빠졌습니다.")} /></Field>
+      </form>,
+    );
+    act(() => void (screen.getByTestId("f") as HTMLFormElement).checkValidity());
+    const [about, mail] = screen.getAllByRole("alert");
+    expect(about).toHaveTextContent("2자를 줄이세요");
+    expect(about).not.toHaveAttribute("aria-live");
+    await userEvent.type(screen.getByRole("textbox", { name: "소개" }), "8");
+    await act(() => new Promise((r) => setTimeout(r)));
+    expect(about).toHaveTextContent("3자를 줄이세요");
+    expect(about).toHaveAttribute("aria-live", "off"); // the same flaw, worded anew
+    // Another flaw (missing → wrong format) is said, politely.
+    await userEvent.type(screen.getByRole("textbox", { name: "이메일" }), "a");
+    await act(() => new Promise((r) => setTimeout(r)));
+    expect(mail).toHaveAttribute("aria-live", "polite");
+    // Leaving reveals it again as an alert.
+    await userEvent.tab();
+    expect(mail).not.toHaveAttribute("aria-live");
+  });
+});
+
+describe("Select keyboard highlight", () => {
+  it("a highlight moved by the keyboard marks the list for the accent ring; the pointer takes it off", async () => {
+    render(<Select aria-label="요금제" options={plans} defaultValue="team" />);
+    const box = screen.getByRole("combobox");
+    const list = screen.getByRole("listbox", { hidden: true });
+    box.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(list).toHaveAttribute("data-kbd");
+    fireEvent.pointerMove(screen.getByRole("option", { name: "무료", hidden: true }));
+    expect(list).not.toHaveAttribute("data-kbd");
+  });
+});
+
+describe("SearchInput IME", () => {
+  it("Escape that ends an IME composition leaves the text alone", () => {
+    render(<SearchInput aria-label="검색" defaultValue="한" />);
+    const input = screen.getByRole("searchbox");
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+    fireEvent.keyDown(input, { key: "Escape", keyCode: 229 });
+    expect(input).toHaveValue("한");
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(input).toHaveValue("");
+  });
+});
+
+describe("SaveBar count", () => {
+  it("is read whole: the live line is atomic", () => {
+    render(<form><SaveBar count={2} onSave={() => {}} onRevert={() => []} /></form>);
+    expect(document.querySelector(".savebar-text")).toHaveAttribute("aria-atomic", "true");
+  });
+});

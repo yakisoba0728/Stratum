@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { Checkbox, CheckboxGroup, Radio, RadioGroup, Switch } from ".";
@@ -166,6 +166,90 @@ describe("group text", () => {
     expect(radios).toHaveAttribute("aria-invalid", "true");
     expect(radios).toHaveAccessibleDescription("배송 방법을 고르세요.");
     expect(screen.getByRole("radio", { name: "택배" })).toBeRequired();
+  });
+
+  it("an error (a server's, say) is an alert, on a group and on a single box", () => {
+    const { rerender } = render(
+      <>
+        <CheckboxGroup label="받을 알림"><Checkbox value="mail" label="이메일" /></CheckboxGroup>
+        <Checkbox label="약관에 동의합니다" />
+      </>,
+    );
+    expect(screen.queryAllByRole("alert")).toHaveLength(0);
+    rerender(
+      <>
+        <CheckboxGroup label="받을 알림" error="알림을 하나 이상 골라야 합니다."><Checkbox value="mail" label="이메일" /></CheckboxGroup>
+        <Checkbox label="약관에 동의합니다" error="동의해야 가입할 수 있습니다." />
+      </>,
+    );
+    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual(["알림을 하나 이상 골라야 합니다.", "동의해야 가입할 수 있습니다."]);
+  });
+});
+
+describe("form reset", () => {
+  const reset = async (form: HTMLFormElement) => {
+    act(() => form.reset());
+    await act(() => new Promise((r) => setTimeout(r)));
+  };
+
+  it("groups go back to their first value; a controlled one asks for it through onValueChange", async () => {
+    const onChannels = vi.fn();
+    const onBilling = vi.fn();
+    function Demo() {
+      const [v, setV] = useState<string[]>(["x"]);
+      return (
+        <form data-testid="f">
+          <CheckboxGroup label="채널" name="ch" value={v} onValueChange={(n) => { onChannels(n); setV(n); }}>
+            <Checkbox value="x" label="이메일" />
+            <Checkbox value="y" label="문자" />
+          </CheckboxGroup>
+          <RadioGroup label="결제 주기" name="cycle" defaultValue="monthly" onValueChange={onBilling}>
+            <Radio value="monthly" label="매월" />
+            <Radio value="yearly" label="매년" />
+          </RadioGroup>
+          <RadioGroup label="배송" name="ship">
+            <Radio value="post" label="택배" />
+            <Radio value="pickup" label="방문 수령" />
+          </RadioGroup>
+        </form>
+      );
+    }
+    render(<Demo />);
+    const form = screen.getByTestId("f") as HTMLFormElement;
+    await userEvent.click(screen.getByRole("checkbox", { name: "문자" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "이메일" }));
+    await userEvent.click(screen.getByRole("radio", { name: "매년" }));
+    await userEvent.click(screen.getByRole("radio", { name: "방문 수령" }));
+    expect([...new FormData(form).entries()]).toEqual([["ch", "y"], ["cycle", "yearly"], ["ship", "pickup"]]);
+    await reset(form);
+    expect([...new FormData(form).entries()]).toEqual([["ch", "x"], ["cycle", "monthly"]]);
+    expect(onChannels).toHaveBeenLastCalledWith(["x"]);
+    expect(onBilling).toHaveBeenLastCalledWith("monthly");
+    // The state follows too: the next click starts from the reset value.
+    await userEvent.click(screen.getByRole("checkbox", { name: "문자" }));
+    expect(onChannels).toHaveBeenLastCalledWith(["x", "y"]);
+    await userEvent.click(screen.getByRole("radio", { name: "방문 수령" }));
+    await userEvent.click(screen.getByRole("radio", { name: "택배" }));
+    expect(screen.getByRole("radio", { name: "택배" })).toBeChecked();
+  });
+
+  it("a controlled group whose owner keeps its value shows that value again", async () => {
+    function Locked() {
+      const [v, setV] = useState("monthly");
+      // The owner takes yearly and never goes back.
+      return (
+        <form data-testid="f">
+          <RadioGroup label="결제 주기" name="cycle" value={v} onValueChange={(n) => n === "yearly" && setV(n)}>
+            <Radio value="monthly" label="매월" />
+            <Radio value="yearly" label="매년" />
+          </RadioGroup>
+        </form>
+      );
+    }
+    render(<Locked />);
+    await userEvent.click(screen.getByRole("radio", { name: "매년" }));
+    await reset(screen.getByTestId("f") as HTMLFormElement); // the browser checks monthly (the mount state) again
+    expect(screen.getByRole("radio", { name: "매년" })).toBeChecked();
   });
 });
 
