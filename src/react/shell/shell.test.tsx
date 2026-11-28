@@ -361,3 +361,90 @@ describe("passthrough on the remaining parts", () => {
     expect(refs.toggle.current).toHaveAccessibleName("사이드바 펼치기");
   });
 });
+
+describe("AppShell keys, rail and page header", () => {
+  const sidebar = (
+    <Nav>
+      <Nav.Search />
+      <Nav.List>
+        <Nav.Section label="작업 공간">
+          <Nav.Item href="/home" label="홈" current />
+          <Nav.Item href="/files" label="파일" />
+        </Nav.Section>
+      </Nav.List>
+      <Nav.Footer><Nav.RailToggle /></Nav.Footer>
+    </Nav>
+  );
+  const shell = (c: HTMLElement) => c.querySelector(".shell")!;
+
+  it("⌘\\ / Ctrl+\\ leaves fields alone and can be turned off", () => {
+    const { container, rerender } = render(<AppShell sidebar={sidebar}><textarea aria-label="메모" /></AppShell>);
+    const memo = screen.getByRole("textbox", { name: "메모" });
+    expect(fireEvent.keyDown(memo, { key: "\\", ctrlKey: true })).toBe(true); // not prevented
+    expect(shell(container)).not.toHaveAttribute("data-rail");
+    expect(fireEvent.keyDown(document.body, { key: "\\", ctrlKey: true })).toBe(false);
+    expect(shell(container)).toHaveAttribute("data-rail");
+    rerender(<AppShell sidebar={sidebar} shortcut={false}><textarea aria-label="메모" /></AppShell>);
+    expect(fireEvent.keyDown(document.body, { key: "\\", metaKey: true })).toBe(true);
+    expect(shell(container)).toHaveAttribute("data-rail");
+  });
+
+  it("the drawer layout doesn't take ⌘\\ (there is no rail to toggle)", () => {
+    phone();
+    render(<AppShell sidebar={sidebar} />);
+    expect(fireEvent.keyDown(document.body, { key: "\\", metaKey: true })).toBe(true);
+  });
+
+  it("in the rail, tabbing into the search opens the sidebar, and section heads report no expanded state", () => {
+    const { container } = render(<AppShell sidebar={sidebar} defaultRail />);
+    const head = screen.getByRole("button", { name: "작업 공간" });
+    expect(head).not.toHaveAttribute("aria-expanded");
+    fireEvent.click(head);
+    expect(container.querySelector(".nav-box")).not.toHaveAttribute("data-closed");
+    act(() => screen.getByRole("searchbox", { name: "메뉴 검색" }).focus());
+    expect(shell(container)).not.toHaveAttribute("data-rail");
+    expect(head).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("a page re-render with an equal JSX title doesn't re-render the shell's parts; a new title reaches the bar", async () => {
+    const renderLink = vi.fn((p) => <a {...p} />);
+    function Page() {
+      const [n, setN] = useState(0);
+      const [name, setName] = useState("홈");
+      return (
+        <>
+          <PageHeader title={<span>{name}</span>} />
+          <button type="button" onClick={() => setN(n + 1)}>다시 그리기 {n}</button>
+          <button type="button" onClick={() => setName("파일")}>이름 바꾸기</button>
+        </>
+      );
+    }
+    const { container } = render(<AppShell sidebar={sidebar} renderLink={renderLink}><Page /></AppShell>);
+    const calls = renderLink.mock.calls.length;
+    await userEvent.click(screen.getByRole("button", { name: /다시 그리기/ }));
+    await userEvent.click(screen.getByRole("button", { name: /다시 그리기/ }));
+    expect(renderLink.mock.calls.length).toBe(calls);
+    await userEvent.click(screen.getByRole("button", { name: "이름 바꾸기" }));
+    expect(container.querySelector(".shell-bar-title")).toHaveTextContent("파일");
+  });
+
+  it("the page header publishes its height for the main area's scroll padding", () => {
+    const { container, unmount } = render(<AppShell sidebar={sidebar}><PageHeader title="홈" /></AppShell>);
+    const main = container.querySelector<HTMLElement>(".shell-main")!;
+    expect(main.style.getPropertyValue("--shell-head")).toMatch(/^\d+(\.\d+)?px$/);
+    unmount();
+    expect(main.style.getPropertyValue("--shell-head")).toBe("");
+  });
+
+  it("renders without matchMedia (a test environment without the polyfill)", () => {
+    const mm = window.matchMedia;
+    // @ts-expect-error: removed on purpose
+    delete window.matchMedia;
+    try {
+      render(<AppShell sidebar={sidebar}><PageHeader title="홈" /></AppShell>);
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("홈");
+    } finally {
+      window.matchMedia = mm;
+    }
+  });
+});

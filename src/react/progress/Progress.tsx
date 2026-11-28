@@ -12,8 +12,10 @@ export interface ProgressProps extends ComponentProps<"div"> {
 }
 
 /** A progress bar or ring (role progressbar). The fill eases to each new value; indeterminate sweeps instead. */
-export function Progress({ value, max = 100, variant = "linear", label = "진행률", className, style, children, ...rest }: ProgressProps) {
-  const known = value !== undefined && value !== null;
+export function Progress({ value, max: maxProp = 100, variant = "linear", label = "진행률", className, style, children, ...rest }: ProgressProps) {
+  // As <progress>: a max that isn't above 0 counts as 1 (so 0 of 0 is empty, anything more is complete, never NaN).
+  const max = maxProp > 0 && Number.isFinite(maxProp) ? maxProp : 1;
+  const known = value !== undefined && value !== null && !Number.isNaN(value);
   const ratio = known ? Math.min(1, Math.max(0, value / max)) : 0;
   return (
     <div

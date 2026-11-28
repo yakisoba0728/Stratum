@@ -20,6 +20,9 @@ interface TabsContextValue {
   id: (kind: Kind, value: string) => string;
   /** A Tab or Panel with its own `id` registers it, so the other side's aria-controls/-labelledby point at it. */
   own: (kind: Kind, value: string, id: string) => () => void;
+  /** While no tab is selected (a controlled value naming a missing tab): the tab that keeps the list's tab stop. */
+  stop: string | undefined;
+  setStop: (value: string | undefined) => void;
 }
 const TabsContext = createContext<TabsContextValue | null>(null);
 const useTabs = (part: string) => {
@@ -44,6 +47,7 @@ function TabsRoot({ value: controlled, defaultValue, onValueChange, className, c
   const first = useRef<string | undefined>(undefined);
   const base = useId();
   const [ownIds, setOwnIds] = useState<Record<string, string>>({});
+  const [stop, setStop] = useState<string | undefined>(undefined);
   const id = useCallback((kind: Kind, v: string) => ownIds[`${kind} ${v}`] ?? `${base}${kind}-${safe(v)}`, [base, ownIds]);
   const own = useCallback((kind: Kind, v: string, given: string) => {
     const k = `${kind} ${v}`;
@@ -77,7 +81,7 @@ function TabsRoot({ value: controlled, defaultValue, onValueChange, className, c
   }, [value, id]);
 
   return (
-    <TabsContext value={{ value, select, init, first, id, own }}>
+    <TabsContext value={{ value, select, init, first, id, own, stop, setStop }}>
       <div className={cx("tabs", className)} {...rest}>{children}</div>
     </TabsContext>
   );
@@ -90,10 +94,6 @@ function useIndicator(row: RefObject<HTMLElement | null>, value: string | undefi
   useLayoutEffect(() => {
     const el = row.current!;
     const tab = selected();
-    if (!tab && ctx) {
-      const live = el.querySelector<HTMLElement>('[role="tab"]:not(:disabled)');
-      if (live?.dataset.value !== undefined) ctx.init(live.dataset.value);
-    }
     const instant = first.current || still();
     if (tab) first.current = false;
     place(el, tab, instant);
@@ -101,9 +101,31 @@ function useIndicator(row: RefObject<HTMLElement | null>, value: string | undefi
     if (opts.scroll) edges(el);
   }, [value]);
 
+  // Tabs come and go without the value changing. With no selected tab the first enabled one takes over (reported
+  // once per missing value: a controlled owner that keeps it still gets a tab stop there) and the indicator hides; a
+  // selected tab that moved (one before it added or removed) takes the indicator along at once.
+  const lost = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    const el = row.current!;
+    const tab = selected();
+    if (ctx) {
+      const live = tab ? undefined : el.querySelector<HTMLElement>('[role="tab"]:not(:disabled)')?.dataset.value;
+      if (tab) lost.current = undefined;
+      else if (live !== undefined && value === undefined) ctx.init(live);
+      else if (live !== undefined && lost.current !== value) {
+        lost.current = value;
+        ctx.select(live);
+      }
+      if (ctx.stop !== live) ctx.setStop(live);
+    }
+    if (tab ? `${tab.offsetLeft}px` !== el.style.getPropertyValue("--tabs-l") || `${tab.offsetLeft + tab.offsetWidth}px` !== el.style.getPropertyValue("--tabs-r") : !el.hasAttribute("data-empty")) {
+      place(el, tab, true);
+    }
+  });
+
   // Re-measure when the row or any tab changes size (font load, resize, a label or count change).
   const ro = useRef<ResizeObserver | null>(null);
-  const seen = useRef(new WeakSet<Element>());
+  const seen = useRef(new Set<Element>());
   useLayoutEffect(() => {
     const el = row.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -111,9 +133,12 @@ function useIndicator(row: RefObject<HTMLElement | null>, value: string | undefi
       place(el, selected(), true);
       if (opts.scroll) edges(el);
     });
-    for (const t of [el, ...el.children]) if (!seen.current.has(t)) { seen.current.add(t); ro.current.observe(t); }
+    const now = new Set<Element>([el, ...el.children]);
+    // A removed tab is let go, so the observer doesn't keep it (and its subtree) alive.
+    for (const t of seen.current) if (!now.has(t)) { seen.current.delete(t); ro.current.unobserve(t); }
+    for (const t of now) if (!seen.current.has(t)) { seen.current.add(t); ro.current.observe(t); }
   });
-  useEffect(() => () => { ro.current?.disconnect(); ro.current = null; seen.current = new WeakSet(); }, []);
+  useEffect(() => () => { ro.current?.disconnect(); ro.current = null; seen.current = new Set(); }, []);
 }
 
 export interface TabsListProps extends ComponentProps<"div"> {
@@ -171,8 +196,11 @@ function Badge({ children }: { children: ReactNode }) {
   // `<html lang>`, not the runtime's default locale: the server's would differ from the browser's.
   const lang = useDocumentLang();
   useEffect(() => {
-    if (prev.current === children) return;
+    const was = prev.current;
     prev.current = children;
+    // Only a count or text that changed ticks: an element badge is a new object on every render of its parent.
+    const text = (v: ReactNode) => typeof v === "string" || typeof v === "number";
+    if (was === children || !text(was) || !text(children)) return;
     if (span.current && !still()) animateOnce(span.current, "tick", [{ opacity: 0, translate: "0 -6px" }, { opacity: 1, translate: "0 0" }], { duration: duration("--dur"), easing: easing("--ease-out") });
   }, [children]);
   return <span className="tab-badge"><span ref={span}>{typeof children === "number" ? count(children, lang) : children}</span></span>;
@@ -202,7 +230,7 @@ function TabsTab({ value, icon, badge, id, disabled, className, children, onClic
       disabled={disabled}
       aria-controls={ctx.id("panel", value)}
       aria-selected={selected}
-      tabIndex={selected ? 0 : -1}
+      tabIndex={selected || ctx.stop === value ? 0 : -1}
       data-value={value}
       className={cx("tab", className)}
       onClick={(e) => { onClick?.(e); if (!e.defaultPrevented) ctx.select(value); }}
@@ -317,7 +345,7 @@ export function SegmentedControl({ options, value: controlled, defaultValue, onV
             disabled={o.disabled}
             onClick={() => select(o.value)}
             {...(tabs
-              ? { role: "tab", id: tabs.id("tab", o.value), "aria-controls": tabs.id("panel", o.value), "aria-selected": on, tabIndex: on ? 0 : -1 }
+              ? { role: "tab", id: tabs.id("tab", o.value), "aria-controls": tabs.id("panel", o.value), "aria-selected": on, tabIndex: on || tabs.stop === o.value ? 0 : -1 }
               : { "aria-pressed": on })}
           >
             {o.icon}

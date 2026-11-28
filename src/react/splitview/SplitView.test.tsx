@@ -6,7 +6,7 @@ import { SplitView, useSplitView, useSplitViewNavigation } from ".";
 
 const ITEMS = ["a", "b", "c"];
 
-function Harness({ dirty: dirtyProp = false, onRequestClose, onDiscard, onSizeChange }: { dirty?: boolean; onRequestClose?: () => boolean | void; onDiscard?: () => void; onSizeChange?: (n: number) => void }) {
+function Harness({ dirty: dirtyProp = false, onRequestClose, onDiscard, onSizeChange, onSizeCommit, shortcuts }: { dirty?: boolean; onRequestClose?: () => boolean | void; onDiscard?: () => void; onSizeChange?: (n: number) => void; onSizeCommit?: (n: number) => void; shortcuts?: boolean }) {
   const [current, setCurrent] = useState<string | null>(null);
   const [dirty, setDirty] = useState(dirtyProp);
   const nav = useSplitViewNavigation(ITEMS, current, setCurrent);
@@ -21,6 +21,8 @@ function Harness({ dirty: dirtyProp = false, onRequestClose, onDiscard, onSizeCh
         onDiscard?.();
       }}
       onSizeChange={onSizeChange}
+      onSizeCommit={onSizeCommit}
+      shortcuts={shortcuts}
       defaultSize={500}
       navigation={nav}
     >
@@ -167,6 +169,72 @@ describe("SplitView", () => {
     expect(sep).toHaveAttribute("aria-valuenow", "380");
     fireEvent.doubleClick(sep);
     expect(sep).toHaveAttribute("aria-valuenow", "500");
+  });
+
+  it("onSizeCommit reports once per resize: a held key when it comes up, a drag when it ends, a reset", async () => {
+    const user = userEvent.setup();
+    const onSizeChange = vi.fn(), onSizeCommit = vi.fn();
+    render(<Harness onSizeChange={onSizeChange} onSizeCommit={onSizeCommit} />);
+    await user.click(screen.getByRole("button", { name: "항목 a" }));
+    const sep = screen.getByRole("separator", { name: "상세 칸 너비" });
+    act(() => sep.focus());
+    // A held key repeats keydown, then comes up once.
+    fireEvent.keyDown(sep, { key: "ArrowLeft" });
+    fireEvent.keyDown(sep, { key: "ArrowLeft" });
+    fireEvent.keyDown(sep, { key: "ArrowLeft" });
+    expect(onSizeChange).toHaveBeenCalledTimes(3);
+    expect(onSizeCommit).not.toHaveBeenCalled();
+    fireEvent.keyUp(sep, { key: "ArrowLeft" });
+    expect(onSizeCommit).toHaveBeenCalledTimes(1);
+    expect(onSizeCommit).toHaveBeenLastCalledWith(572);
+    // A key that changes nothing commits nothing.
+    fireEvent.keyDown(sep, { key: "End" });
+    fireEvent.keyUp(sep, { key: "End" });
+    expect(onSizeCommit).toHaveBeenCalledTimes(1);
+    // A drag (jsdom has no layout: any move lands on the minimum).
+    fireEvent.pointerDown(sep, { button: 0, clientX: 200, pointerId: 1 });
+    fireEvent.pointerMove(sep, { clientX: 150, pointerId: 1 });
+    fireEvent.pointerMove(sep, { clientX: 100, pointerId: 1 });
+    expect(onSizeCommit).toHaveBeenCalledTimes(1);
+    fireEvent.pointerUp(sep, { pointerId: 1 });
+    expect(onSizeCommit).toHaveBeenCalledTimes(2);
+    expect(onSizeCommit).toHaveBeenLastCalledWith(380);
+    fireEvent.doubleClick(sep);
+    expect(onSizeCommit).toHaveBeenCalledTimes(3);
+    expect(onSizeCommit).toHaveBeenLastCalledWith(500);
+  });
+
+  it("shortcuts={false} turns J / K off; Escape still closes", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Harness shortcuts={false} />);
+    await user.click(screen.getByRole("button", { name: "항목 a" }));
+    await user.keyboard("j");
+    expect(pane()).toHaveAccessibleName("상세 a");
+    await user.keyboard("{Escape}");
+    expect(container.querySelector(".splitview")).toHaveAttribute("data-state", "closed");
+  });
+
+  it("the discard question names the group of its two answers", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "항목 a" }));
+    await user.type(screen.getByRole("textbox", { name: "메모" }), "x");
+    await user.click(screen.getByRole("button", { name: "닫기" }));
+    const group = screen.getByRole("group", { name: /버리고 닫을까요/ });
+    expect(group).toContainElement(screen.getByRole("button", { name: "계속 편집" }));
+    expect(group).toContainElement(screen.getByRole("button", { name: "버리고 닫기" }));
+  });
+
+  it("renders without matchMedia (a test environment without the polyfill)", () => {
+    const mm = window.matchMedia;
+    // @ts-expect-error: removed on purpose
+    delete window.matchMedia;
+    try {
+      const { container } = render(<Harness />);
+      expect(container.querySelector(".splitview")).toHaveAttribute("data-state", "closed");
+    } finally {
+      window.matchMedia = mm;
+    }
   });
 
   it("without a current item, focus returns to the opener", async () => {

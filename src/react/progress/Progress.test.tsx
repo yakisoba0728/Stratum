@@ -20,6 +20,19 @@ describe("Progress", () => {
     expect(bar).toHaveAttribute("data-state", "complete");
   });
 
+  it("a max of 0 (or less) counts as 1, as <progress> does: never a NaN fill", () => {
+    render(<><Progress value={0} max={0} label="빈 폴더" /><Progress value={3} max={0} label="끝난 작업" /><Progress value={2} max={-5} label="음수" /></>);
+    const empty = screen.getByRole("progressbar", { name: "빈 폴더" });
+    expect(empty.style.getPropertyValue("--progress")).toBe("0");
+    expect(empty).toHaveAttribute("aria-valuemax", "1");
+    expect(empty).toHaveAttribute("data-state", "loading");
+    const done = screen.getByRole("progressbar", { name: "끝난 작업" });
+    expect(done.style.getPropertyValue("--progress")).toBe("1");
+    expect(done).toHaveAttribute("aria-valuenow", "1");
+    expect(done).toHaveAttribute("data-state", "complete");
+    expect(screen.getByRole("progressbar", { name: "음수" }).style.getPropertyValue("--progress")).toBe("1");
+  });
+
   it("indeterminate has no value; the circle variant draws a ring", () => {
     const { container } = render(<Progress variant="circle" aria-labelledby="t" />);
     const ring = container.firstElementChild!;

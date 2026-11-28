@@ -91,6 +91,16 @@ describe("Pagination", () => {
     expect(onPageChange).toHaveBeenCalledTimes(1);
   });
 
+  it("link mode: a modified click on the current page is left to the browser (new tab); a plain one is not", () => {
+    render(<Pagination count={5} page={2} getHref={(p) => `#page=${p}`} />);
+    const current = screen.getByRole("link", { name: "2" });
+    const click = (init: MouseEventInit) => current.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...init }));
+    expect(click({ ctrlKey: true })).toBe(true); // not prevented
+    expect(click({ metaKey: true })).toBe(true);
+    expect(click({ shiftKey: true })).toBe(true);
+    expect(click({})).toBe(false);
+  });
+
   it("renderItem puts a router's Link in, with every prop it needs", async () => {
     const go = vi.fn();
     const Link = ({ to, onClick, ...props }: { to: string } & ComponentProps<"a">) => (

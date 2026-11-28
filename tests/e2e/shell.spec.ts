@@ -194,6 +194,71 @@ test.describe("desktop", () => {
     await page.keyboard.press("ControlOrMeta+\\");
     await expect(page.getByTestId("shell")).not.toHaveAttribute("data-rail");
     await expect(link(page, "일정")).toBeFocused();
+    // Typing in a field: the key is the field's.
+    await nav(page).locator("input[type=search]").focus();
+    await page.keyboard.press("ControlOrMeta+\\");
+    await expect(page.getByTestId("shell")).not.toHaveAttribute("data-rail");
+  });
+
+  test("in the rail, tabbing into the search opens the sidebar so what you type shows", async ({ page }) => {
+    await page.keyboard.press("ControlOrMeta+\\");
+    await expect(page.getByTestId("shell")).toHaveAttribute("data-rail", "");
+    await nav(page).locator(".nav-brand").focus();
+    await page.keyboard.press(TAB);
+    await expect(nav(page).locator("input[type=search]")).toBeFocused();
+    await expect(page.getByTestId("shell")).not.toHaveAttribute("data-rail");
+    await page.keyboard.type("결제");
+    await expect(nav(page).locator("input[type=search]")).toHaveValue("결제");
+    await expect.poll(() => nav(page).locator("input[type=search]").evaluate((el) => Number(getComputedStyle(el).opacity)), { timeout: 10_000 }).toBe(1);
+  });
+
+  test("focus under the sticky page header scrolls out from under it; focus in the header doesn't scroll the page", async ({ page }) => {
+    const main = page.locator(".shell-main");
+    // A control at the top of the content, and room to scroll it under the header.
+    await page.evaluate(() => {
+      const content = document.querySelector(".page-content")!;
+      const probe = document.createElement("button");
+      probe.textContent = "시험";
+      probe.setAttribute("data-testid", "probe");
+      content.prepend(probe);
+      const room = document.createElement("div");
+      room.style.height = "2000px";
+      content.append(room);
+    });
+    const headH = await page.locator(".page-header").evaluate((el) => el.getBoundingClientRect().height);
+    expect(await main.evaluate((m) => parseFloat(getComputedStyle(m).scrollPaddingTop))).toBeCloseTo(headH, 0);
+    // The probe sits fully behind the header.
+    await main.evaluate((m) => {
+      const p = m.querySelector("[data-testid=probe]")!.getBoundingClientRect(), h = m.querySelector(".page-header")!.getBoundingClientRect();
+      m.scrollTop += p.bottom - (h.bottom - 4);
+    });
+    const tab = page.locator(".page-tabs [role=tab][tabindex='0']");
+    const s0 = await main.evaluate((m) => m.scrollTop);
+    expect(s0).toBeGreaterThan(0);
+    await tab.focus();
+    expect(await main.evaluate((m) => m.scrollTop)).toBe(s0);
+    await page.keyboard.press(TAB);
+    await expect(page.getByTestId("probe")).toBeFocused();
+    const shown = await page.evaluate(() => ({
+      probe: document.querySelector("[data-testid=probe]")!.getBoundingClientRect().top,
+      head: document.querySelector(".page-header")!.getBoundingClientRect().bottom,
+    }));
+    expect(shown.probe).toBeGreaterThanOrEqual(shown.head - 0.5);
+    // Back into the header from the keyboard: the page stays where it is.
+    const s1 = await main.evaluate((m) => m.scrollTop);
+    await page.keyboard.press(`Shift+${TAB}`);
+    await expect(tab).toBeFocused();
+    expect(await main.evaluate((m) => m.scrollTop)).toBe(s1);
+  });
+
+  test("print: the whole page in one flow, without the sidebar", async ({ page }) => {
+    await page.emulateMedia({ media: "print" });
+    const r = await page.evaluate(() => {
+      const css = (sel: string) => getComputedStyle(document.querySelector(sel)!);
+      const m = document.querySelector(".shell-main")!;
+      return { shell: css(".shell").display, side: css(".shell-sidebar").display, overflow: css(".shell-main").overflowY, fits: m.scrollHeight <= m.clientHeight + 1, head: css(".page-header").position };
+    });
+    expect(r).toEqual({ shell: "block", side: "none", overflow: "visible", fits: true, head: "static" });
   });
 
   test("keyboard: one tab stop in the list, ↑/↓ move, Enter opens", async ({ page }) => {
