@@ -111,6 +111,45 @@ describe("DatePicker", () => {
     await userEvent.click(screen.getByRole("button", { name: "바꾸기" }));
     expect(ref.current).toHaveValue("2026-07-07");
   });
+
+  it("a day the controlled parent refuses goes back to the value, typed or picked, so it isn't submitted", async () => {
+    const onValueChange = vi.fn();
+    // Takes clearing, refuses every day but the 23rd.
+    function Host() {
+      const [v, setV] = useState("2026-11-23");
+      return <form><DatePicker aria-label="날짜" name="when" value={v} onValueChange={(d) => (onValueChange(d), !d && setV(d))} /></form>;
+    }
+    const { container } = render(<Host />);
+    const input = screen.getByRole("textbox") as HTMLInputElement;
+    await userEvent.clear(input);
+    await userEvent.type(input, "2026-12-05");
+    expect(onValueChange).toHaveBeenLastCalledWith("2026-12-05");
+    expect(input).toHaveValue("");
+    expect(new FormData(container.querySelector("form")!).get("when")).toBe("");
+    await userEvent.click(screen.getByRole("button", { name: "달력 열기" }));
+    await settle();
+    await userEvent.keyboard("{Enter}");
+    await settle();
+    expect(onValueChange.mock.lastCall![0]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(input).toHaveValue("");
+  });
+
+  it("readOnly: Alt+ArrowDown doesn't open the calendar either", async () => {
+    render(<DatePicker aria-label="날짜" defaultValue="2026-11-23" readOnly />);
+    screen.getByRole("textbox").focus();
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    await settle();
+    expect(isOpen()).toBe(false);
+    expect(screen.getByRole("button", { name: "달력 열기" })).toBeDisabled();
+  });
+
+  it("passes prevLabel and nextLabel to the calendar", async () => {
+    render(<DatePicker aria-label="Date" defaultValue="2026-11-23" locale="en-US" prevLabel="Previous month" nextLabel="Next month" />);
+    await userEvent.click(screen.getByRole("button", { name: "달력 열기" }));
+    await settle();
+    expect(screen.getByRole("button", { name: "Previous month" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next month" })).toBeInTheDocument();
+  });
 });
 
 describe("DateRangePicker", () => {
@@ -136,6 +175,35 @@ describe("DateRangePicker", () => {
     await userEvent.clear(end!);
     await userEvent.type(end!, "2026-12-24");
     expect(onValueChange).toHaveBeenLastCalledWith({ start: "2026-12-20", end: "2026-12-24" });
+  });
+
+  it("a Field error about the whole range marks both inputs; one about an input marks only it", async () => {
+    const { rerender } = render(<Field label="휴가" error="다른 일정과 겹칩니다."><DateRangePicker defaultValue={{ start: "2026-12-20", end: "2026-12-24" }} /></Field>);
+    const [start, end] = screen.getAllByRole("textbox");
+    expect(start).toHaveAttribute("aria-invalid", "true");
+    expect(end).toHaveAttribute("aria-invalid", "true");
+    rerender(<Field label="휴가"><DateRangePicker defaultValue={{ start: "2026-12-20", end: "2026-12-24" }} /></Field>);
+    expect(start).not.toHaveAttribute("aria-invalid");
+    await userEvent.clear(end!);
+    await userEvent.type(end!, "2026-12-10");
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(end).toHaveAttribute("aria-invalid", "true");
+    expect(start).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("readOnly: Alt+ArrowDown doesn't open; a refused range goes back to the value", async () => {
+    const { rerender } = render(<DateRangePicker defaultValue={{ start: "2026-12-20", end: "" }} readOnly />);
+    screen.getAllByRole("textbox")[0]!.focus();
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    await settle();
+    expect(isOpen()).toBe(false);
+    const onValueChange = vi.fn();
+    rerender(<DateRangePicker key="controlled" value={{ start: "2026-12-20", end: "" }} onValueChange={onValueChange} />);
+    const end = screen.getAllByRole("textbox")[1]!;
+    await userEvent.type(end, "2026-12-24");
+    expect(onValueChange).toHaveBeenLastCalledWith({ start: "2026-12-20", end: "2026-12-24" });
+    expect(end).toHaveValue("");
   });
 
   it("picks both ends in the calendar, then closes", async () => {

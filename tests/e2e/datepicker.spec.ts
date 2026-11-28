@@ -183,6 +183,20 @@ test("DatePicker: a browsed month stays put while the panel leaves, and the next
   await expect.poll(() => focusedDay(page)).toBe("2026-12-01"); // focus lands once the panel is shown, a frame later
 });
 
+test("DatePicker: the focused chosen day shows a ring inside its disc", async ({ page }) => {
+  const small = page.getByTestId("form").getByRole("button", { name: "달력 열기" }).nth(2); // value 2026-12-01
+  await small.click();
+  await expect.poll(() => focusedDay(page)).toBe("2026-12-01");
+  const shadow = () => page.evaluate(() => getComputedStyle(document.activeElement!).boxShadow);
+  // The click opened it; a key makes the focus visible.
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(() => focusedDay(page)).toBe("2026-12-01");
+  await expect.poll(shadow).toContain("inset");
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(shadow).toBe("none"); // an unchosen day keeps the plain ring
+});
+
 test("DatePicker: the panel fades in (sampled mid-way), never back @cross", async ({ page }) => {
   const button = page.getByTestId("form").getByRole("button", { name: "달력 열기" }).first();
   const read = () => panel(page).evaluate((el) => parseFloat(getComputedStyle(el).opacity));
