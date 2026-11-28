@@ -83,6 +83,43 @@ describe("CommandPalette", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("Ctrl+K goes by the letter typed; the physical K key only counts when that letter isn't Latin", () => {
+    render(<CommandPalette items={make(() => {})} />);
+    const press = (key: string, code: string) => act(() => void document.dispatchEvent(new KeyboardEvent("keydown", { key, code, ctrlKey: true, bubbles: true, cancelable: true })));
+    // Colemak types "e" on the K key: that is Ctrl+E.
+    press("e", "KeyK");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // Dvorak types "k" on the V key.
+    press("k", "KeyV");
+    expect(screen.getByRole("dialog")).toHaveAttribute("open");
+    press("k", "KeyV");
+    // A Hangul layout reports "ㅏ" on the K key.
+    press("ㅏ", "KeyK");
+    expect(screen.getByRole("dialog")).toHaveAttribute("open");
+  });
+
+  it("option ids stay unique for item ids that differ only in spaces vs underscores", async () => {
+    const log = vi.fn();
+    render(<CommandPalette items={[{ id: "a b", label: "첫째", onSelect: () => log("a b") }, { id: "a_b", label: "둘째", onSelect: () => log("a_b") }]} defaultOpen />);
+    const [one, two] = screen.getAllByRole("option");
+    expect(one.id).not.toBe(two.id);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(active()).toBe("둘째");
+    await userEvent.keyboard("{Enter}");
+    await vi.waitFor(() => expect(log).toHaveBeenCalledWith("a_b"));
+  });
+
+  it("the keyboard's highlight wears the accent ring; one the pointer picked doesn't", async () => {
+    render(<CommandPalette items={make(() => {})} defaultOpen />);
+    const hl = document.querySelector(".command-palette-hl")!;
+    expect(hl).toHaveAttribute("data-kbd");
+    await userEvent.hover(screen.getByRole("option", { name: /일정 추가/ }));
+    expect(active()).toBe("일정 추가");
+    expect(hl).not.toHaveAttribute("data-kbd");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(hl).toHaveAttribute("data-kbd");
+  });
+
   it("a click runs the item; a disabled one does nothing", async () => {
     const log = vi.fn();
     render(<CommandPalette items={make(log)} defaultOpen />);
