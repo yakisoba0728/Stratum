@@ -13,7 +13,8 @@ export interface PopoverProps extends Omit<ComponentProps<"div">, "title" | "con
   trigger: Trigger;
   /** The panel's body. Mark the control that should take focus on open with `data-autofocus`; otherwise the panel itself does. */
   content: ReactNode;
-  /** A title row with a close button; it also names the panel. Without it, give the panel an `aria-label`. */
+  /** A title row with a close button; it also names the panel. Without it, give the panel an `aria-label` (else the
+   * trigger names it). */
   title?: ReactNode;
   /** A row of actions under the body. `Popover.Close` around a button makes it close the panel. */
   footer?: ReactNode;
@@ -37,9 +38,17 @@ const X = () => (
 export function Popover({ trigger, content, title, footer, align = "end", closeLabel = "닫기", open, defaultOpen, onOpenChange, id: idProp, ref, className, ...rest }: PopoverProps) {
   const titleId = useId();
   const contentRef = useRef<HTMLDivElement>(null);
-  const { id, panelRef, openRef, triggerProps } = useAnchored(align, (now, panel) => {
+  const { id, panelRef, triggerRef, openRef, triggerProps } = useAnchored(align, (now, panel) => {
     if (now && !panel.contains(document.activeElement)) (panel.querySelector<HTMLElement>("[data-autofocus]") ?? panel).focus({ preventScroll: true });
   }, { id: idProp, open, defaultOpen, onOpenChange });
+
+  // No title and no name given: the trigger names it (whatever id it ended up with), so the dialog is never nameless.
+  const named = !!(title || rest["aria-label"] || rest["aria-labelledby"]);
+  useLayoutEffect(() => {
+    const panel = panelRef.current, label = triggerRef.current?.id;
+    if (!named && label) panel?.setAttribute("aria-labelledby", label);
+    else if (!title && !rest["aria-labelledby"]) panel?.removeAttribute("aria-labelledby");
+  });
 
   // Row order for the entrance stagger.
   useLayoutEffect(() => {

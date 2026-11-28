@@ -67,7 +67,9 @@ export function HoverCard({ children, content, align = "start", openDelay = 500,
   const leave = (e: PointerEvent) => {
     if (e.pointerType === "touch") return;
     hovering.current = false;
-    if (!within(document.activeElement)) later(false, closeDelay);
+    // Only keyboard focus holds it (as only keyboard focus opens it): a click's focus on the trigger doesn't.
+    const active = document.activeElement;
+    if (!within(active) || !(active as Element).matches(":focus-visible")) later(false, closeDelay);
   };
   const focusIn = (e: FocusEvent<HTMLElement>) => {
     // A click's focus or focus handed back by a closing menu doesn't count; Tab into the card keeps it.
