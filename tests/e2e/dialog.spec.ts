@@ -68,11 +68,12 @@ test("closing fades the panel and then the backdrop through mid values in every 
   const opener = page.getByTestId("open-confirm");
   await opener.click();
   await settled(page);
-  await stretch(page);
+  // In WebKit and Firefox a real timer (the stretched --dur) ends the held exit; ×100 keeps it (18 s) well past the
+  // scrub below even on a slow runner, where ×20 (3.6 s) ran out first and the panel was gone before it was read.
+  await stretch(page, 100);
   await page.keyboard.press("Escape");
   // Closed for real at once (not held modal): focus is back while it still fades. "Reopening mid-close" clicks through.
   await expect(opener).toBeFocused();
-  // Few steps: in WebKit and Firefox a real timer (the stretched --dur) ends the held exit.
   const f = (await scrub(page, "dialog.dialog", 12, () => look(page))).filter((x) => !x.open);
   await release(page);
   expect(f.filter((x) => x.opacity > 0.05 && x.opacity < 0.95).length, JSON.stringify(f.map((x) => x.opacity.toFixed(2)))).toBeGreaterThan(3);

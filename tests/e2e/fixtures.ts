@@ -77,14 +77,14 @@ export async function seek(page: Page, at: number | { ms: number }, selector?: s
 }
 
 /**
- * Stretches the motion tokens ×20 before an action, so its animations are surely still running when `seek` looks for
+ * Stretches the motion tokens ×20 (or `factor`) before an action, so its animations are surely still running when `seek` looks for
  * them, even on a slow host. Costs no time: `seek` sets the moment, the clock never has to reach it.
  */
-export const stretch = (page: Page) =>
-  page.evaluate(() => {
+export const stretch = (page: Page, factor = 20) =>
+  page.evaluate((factor) => {
     const st = document.documentElement.style;
-    for (const [k, v] of [["--dur-fast", 120], ["--dur", 180], ["--dur-slow", 320]] as const) st.setProperty(k, `${v * 20}ms`);
-  });
+    for (const [k, v] of [["--dur-fast", 120], ["--dur", 180], ["--dur-slow", 320]] as const) st.setProperty(k, `${v * factor}ms`);
+  }, factor);
 
 /**
  * The frame sampling of old without the clock: freezes the animations running under `selector` and walks them on one
