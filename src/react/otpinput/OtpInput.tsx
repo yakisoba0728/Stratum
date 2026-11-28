@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
-import { mergeRefs } from "../internal/refs.js";
+import { useMergedRefs } from "../internal/refs.js";
 import { shake, useFieldContext, useFieldControl } from "../form/Field.js";
 import { cleanOtp, type OtpInputType } from "./clean.js";
 
@@ -41,6 +41,7 @@ export function OtpInput({
   const [value, setOwn] = useControllable(valueProp, defaultValue, onValueChange);
   const shown = value.slice(0, length);
   const input = useRef<HTMLInputElement>(null);
+  const inputRef = useMergedRefs(input, ref);
   const slots = useRef<HTMLDivElement>(null);
   /** The raw text while an IME composes (shown as is; cleaned when the composition ends). */
   const [draft, setDraft] = useState<string | null>(null);
@@ -156,13 +157,13 @@ export function OtpInput({
   return (
     <div
       className={cx("otp", size === "sm" && "otp-sm", className)}
-      style={style}
+      style={{ "--otp-length": length, ...style } as CSSProperties}
       data-disabled={field.disabled || undefined}
       data-readonly={readOnly || undefined}
       data-invalid={field["aria-invalid"] === true || field["aria-invalid"] === "true" || undefined}
     >
       <input
-        ref={mergeRefs(input, ref)}
+        ref={inputRef}
         type="text"
         className="otp-input"
         inputMode={type === "numeric" ? "numeric" : "text"}
