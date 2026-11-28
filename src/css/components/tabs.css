@@ -41,6 +41,8 @@
   transition: translate var(--dur) var(--ease-out), width var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
 }
 .tabs-list[data-hover]::before { opacity: 1; }
+/* No selected tab (it was removed): no indicator over a stale spot. */
+.tabs-list[data-empty]::after, .segmented[data-empty]::before { visibility: hidden; }
 
 .tab {
   position: relative; z-index: 1; display: inline-flex; flex: none; align-items: center; gap: 6px;

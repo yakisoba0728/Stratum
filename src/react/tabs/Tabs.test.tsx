@@ -187,3 +187,111 @@ describe("Tabs ids and first render", () => {
     expect(screen.getByText("개요 내용")).not.toBeVisible();
   });
 });
+
+describe("Tabs that come and go", () => {
+  function Files({ tabs, ...props }: { tabs: string[]; value?: string; defaultValue?: string; onValueChange?: (v: string) => void }) {
+    return (
+      <Tabs {...props}>
+        <Tabs.List aria-label="파일">
+          {tabs.map((t) => <Tabs.Tab key={t} value={t}>{t}</Tabs.Tab>)}
+        </Tabs.List>
+        <Tabs.Panels>
+          {tabs.map((t) => <Tabs.Panel key={t} value={t}>{t} 목록</Tabs.Panel>)}
+        </Tabs.Panels>
+      </Tabs>
+    );
+  }
+  const stops = () => screen.getAllByRole("tab").filter((t) => t.tabIndex === 0).map((t) => t.textContent);
+
+  it("uncontrolled: removing the selected tab selects the first enabled one, its panel and the indicator", () => {
+    const onValueChange = vi.fn();
+    const { rerender } = render(<Files tabs={["문서", "사진", "음악"]} defaultValue="사진" onValueChange={onValueChange} />);
+    rerender(<Files tabs={["문서", "음악"]} defaultValue="사진" onValueChange={onValueChange} />);
+    expect(tab("문서")).toHaveAttribute("aria-selected", "true");
+    expect(stops()).toEqual(["문서"]);
+    expect(screen.getByRole("tabpanel", { name: "문서" })).toBeVisible();
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith("문서");
+    expect(screen.getByRole("tablist")).not.toHaveAttribute("data-empty");
+  });
+
+  it("controlled: a value naming a missing tab is reported once; the list keeps a tab stop and hides the indicator", () => {
+    const onValueChange = vi.fn();
+    const { rerender } = render(<Files tabs={["문서", "사진"]} value="사진" onValueChange={onValueChange} />);
+    rerender(<Files tabs={["문서"]} value="사진" onValueChange={onValueChange} />);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith("문서");
+    // The owner kept its value: nothing is selected, but Tab still reaches the list.
+    expect(tab("문서")).toHaveAttribute("aria-selected", "false");
+    expect(stops()).toEqual(["문서"]);
+    expect(screen.getByRole("tablist")).toHaveAttribute("data-empty");
+    rerender(<Files tabs={["문서"]} value="사진" onValueChange={onValueChange} />);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    // The owner follows: one tab stop, on the selection, and the indicator is back.
+    rerender(<Files tabs={["문서", "음악"]} value="음악" onValueChange={onValueChange} />);
+    expect(stops()).toEqual(["음악"]);
+    expect(screen.getByRole("tablist")).not.toHaveAttribute("data-empty");
+  });
+
+  it("a controlled owner that follows the report shows the first tab's panel", () => {
+    function Owner({ tabs }: { tabs: string[] }) {
+      const [v, setV] = useState("사진");
+      return <Files tabs={tabs} value={v} onValueChange={setV} />;
+    }
+    const { rerender } = render(<Owner tabs={["문서", "사진"]} />);
+    rerender(<Owner tabs={["문서"]} />);
+    expect(tab("문서")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: "문서" })).toBeVisible();
+  });
+
+  it("the size observer lets go of removed tabs", () => {
+    const observed = new Set<Element>();
+    class RO {
+      observe(el: Element) { observed.add(el); }
+      unobserve(el: Element) { observed.delete(el); }
+      disconnect() { observed.clear(); }
+    }
+    vi.stubGlobal("ResizeObserver", RO);
+    try {
+      const { rerender } = render(<Files tabs={["문서", "사진", "음악"]} />);
+      const gone = tab("사진");
+      expect(observed.has(gone)).toBe(true);
+      rerender(<Files tabs={["문서", "음악"]} />);
+      expect(observed.has(gone)).toBe(false);
+      expect(observed.has(tab("음악"))).toBe(true);
+      expect(observed.has(screen.getByRole("tablist"))).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("Tab badge", () => {
+  it("ticks when its count or text changes, not when an element badge re-renders", () => {
+    // Motion on: a stub WAAPI that records which elements animate.
+    const ticks: Element[] = [];
+    Element.prototype.animate = function (this: Element) {
+      ticks.push(this);
+      return { cancel() {}, finished: new Promise(() => {}) } as unknown as Animation;
+    };
+    try {
+      const Row = ({ n, tag }: { n: number; tag: string }) => (
+        <Tabs>
+          <Tabs.List aria-label="받은 편지함">
+            <Tabs.Tab value="all" badge={n}>전체</Tabs.Tab>
+            <Tabs.Tab value="flag" badge={<b>{tag}</b>}>중요</Tabs.Tab>
+          </Tabs.List>
+        </Tabs>
+      );
+      const { rerender } = render(<Row n={3} tag="새" />);
+      const count = tab(/전체/).querySelector(".tab-badge > span")!, el = tab(/중요/).querySelector(".tab-badge > span")!;
+      rerender(<Row n={3} tag="새" />);
+      expect(ticks.filter((t) => t === count || t === el)).toEqual([]);
+      rerender(<Row n={4} tag="새" />);
+      expect(ticks.filter((t) => t === count)).toHaveLength(1);
+      expect(ticks.filter((t) => t === el)).toEqual([]);
+    } finally {
+      delete (Element.prototype as Partial<Element>).animate;
+    }
+  });
+});

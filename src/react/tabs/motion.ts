@@ -12,9 +12,15 @@ function jump(row: HTMLElement, change: () => void, flag: "jump" | "hoverJump" =
   delete row.dataset[flag];
 }
 
-/** Moves a row's indicator (underline or thumb) over `target`. data-moving tells CSS which edge leads. */
+/**
+ * Moves a row's indicator (underline or thumb) over `target`. data-moving tells CSS which edge leads. Without a target
+ * it hides (data-empty), and comes back in place rather than gliding from the stale spot.
+ */
 export function place(row: HTMLElement, target: HTMLElement | null, instant: boolean) {
+  const empty = row.hasAttribute("data-empty");
+  row.toggleAttribute("data-empty", !target);
   if (!target) return;
+  if (empty) instant = true;
   const l = target.offsetLeft, r = l + target.offsetWidth;
   const set = () => {
     row.style.setProperty("--tabs-l", `${l}px`);
