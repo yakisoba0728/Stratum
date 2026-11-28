@@ -1,5 +1,55 @@
 # 변경 기록
 
+## 다음 버전 (미배포)
+
+### 새 컴포넌트
+- **Alert**(+`Title`·`Description`·`Actions`): neutral·info·success·warning·danger 톤과 톤별 아이콘(`icon={null}`로 숨김), 동작 슬롯, `onDismiss` 닫기 버튼(기본 "닫기"). 기본은 알림 역할 없는 블록이고 `live`일 때만 status/alert.
+- **Card**(+`Header`·`Title`·`Description`·`Body`·`Footer`): outline·elevated, 여백 none–lg, `interactive` + `.card-link`로 카드 전체를 누를 수 있게.
+- **Separator**(가로·세로, 기본 장식 / `decorative={false}`면 separator 역할), **Kbd**(`keys="Mod+K"`가 Mac ⌘·그 밖 Ctrl, 하이드레이션 불일치 없음), CSS **`.link`**.
+- **OtpInput**: 네이티브 input 하나를 칸으로 그려 붙여넣기·문자 자동 완성(`one-time-code`)·IME·폼 제출이 그대로 동작. 숫자·영숫자, 전각 숫자·하이픈 정리, `mask`, Field 연동, 서버에서도 부를 수 있는 `cleanOtp`.
+- **RelativeTime**: `<time datetime>`에 "방금·3분 전·어제", 제목에 전체 날짜, `threshold`를 넘으면 날짜로. 인스턴스가 타이머 하나를 나눠 쓰고, 서버·하이드레이션 렌더는 props만으로 정해져(`now` 또는 UTC 날짜) 불일치가 없음. `formatRelative`·`formatAbsolute`.
+
+### 새 prop·API
+- Toaster `hotkey`(기본 Alt+T / ⌥T, `false`로 끔): 가장 최근 토스트의 버튼으로 바로 가고 그동안 시간이 멈춤.
+- AppShell `shortcut`(⌘\ / Ctrl+\ 끄기), SplitView `shortcuts`(J/K 끄기)·`onSizeCommit`(조절이 끝날 때 한 번).
+- TagInput `statusLabel`, DatePicker·DateRangePicker `prevLabel`·`nextLabel` 전달.
+- `useMergedRefs`(렌더마다 떼었다 붙이지 않는 병합 ref), `useFormReset`(내부), `returnFocus`의 fallback.
+- `data-motion-exempt` 속성: 앱 요소를 전역 동작 줄이기 규칙에서 뺌.
+- z-index 토큰 `--z-sticky`·`--z-sticky-over`.
+
+### 고친 것
+- **폼 reset:** 네이티브 form reset 뒤 FileUpload·CheckboxGroup·RadioGroup·Textarea·Select·NumberInput·SearchInput·Slider가 처음 값으로 돌아감(제어 컴포넌트는 onValueChange/onFilesChange로 알림).
+- **readOnly:** Combobox·TagInput·DatePicker·DateRangePicker가 `readOnly`에서 값이 바뀌지 않음(목록 열기, Backspace·칩 ×·붙여넣기, Alt+↓).
+- **IME:** Safari에서 한글 조합을 확정하는 Enter(keyCode 229)가 Combobox·TagInput 옵션을 고르지 않음. SearchInput은 조합 중 Escape로 지우지 않음.
+- **제어 값 거절:** NumberInput·DatePicker·DateRangePicker에서 부모가 받지 않은 값은 입력란에서도 되돌아가 제출되지 않음.
+- **Field:** 제출 시 실제로 틀린 컨트롤로 포커스(범위 선택기의 끝 날짜). 오류는 blur·제출 때만 alert로, 입력 중 같은 종류의 문구 변화는 다시 알리지 않음. Combobox·FileUpload 변경도 form `input` 이벤트가 되어 Field 오류가 풀리고 SaveBar가 들음.
+- **NumberInput·Slider:** 단계 이동·맞춤이 step·min·현재 값의 소수 자릿수를 지킴(2.5 → 3.5, min 0.5·step 1), 0..0.7 step 0.1의 마지막 눈금, 앱의 포인터 핸들러 호출, 두 손잡이의 min/max가 서로의 값까지(APG).
+- **Dialog:** `<form method="dialog">` 제출이 닫기 요청을 거쳐 `dismissible={false}`·preventDefault·닫지 않는 부모를 존중. 막을 수 없는 네이티브 닫기 뒤에도 `open`이 true면 다시 열려 스크롤 잠금·모달 스택이 어긋나지 않음.
+- **ConfirmDialog:** 이전 열림의 느린 onConfirm이 새 열림에 작용하지 않음. 문구 불일치 메시지를 읽어 주고(role="alert"), 성공 뒤 완료 버튼이 새 제목을 전함.
+- **Menu·ContextMenu·Popover:** 직접 준 aria-label을 트리거 이름으로 덮지 않음, Menu.Label이 RadioGroup 이름이 됨, 고른 뒤 다른 입력란으로 옮긴 포커스를 빼앗지 않음, 제목 없는 Popover는 트리거가 이름.
+- **HoverCard:** 클릭으로 생긴 포커스는 카드를 붙잡지 않음. **Drawer.Body:** 나중에 넘친 내용도 키보드로 스크롤.
+- **Tooltip:** 지연 중 앵커가 사라지면 표시 취소, 말풍선 위로 포인터를 옮겨도 닫히지 않음(WCAG 1.4.13), 자식의 className·style·핸들러와 합쳐짐.
+- **Toast:** 사라진 토스트를 `update()`하면 핸들이 새 토스트로 옮겨 감(`toast.promise` 포함). 메시지를 늘 있는 polite·assertive 라이브 영역으로 읽어 줌.
+- **CommandPalette:** ⌘K/Ctrl+K가 입력한 글자로 동작(Colemak 등), 옵션 id 충돌 없음.
+- **DataTable:** 포커스가 있던 행이 빠지면 다음 행으로 포커스·현재 행이 옮겨 감. SelectionBar가 닫힐 때 포커스를 표로 돌려줌. 큰 데이터에서 빠지는 행 처리 선형·일괄, 보이는 범위 밖 행은 미끄러짐 생략, 500행 초과는 모션 없이, 인라인 columns로 매 렌더 다시 정렬하지 않음. 빈 상태 role="status", 스크롤 영역은 실제로 넘칠 때만 Tab 정지, 열린 선택 막대가 마지막 행을 가리지 않음, 비제어 선택은 rows에서 빠진 행의 id를 정리.
+- **Tabs:** 선택된 탭이 사라지면 첫 활성 탭으로(제어형은 onValueChange), 탭 정지점 유지, 요소 배지가 렌더마다 애니메이션하지 않음, 빠진 탭 크기 관찰 해제.
+- **AppShell·PageHeader:** JSX 제목이 셸 전체를 매번 다시 그리던 문제, 고정 헤더 아래로 포커스가 가려지지 않음(scroll-padding-top, WCAG 2.4.11), 인쇄 시 한 화면에서 잘리지 않음, ⌘\는 입력란·폰에서 동작하지 않음, 레일 검색 칸에 키보드로 들어오면 펼쳐짐.
+- **SplitView:** 손잡이 잡는 영역 24px(WCAG 2.5.8), 상세 칸 포커스 윤곽선, 버림 확인을 이름 있는 그룹으로.
+- **Progress** max ≤ 0, **Pagination** 현재 페이지 Ctrl/⌘ 클릭, AppShell·SplitView·`reducedMotion()`이 matchMedia 없는 환경에서 크래시하지 않음.
+- **병합 ref:** React 19 ref 정리 함수를 버리고 매 렌더 사용자 ref에 null을 주던 것(모든 컴포넌트가 `useMergedRefs`로). `useControllable`은 제어→비제어 전환 때 마지막 값 유지, `returnFocus`는 떨어진 대상으로 포커스를 보내지 않음.
+
+### 접근성·스타일
+- 키보드 하이라이트에 Menu와 같은 안쪽 강조 링: Select·Combobox·TagInput 제안·CommandPalette(WCAG 2.4.7·1.4.11). 포커스된 선택 날짜에 안쪽 링.
+- 라이트 `--color-border-control`을 진하게(배경 대비 2.55 → 3.13:1, WCAG 1.4.11).
+- OS 동작 줄이기에서도 Popover·Menu·Tooltip·HoverCard가 짧게 페이드(`data-motion="reduce"`와 같아짐). Dialog·Drawer·Selection·SplitView의 `data-motion="reduce"` 전환을 0s로.
+- 한국어 줄바꿈 `overflow-wrap: break-word`(좁은 flex·grid 항목이 한 글자 폭으로 접히지 않음). `max-sm:`이 640px 미만에서 `max-md:`를 이김.
+- 체크박스·라디오 오류 role="alert", SaveBar 개수 aria-atomic, 인쇄 시 떠 있는 SaveBar·Toaster 숨김.
+
+### 배포·CI
+- 패키지에 `default` 조건·`main`·`module`·`types`·`./package.json` export: `require()`·Jest·옛 해석기에서 불러올 수 있음. peer는 `react`/`react-dom` `^19.0.0`.
+- CI가 master push를 중간에 취소하지 않고 생성 파일 불일치를 잡음. 배포는 master 위의 태그만, prerelease는 `next` 태그로.
+- README: 지원 브라우저(Chrome/Edge 123, Safari 17.5, Firefox 129), 동작 줄이기 예외, CI 설명·알려진 한계 갱신.
+
 ## 0.1.1
 
 - 공개 npm에 `@yakihyuk0728/stratum-ui`로 배포합니다(`stratum-ui`는 기존 `stratumui`와 비슷하다며 npm이 거부). 라이선스는 Apache-2.0입니다(`LICENSE`). GitHub Packages(비공개)에는 이 버전까지만 `@yakisoba0728/stratum-ui`로 올렸고, 다음 버전부터는 npm에만 올립니다.
