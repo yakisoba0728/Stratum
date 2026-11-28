@@ -1272,3 +1272,79 @@ test("reduced motion on the composite app: drawer, sheet, SaveBar, toast lift an
   still(await moments(page, ".splitview-slot", RECT, () => page.getByTestId("request-r1").click()), "sheet");
   still(await moments(page, ".splitview-slot", RECT, () => page.keyboard.press("Escape")), "closing sheet");
 });
+
+// ---- SplitView: the footer's height morph and the toasts' place above it ----------------------------------------------
+
+const FOOTER = "[data-testid=pane-footer]";
+const footerHeight = (page: Page) => page.locator(FOOTER).evaluate((el) => (el as HTMLElement).offsetHeight);
+/** What the footer told the toasts (--splitview-footer-space) and where its top really is, both from the viewport bottom. */
+const footerSpace = (page: Page) =>
+  page.locator(FOOTER).evaluate((el) => ({
+    told: parseFloat(document.documentElement.style.getPropertyValue("--splitview-footer-space")),
+    top: innerHeight - el.getBoundingClientRect().top,
+  }));
+/** The phone sheet open on a request with an unsaved note, so a close asks in the footer (which grows to two rows). */
+const dirtySheet = async (page: Page) => {
+  await page.setViewportSize(PHONE);
+  await go(page, "inbox");
+  await page.getByTestId("request-r1").click();
+  await expect(page.getByTestId("splitview")).toHaveAttribute("data-state", "open");
+  await page.getByTestId("request-note").fill("교체 승인");
+  await settled(page);
+};
+
+test("phone sheet: frozen anywhere in the footer's growth, the toasts are already told where it lands", async ({ page }) => {
+  await dirtySheet(page);
+  const rest = await footerHeight(page);
+  await stretch(page);
+  await page.getByRole("button", { name: "목록으로" }).click();
+  await expect(page.locator(FOOTER)).toHaveAttribute("data-asking", "");
+  const mid: { told: number; top: number }[] = [];
+  for (const at of [0.25, 0.5, 0.75]) {
+    expect(await seek(page, at, FOOTER)).toBeGreaterThan(0);
+    mid.push(await footerSpace(page));
+  }
+  await release(page);
+  await settled(page);
+  const end = await footerSpace(page);
+  expect(end.top).toBeGreaterThan(rest + 20); // it grew
+  expect(Math.abs(end.told - end.top), JSON.stringify(end)).toBeLessThan(1);
+  for (const s of mid) expect(Math.abs(s.told - end.top), JSON.stringify(mid)).toBeLessThan(1);
+});
+
+test("phone sheet: answering mid-morph turns the footer back from where it is, to its own height", async ({ page }) => {
+  await dirtySheet(page);
+  const rest = await footerHeight(page);
+  await stretch(page);
+  await page.getByRole("button", { name: "목록으로" }).click();
+  expect(await seek(page, 0.5, FOOTER)).toBeGreaterThan(0);
+  const mid = await footerHeight(page);
+  expect(mid).toBeGreaterThan(rest + 4);
+  await page.getByRole("button", { name: "계속 편집" }).click();
+  await expect(page.locator(FOOTER)).not.toHaveAttribute("data-asking");
+  await seek(page, 0, FOOTER);
+  expect(Math.abs((await footerHeight(page)) - mid), `starts from ${mid}`).toBeLessThan(1);
+  await seek(page, 1, FOOTER);
+  expect(Math.abs((await footerHeight(page)) - rest), `heads for ${rest}`).toBeLessThan(1);
+  await release(page);
+  await settled(page);
+  expect(await footerHeight(page)).toBe(rest);
+  const s = await footerSpace(page);
+  expect(Math.abs(s.told - s.top), JSON.stringify(s)).toBeLessThan(1);
+});
+
+test("phone sheet: what moves the footer while it morphs is told to the toasts once it lands", async ({ page }) => {
+  await dirtySheet(page);
+  await stretch(page);
+  await page.getByRole("button", { name: "목록으로" }).click();
+  await expect(page.locator(FOOTER)).toHaveAttribute("data-asking", "");
+  // Mid-morph a safe-area inset appears under the footer (it moves up, its size unchanged) and the window resizes.
+  await page.addStyleTag({ content: ".splitview-pane { padding-bottom: 34px !important; }" });
+  await page.setViewportSize({ ...PHONE, height: PHONE.height - 1 });
+  // The morph then ends on its own, never frozen (a frozen one takes another path): moved near its end, still running.
+  await page.locator(FOOTER).evaluate((el) => el.getAnimations().forEach((a) => (a.currentTime = Number(a.effect!.getComputedTiming().endTime) - 50)));
+  await expect.poll(() => page.locator(FOOTER).evaluate((el) => el.getAnimations().length)).toBe(0);
+  await settled(page);
+  const s = await footerSpace(page);
+  expect(Math.abs(s.told - s.top), JSON.stringify(s)).toBeLessThan(1);
+});

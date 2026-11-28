@@ -645,14 +645,23 @@ function SplitViewPaneFooter({ className, children, ref, ...rest }: ComponentPro
   useLayoutEffect(() => {
     const f = refs.footer.current;
     if (first.current || !f) return void (first.current = false);
+    // A morph still under way would hold the height: cancel it first, so `to` is the new one and the next starts mid-way.
+    morph.current?.cancel();
+    morph.current = null;
     const from = refs.morphFrom.current, to = f.offsetHeight;
     refs.morphFrom.current = 0;
     if (from && Math.abs(from - to) > 1) {
       // The toasts head for where the footer lands, starting with it: chasing each frame's height would trail it by a
       // frame or more, and over a growing footer on a slow host that is an overlap.
-      morph.current = null;
       publish.current();
-      morph.current = animateOnce(f, "morph", [{ height: `${from}px` }, { height: `${to}px` }], { duration: duration("--dur"), easing: easing("--ease-out") });
+      const m = (morph.current = animateOnce(f, "morph", [{ height: `${from}px` }, { height: `${to}px` }], { duration: duration("--dur"), easing: easing("--ease-out") }));
+      // Updates held back while it ran (a resize, a reopen) are published where it ends.
+      const done = () => {
+        if (morph.current !== m) return;
+        morph.current = null;
+        publish.current();
+      };
+      m?.finished.then(done, done);
     }
     const g = asking ? askRef.current : f.firstElementChild;
     if (g) animateOnce(g, "enter", [{ opacity: 0, translate: `0 ${asking ? px(f, "--drop") * 0.67 : 0}px` }, { opacity: 1, translate: "0 0" }], { duration: duration("--dur"), easing: easing("--ease-out"), fill: "backwards" });
@@ -667,7 +676,7 @@ function SplitViewPaneFooter({ className, children, ref, ...rest }: ComponentPro
     const root = document.documentElement.style;
     clearTimeout(clearSpace.current);
     const set = () => {
-      if (morph.current?.playState === "running") return; // already published where it lands
+      if (morph.current) return; // already published where it lands (also while a test holds it paused)
       // The pane, not the footer, reaches the bottom: on a phone the sheet keeps the safe-area inset under the footer.
       const down = (refs.pane.current ?? f).getBoundingClientRect().bottom >= innerHeight - 1;
       root.setProperty("--splitview-footer-space", `${down ? Math.max(0, innerHeight - f.getBoundingClientRect().top) : 0}px`);
