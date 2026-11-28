@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type FocusEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type FocusEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "../internal/cx.js";
 import { returnFocus } from "../internal/focus.js";
@@ -12,17 +12,38 @@ export interface ToasterProps extends Omit<ComponentProps<"section">, "children"
   label?: string;
   /** Accessible name of each card's close button. */
   closeLabel?: string;
+  /**
+   * Keys that move focus to the newest toast's first button (its action, else close), so a keyboard user can reach
+   * "실행 취소" before it runs out: every clock stops while focus is in the stack. Default "Alt+T" (⌥T on a Mac).
+   * Modifiers Alt, Ctrl, Shift, Meta joined with "+"; a letter matches by the physical key when the layout types
+   * something else (Hangul, or ⌥ on a Mac). `false` turns it off.
+   */
+  hotkey?: string | false;
 }
 
 const GAP = 8;
 const PILE = 3;
 /** Pointer travel before a press on a card becomes a swipe; until then it can still select the text. */
 const SLOP = 4;
+/** A message waits this long before it is written into its live region, so a region just mounted (the host moved
+ *  into a modal) is already known to the screen reader; each stays this long before it is cleared. */
+const SPEAK_MS = 100, KEEP_MS = 5000;
 
-// Which rev of each toast a host has rendered, and in which host. The host remounts when it moves into or out of a
-// modal, re-inserting every card; a card already read out at this rev comes back non-live until its next update, so
-// moving never repeats an announcement (a new role="alert" is read out on insertion).
-const heard = new WeakMap<ToastItem, { rev: number; host: object }>();
+// The rev of each toast already announced. Cards are not live regions themselves (a new node already holding text,
+// or one switching from status to alert, is read out unreliably); the host keeps two empty live regions and writes
+// each new or updated message into one. The host remounting (into or out of a modal) never repeats one.
+const heard = new WeakMap<ToastItem, number>();
+
+/** Whether a keydown is `combo` ("Alt+T"): exact modifiers; a letter by its character, or by its physical key when
+ *  the layout types something other than a Latin letter. */
+function isHotkey(e: KeyboardEvent, combo: string) {
+  const parts = combo.toLowerCase().split("+").map((k) => (k.trim() === "control" ? "ctrl" : k.trim()));
+  const key = parts.pop() ?? "";
+  const mods = { alt: e.altKey, ctrl: e.ctrlKey, shift: e.shiftKey, meta: e.metaKey };
+  for (const [m, on] of Object.entries(mods)) if (parts.includes(m) !== on) return false;
+  if (/^[a-z]$/.test(key)) return /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === key : e.code === `Key${key.toUpperCase()}`;
+  return e.key.toLowerCase() === key;
+}
 
 const paths: Record<ToastTone, ReactNode> = {
   success: <><circle cx="12" cy="12" r="10" /><path className="toast-tick" d="m9 12 2 2 4-4" /></>,
@@ -37,19 +58,22 @@ const Icon = ({ children }: { children: ReactNode }) => (
 /**
  * Host for `toast()`: a fixed-width band at the bottom centre. Every card has the same width, so stacking and fanning
  * out only change heights and positions, never line breaks. It is a manual popover (top layer) and moves inside the
- * newest open modal, so toasts stay visible and clickable over a modal dialog.
+ * newest open modal, so toasts stay visible and clickable over a modal dialog. Messages are read out politely (a
+ * danger toast assertively) through two live regions inside it; `hotkey` (Alt+T) takes focus to the newest toast.
  */
-export function Toaster({ label = "알림", closeLabel = "닫기", className, onPointerLeave, onFocus, onBlur, ...rest }: ToasterProps) {
+export function Toaster({ label = "알림", closeLabel = "닫기", hotkey = "Alt+T", className, onPointerLeave, onFocus, onBlur, ...rest }: ToasterProps) {
   const items = useSyncExternalStore(subscribe, getItems, getItems);
   const modal = useSyncExternalStore(subscribeModals, topModal, () => null);
   // The portal only exists in the browser; the server and the hydrating render both draw nothing.
   const hydrated = useHydrated();
-  // One token per host instance (a new one each time the portal target changes).
-  const hostToken = useMemo(() => ({ modal }), [modal]);
   // Where focus was before it entered the toasts; a keyboard dismissal of the last card hands it back there.
   const origin = useRef<HTMLElement | null>(null);
   const [expanded, setExpanded] = useState(false);
   const hostRef = useRef<HTMLElement>(null);
+  const polite = useRef<HTMLDivElement>(null);
+  const assertive = useRef<HTMLDivElement>(null);
+  const latest = useRef(items);
+  latest.current = items;
   const shownHost = useRef<HTMLElement | null>(null);
   const cards = useRef(new Map<number, HTMLElement>());
   const placed = useRef(new WeakSet<HTMLElement>());
@@ -76,7 +100,11 @@ export function Toaster({ label = "알림", closeLabel = "닫기", className, on
       host.showPopover?.();
     }
     const live = items.filter((it) => !it.leaving);
-    for (const it of live) if (heard.get(it)?.rev !== it.rev) heard.set(it, { rev: it.rev, host: hostToken });
+    for (const it of live) {
+      if (heard.get(it) === it.rev) continue;
+      heard.set(it, it.rev);
+      speak(cards.current.get(it.id)?.querySelector(".toast-message")?.textContent ?? "", it.tone === "danger");
+    }
     if (!live.length && expanded) setExpanded(false);
     for (const id of slot.current.keys()) if (!live.some((it) => it.id === id)) slot.current.delete(id);
     const body = (el: HTMLElement) => el.querySelector<HTMLElement>(".toast-body")!.offsetHeight;
@@ -150,6 +178,34 @@ export function Toaster({ label = "알림", closeLabel = "닫기", className, on
       animateOnce(el, "enter", kf, { duration: still || sink ? ms("--dur") : ms("--dur") * 1.35, delay: it.leaving!.delay, easing: easing("--ease-in"), fill: "forwards" });
     }
   });
+
+  // The hotkey focuses the newest toast's first button; focus inside pauses every clock (onFocus below).
+  useEffect(() => {
+    if (!hotkey) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || !isHotkey(e, hotkey)) return;
+      const newest = latest.current.filter((it) => !it.leaving).at(-1);
+      const button = newest && cards.current.get(newest.id)?.querySelector<HTMLElement>("button");
+      if (!button) return;
+      e.preventDefault();
+      button.focus();
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [hotkey]);
+
+  // Writes a message into the polite (or, for danger, the assertive) region as a new line, which is read out once.
+  function speak(text: string, urgent: boolean) {
+    if (!text.trim()) return;
+    setTimeout(() => {
+      const region = (urgent ? assertive : polite).current;
+      if (!region) return;
+      const line = document.createElement("div");
+      line.textContent = text;
+      region.append(line);
+      setTimeout(() => line.remove(), KEEP_MS);
+    }, SPEAK_MS);
+  }
 
   // Time left: each card drains its own line, in step with its clock (paused, resumed, restarted on update).
   function drain(el: HTMLElement, it: ToastItem) {
@@ -261,12 +317,13 @@ export function Toaster({ label = "알림", closeLabel = "닫기", className, on
         if (!host.contains(e.relatedTarget as Node | null) && !host.matches(":hover")) expand(false);
         onBlur?.(e);
       }}
+      aria-keyshortcuts={hotkey ? hotkey.replace(/\bctrl\b/i, "Control") : undefined}
       {...rest}
     >
-      {items.map((it) => {
-        const h = heard.get(it);
-        const quiet = !!h && h.rev === it.rev && h.host !== hostToken;
-        return (
+      {/* Always mounted and empty until a message is written in; see speak(). */}
+      <div ref={polite} className="toaster-live" role="status" aria-live="polite" />
+      <div ref={assertive} className="toaster-live" role="alert" aria-live="assertive" />
+      {items.map((it) => (
         <div
           key={it.id}
           ref={(el) => {
@@ -277,8 +334,6 @@ export function Toaster({ label = "알림", closeLabel = "닫기", className, on
           className="toast"
           data-tone={it.tone}
           data-leaving={it.leaving ? "" : undefined}
-          role={it.tone === "danger" && !quiet ? "alert" : "status"}
-          aria-live={quiet ? "off" : undefined}
           aria-hidden={it.leaving ? true : undefined}
           inert={!!it.leaving}
           onPointerEnter={() => expand(true)}
@@ -306,8 +361,7 @@ export function Toaster({ label = "알림", closeLabel = "닫기", className, on
           </div>
           <span className="toast-time" aria-hidden />
         </div>
-        );
-      })}
+      ))}
     </section>,
     modal ?? document.body,
   );
