@@ -129,10 +129,15 @@ test("deleting folds the rows away; undo brings them back in order", async ({ pa
   await rows.nth(1).getByRole("checkbox").click();
   await rows.nth(2).getByRole("checkbox").click();
   await settled(page);
+  // The demo's undo bar closes on a real 6 s timer, which a slow WebKit runner can spend before the restore click
+  // below; hold that one timer (the fold itself is read without the clock) so the test does not race it.
+  await page.evaluate(() => {
+    const set = window.setTimeout;
+    window.setTimeout = ((fn: TimerHandler, ms?: number, ...rest: unknown[]) => set(fn, ms === 6000 ? 600_000 : ms, ...rest)) as typeof window.setTimeout;
+  });
   await stretch(page);
   await page.getByTestId("members-delete").click();
-  // Few steps: the undo bar closes on a real 6 s timer, and the restore click below has to come well before it.
-  const out = await scrub(page, TABLE, 8, () => snapshot(page));
+  const out = await scrub(page, TABLE, 16, () => snapshot(page));
   await seek(page, 1, "[data-testid=members-undo]"); // the undo bar's stretched rise too, so it holds still for the click
   await release(page);
   const folding = out.filter((f) => f.some((r) => r.leaving));
