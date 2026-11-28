@@ -104,7 +104,7 @@ export interface NavSearchProps extends Omit<ComponentProps<"input">, "value" | 
 
 /** Filters the items as you type (non-matches dim); Enter opens the first match, ↓ moves into the list. ⌘K focuses it. */
 function NavSearch({
-  value, defaultValue = "", onValueChange, label = "메뉴 검색", placeholder = "검색 또는 이동", shortcut: shortcutProp, tooltip = "검색", className, onKeyDown, ref, ...rest
+  value, defaultValue = "", onValueChange, label = "메뉴 검색", placeholder = "검색 또는 이동", shortcut: shortcutProp, tooltip = "검색", className, onKeyDown, onFocus, ref, ...rest
 }: NavSearchProps) {
   const nav = useNav("Nav.Search");
   const shell = useShell();
@@ -147,6 +147,8 @@ function NavSearch({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            // Tabbing into the field in the rail opens the sidebar too (as a press does), so what you type shows.
+            onFocus={(e) => { onFocus?.(e); if (shell?.rail) shell.setRail(false); }}
             onKeyDown={(e) => {
               onKeyDown?.(e);
               if (e.defaultPrevented) return;
@@ -261,7 +263,8 @@ function NavSection({ label, open, defaultOpen = true, onOpenChange, className, 
   const id = useId();
   return (
     <section className={cx("nav-section", className)} {...rest}>
-      <button type="button" className="nav-section-head" aria-expanded={value} aria-controls={id} onClick={() => set(!value)}>
+      {/* In the rail every section is shown whatever its state, so the head reports none and doesn't fold. */}
+      <button type="button" className="nav-section-head" aria-expanded={rail ? undefined : value} aria-controls={id} onClick={() => { if (!rail) set(!value); }}>
         <span className="nav-label">{label}</span>
         <Chevron />
       </button>
@@ -391,7 +394,7 @@ function NavRailToggle({ collapseLabel = "사이드바 접기", expandLabel = "�
   if (!shell) return null;
   const label = shell.rail ? expandLabel : collapseLabel;
   return (
-    <Tooltip content={label} shortcut={shortcut} placement="right" disabled={!shell.rail}>
+    <Tooltip content={label} shortcut={shell.shortcut ? shortcut : undefined} placement="right" disabled={!shell.rail}>
       <button type="button" className={cx("nav-item nav-rail-toggle", className)} aria-expanded={!shell.rail} onClick={(e) => { onClick?.(e); shell.setRail(!shell.rail); }} {...rest}>
         <Panel />
         <span className="nav-label">{label}</span>

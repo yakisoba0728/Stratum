@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ComponentProps, type HTMLAttributes, type ReactNode, type Ref } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentProps, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { cx } from "../internal/cx.js";
 import { mergeRefs } from "../internal/refs.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
@@ -20,7 +20,7 @@ export interface PageHeaderProps extends Omit<ComponentProps<"header">, "title">
  * The top of a page: breadcrumb, title, description, actions and an optional tab row. When the title changes the old
  * heading fades up and out while the new one rises in. Inside an AppShell its title also feeds the phone top bar.
  */
-export function PageHeader({ title, description, breadcrumb, actions, tabs, className, ...rest }: PageHeaderProps) {
+export function PageHeader({ title, description, breadcrumb, actions, tabs, className, ref, ...rest }: PageHeaderProps) {
   const shell = useShell();
   const main = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLDivElement>(null);
@@ -53,14 +53,39 @@ export function PageHeader({ title, description, breadcrumb, actions, tabs, clas
     shot.current = { node: t.cloneNode(true) as HTMLElement, title: now };
   });
 
+  // The title goes to the shell only when it renders differently: a JSX title is a new object on every page render,
+  // and each publish re-renders the shell.
   const setHeading = shell?.setHeading;
+  const published = useRef<string | null>(null);
   useLayoutEffect(() => {
-    setHeading?.({ el: h1.current!, title });
-    return () => setHeading?.(null);
-  }, [title, setHeading]);
+    const html = h1.current!.innerHTML;
+    if (!setHeading || published.current === html) return;
+    published.current = html;
+    setHeading({ el: h1.current!, title });
+  });
+  useLayoutEffect(() => () => {
+    published.current = null;
+    setHeading?.(null);
+  }, [setHeading]);
+
+  // The sticky header covers the top of the scroller: the shell keeps focused and scrolled-to content below it
+  // (scroll-padding-top in shell.css reads this height). An effect, not a layout effect: the shell attaches its main
+  // element after the page inside it has run its layout effects.
+  const header = useRef<HTMLElement>(null);
+  const headerRef = useMemo(() => mergeRefs(header, ref), [ref]);
+  const scroller = shell?.main;
+  useEffect(() => {
+    const m = scroller?.current, h = header.current!;
+    if (!m) return;
+    const set = () => m.style.setProperty("--shell-head", `${h.offsetHeight}px`);
+    set();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(set) : null;
+    ro?.observe(h);
+    return () => { ro?.disconnect(); m.style.removeProperty("--shell-head"); };
+  }, [scroller]);
 
   return (
-    <header className={cx("page-header", className)} {...rest}>
+    <header ref={headerRef} className={cx("page-header", className)} {...rest}>
       <div ref={main} className="page-header-main">
         <div ref={text} className="page-header-text">
           {breadcrumb}

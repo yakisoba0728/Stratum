@@ -1,5 +1,5 @@
 import {
-  createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore,
+  createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
   type ComponentProps, type ReactElement, type ReactNode, type RefObject,
 } from "react";
 import { flushSync } from "react-dom";
@@ -25,6 +25,8 @@ interface ShellContextValue {
   main: RefObject<HTMLElement | null>;
   /** The page header reports its title here: the phone bar shows it, and the large title shrinks into it. */
   setHeading: (h: { el: HTMLElement; title: ReactNode } | null) => void;
+  /** ⌘\ / Ctrl+\ toggles the rail (the rail toggle shows the hint only then). */
+  shortcut: boolean;
 }
 export const ShellContext = createContext<ShellContextValue | null>(null);
 export const useShell = () => useContext(ShellContext);
@@ -40,12 +42,18 @@ export function useChange<T>(value: T, fn: () => void | (() => void)) {
 }
 
 export const PHONE = "(max-width: 900px)";
+// Guarded: a test environment (jsdom) may have no matchMedia; that is the wide layout.
+const hasMatchMedia = () => typeof matchMedia === "function";
 const subscribe = (fn: () => void) => {
+  if (!hasMatchMedia()) return () => {};
   const mq = matchMedia(PHONE);
-  mq.addEventListener("change", fn);
-  return () => mq.removeEventListener("change", fn);
+  mq.addEventListener?.("change", fn);
+  return () => mq.removeEventListener?.("change", fn);
 };
-const usePhone = () => useSyncExternalStore(subscribe, () => matchMedia(PHONE).matches, () => false);
+const usePhone = () => useSyncExternalStore(subscribe, () => hasMatchMedia() && matchMedia(PHONE).matches, () => false);
+
+/** Where a key is typed into (a field, an editor): app shortcuts leave it alone. */
+const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 
 const svg = (d: ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{d}</svg>;
 const MenuIcon = () => svg(<><path d="M4 12h16" /><path d="M4 6h16" /><path d="M4 18h16" /></>);
@@ -73,6 +81,8 @@ export interface AppShellProps extends Omit<ComponentProps<"div">, "children"> {
   mainAs?: "main" | "div";
   /** Name of the phone menu button. */
   menuLabel?: string;
+  /** ⌘\ / Ctrl+\ toggles the rail (not while typing in a field, nor in the drawer layout). On by default. */
+  shortcut?: boolean;
 }
 
 /**
@@ -82,7 +92,7 @@ export interface AppShellProps extends Omit<ComponentProps<"div">, "children"> {
  */
 export function AppShell({
   sidebar, children, rail: railProp, defaultRail = false, onRailChange, drawerOpen, defaultDrawerOpen = false, onDrawerOpenChange,
-  drawerLabel = "메뉴", barActions, renderLink, mainAs: Main = "main", menuLabel = "메뉴 열기", className, ref, ...rest
+  drawerLabel = "메뉴", barActions, renderLink, mainAs: Main = "main", menuLabel = "메뉴 열기", shortcut = true, className, ref, ...rest
 }: AppShellProps) {
   const phone = usePhone();
   const [railInner, setRailInner] = useState(defaultRail);
@@ -100,8 +110,8 @@ export function AppShell({
   const sideId = useId();
 
   // Props are read through this ref, so setRail / setOpen (and the listeners using them) are made once.
-  const state = useRef({ phone, rail, open, railProp, onRailChange, drawerOpen, onDrawerOpenChange });
-  state.current = { phone, rail, open, railProp, onRailChange, drawerOpen, onDrawerOpenChange };
+  const state = useRef({ phone, rail, open, railProp, onRailChange, drawerOpen, onDrawerOpenChange, shortcut });
+  state.current = { phone, rail, open, railProp, onRailChange, drawerOpen, onDrawerOpenChange, shortcut };
   const setRail = useCallback((on: boolean) => {
     const st = state.current;
     if (st.phone || on === st.rail) return;
@@ -138,7 +148,13 @@ export function AppShell({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const s = side.current!;
-      if ((e.metaKey || e.ctrlKey) && e.key === "\\") { e.preventDefault(); return setRail(!state.current.rail); }
+      if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+        // Off, already handled, in a field or editor (it may bind the key itself), or with no rail to toggle (phone).
+        const t = e.target instanceof Element ? e.target : null;
+        if (!state.current.shortcut || e.defaultPrevented || state.current.phone || t?.closest(EDITABLE)) return;
+        e.preventDefault();
+        return setRail(!state.current.rail);
+      }
       // A dialog over the drawer owns the keys; a menu or listbox open inside it takes Escape first (the browser closes it).
       if (!state.current.open || topModal()) return;
       if (e.key === "Escape" && !e.defaultPrevented) {
@@ -222,21 +238,32 @@ export function AppShell({
       m.style.setProperty("--shell-line", s > 0 ? "1" : "0");
     });
   }, []);
+  const headingEl = useRef<HTMLElement | null>(null);
+  const measure = useCallback(() => {
+    const m = main.current, h = headingEl.current;
+    titleEnd.current = m && h ? Math.max(1, h.getBoundingClientRect().bottom - m.getBoundingClientRect().top + m.scrollTop - (bar.current?.offsetHeight ?? 0)) : 1;
+    onScroll();
+  }, [onScroll]);
+  useEffect(() => {
+    addEventListener("resize", measure);
+    return () => removeEventListener("resize", measure);
+  }, [measure]);
   useLayoutEffect(() => {
-    const measure = () => {
-      const m = main.current, h = heading?.el;
-      titleEnd.current = m && h ? Math.max(1, h.getBoundingClientRect().bottom - m.getBoundingClientRect().top + m.scrollTop - (bar.current?.offsetHeight ?? 0)) : 1;
-      onScroll();
-    };
+    headingEl.current = heading?.el ?? null;
     measure();
     let alive = true;
     document.fonts?.ready.then(() => alive && measure());
-    addEventListener("resize", measure);
-    return () => { alive = false; removeEventListener("resize", measure); };
-  }, [heading, phone, onScroll]);
+    return () => { alive = false; };
+  }, [heading, phone, measure]);
+
+  // Only a change the parts show re-renders them (not every render of the page around the shell).
+  const ctx = useMemo(
+    () => ({ rail, setRail, phone, open, setOpen, renderLink, main, setHeading, shortcut }),
+    [rail, setRail, phone, open, setOpen, renderLink, setHeading, shortcut],
+  );
 
   return (
-    <ShellContext value={{ rail, setRail, phone, open, setOpen, renderLink, main, setHeading }}>
+    <ShellContext value={ctx}>
       <div ref={mergeRefs(root, ref)} className={cx("shell", className)} data-rail={rail ? "" : undefined} data-open={open ? "" : undefined} {...rest}>
         <div
           ref={side}

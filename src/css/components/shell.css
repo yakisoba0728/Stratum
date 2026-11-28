@@ -17,8 +17,9 @@
 .shell[data-still], .shell[data-still] * { transition: none !important; }
 .shell-sidebar { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--color-bg); border-right: 1px solid var(--color-line); }
 .shell-scrim { display: none; }
-/* The main area scrolls; the page header sticks to its top. */
-.shell-main { position: relative; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; background: var(--color-surface); }
+/* The main area scrolls; the page header sticks to its top. Focus and scrolling into view stop below it: PageHeader
+   publishes its height as --shell-head (WCAG 2.4.11). */
+.shell-main { position: relative; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scroll-padding-top: var(--shell-head, 0px); background: var(--color-surface); }
 .shell-bar { display: none; }
 
 /* ---------- Navigation ---------- */
@@ -156,6 +157,8 @@
   .nav-item { height: 44px; }
   .nav-sub .nav-item { height: 40px; }
 
+  /* Here the top bar sticks instead (the header scrolls away). */
+  .shell-main { scroll-padding-top: var(--pane-header); }
   .shell-bar {
     position: sticky; top: 0; z-index: var(--z-pane); display: flex; align-items: center; gap: 4px; height: var(--pane-header); padding: 0 8px; background: var(--color-surface);
     box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--color-line), transparent calc(100% - var(--shell-line, 0) * 100%));
@@ -189,4 +192,15 @@
   .shell-sidebar { translate: 0 0; opacity: 0; transition: opacity var(--dur) var(--ease-in); }
   .shell[data-open] .shell-sidebar { opacity: 1; transition: opacity var(--dur-slow) var(--ease-out); }
   .page-title { scale: 1; }
+}
+
+/* Print: the page, all of it. The frame is one screen tall with its own scroller, which would cut the printout at the
+   first screen; the sidebar, backdrop and top bar have nothing to print. Last, so it wins over the ≤900px rules
+   (a printed page is usually that narrow). */
+@media print {
+  .shell { display: block; height: auto; }
+  .shell-sidebar, .shell-scrim, .shell-bar { display: none; }
+  .shell-main { overflow: visible; }
+  .page-header { position: static; }
+  .page-title { scale: 1; opacity: 1; }
 }
