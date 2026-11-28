@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Tooltip } from "./Tooltip.js";
 import { installPopoverShim } from "../popover/test-popover.js";
@@ -168,6 +168,70 @@ describe("Tooltip", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
     rerender(ui(false));
     expect(shown()).toBe(false);
+  });
+
+  it("an anchor removed during the hover delay or a long press never shows a bubble or reports to its owner", async () => {
+    // Well past the warm-up of earlier tests (performance.now is real time here), so the hover waits.
+    const now = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 10_000);
+    onTestFinished(() => now.mockRestore());
+    const onOpenChange = vi.fn();
+    const { rerender } = render(<Tooltip content="삭제" onOpenChange={onOpenChange}><button>X</button></Tooltip>);
+    fireEvent.pointerEnter(screen.getByRole("button"), { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(200));
+    rerender(<></>);
+    await act(async () => {});
+    act(() => void vi.advanceTimersByTime(600));
+    expect(shown()).toBe(false);
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    rerender(<Tooltip content="삭제" onOpenChange={onOpenChange}><button>X</button></Tooltip>);
+    fireEvent.pointerDown(screen.getByRole("button"), { pointerType: "touch" });
+    rerender(<></>);
+    await act(async () => {});
+    act(() => void vi.advanceTimersByTime(600));
+    expect(shown()).toBe(false);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("the pointer can rest on the bubble: entering it keeps it up, leaving it closes after the grace", () => {
+    render(<Toolbar />);
+    const b = screen.getByRole("button", { name: "굵게" });
+    fireEvent.pointerEnter(b, { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(500));
+    expect(shown()).toBe(true);
+    fireEvent.pointerLeave(b, { pointerType: "mouse", relatedTarget: bubble() });
+    fireEvent.pointerEnter(bubble()!, { pointerType: "mouse", relatedTarget: b });
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(shown()).toBe(true);
+    // Back onto the anchor: still up.
+    fireEvent.pointerLeave(bubble()!, { pointerType: "mouse", relatedTarget: b });
+    fireEvent.pointerEnter(b, { pointerType: "mouse", relatedTarget: bubble() });
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(shown()).toBe(true);
+    fireEvent.pointerLeave(b, { pointerType: "mouse", relatedTarget: bubble() });
+    fireEvent.pointerEnter(bubble()!, { pointerType: "mouse", relatedTarget: b });
+    fireEvent.pointerLeave(bubble()!, { pointerType: "mouse", relatedTarget: document.body });
+    act(() => void vi.advanceTimersByTime(50));
+    expect(shown()).toBe(true);
+    act(() => void vi.advanceTimersByTime(100));
+    expect(shown()).toBe(false);
+  });
+
+  it("joins its own props with the child's: both handlers run, classes and styles combine", () => {
+    const mine = vi.fn(), theirs = vi.fn();
+    render(
+      <Tooltip content="보내기" className="extra" style={{ color: "red" }} onClick={theirs} data-x="1">
+        <button className="btn" style={{ margin: 1 }} onClick={mine}>보내기</button>
+      </Tooltip>,
+    );
+    const b = screen.getByRole("button");
+    fireEvent.click(b);
+    expect(mine).toHaveBeenCalledOnce();
+    expect(theirs).toHaveBeenCalledOnce();
+    expect(mine.mock.invocationCallOrder[0]).toBeLessThan(theirs.mock.invocationCallOrder[0]);
+    expect(b).toHaveClass("btn", "extra");
+    expect(b).toHaveStyle({ margin: "1px", color: "rgb(255, 0, 0)" });
+    expect(b).toHaveAttribute("data-x", "1");
   });
 
   it("uncontrolled defaultOpen shows it on mount and reports a hide", () => {

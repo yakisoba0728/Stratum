@@ -11,7 +11,8 @@
   pointer-events: none;
   transition: opacity var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete;
 }
-.tooltip:popover-open { transition-duration: var(--dur-fast), var(--dur), var(--dur), 0s, 0s; transition-timing-function: var(--ease-out); }
+/* While open the pointer can rest on it (WCAG 1.4.13); closing, it lets clicks through to whatever is under it. */
+.tooltip:popover-open { pointer-events: auto; transition-duration: var(--dur-fast), var(--dur), var(--dur), 0s, 0s; transition-timing-function: var(--ease-out); }
 .tooltip[data-glide]:popover-open {
   transition-property: opacity, translate, scale, display, overlay, left, top;
   transition-duration: var(--dur-fast), var(--dur), var(--dur), 0s, 0s, var(--dur), var(--dur);

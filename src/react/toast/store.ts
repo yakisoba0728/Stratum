@@ -18,6 +18,7 @@ export interface ToastOptions {
   duration?: number;
 }
 export interface ToastHandle {
+  /** The toast this handle controls. An update after it has gone shows a new toast, and the handle moves to it. */
   id: number;
   /** Changes the toast in place (a loading toast turning into its result); its clock starts over. */
   update: (message: ReactNode, options?: ToastOptions) => void;
@@ -138,22 +139,34 @@ export function dismissAll() {
   leaveAll(live());
 }
 
-function update(id: number, message: ReactNode, options: ToastOptions = {}) {
+/** Returns the id the toast now has: a new one when the old toast was already gone or leaving. */
+function update(id: number, message: ReactNode, options: ToastOptions = {}): number {
   const it = find(id);
   // Already gone (dismissed while loading): the result still deserves to be seen.
-  if (!it) return void toast(message, options);
+  if (!it) return add(message, options);
   Object.assign(it, { message, tone: options.tone ?? it.tone, action: options.action, duration: options.duration, rev: it.rev + 1 });
   start(it);
   emit();
+  return id;
 }
 
-/** Shows a toast. Returns a handle to update or dismiss it. Needs a `<Toaster />` mounted somewhere to be seen. */
-export function toast(message: ReactNode, options: ToastOptions = {}): ToastHandle {
+function add(message: ReactNode, options: ToastOptions): number {
   const it: ToastItem = { id: ++seq, message, tone: options.tone ?? "success", action: options.action, duration: options.duration, rev: 0 };
   items = [...items, it];
   start(it);
   emit();
-  return { id: it.id, update: (m, o) => update(it.id, m, o), dismiss: () => dismiss(it.id) };
+  return it.id;
+}
+
+/** Shows a toast. Returns a handle to update or dismiss it. Needs a `<Toaster />` mounted somewhere to be seen. */
+export function toast(message: ReactNode, options: ToastOptions = {}): ToastHandle {
+  // The handle follows its toast: an update that had to show a new one moves the handle (and later calls) there.
+  const handle: ToastHandle = {
+    id: add(message, options),
+    update: (m, o) => void (handle.id = update(handle.id, m, o)),
+    dismiss: () => dismiss(handle.id),
+  };
+  return handle;
 }
 
 type Result<T> = ReactNode | ((value: T) => ReactNode);

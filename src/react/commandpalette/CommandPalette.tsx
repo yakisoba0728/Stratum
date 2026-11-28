@@ -80,13 +80,21 @@ export function CommandPalette({
   const [recent, setRecent] = useControllable(recentProp, defaultRecent, onRecentChange);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<string | null>(null);
+  // The pointer chose the highlighted item; otherwise it is the keyboard's (typing, arrows), and wears the accent ring.
+  const [byPointer, setByPointer] = useState(false);
+  const pick = (id: string | null, pointer = false) => {
+    setActive(id);
+    setByPointer(pointer);
+  };
   const nav = useRef(false);
   const list = useRef<HTMLDivElement>(null);
   const hl = useRef<HTMLDivElement>(null);
   const mac = useIsMac();
   const uid = useId();
   const listId = `${uid}l`;
-  const optionId = (id: string) => `${uid}-${id.replace(/\s/g, "_")}`;
+  // One id per item id, and never the same for two ("a b" and "a_b"): anything but a letter, digit or "-" is spelled
+  // out as _<hex>_, "_" included.
+  const optionId = (id: string) => `${uid}-${id.replace(/[^A-Za-z0-9-]/g, (c) => `_${c.charCodeAt(0).toString(16)}_`)}`;
 
   // Every open starts from an empty search.
   const [seen, setSeen] = useState(open);
@@ -94,7 +102,7 @@ export function CommandPalette({
     setSeen(open);
     if (open) {
       setQuery("");
-      setActive(null);
+      pick(null);
     }
   }
 
@@ -103,8 +111,10 @@ export function CommandPalette({
   useEffect(() => {
     if (!shortcut) return;
     const key = (e: globalThis.KeyboardEvent) => {
-      // e.code too: with a Hangul layout the K key reports "ㅏ".
-      if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || (e.key.toLowerCase() !== "k" && e.code !== "KeyK")) return;
+      // K by the letter it types; by the physical key only when that isn't a Latin letter (a Hangul layout reports "ㅏ"),
+      // so Colemak's Ctrl+E (on the K key) stays Ctrl+E.
+      const k = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === "k" : e.code === "KeyK";
+      if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || !k) return;
       e.preventDefault();
       latest.current.setOpen(!latest.current.open);
     };
@@ -149,7 +159,7 @@ export function CommandPalette({
       e.preventDefault();
       if (!n) return;
       nav.current = true;
-      setActive(enabled[(to + n) % n].id);
+      pick(enabled[(to + n) % n].id);
     };
     if (e.key === "ArrowDown") go(i + 1);
     else if (e.key === "ArrowUp") go(i < 0 ? -1 : i - 1);
@@ -160,7 +170,7 @@ export function CommandPalette({
       // Handled before the dialog's own Escape (React's root listener runs first): the first Escape only clears.
       e.preventDefault();
       setQuery("");
-      setActive(null);
+      pick(null);
     }
   };
 
@@ -210,7 +220,7 @@ export function CommandPalette({
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
-            setActive(null);
+            pick(null);
             nav.current = false;
           }}
           onKeyDown={keyDown}
@@ -228,12 +238,12 @@ export function CommandPalette({
             const id = (e.target as Element).closest<HTMLElement>("[role=option]:not([aria-disabled=true])")?.dataset.id;
             if (id !== undefined && id !== current?.id) {
               nav.current = false;
-              setActive(id);
+              pick(id, true);
             }
           }}
           onClick={(e) => run(flat.find((it) => it.id === (e.target as Element).closest<HTMLElement>("[role=option]")?.dataset.id))}
         >
-          <div ref={hl} className="command-palette-hl" aria-hidden />
+          <div ref={hl} className="command-palette-hl" data-kbd={byPointer ? undefined : ""} aria-hidden />
           {sections.map((s) =>
             s.title ? (
               <div key={s.key} role="group" aria-label={s.title}>

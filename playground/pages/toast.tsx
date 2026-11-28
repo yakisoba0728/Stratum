@@ -39,7 +39,7 @@ export default function ToastPage() {
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">Toast</h1>
         <p className="text-text-hint" style={{ maxWidth: 640 }}>
-          알림은 각자 시간을 세다가 다 되면 혼자 사라지고, 가장 최근 알림의 시간이 끝나면 남은 알림도 함께 사라집니다. 마우스를 올리면 모두 펼쳐지고 시간이 멈췄다가, 떼면 남은 시간부터 이어 갑니다. 옆으로 밀면 닫힙니다.
+          알림은 각자 시간을 세다가 다 되면 혼자 사라지고, 가장 최근 알림의 시간이 끝나면 남은 알림도 함께 사라집니다. 마우스를 올리면 모두 펼쳐지고 시간이 멈췄다가, 떼면 남은 시간부터 이어 갑니다. 옆으로 밀면 닫힙니다. 키보드로는 Alt+T(Mac은 ⌥T)로 가장 최근 알림의 버튼에 바로 가고, 그 안에 있는 동안 시간이 멈춥니다.
         </p>
       </header>
       <section className="flex flex-wrap gap-2" aria-label="띄우기">

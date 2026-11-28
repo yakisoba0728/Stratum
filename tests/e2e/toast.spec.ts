@@ -225,20 +225,23 @@ test("when the newest expires, every toast leaves together", async ({ page }) =>
 
 test("a toast is visible and clickable over an open modal, and an earlier one keeps its clock", async ({ page }) => {
   await press(page, "saved");
+  // Read out (a moment after it shows) before the modal opens, so the move below has nothing new to say.
+  await expect(page.locator("body > .toaster .toaster-live[aria-live=polite]")).toHaveText("저장했습니다.");
   await press(page, "open-modal");
   await expect(page.locator("dialog")).toHaveJSProperty("open", true);
   await expect(page.locator("dialog .toaster")).toHaveCount(1);
   await expect(card(page, "저장했습니다.")).toBeVisible();
-  // The host is a labelled region, not a live region; the card it carried in was already read out and comes back
-  // non-live, so moving doesn't repeat it.
+  // The host is a labelled region, not a live region; its polite live region moved in with it, and the card it carried
+  // in was already read out, so moving doesn't repeat it. A new one is written in there.
   await expect(page.locator("dialog .toaster")).toHaveAttribute("role", "region");
   await expect(page.locator("dialog .toaster")).not.toHaveAttribute("aria-live");
-  await expect(card(page, "저장했습니다.")).toHaveAttribute("aria-live", "off");
+  const polite = page.locator("dialog .toaster .toaster-live[aria-live=polite]");
+  await expect(polite).toHaveText("");
   await press(page, "modal-toast");
   const fresh = card(page, "링크를 복사했습니다.");
   await expect(fresh).toBeVisible();
-  await expect(fresh).toHaveAttribute("role", "status");
-  await expect(fresh).not.toHaveAttribute("aria-live");
+  await expect(fresh).not.toHaveAttribute("role");
+  await expect(polite).toHaveText("링크를 복사했습니다.");
   await page.waitForTimeout(600);
   const box = (await fresh.boundingBox())!;
   const hit = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".toast"), [box.x + box.width / 2, box.y + box.height / 2]);
@@ -291,7 +294,26 @@ test("loading turns into its result in place", async ({ page }) => {
   await expect(c).toHaveText("파일 3개를 올렸습니다.");
   expect(await handle!.evaluate((el) => el.isConnected)).toBe(true);
   await press(page, "promise-fail");
-  await expect(page.getByRole("alert")).toHaveText("결제에 실패했습니다. 잠시 뒤 다시 시도하세요.", { timeout: 3000 });
+  // The same card turns into an error; the message is written into the assertive region, which was there all along.
+  await expect(page.locator(".toaster-live[aria-live=assertive]")).toHaveText("결제에 실패했습니다. 잠시 뒤 다시 시도하세요.", { timeout: 3000 });
+  await expect(page.locator(".toaster-live[aria-live=polite]")).toContainText("결제를 처리하는 중…");
+});
+
+test("Alt+T takes focus to the newest toast's action before it runs out; the clocks wait there", async ({ page }) => {
+  await press(page, "saved");
+  await press(page, "undo");
+  await expect(live(page)).toHaveCount(2);
+  await page.mouse.move(5, 5);
+  const origin = page.getByTestId("undo");
+  await origin.focus();
+  await page.keyboard.press("Alt+t");
+  const undo = card(page, "파일 3개를 휴지통으로 옮겼습니다.").locator(".toast-action");
+  await expect(undo).toBeFocused();
+  // Focus in the stack stopped every clock: each card's time line holds still.
+  const lines = () => page.evaluate(() => [...document.querySelectorAll(".toast:not([data-leaving]) .toast-time")].map((l) => l.getAnimations()[0]?.playState));
+  await expect.poll(lines).toEqual(["paused", "paused"]);
+  await page.keyboard.press("Enter");
+  await expect(card(page, "파일 3개를 되돌렸습니다.")).toBeVisible();
 });
 
 test("reduced motion: no travel, only a fade, and clocks still run", async ({ page }) => {

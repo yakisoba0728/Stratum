@@ -67,6 +67,23 @@ test("a mouse click runs an item; a disabled item does nothing; nothing matching
   await expect(page.getByTestId("log")).toHaveText("팀원 목록으로 이동");
 });
 
+test("the keyboard's highlight wears the accent ring; the pointer's is only the tint", async ({ page }) => {
+  await open(page);
+  const ring = () => page.locator(".command-palette-hl").evaluate((el) => getComputedStyle(el).boxShadow);
+  await page.keyboard.press("ArrowDown");
+  await settle(page);
+  expect(await ring()).toMatch(/inset/);
+  const third = dialog(page).getByRole("option").nth(2);
+  const b = (await third.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 3 });
+  await expect.poll(() => active(page)).toBe(await third.locator(".command-palette-text > span").first().textContent());
+  await settle(page);
+  expect(await ring()).toBe("none");
+  await page.keyboard.press("ArrowDown");
+  await settle(page);
+  expect(await ring()).toMatch(/inset/);
+});
+
 test("it fades in, the highlight glides, and the height eases as the list shrinks", async ({ page }) => {
   await stretch(page);
   await open(page);

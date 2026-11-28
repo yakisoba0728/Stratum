@@ -101,37 +101,80 @@ describe("toast clocks", () => {
     expect(live()).toEqual([]);
   });
 
-  it("update on a dismissed toast shows the result as a new one", () => {
+  it("update on a dismissed toast shows the result as a new one, and the handle follows it", () => {
     const t = toast("올리는 중…", { tone: "loading" });
+    const first = t.id;
     t.dismiss();
     t.update("올렸습니다.", { tone: "success" });
     expect(live()).toEqual(["올렸습니다."]);
+    expect(t.id).not.toBe(first);
+    t.update("올리고 공유했습니다.");
+    expect(live()).toEqual(["올리고 공유했습니다."]);
+    t.dismiss();
+    expect(live()).toEqual([]);
+  });
+
+  it("promise: a loading toast dismissed early still shows its result, and the returned handle controls it", async () => {
+    let done!: (v: number) => void;
+    const t = toast.promise(new Promise<number>((r) => (done = r)), { loading: "백업하는 중…", success: "백업했습니다.", error: "실패" });
+    t.dismiss();
+    done(1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live()).toEqual(["백업했습니다."]);
+    t.dismiss();
+    expect(live()).toEqual([]);
   });
 });
 
 describe("Toaster", () => {
-  it("renders cards with roles, runs the action and closes", () => {
+  it("reads messages out through its own live regions (danger assertively), runs the action and closes", () => {
     const onClick = vi.fn();
     render(<Toaster />);
     // jsdom has no popover support and treats the closed popover host as hidden.
     const all = { hidden: true };
+    // A labelled region, not a live region itself; its two live regions are there, empty, before any toast.
+    const host = document.querySelector(".toaster")!;
+    expect(host).toMatchObject({ role: "region", ariaLabel: "알림" });
+    expect(host).not.toHaveAttribute("aria-live");
+    const status = screen.getByRole("status", all), alert = screen.getByRole("alert", all);
+    expect([status.textContent, alert.textContent]).toEqual(["", ""]);
     act(() => {
       toast("결제에 실패했습니다.", { tone: "danger" });
       toast("파일을 옮겼습니다.", { action: { label: "실행 취소", onClick } });
     });
-    // A labelled region, not a live region itself: each card is one (no live regions nested in another).
-    const host = document.querySelector(".toaster")!;
-    expect(host).toMatchObject({ role: "region", ariaLabel: "알림" });
-    expect(host).not.toHaveAttribute("aria-live");
-    expect(screen.getByRole("status", all)).toHaveTextContent("파일을 옮겼습니다.");
-    expect(screen.getByRole("alert", all)).toHaveTextContent("결제에 실패했습니다.");
+    // Cards are not live regions (that would read each one twice).
+    for (const c of document.querySelectorAll(".toast")) {
+      expect(c).not.toHaveAttribute("role");
+      expect(c).not.toHaveAttribute("aria-live");
+    }
+    // Written in a moment after the cards appear.
+    expect(status).toHaveTextContent("");
+    act(() => void vi.advanceTimersByTime(100));
+    expect(status).toHaveTextContent("파일을 옮겼습니다.");
+    expect(alert).toHaveTextContent("결제에 실패했습니다.");
     fireEvent.click(screen.getByRole("button", { name: "실행 취소", ...all }));
     expect(onClick).toHaveBeenCalledOnce();
     expect(live()).toEqual(["결제에 실패했습니다."]);
     fireEvent.click(screen.getAllByRole("button", { name: "닫기", ...all })[0]);
     expect(live()).toEqual([]);
-    act(() => void vi.advanceTimersByTime(1000));
-    expect(screen.queryByRole("alert", all)).toBeNull();
+    // Cleared after a while, so reading the page later doesn't meet stale messages.
+    act(() => void vi.advanceTimersByTime(5000));
+    expect([status.textContent, alert.textContent]).toEqual(["", ""]);
+  });
+
+  it("a loading toast that fails is read out assertively; one that succeeds politely", async () => {
+    render(<Toaster />);
+    const all = { hidden: true };
+    let fail!: (e: Error) => void;
+    act(() => void toast.promise(new Promise((_, rej) => (fail = rej)), { loading: "결제를 처리하는 중…", success: "완료", error: "결제에 실패했습니다." }));
+    act(() => void vi.advanceTimersByTime(100));
+    expect(screen.getByRole("status", all)).toHaveTextContent("결제를 처리하는 중…");
+    await act(async () => {
+      fail(new Error("x"));
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(screen.getByRole("alert", all)).toHaveTextContent("결제에 실패했습니다.");
+    expect(screen.getByRole("status", all)).not.toHaveTextContent("결제에 실패했습니다.");
   });
 
   it("pointer over a card pauses every clock, leaving resumes", () => {
@@ -144,28 +187,58 @@ describe("Toaster", () => {
     expect(isPaused()).toBe(false);
   });
 
-  it("moving into a modal brings announced cards back non-live; new and updated ones are live", () => {
+  it("moving into a modal doesn't repeat announced toasts; new and updated ones are read out there", () => {
     render(<Toaster />);
     let pay!: ReturnType<typeof toast>;
     act(() => void (pay = toast("결제에 실패했습니다.", { tone: "danger" })));
-    const all = { hidden: true };
-    expect(screen.getByRole("alert", all)).toHaveTextContent("결제에 실패했습니다.");
+    act(() => void vi.advanceTimersByTime(100));
+    const regions = (root: ParentNode) => [...root.querySelectorAll(".toaster-live")].map((r) => r.textContent);
+    expect(regions(document)).toEqual(["", "결제에 실패했습니다."]);
     const modal = document.body.appendChild(document.createElement("dialog"));
     let unregister!: () => void;
     act(() => void (unregister = registerModal(modal)));
-    const moved = modal.querySelector(".toast")!;
-    expect(moved).toHaveAttribute("role", "status");
-    expect(moved).toHaveAttribute("aria-live", "off");
+    act(() => void vi.advanceTimersByTime(100));
+    expect(regions(modal)).toEqual(["", ""]);
     act(() => void toast("링크를 복사했습니다."));
-    expect(modal.querySelectorAll(".toast")[1]).toHaveAttribute("role", "status");
-    expect(modal.querySelectorAll(".toast")[1]).not.toHaveAttribute("aria-live");
     act(() => pay.update("다시 시도해도 실패했습니다.", { tone: "danger" }));
-    expect(modal.querySelector(".toast")).toHaveAttribute("role", "alert");
-    expect(modal.querySelector(".toast")).not.toHaveAttribute("aria-live");
+    act(() => void vi.advanceTimersByTime(100));
+    expect(regions(modal)).toEqual(["링크를 복사했습니다.", "다시 시도해도 실패했습니다."]);
     // And back out: nothing read out twice.
     act(() => unregister());
-    for (const c of document.querySelectorAll(".toast")) expect(c).toHaveAttribute("aria-live", "off");
+    act(() => void vi.advanceTimersByTime(100));
+    expect(regions(document)).toEqual(["", ""]);
     modal.remove();
+  });
+
+  it("Alt+T focuses the newest toast's action and stops every clock; any layout, and it can be turned off", () => {
+    const { rerender } = render(<><button>새로 고침</button><Toaster /></>);
+    const origin = screen.getByRole("button", { name: "새로 고침" });
+    origin.focus();
+    // Nothing to reach: the keys go through.
+    expect(fireEvent.keyDown(document, { key: "t", code: "KeyT", altKey: true })).toBe(true);
+    act(() => {
+      toast("저장했습니다.");
+      toast("파일 3개를 휴지통으로 옮겼습니다.", { action: { label: "실행 취소", onClick: () => {} } });
+    });
+    expect(document.querySelector(".toaster")).toHaveAttribute("aria-keyshortcuts", "Alt+T");
+    // Without Alt, or with another modifier too, it isn't the hotkey.
+    fireEvent.keyDown(document, { key: "t", code: "KeyT" });
+    fireEvent.keyDown(document, { key: "t", code: "KeyT", altKey: true, ctrlKey: true });
+    expect(origin).toHaveFocus();
+    // ⌥T on a Mac types "†": matched by the physical key.
+    expect(fireEvent.keyDown(document, { key: "†", code: "KeyT", altKey: true })).toBe(false);
+    expect(screen.getByRole("button", { name: "실행 취소", hidden: true })).toHaveFocus();
+    expect(isPaused()).toBe(true);
+    act(() => void vi.advanceTimersByTime(20_000));
+    expect(live()).toHaveLength(2);
+    // Another layout's letter on that key (Colemak "f" on the T key) is not it.
+    act(() => origin.focus());
+    fireEvent.keyDown(document, { key: "f", code: "KeyT", altKey: true });
+    expect(origin).toHaveFocus();
+    rerender(<><button>새로 고침</button><Toaster hotkey={false} /></>);
+    fireEvent.keyDown(document, { key: "t", code: "KeyT", altKey: true });
+    expect(origin).toHaveFocus();
+    expect(document.querySelector(".toaster")).not.toHaveAttribute("aria-keyshortcuts");
   });
 
   it("a keyboard dismissal moves focus to the next card's close button, then back where it came from", () => {
