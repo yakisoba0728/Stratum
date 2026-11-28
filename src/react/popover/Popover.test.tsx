@@ -38,6 +38,18 @@ describe("Popover", () => {
     expect(panel).toHaveAccessibleName("알림 설정");
   });
 
+  it("without a title it is named by its aria-label, else by its trigger", async () => {
+    const { rerender } = render(<Popover trigger={<button id="filter-btn">필터</button>} content={<p>상태별로 거릅니다.</p>} />);
+    const trigger = screen.getByRole("button", { name: "필터" });
+    const panel = document.getElementById(trigger.getAttribute("popovertarget")!)!;
+    await userEvent.click(trigger);
+    expect(panel).toHaveAttribute("aria-labelledby", "filter-btn");
+    expect(panel).toHaveAccessibleName("필터");
+    rerender(<Popover trigger={<button id="filter-btn">필터</button>} aria-label="목록 필터" content={<p>상태별로 거릅니다.</p>} />);
+    expect(panel).not.toHaveAttribute("aria-labelledby");
+    expect(panel).toHaveAccessibleName("목록 필터");
+  });
+
   it("moves focus to the marked control on open, and back to the trigger on close", async () => {
     render(<Settings />);
     const trigger = screen.getByRole("button", { name: "알림" });

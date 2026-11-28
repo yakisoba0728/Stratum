@@ -90,6 +90,18 @@ test("a pointer that passes over without resting never opens it", async ({ page 
   expect(await shown(page, "card-doyun")).toBe(false);
 });
 
+// Chromium and Firefox focus a clicked link (WebKit doesn't): that focus isn't the keyboard's, so it doesn't hold the card.
+test("a click on the link doesn't keep the card once the pointer leaves @cross", async ({ page }) => {
+  const link = (await page.getByTestId("link-haneul").boundingBox())!;
+  await page.mouse.move(link.x + 10, link.y + link.height / 2);
+  await expect.poll(() => shown(page, "card-haneul")).toBe(true);
+  await page.mouse.down();
+  await page.mouse.up();
+  const card = (await page.getByTestId("card-haneul").boundingBox())!;
+  await page.mouse.move(card.x + card.width + 200, card.y + card.height + 150, { steps: 4 });
+  await expect.poll(() => shown(page, "card-haneul")).toBe(false);
+});
+
 // Safari's Tab skips links unless Option is held.
 const keys = (browserName: string) => (browserName === "webkit" ? { tab: "Alt+Tab", back: "Alt+Shift+Tab" } : { tab: "Tab", back: "Shift+Tab" });
 

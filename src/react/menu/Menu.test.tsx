@@ -59,6 +59,63 @@ describe("Menu", () => {
     expect(document.getElementById(trigger.getAttribute("popovertarget")!)).toHaveAttribute("aria-labelledby", "share-btn");
   });
 
+  it("a name of its own wins over the trigger's", () => {
+    render(
+      <>
+        <Menu trigger={<button>더 보기</button>} aria-label="행 동작"><Menu.Item>복사</Menu.Item></Menu>
+        <Menu trigger={<button>정렬</button>} aria-labelledby="sort-heading"><Menu.Item>이름순</Menu.Item></Menu>
+        <h3 id="sort-heading">목록 정렬</h3>
+      </>,
+    );
+    const a = document.getElementById(screen.getByRole("button", { name: "더 보기" }).getAttribute("popovertarget")!)!;
+    const b = document.getElementById(screen.getByRole("button", { name: "정렬" }).getAttribute("popovertarget")!)!;
+    expect(a).not.toHaveAttribute("aria-labelledby");
+    expect(a).toHaveAttribute("aria-label", "행 동작");
+    expect(b).toHaveAttribute("aria-labelledby", "sort-heading");
+  });
+
+  it("a group without a name is named by the Label just before it or inside it", () => {
+    render(
+      <Menu trigger={<button>보기</button>}>
+        <Menu.Label>정렬 기준</Menu.Label>
+        <Menu.RadioGroup defaultValue="name"><Menu.RadioItem value="name">이름</Menu.RadioItem></Menu.RadioGroup>
+        <Menu.RadioGroup defaultValue="asc"><Menu.Label>순서</Menu.Label><Menu.RadioItem value="asc">오름차순</Menu.RadioItem></Menu.RadioGroup>
+        <Menu.RadioGroup aria-label="밀도" defaultValue="md"><Menu.RadioItem value="md">보통</Menu.RadioItem></Menu.RadioGroup>
+      </Menu>,
+    );
+    const groups = screen.getAllByRole("group", { hidden: true });
+    expect(groups[0]).toHaveAccessibleName("정렬 기준");
+    expect(groups[1]).toHaveAccessibleName("순서");
+    expect(groups[2]).toHaveAccessibleName("밀도");
+    expect(groups[2]).not.toHaveAttribute("aria-labelledby");
+  });
+
+  it("after a pick's blink, focus goes back to the trigger only if it is still in the menu", async () => {
+    document.documentElement.dataset.motion = "";
+    const mm = vi.fn(() => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal("matchMedia", mm);
+    vi.useFakeTimers();
+    try {
+      render(<><Actions /><input aria-label="검색" /></>);
+      const trigger = screen.getByRole("button", { name: "동작" });
+      fireEvent.click(trigger);
+      fireEvent.click(screen.getByRole("menuitem", { name: /편집/ }));
+      // Mid-blink, the user clicks a field elsewhere.
+      const field = screen.getByRole("textbox", { name: "검색" });
+      field.focus();
+      vi.advanceTimersByTime(1000);
+      expect(field).toHaveFocus();
+      // Left in the menu, focus does come back.
+      fireEvent.click(trigger);
+      fireEvent.click(screen.getByRole("menuitem", { name: /복제/ }));
+      vi.advanceTimersByTime(1000);
+      expect(trigger).toHaveFocus();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("opens on click, focuses the first item, and moves with arrows, wrapping and skipping disabled", async () => {
     render(<Actions />);
     const trigger = screen.getByRole("button", { name: "동작" });

@@ -99,7 +99,7 @@ export default function ContextMenuPage() {
         <ContextMenu.Item icon={<Icon name="plus" />} onSelect={() => setLog("새 메모")}>새 메모</ContextMenu.Item>
         <ContextMenu.Separator />
         <ContextMenu.Label>보기</ContextMenu.Label>
-        <ContextMenu.RadioGroup aria-label="보기" value={view} onValueChange={(v) => { setView(v as keyof typeof views); setLog(`보기 → ${views[v as keyof typeof views]}`); }}>
+        <ContextMenu.RadioGroup value={view} onValueChange={(v) => { setView(v as keyof typeof views); setLog(`보기 → ${views[v as keyof typeof views]}`); }}>
           {Object.entries(views).map(([k, v]) => <ContextMenu.RadioItem key={k} value={k}>{v}</ContextMenu.RadioItem>)}
         </ContextMenu.RadioGroup>
       </ContextMenu>

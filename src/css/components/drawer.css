@@ -74,6 +74,6 @@
   .dialog.drawer[data-side]:not([open]) { opacity: 0; }
   @starting-style { .dialog.drawer[data-side][open] { opacity: 0; } }
 }
-:root[data-motion="reduce"] .dialog.drawer[data-side] { --drawer-from: 0 0; transition-duration: 0.01ms; }
+:root[data-motion="reduce"] .dialog.drawer[data-side] { --drawer-from: 0 0; transition-duration: 0s; }
 :root[data-motion="reduce"] .dialog.drawer[data-side]:not([open]) { opacity: 0; }
 @starting-style { :root[data-motion="reduce"] .dialog.drawer[data-side][open] { opacity: 0; } }

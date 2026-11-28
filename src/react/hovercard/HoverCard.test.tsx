@@ -79,6 +79,32 @@ describe("HoverCard", () => {
     expect(shown()).toBe(false);
   });
 
+  it("a click's focus on the trigger doesn't hold it after the pointer leaves; keyboard focus does", () => {
+    render(<Profile />);
+    const link = screen.getByRole("link", { name: "@haneul" });
+    const matches = Element.prototype.matches;
+    let keyboard = false;
+    const spy = vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, s: string) {
+      return s === ":focus-visible" ? keyboard && document.activeElement === this : matches.call(this, s);
+    });
+    try {
+      hover(link, "pointerOver");
+      wait(600);
+      act(() => link.focus()); // a mouse click focuses the link (Chromium, Firefox)
+      hover(link, "pointerOut");
+      wait(350);
+      expect(shown()).toBe(false);
+      keyboard = true;
+      hover(link, "pointerOver");
+      wait(600);
+      hover(link, "pointerOut");
+      wait(1000);
+      expect(shown()).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("Escape hides it and is marked handled, so a dialog around it stays", () => {
     const onOpenChange = vi.fn();
     render(<Profile onOpenChange={onOpenChange} />);

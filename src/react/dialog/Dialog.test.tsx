@@ -59,6 +59,53 @@ describe("Dialog", () => {
     act(() => (screen.getByRole("dialog") as HTMLDialogElement).close());
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
+
+  it("a native close the parent doesn't take up is undone: still open, still the top modal, scroll still locked", async () => {
+    const onOpenChange = vi.fn();
+    render(<Dialog open onOpenChange={onOpenChange}><Dialog.Body><Dialog.Title>알림</Dialog.Title></Dialog.Body></Dialog>);
+    const d = screen.getByRole("dialog") as HTMLDialogElement;
+    act(() => d.close());
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+    expect(d).toHaveAttribute("open");
+    expect(topModal()).toBe(d);
+    expect(document.documentElement.style.overflow).toBe("hidden");
+  });
+
+  it("a native close of a dialog that isn't dismissible is undone at once and never reported", () => {
+    const onOpenChange = vi.fn();
+    render(<Dialog open dismissible={false} onOpenChange={onOpenChange}><Dialog.Body><Dialog.Title>업로드 중</Dialog.Title></Dialog.Body></Dialog>);
+    const d = screen.getByRole("dialog") as HTMLDialogElement;
+    act(() => d.close());
+    expect(d).toHaveAttribute("open");
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("a <form method=dialog> asks to close (refused when not dismissible, or when the form prevents it); the button's value is returnValue", async () => {
+    const onOpenChange = vi.fn();
+    const ui = (dismissible: boolean, onSubmit?: (e: React.FormEvent) => void) => (
+      <Dialog open dismissible={dismissible} onOpenChange={onOpenChange}>
+        <form method="dialog" onSubmit={onSubmit}>
+          <Dialog.Body><Dialog.Title>공유</Dialog.Title></Dialog.Body>
+          <Dialog.Actions><button value="share">공유하기</button></Dialog.Actions>
+        </form>
+      </Dialog>
+    );
+    const { rerender } = render(ui(false));
+    const d = screen.getByRole("dialog") as HTMLDialogElement;
+    await userEvent.click(screen.getByRole("button", { name: "공유하기" }));
+    expect(d).toHaveAttribute("open");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    rerender(ui(true, (e) => e.preventDefault()));
+    await userEvent.click(screen.getByRole("button", { name: "공유하기" }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+    rerender(ui(true));
+    await userEvent.click(screen.getByRole("button", { name: "공유하기" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(d.returnValue).toBe("share");
+    // The parent kept it open: it is still showing.
+    expect(d).toHaveAttribute("open");
+  });
 });
 
 describe("ConfirmDialog", () => {
@@ -110,6 +157,49 @@ describe("ConfirmDialog", () => {
     await act(async () => finish());
     expect(await screen.findByRole("alertdialog", { name: "지웠습니다" })).not.toHaveAttribute("aria-busy");
     expect(screen.getByRole("button", { name: "완료" })).toHaveFocus();
+    // Focus stays inside the same dialog, so the button carries the new title and description.
+    expect(screen.getByRole("button", { name: "완료" })).toHaveAccessibleDescription("지웠습니다 휴지통에서 30일 동안 보관합니다.");
+  });
+
+  it("an onConfirm still running from an earlier opening leaves the next opening alone", async () => {
+    const runs: Array<{ finish: () => void; fail: (e: Error) => void }> = [];
+    const onConfirm = () => new Promise<void>((finish, fail) => runs.push({ finish, fail }));
+    function Reopen() {
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <button onClick={() => setOpen(false)}>닫기</button>
+          <button onClick={() => setOpen(true)}>열기</button>
+          <ConfirmDialog title="결제를 취소할까요?" confirmLabel="취소하기" open={open} onOpenChange={setOpen} onConfirm={onConfirm} />
+        </>
+      );
+    }
+    render(<Reopen />);
+    await userEvent.click(screen.getByRole("button", { name: "취소하기" }));
+    const d = screen.getByRole("alertdialog", { hidden: true });
+    // The parent closes it mid-run (say, a route change) and opens it again.
+    act(() => screen.getByRole("button", { name: "닫기", hidden: true }).click());
+    act(() => screen.getByRole("button", { name: "열기", hidden: true }).click());
+    expect(d).toHaveAttribute("open");
+    expect(d).not.toHaveAttribute("aria-busy");
+    await act(async () => runs[0].finish());
+    expect(d).toHaveAttribute("open");
+    // A late failure doesn't show its error on the next opening either.
+    await userEvent.click(screen.getByRole("button", { name: "취소하기" }));
+    act(() => screen.getByRole("button", { name: "닫기", hidden: true }).click());
+    act(() => screen.getByRole("button", { name: "열기", hidden: true }).click());
+    await act(async () => runs[1].fail(new Error("늦은 실패")));
+    expect(screen.queryByRole("alert")).toBeNull();
+    // This opening's own run still closes it.
+    await userEvent.click(screen.getByRole("button", { name: "취소하기" }));
+    await act(async () => runs[2].finish());
+    expect(d).not.toHaveAttribute("open");
+  });
+
+  it("announces a phrase mismatch", async () => {
+    render(<Harness initial requireText="delete" />);
+    await userEvent.type(screen.getByRole("textbox"), "del{Enter}");
+    expect(screen.getByRole("alert")).toHaveTextContent("입력한 문구가 일치하지 않습니다.");
   });
 
   it("shows a rejection and re-enables confirm", async () => {

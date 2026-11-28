@@ -30,6 +30,20 @@ describe("ContextMenu", () => {
     expect(screen.getByRole("menu", { name: "바로 가기 메뉴" })).toBe(menu());
   });
 
+  it("keeps its own name when Shift+F10 opens it from a row that has an id", () => {
+    render(
+      <ContextMenu label="파일 메뉴" trigger={<ul aria-label="파일"><li id="file-1" tabIndex={0}>회의록.docx</li></ul>}>
+        <ContextMenu.Item>열기</ContextMenu.Item>
+      </ContextMenu>,
+    );
+    const row = screen.getByText("회의록.docx");
+    row.focus();
+    fireEvent.keyDown(row, { key: "F10", shiftKey: true });
+    expect(isOpen()).toBe(true);
+    expect(menu()).not.toHaveAttribute("aria-labelledby");
+    expect(menu()).toHaveAttribute("aria-label", "파일 메뉴");
+  });
+
   it("a right-click opens it at the pointer, suppresses the browser's menu and focuses the first item", () => {
     render(<Files />);
     const item = screen.getByText("회의록.docx");
