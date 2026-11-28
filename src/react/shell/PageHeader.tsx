@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ComponentProps, type HTMLAttributes, type ReactNode, type Ref } from "react";
+import { useLayoutEffect, useRef, type ComponentProps, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { cx } from "../internal/cx.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
@@ -68,24 +68,8 @@ export function PageHeader({ title, description, breadcrumb, actions, tabs, clas
     setHeading?.(null);
   }, [setHeading]);
 
-  // The sticky header covers the top of the scroller: the shell keeps focused and scrolled-to content below it
-  // (scroll-padding-top in shell.css reads this height). An effect, not a layout effect: the shell attaches its main
-  // element after the page inside it has run its layout effects.
-  const header = useRef<HTMLElement>(null);
-  const headerRef = useMergedRefs(header, ref);
-  const scroller = shell?.main;
-  useEffect(() => {
-    const m = scroller?.current, h = header.current!;
-    if (!m) return;
-    const set = () => m.style.setProperty("--shell-head", `${h.offsetHeight}px`);
-    set();
-    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(set) : null;
-    ro?.observe(h);
-    return () => { ro?.disconnect(); m.style.removeProperty("--shell-head"); };
-  }, [scroller]);
-
   return (
-    <header ref={headerRef} className={cx("page-header", className)} {...rest}>
+    <header ref={ref} className={cx("page-header", className)} {...rest}>
       <div ref={main} className="page-header-main">
         <div ref={text} className="page-header-text">
           {breadcrumb}

@@ -1,6 +1,6 @@
 import {
   createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
-  type ComponentProps, type ReactElement, type ReactNode, type RefObject,
+  type ComponentProps, type FocusEvent, type ReactElement, type ReactNode, type RefObject,
 } from "react";
 import { flushSync } from "react-dom";
 import { IconButton } from "../button/index.js";
@@ -256,6 +256,17 @@ export function AppShell({
     return () => { alive = false; };
   }, [heading, phone, measure]);
 
+  // Focus that lands under what sticks to the top (the page header; the phone bar) scrolls out from under it
+  // (WCAG 2.4.11). Not scroll-padding-top: with it, focus entering the sticky header would scroll the page too.
+  const onMainFocus = useCallback((e: FocusEvent<HTMLElement>) => {
+    const m = main.current, t = e.target;
+    const covers = [bar.current, headingEl.current?.closest<HTMLElement>(".page-header")]
+      .filter((el): el is HTMLElement => !!el && getComputedStyle(el).position === "sticky");
+    if (!m || covers.some((el) => el.contains(t))) return;
+    const top = Math.max(...covers.map((el) => el.getBoundingClientRect().bottom)), r = t.getBoundingClientRect();
+    if (r.top < top && r.bottom > m.getBoundingClientRect().top) m.scrollTop -= top - r.top + 8;
+  }, []);
+
   // Only a change the parts show re-renders them (not every render of the page around the shell).
   const ctx = useMemo(
     () => ({ rail, setRail, phone, open, setOpen, renderLink, main, setHeading, shortcut }),
@@ -279,7 +290,7 @@ export function AppShell({
           {sidebar}
         </div>
         <div className="shell-scrim" aria-hidden onClick={() => setOpen(false)} />
-        <Main ref={main as RefObject<HTMLElement & HTMLDivElement>} className="shell-main" inert={open} onScroll={onScroll}>
+        <Main ref={main as RefObject<HTMLElement & HTMLDivElement>} className="shell-main" inert={open} onScroll={onScroll} onFocus={onMainFocus}>
           <div ref={bar} className="shell-bar">
             <IconButton ref={menuBtn} label={menuLabel} icon={<MenuIcon />} aria-controls={sideId} aria-expanded={open} onClick={() => setOpen(true)} />
             <span className="shell-bar-title" aria-hidden>{heading?.title}</span>

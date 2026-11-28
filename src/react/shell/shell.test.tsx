@@ -428,12 +428,26 @@ describe("AppShell keys, rail and page header", () => {
     expect(container.querySelector(".shell-bar-title")).toHaveTextContent("파일");
   });
 
-  it("the page header publishes its height for the main area's scroll padding", () => {
-    const { container, unmount } = render(<AppShell sidebar={sidebar}><PageHeader title="홈" /></AppShell>);
+  it("focus under the sticky page header scrolls out from under it; focus in the header doesn't scroll", () => {
+    const { container } = render(
+      <AppShell sidebar={sidebar}>
+        <PageHeader title="홈" style={{ position: "sticky" }} actions={<button type="button">공유</button>} />
+        <button type="button">아래 버튼</button>
+      </AppShell>,
+    );
     const main = container.querySelector<HTMLElement>(".shell-main")!;
-    expect(main.style.getPropertyValue("--shell-head")).toMatch(/^\d+(\.\d+)?px$/);
-    unmount();
-    expect(main.style.getPropertyValue("--shell-head")).toBe("");
+    const header = container.querySelector<HTMLElement>(".page-header")!;
+    const below = screen.getByRole("button", { name: "아래 버튼" });
+    // jsdom has no layout: the header covers 0–120, the button sits at 100–132.
+    const box = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON() {} }) as DOMRect;
+    header.getBoundingClientRect = () => box(0, 120);
+    main.getBoundingClientRect = () => box(0, 600);
+    below.getBoundingClientRect = () => box(100, 132);
+    main.scrollTop = 300;
+    act(() => screen.getByRole("button", { name: "공유" }).focus());
+    expect(main.scrollTop).toBe(300);
+    act(() => below.focus());
+    expect(main.scrollTop).toBe(300 - (120 - 100 + 8));
   });
 
   it("renders without matchMedia (a test environment without the polyfill)", () => {
