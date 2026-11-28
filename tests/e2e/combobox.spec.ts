@@ -1,4 +1,4 @@
-import { test, expect, type Page, stretch, seek, scrub, release } from "./fixtures";
+import { test, expect, type Page, stretch, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { expectSlowSpin, reduceMotion } from "./motion.js";
 
@@ -107,12 +107,20 @@ test("reduced motion: the highlight jumps, the panel neither moves nor scales", 
   await city(page).click();
   await page.keyboard.press("ArrowDown");
   await settle(page);
-  await stretch(page); // a glide would surely still be running when seek looks
+  const before = await hlY(page);
+  // Read in the first frame after the key, armed before it: a read sent after can land frames later and miss a held row.
+  await page.evaluate((sel) => {
+    (window as unknown as { __first: Promise<number> }).__first = new Promise((done) => document.addEventListener("keydown", () => requestAnimationFrame(() =>
+      done(parseFloat(getComputedStyle(document.querySelector(sel)!).translate.split(" ")[1] ?? "0"))), { capture: true, once: true }));
+  }, hlSel);
+  await stretch(page); // a glide would surely still be running in that frame
   await page.keyboard.press("ArrowDown");
-  await seek(page, 0.5, hlSel);
-  const mid = await hlY(page);
+  const first = await page.evaluate(() => (window as unknown as { __first: Promise<number> }).__first);
   await release(page);
-  expect(mid).toBe(await hlY(page)); // halfway through anything still running, it is already where it ends
+  await settle(page);
+  const end = await hlY(page);
+  expect(end).toBeGreaterThan(before);
+  expect(first).toBe(end); // the first frame already has it where it ends
   const [translate, scale] = await list(page).evaluate((el) => [getComputedStyle(el).translate, getComputedStyle(el).scale]);
   expect(["none", "0px"]).toContain(translate);
   expect(["none", "1"]).toContain(scale);

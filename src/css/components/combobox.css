@@ -71,4 +71,7 @@
 :root[data-motion="reduce"] :is(.combobox-hl, .combobox-option > svg, .combobox-toggle > svg) { transition-duration: 0s; }
 /* The loading spinner keeps turning at half speed (base.css exempts it). */
 :root[data-motion="reduce"] .combobox-spinner { animation-duration: calc(var(--dur-slow) * 6); }
-@media (prefers-reduced-motion: reduce) { .combobox-spinner { animation-duration: calc(var(--dur-slow) * 6); } }
+@media (prefers-reduced-motion: reduce) {
+  .combobox-spinner { animation-duration: calc(var(--dur-slow) * 6); }
+  .combobox-hl { transition-property: opacity; } /* base.css's 0.01ms glide, still waiting to start, shows the old row a frame */
+}

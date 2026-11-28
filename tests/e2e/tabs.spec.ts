@@ -26,11 +26,18 @@ const row = (testId: string) => `[data-testid="${testId}"]`;
 
 const box = (l: Locator) => l.evaluate((el: HTMLElement) => ({ l: el.offsetLeft, r: el.offsetLeft + el.offsetWidth }));
 const settle = (page: Page) => page.waitForTimeout(700);
-// The painted underline and the selected tab's box, read together in the next frame.
-const nextFrame = (page: Page) => page.getByTestId("page-tabs").evaluate((row) => new Promise<Edge[]>((done) => requestAnimationFrame(() => {
-  const cs = getComputedStyle(row, "::after"), t = row.querySelector<HTMLElement>('[aria-selected="true"]')!, l = parseFloat(cs.translate) || 0;
-  done([{ l, r: l + parseFloat(cs.width) }, { l: t.offsetLeft, r: t.offsetLeft + t.offsetWidth }]);
-})));
+// Clicks `tab`, then reads the painted underline and the selected tab's box together in the first frame after the click.
+// The reader is armed before the click: a read sent after it can land frames later and miss an underline held back.
+const nextFrame = async (page: Page, tab: Locator) => {
+  await page.getByTestId("page-tabs").evaluate((row) => {
+    (window as unknown as { __first: Promise<Edge[]> }).__first = new Promise((done) => row.addEventListener("click", () => requestAnimationFrame(() => {
+      const cs = getComputedStyle(row, "::after"), t = row.querySelector<HTMLElement>('[aria-selected="true"]')!, l = parseFloat(cs.translate) || 0;
+      done([{ l, r: l + parseFloat(cs.width) }, { l: t.offsetLeft, r: t.offsetLeft + t.offsetWidth }]);
+    }), { capture: true, once: true }));
+  });
+  await tab.click();
+  return page.evaluate(() => (window as unknown as { __first: Promise<Edge[]> }).__first);
+};
 // Polls until the indicator sits exactly on `tab` (both measured fresh each time).
 const landsOn = (page: Page, testId: string, tab: Locator) =>
   expect.poll(async () => JSON.stringify(await edges(page, testId)) === JSON.stringify(await box(tab)), { timeout: 8000 }).toBe(true);
@@ -62,7 +69,8 @@ test("the underline decelerates into place without overshooting, leading edge fi
   await release(page);
   for (const s of b) { expect(s.l).toBeGreaterThanOrEqual(back.l - 0.5); expect(s.r).toBeGreaterThanOrEqual(back.r - 0.5); }
   expect(b.some((s) => s.l < target.l - 5 && s.l > back.l + 5)).toBe(true);
-  expect(b.some((s) => s.l < target.l - 5 && s.r === target.r)).toBe(true); // moving back, the left edge leads
+  // r is l + width, and the painted width is floored to layout units (1/64px): a held edge reads within that, not exact.
+  expect(b.some((s) => s.l < target.l - 5 && Math.abs(s.r - target.r) < 0.05)).toBe(true); // moving back, the left edge leads
   await landsOn(page, "page-tabs", list.getByRole("tab", { name: "활동" }));
 });
 
@@ -258,9 +266,8 @@ test("reduced motion: the indicator is placed at once and panels swap without sl
   await page.reload();
   await ready(page);
   const list = page.getByTestId("page-tabs");
-  await list.getByRole("tab", { name: "설정" }).click();
   // The first frame after the click already has the underline on the tab (read together, in case a font chunk lands).
-  const [first, target] = await nextFrame(page);
+  const [first, target] = await nextFrame(page, list.getByRole("tab", { name: "설정" }));
   expect(first).toEqual(target);
   const running = await page.evaluate(() => document.getAnimations().filter((a) => a.id === "tabs-panel" && a.playState === "running").length);
   expect(running).toBe(0);
@@ -273,8 +280,7 @@ test("data-motion=reduce after a normal move: the next move lands at once, with 
   await list.getByRole("tab", { name: "설정" }).click();
   await landsOn(page, "page-tabs", list.getByRole("tab", { name: "설정" }));
   await page.evaluate(() => (document.documentElement.dataset.motion = "reduce"));
-  await list.getByRole("tab", { name: "개요" }).click();
-  const [first, target] = await nextFrame(page);
+  const [first, target] = await nextFrame(page, list.getByRole("tab", { name: "개요" }));
   expect(first).toEqual(target);
 });
 

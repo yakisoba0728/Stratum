@@ -109,5 +109,9 @@
 :root[data-motion="reduce"] :is(.tab, .segmented-item):active:not(:disabled), :root[data-motion="reduce"] .segmented[data-pressing]::before { scale: none; }
 @media (prefers-reduced-motion: reduce) {
   .tabs-list, .segmented { --tabs-move: 0s; }
+  /* base.css makes their default `all 0s` an `all 0.01ms` transition, and one still waiting to start shows the old
+     edge for a frame or two after the click. */
+  .tabs-list::after { transition: none; }
+  .tabs-list::before { transition-property: opacity; }
   :is(.tab, .segmented-item):active:not(:disabled), .segmented[data-pressing]::before { scale: none; }
 }
