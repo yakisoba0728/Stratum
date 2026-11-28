@@ -21,7 +21,7 @@
 .command-palette-list > [role="group"] + [role="group"] { margin-top: 6px; }
 .command-palette-heading { padding: 8px 10px 4px; color: var(--color-text-hint); font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 500; }
 .command-palette-item {
-  position: relative; z-index: 1;
+  position: relative; z-index: var(--z-raised);
   display: flex; align-items: center; gap: 10px; min-height: var(--control-md); padding: 6px 10px;
   border-radius: var(--radius-sm); cursor: pointer;
 }

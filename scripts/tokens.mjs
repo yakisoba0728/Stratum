@@ -88,7 +88,7 @@ const plain = {
   nav: "240px", "nav-item": "38px", rail: "64px", header: "64px", "pane-header": "56px",
   "modal-w": "480px", "modal-w-lg": "560px", "menu-w": "220px", "toast-w": "420px", "peek-w": "540px",
   "drawer-w-sm": "320px", "drawer-w": "400px", "drawer-edge": "48px", "sheet-h-sm": "240px", "hovercard-w": "320px",
-  "z-raised": "1", "z-raised-over": "2", "z-pane": "20", "z-sheet": "26", "z-drawer-scrim": "29", "z-drawer": "30", "z-toast": "100",
+  "z-raised": "1", "z-raised-over": "2", "z-sticky": "3", "z-sticky-over": "4", "z-pane": "20", "z-sheet": "26", "z-drawer-scrim": "29", "z-drawer": "30", "z-toast": "100",
 };
 // Reduced motion: nothing travels or scales.
 const still = { rise: "0px", drop: "0px", slide: "0px", "scale-from": "1", press: "1", stagger: "0ms" };

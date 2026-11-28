@@ -29,7 +29,7 @@
 .tabs-list[data-moving="forward"] { --tabs-dl: calc(var(--dur-slow) / 6.4); } /* 50ms */
 .tabs-list[data-moving="back"] { --tabs-dr: calc(var(--dur-slow) / 6.4); }
 .tabs-list::after {
-  content: ""; position: absolute; z-index: 2; left: 0; bottom: 0; height: 2px; pointer-events: none;
+  content: ""; position: absolute; z-index: var(--z-raised-over); left: 0; bottom: 0; height: 2px; pointer-events: none;
   translate: var(--tabs-l) 0; width: calc(var(--tabs-r) - var(--tabs-l));
   border-radius: var(--radius-xs) var(--radius-xs) 0 0; background: var(--color-accent);
 }
@@ -45,7 +45,7 @@
 .tabs-list[data-empty]::after, .segmented[data-empty]::before { visibility: hidden; }
 
 .tab {
-  position: relative; z-index: 1; display: inline-flex; flex: none; align-items: center; gap: 6px;
+  position: relative; z-index: var(--z-raised); display: inline-flex; flex: none; align-items: center; gap: 6px;
   height: var(--tab); padding: 0 12px; border: 0; background: transparent;
   color: var(--color-text-hint); font-weight: 500; white-space: nowrap; cursor: pointer;
   transition: color var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
@@ -81,7 +81,7 @@
 }
 .segmented[data-pressing]::before { scale: 0.96; transition-duration: var(--dur-fast); }
 .segmented-item {
-  position: relative; z-index: 1; display: inline-flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: 6px;
+  position: relative; z-index: var(--z-raised); display: inline-flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: 6px;
   height: var(--item); padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent;
   color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; white-space: nowrap; cursor: pointer;
   transition: color var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);

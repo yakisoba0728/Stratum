@@ -101,6 +101,8 @@
   --hovercard-w: 320px;
   --z-raised: 1;
   --z-raised-over: 2;
+  --z-sticky: 3;
+  --z-sticky-over: 4;
   --z-pane: 20;
   --z-sheet: 26;
   --z-drawer-scrim: 29;

@@ -50,7 +50,7 @@
 .data-table[data-scrolled-x] .data-table-edge { box-shadow: inset 0 -1px 0 var(--color-line), inset -1px 0 0 var(--color-line), 8px 0 12px -8px var(--color-shadow-far); }
 
 /* Header */
-.data-table-head { position: sticky; top: 0; z-index: calc(var(--z-raised-over) + 1); transition: box-shadow var(--dur) var(--ease-out); }
+.data-table-head { position: sticky; top: 0; z-index: var(--z-sticky); transition: box-shadow var(--dur) var(--ease-out); }
 .data-table[data-scrolled-y] .data-table-head { box-shadow: 0 6px 10px -8px var(--color-shadow-far); }
 .data-table-head > .data-table-cell { height: var(--data-table-head); color: var(--color-text-hint); font-size: var(--text-sm); font-weight: 500; }
 .data-table-sort {
@@ -120,7 +120,7 @@
 
 /* Selection bar: slides up from under the container's bottom edge (emphasised curve), leaves faster on ease-in. */
 .selection-bar {
-  position: absolute; inset: auto 0 0; z-index: calc(var(--z-raised-over) + 3);
+  position: absolute; inset: auto 0 0; z-index: var(--z-sticky-over);
   display: flex; align-items: center; gap: 8px; min-height: var(--data-table-foot, 52px); padding: 0 12px 0 16px;
   background: var(--color-surface-raised); box-shadow: 0 -1px 0 var(--color-line), 0 -10px 24px -14px var(--color-shadow-far);
   translate: 0 calc(100% + 16px); visibility: hidden;
