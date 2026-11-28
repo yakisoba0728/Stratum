@@ -31,4 +31,6 @@ export * from "./alert/index.js";
 export * from "./card/index.js";
 export * from "./separator/index.js";
 export * from "./kbd/index.js";
+export * from "./otpinput/index.js";
+export * from "./relativetime/index.js";
 export { reducedMotion, duration, easing } from "./internal/motion.js";

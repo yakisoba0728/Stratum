@@ -5,7 +5,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cases } from "../../../tests/ssr-cases.js";
-import { Calendar } from "../index.js";
+import { Calendar, RelativeTime } from "../index.js";
 import { installPopoverShim } from "../popover/test-popover.js";
 
 beforeAll(() => {
@@ -71,6 +71,24 @@ describe("hydration", () => {
       vi.setSystemTime(new Date(2026, 11, 1, 1));
       expect(await hydrate(el, html)).toEqual([]);
       vi.useRealTimers();
+    }
+  });
+
+  // RelativeTime: the browser's clock, time zone and <html lang> differ from the server's; text and title switch after.
+  it("RelativeTime with a different clock and language than the server", async () => {
+    const date = "2026-11-29T03:00:00Z";
+    for (const el of [<RelativeTime date={date} />, <RelativeTime date={date} now="2026-11-29T03:05:00Z" />]) {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-11-29T03:05:00Z"));
+      const html = serverRender(el);
+      vi.setSystemTime(new Date("2026-12-01T09:00:00Z"));
+      document.documentElement.lang = "en";
+      try {
+        expect(await hydrate(el, html)).toEqual([]);
+      } finally {
+        document.documentElement.lang = "";
+        vi.useRealTimers();
+      }
     }
   });
 });

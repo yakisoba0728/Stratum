@@ -165,6 +165,8 @@ export function Example() {
 | Separator | `Separator` | 가로·세로 1px 선, 기본은 장식(`role="none"`), `decorative={false}`면 `role="separator"` |
 | Kbd | `Kbd` | 키 모양 `<kbd>`, `keys="Mod+K"`는 Mac에서 ⌘·그 밖에서 Ctrl(서버 렌더는 Ctrl 뒤 보정) |
 | Link | CSS `.link` | 본문 속 링크: 강조색, 밑줄 간격, 포인터 위 진해짐, 키보드 포커스 링 (`<a>`·`<button>` 모두) |
+| OtpInput | `OtpInput`, `cleanOtp` | 인증 코드 칸(네이티브 input 하나: 붙여넣기·문자 자동 완성 `one-time-code`·IME·폼 제출), 숫자·영숫자, 전각 숫자 정리, 가리기, Field 연동 |
+| RelativeTime | `RelativeTime`, `formatRelative`, `formatAbsolute` | `<time>`에 "방금·3분 전·어제", 제목에 전체 날짜, 기준 넘으면 날짜로, 타이머 하나로 갱신, 하이드레이션 안전(`now`), `formatRelative`는 서버에서도 |
 
 하위 부품은 점 접근(`Tabs.List`)과 이름 있는 export(`TabsList`, `MenuItem`, `NavItem`, `AccordionItem`, `PopoverClose`, `BreadcrumbItem`, `ContextMenuItem` 등) 둘 다 됩니다. Next.js 서버 컴포넌트에서는 이름 있는 export를 쓰세요(점 접근은 클라이언트 경계를 넘지 못합니다). `"use client"`는 React를 쓰는 모듈에만 붙어서, `formatBytes`·`pageItems`·`toISODate`·`parseISODate`·`reducedMotion` 같은 순수 함수는 서버에서도 부를 수 있습니다.
 

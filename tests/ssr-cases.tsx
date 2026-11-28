@@ -251,4 +251,15 @@ export const cases: Record<string, ReactElement[]> = {
   CardFooter: [<S.CardFooter>바닥</S.CardFooter>],
   Separator: [<S.Separator />, <div className="flex"><span>왼쪽</span><S.Separator orientation="vertical" decorative={false} /><span>오른쪽</span></div>],
   Kbd: [<S.Kbd>Esc</S.Kbd>, <S.Kbd keys="Mod+K" />, <S.Kbd keys="Mod+Shift+N" />],
+  OtpInput: [
+    <S.OtpInput />,
+    <Field label="휴대폰 인증번호" required><S.OtpInput name="code" defaultValue="123" /></Field>,
+    <S.OtpInput type="alphanumeric" length={8} mask size="sm" defaultValue="AB12" invalid />,
+  ],
+  RelativeTime: [
+    <S.RelativeTime date="2026-11-29T03:00:00Z" />,
+    <S.RelativeTime date="2026-11-29T03:00:00Z" now="2026-11-29T03:05:00Z" />,
+    <S.RelativeTime date={Date.UTC(2026, 0, 2)} now={Date.UTC(2026, 10, 29)} threshold={7 * 864e5} format={{ dateStyle: "long" }} />,
+    <S.RelativeTime date="날짜 아님" />,
+  ],
 };

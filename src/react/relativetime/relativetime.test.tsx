@@ -1,0 +1,153 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { RelativeTime, formatAbsolute, formatRelative } from "./index.js";
+
+const NOW = Date.parse("2026-11-29T12:00:00+09:00");
+const ago = (ms: number) => NOW - ms;
+const S = 1000, M = 60 * S, H = 60 * M, D = 24 * H;
+
+describe("formatRelative", () => {
+  it("says how long ago in Korean by default", () => {
+    const cases: [number, string][] = [
+      [0, "방금"], [44 * S, "방금"], [50 * S, "1분 전"], [3 * M, "3분 전"], [44 * M, "44분 전"], [50 * M, "1시간 전"],
+      [5 * H, "5시간 전"], [23 * H, "어제"], [2 * D, "그저께"], [5 * D, "5일 전"], [8 * D, "지난주"], [15 * D, "2주 전"],
+      [40 * D, "지난달"], [100 * D, "3개월 전"], [400 * D, "작년"], [800 * D, "2년 전"],
+    ];
+    for (const [ms, text] of cases) expect([ms, formatRelative(ago(ms), NOW)]).toEqual([ms, text]);
+  });
+
+  it("and how long until", () => {
+    expect(formatRelative(NOW + 12 * S, NOW)).toBe("12초 후");
+    expect(formatRelative(NOW + 3 * M, NOW)).toBe("3분 후");
+    expect(formatRelative(NOW + D, NOW)).toBe("내일");
+    expect(formatRelative(NOW + 60 * D, NOW)).toBe("2개월 후");
+  });
+
+  it("takes Date, ISO strings and ms; other locales; numeric always; a custom 'just now'", () => {
+    expect(formatRelative(new Date(ago(3 * M)), new Date(NOW))).toBe("3분 전");
+    expect(formatRelative(new Date(ago(3 * M)).toISOString(), NOW)).toBe("3분 전");
+    expect(formatRelative(ago(3 * M), NOW, "en")).toBe("3 minutes ago");
+    expect(formatRelative(ago(10 * S), NOW, "en")).toBe("now");
+    expect(formatRelative(ago(D), NOW, "en-US")).toBe("yesterday");
+    expect(formatRelative(ago(D), NOW, "ko-KR", { numeric: "always" })).toBe("1일 전");
+    expect(formatRelative(ago(10 * S), NOW, "ko", { justNow: "지금 막" })).toBe("지금 막");
+    expect(formatRelative(ago(3 * M), NOW, "not a locale!")).toBe("3분 전");
+  });
+
+  it("past the threshold: the absolute date", () => {
+    const opts = { threshold: 7 * D, timeZone: "Asia/Seoul" };
+    expect(formatRelative(ago(6 * D), NOW, "ko-KR", opts)).toBe("6일 전");
+    expect(formatRelative(Date.parse("2026-11-01T09:00:00+09:00"), NOW, "ko-KR", opts)).toBe("2026. 11. 1.");
+    expect(formatRelative(Date.parse("2026-11-01T09:00:00+09:00"), NOW, "ko-KR", { ...opts, format: { month: "long", day: "numeric" } })).toBe("11월 1일");
+  });
+
+  it("an invalid date is empty", () => {
+    expect(formatRelative("언젠가", NOW)).toBe("");
+    expect(formatAbsolute("언젠가")).toBe("");
+  });
+});
+
+describe("RelativeTime", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    document.documentElement.lang = "";
+  });
+
+  it("is a <time> with a machine date, relative text and the full date as its title", () => {
+    render(<RelativeTime date={ago(3 * M)} timeZone="Asia/Seoul" data-testid="t" />);
+    const t = screen.getByTestId("t");
+    expect(t.tagName).toBe("TIME");
+    expect(t).toHaveTextContent("3분 전");
+    expect(t).toHaveAttribute("datetime", new Date(ago(3 * M)).toISOString());
+    expect(t).toHaveAttribute("title", "2026년 11월 29일 일요일 오전 11:57");
+    expect(t).toHaveClass("relative-time");
+  });
+
+  it("keeps itself current while mounted", () => {
+    render(<RelativeTime date={NOW} data-testid="t" />);
+    const t = screen.getByTestId("t");
+    expect(t).toHaveTextContent("방금");
+    act(() => vi.advanceTimersByTime(45 * S));
+    expect(t).toHaveTextContent("1분 전");
+    act(() => vi.advanceTimersByTime(3 * M));
+    expect(t).toHaveTextContent("4분 전");
+    act(() => vi.advanceTimersByTime(2 * H));
+    expect(t).toHaveTextContent("2시간 전");
+  });
+
+  it("all instances share one timer, which stops when none is mounted", () => {
+    const { unmount } = render(
+      <>
+        <RelativeTime date={ago(10 * S)} />
+        <RelativeTime date={ago(5 * M)} />
+        <RelativeTime date={ago(3 * D)} />
+      </>,
+    );
+    expect(vi.getTimerCount()).toBe(1);
+    act(() => vi.advanceTimersByTime(10 * M));
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("a days-old time wakes rarely; live={false} never", () => {
+    const { unmount } = render(<RelativeTime date={ago(3 * D)} />);
+    act(() => vi.advanceTimersByTime(59 * M));
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    render(<RelativeTime date={Date.now() - 10 * S} live={false} data-testid="t" />);
+    expect(vi.getTimerCount()).toBe(0);
+    act(() => vi.advanceTimersByTime(5 * M));
+    expect(screen.getByTestId("t")).toHaveTextContent("방금");
+  });
+
+  it("refreshes when the tab comes back into view", () => {
+    render(<RelativeTime date={NOW} data-testid="t" />);
+    vi.setSystemTime(NOW + 10 * M); // the clock moved while the tab slept; no timer fired yet
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(screen.getByTestId("t")).toHaveTextContent("10분 전");
+  });
+
+  it("reads the page language; a locale prop wins", () => {
+    document.documentElement.lang = "en";
+    const { rerender } = render(<RelativeTime date={ago(3 * M)} data-testid="t" />);
+    expect(screen.getByTestId("t")).toHaveTextContent("3 minutes ago");
+    rerender(<RelativeTime date={ago(3 * M)} locale="ja" data-testid="t" />);
+    expect(screen.getByTestId("t")).toHaveTextContent("3 分前");
+  });
+
+  it("server HTML depends only on props (absolute UTC date, or relative to `now`); hydration switches to the live text", async () => {
+    const date = Date.parse("2026-11-28T23:30:00Z"); // 29일 08:30 in Seoul, 28일 in UTC
+    vi.setSystemTime(date + 3 * M);
+    const plain = renderToString(<RelativeTime date={date} />);
+    expect(plain).toContain("2026. 11. 28.");
+    expect(plain).not.toContain("title");
+    expect(renderToString(<RelativeTime date={date} now={date + 2 * H} />)).toContain("2시간 전");
+
+    const box = document.createElement("div");
+    box.innerHTML = plain;
+    document.body.append(box);
+    const root = await act(async () => hydrateRoot(box, <RelativeTime date={date} />));
+    expect(box.querySelector("time")).toHaveTextContent("3분 전");
+    expect(box.querySelector("time")).toHaveAttribute("title");
+    act(() => root.unmount());
+    box.remove();
+  });
+
+  it("past the threshold shows the date; a given title wins; an invalid date renders an empty <time>", () => {
+    const { rerender } = render(<RelativeTime date="2025-03-01T00:00:00Z" threshold={30 * D} format={{ year: "numeric", month: "long" }} title="작성일" data-testid="t" />);
+    const t = screen.getByTestId("t");
+    expect(t).toHaveTextContent("2025년 3월");
+    expect(t).toHaveAttribute("title", "작성일");
+    rerender(<RelativeTime date="언젠가" data-testid="t" />);
+    expect(t).toHaveTextContent("");
+    expect(t).not.toHaveAttribute("datetime");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
