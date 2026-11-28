@@ -207,6 +207,8 @@ test("radio: the tick moves to the pick and the trigger shows it", async ({ page
   const trigger = page.getByTestId("sort");
   await trigger.click();
   await expect(page.getByRole("menuitemradio", { name: "최근 수정순" })).toHaveAttribute("aria-checked", "true");
+  // The group is named by the Label above it.
+  await expect(page.locator("[data-testid=sort-menu] [role=group]")).toHaveAccessibleName("정렬 기준");
   await settled(page);
   await page.getByRole("menuitemradio", { name: "이름순" }).click();
   await expect(page.locator("[role=menuitemradio]", { hasText: "이름순" })).toHaveAttribute("aria-checked", "true");

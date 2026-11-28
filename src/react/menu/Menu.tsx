@@ -12,6 +12,8 @@ const RadioContext = createContext<{ value?: string; set: (v: string) => void } 
 
 const ROWS = ".menu-item, .menu-label, .menu-sep";
 const ITEMS = ".menu-item:not(:disabled)";
+// Groups this module named from a Label (an aria-labelledby set by hand is left alone).
+const labelled = new WeakSet<Element>();
 export { matchesTypeahead } from "../internal/typeahead.js";
 
 export interface MenuProps extends Omit<ComponentProps<"div">, "children">, OpenProps {
@@ -68,12 +70,27 @@ export function Menu({ trigger, align = "start", children, open, defaultOpen, on
     via.current = null;
   };
 
+  const named = !!(rest["aria-label"] || rest["aria-labelledby"]);
   useLayoutEffect(() => {
-    // Named by the trigger, whatever id it ended up with (its own, or ours).
-    const label = triggerRef.current?.id;
-    if (label) panelRef.current?.setAttribute("aria-labelledby", label);
+    // Named by the trigger, whatever id it ended up with (its own, or ours), unless it was given a name of its own.
+    const panel = panelRef.current, label = triggerRef.current?.id;
+    if (!named && label) panel?.setAttribute("aria-labelledby", label);
+    else if (!rest["aria-labelledby"]) panel?.removeAttribute("aria-labelledby");
     // Row order for the entrance stagger, whatever the nesting (groups, fragments).
     innerRef.current?.querySelectorAll<HTMLElement>(ROWS).forEach((row, i) => row.style.setProperty("--i", String(i)));
+    // A group without a name of its own is named by the Label just before it, or the one it starts with.
+    innerRef.current?.querySelectorAll<HTMLElement>(".menu-group[role=group]").forEach((group, i) => {
+      if (!labelled.has(group) && (group.hasAttribute("aria-label") || group.hasAttribute("aria-labelledby"))) return;
+      const first = group.firstElementChild;
+      const label = first?.matches(".menu-label") ? first : group.previousElementSibling?.matches(".menu-label") ? group.previousElementSibling : null;
+      if (!label || group.hasAttribute("aria-label")) {
+        labelled.delete(group);
+        return void group.removeAttribute("aria-labelledby");
+      }
+      if (!label.id) label.id = `${id}-group${i}`;
+      group.setAttribute("aria-labelledby", label.id);
+      labelled.add(group);
+    });
   });
 
   // Arrow keys on the trigger open the menu and move straight in.
@@ -98,8 +115,12 @@ export function Menu({ trigger, align = "start", children, open, defaultOpen, on
     if (picking.current) return;
     const finish = () => {
       picking.current = 0;
+      // Focus comes back only from the menu (or from nowhere): a field clicked elsewhere during the blink keeps it.
+      // (WebKit drops focus from a hidden panel onto a modal dialog around it: that is nowhere too.)
+      const active = document.activeElement, panel = panelRef.current;
+      const ours = !active || active === document.body || active === triggerRef.current || !!panel?.contains(active) || (active.matches("dialog") && !!panel && active.contains(panel));
       if (openRef.current) panelRef.current?.hidePopover();
-      returnFocus(triggerRef.current);
+      if (ours) returnFocus(triggerRef.current);
       onSelect?.();
     };
     if (reducedMotion() || !hlRef.current) return finish();

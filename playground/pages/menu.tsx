@@ -61,7 +61,7 @@ export default function MenuPage() {
             }
           >
             <Menu.Label>정렬 기준</Menu.Label>
-            <Menu.RadioGroup aria-label="정렬 기준" value={sort} onValueChange={(v) => setSort(v as keyof typeof sorts)}>
+            <Menu.RadioGroup value={sort} onValueChange={(v) => setSort(v as keyof typeof sorts)}>
               <Menu.RadioItem value="recent" icon={<Icon name="clock" />}>최근 수정순</Menu.RadioItem>
               <Menu.RadioItem value="oldest" icon={<Icon name="history" />}>오래된 순</Menu.RadioItem>
               <Menu.RadioItem value="name" icon={<Icon name="az" />}>이름순</Menu.RadioItem>
@@ -112,7 +112,7 @@ export default function MenuPage() {
           }
         >
           <Menu.Label>언어</Menu.Label>
-          <Menu.RadioGroup aria-label="언어" value={lang} onValueChange={(v) => setLang(v as keyof typeof languages)}>
+          <Menu.RadioGroup value={lang} onValueChange={(v) => setLang(v as keyof typeof languages)}>
             <Menu.RadioItem value="ko">한국어</Menu.RadioItem>
             <Menu.RadioItem value="en">English</Menu.RadioItem>
             <Menu.RadioItem value="ja">日本語</Menu.RadioItem>
