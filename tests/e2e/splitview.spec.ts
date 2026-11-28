@@ -17,15 +17,6 @@ const pane = (page: Page, root = INBOX) => page.locator(`${root} .splitview-pane
 const handle = (page: Page) => page.locator(INBOX).getByRole("separator", { name: "상세 칸 너비" });
 const width = (page: Page, sel: string) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().width);
 
-/** Ten times slower (the CSS and the JS that reads the tokens), so a late frame on a busy machine is a small step. */
-const slow = (page: Page) =>
-  page.evaluate(() => {
-    const s = document.documentElement.style;
-    s.setProperty("--dur-fast", "1200ms");
-    s.setProperty("--dur", "1800ms");
-    s.setProperty("--dur-slow", "3200ms");
-  });
-
 type Frame = { t: number; list: number; slot: number; x: number; op: number };
 /** Records the list width, the slot width and the slot's left edge on every frame until `frames()` is called. */
 const record = (page: Page, root = INBOX) =>
@@ -106,37 +97,55 @@ test("opens from the right edge while the list narrows on every frame; closing i
 });
 
 test("rapid open / close / open turns around from the current width, with no jump @cross", async ({ page }) => {
-  await slow(page);
   const full = await width(page, `${INBOX} .splitview-list`);
+  const SLOT = `${INBOX} .splitview-slot`;
   // The mouse, not locator.click: that waits for the row to stop moving, i.e. for the animation to end.
   const r = (await row(page, 4).boundingBox())!;
   const click = () => page.mouse.click(r.x + 40, r.y + r.height / 2);
-  await record(page);
+  const list = () => width(page, `${INBOX} .splitview-list`);
+  const headOp = () => page.locator(`${INBOX} .splitview-header`).evaluate((el) => +getComputedStyle(el).opacity);
+  const seen: number[] = [];
+  // The motion frozen part-way, the next input lands: the new motion starts from that very width (no jump) and heads
+  // the other way (`way`: +1 wider, -1 narrower). A reversal runs only as long as the distance already covered, and an
+  // ease-in close covers 3% by 0.4, so closes freeze at 0.85 (half the way): the next reopen stays long enough to seek.
+  const at = (way: number) => (way > 0 ? 0.85 : 0.4);
+  const turn = async (input: () => Promise<unknown>, way: number) => {
+    const was = await list();
+    await input();
+    await seek(page, 0, SLOT);
+    const from = await list();
+    await seek(page, at(way), SLOT);
+    const to = await list();
+    seen.push(was, from, to);
+    expect(from, "picks up where it was").toBeCloseTo(was, 0);
+    expect((to - from) * way, `turned: ${[was, from, to].map(Math.round)}`).toBeGreaterThan(1);
+  };
+
+  // A fresh open, closed part-way.
+  await stretch(page);
   await click();
-  await page.waitForTimeout(600);
+  await seek(page, 0.4, SLOT);
+  expect(await list()).toBeLessThan(full - 100);
+  await turn(() => page.keyboard.press("Escape"), 1);
+  await release(page);
+  await settled(page);
+
+  // From open: closed, reopened, closed and reopened, each part-way. A reopen mid-exit keeps the content on screen, so
+  // the header never fades back in (a fade would show here frozen part-way).
+  await click();
+  await settled(page);
+  await stretch(page);
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(1000);
-  await click();
-  await page.waitForTimeout(500);
-  await page.keyboard.press("Escape");
-  await page.waitForTimeout(1000);
-  await click();
-  await page.waitForTimeout(3600);
-  const f = await frames(page);
-  const lists = f.map((x) => x.list);
-  const paneW = full - lists.at(-1)!;
+  await seek(page, at(1), SLOT);
+  for (const [input, way] of [[click, -1], [() => page.keyboard.press("Escape"), 1], [click, -1]] as const) {
+    await turn(input, way);
+    expect(await headOp()).toBeCloseTo(1, 2);
+  }
+  await release(page);
+  await settled(page);
   expect(await state(page)).toBe("open");
-  expect(paneW).toBeGreaterThan(380);
-  // No jump: each frame moves less than half the pane; a long frame (a slow host) may cover proportionally more.
-  f.slice(1).forEach((x, i) => expect(Math.abs(x.list - f[i]!.list), JSON.stringify(lists.map(Math.round))).toBeLessThan((paneW / 2) * Math.max(1, (x.t - f[i]!.t) / 33)));
-  // It turned around mid-way each time (narrowed, widened before closing fully, narrowed, widened, narrowed).
-  const dirs = lists.slice(1).map((w, i) => w - lists[i]).filter((d) => Math.abs(d) > 0.3).map(Math.sign);
-  const turns = dirs.slice(1).filter((d, i) => d !== dirs[i]).length;
-  expect(turns, JSON.stringify(lists.map(Math.round))).toBeGreaterThanOrEqual(4);
-  expect(Math.max(...lists)).toBeLessThanOrEqual(full + 0.5);
-  // A reopen mid-exit keeps the content on screen: the header never fades back down.
-  const ops = f.map((x) => x.op).filter((o) => o >= 0);
-  expect(ops.slice(1).filter((o, i) => o < ops[i] - 0.05)).toEqual([]);
+  expect(full - (await list())).toBeGreaterThan(380);
+  expect(Math.max(...seen)).toBeLessThanOrEqual(full + 0.5);
 });
 
 test("dragging the edge resizes within min / max; double-click eases back to the default", async ({ page }) => {
