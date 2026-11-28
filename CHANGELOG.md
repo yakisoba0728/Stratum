@@ -33,7 +33,7 @@
 - **CommandPalette:** ⌘K/Ctrl+K가 입력한 글자로 동작(Colemak 등), 옵션 id 충돌 없음.
 - **DataTable:** 포커스가 있던 행이 빠지면 다음 행으로 포커스·현재 행이 옮겨 감. SelectionBar가 닫힐 때 포커스를 표로 돌려줌. 큰 데이터에서 빠지는 행 처리 선형·일괄, 보이는 범위 밖 행은 미끄러짐 생략, 500행 초과는 모션 없이, 인라인 columns로 매 렌더 다시 정렬하지 않음. 빈 상태 role="status", 스크롤 영역은 실제로 넘칠 때만 Tab 정지, 열린 선택 막대가 마지막 행을 가리지 않음, 비제어 선택은 rows에서 빠진 행의 id를 정리.
 - **Tabs:** 선택된 탭이 사라지면 첫 활성 탭으로(제어형은 onValueChange), 탭 정지점 유지, 요소 배지가 렌더마다 애니메이션하지 않음, 빠진 탭 크기 관찰 해제.
-- **AppShell·PageHeader:** JSX 제목이 셸 전체를 매번 다시 그리던 문제, 고정 헤더 아래로 포커스가 가려지지 않음(scroll-padding-top, WCAG 2.4.11), 인쇄 시 한 화면에서 잘리지 않음, ⌘\는 입력란·폰에서 동작하지 않음, 레일 검색 칸에 키보드로 들어오면 펼쳐짐.
+- **AppShell·PageHeader:** JSX 제목이 셸 전체를 매번 다시 그리던 문제, 고정 헤더(폰은 상단 바) 아래에 가려진 요소에 포커스가 오면 그만큼 스크롤(헤더 안 포커스는 그대로, WCAG 2.4.11), 인쇄 시 한 화면에서 잘리지 않음, ⌘\는 입력란·폰에서 동작하지 않음, 레일 검색 칸에 키보드로 들어오면 펼쳐짐.
 - **SplitView:** 손잡이 잡는 영역 24px(WCAG 2.5.8), 상세 칸 포커스 윤곽선, 버림 확인을 이름 있는 그룹으로.
 - **Progress** max ≤ 0, **Pagination** 현재 페이지 Ctrl/⌘ 클릭, AppShell·SplitView·`reducedMotion()`이 matchMedia 없는 환경에서 크래시하지 않음.
 - **병합 ref:** React 19 ref 정리 함수를 버리고 매 렌더 사용자 ref에 null을 주던 것(모든 컴포넌트가 `useMergedRefs`로). `useControllable`은 제어→비제어 전환 때 마지막 값 유지, `returnFocus`는 떨어진 대상으로 포커스를 보내지 않음.
