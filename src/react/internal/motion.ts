@@ -3,7 +3,9 @@
 /** True when the user asked for less motion (OS setting, or `data-motion="reduce"` on <html> for tests and demos). */
 export function reducedMotion(): boolean {
   if (typeof window === "undefined") return true;
-  return document.documentElement.dataset.motion === "reduce" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (document.documentElement.dataset.motion === "reduce") return true;
+  // Some test environments (jsdom) and embedded webviews have no matchMedia: assume full motion there.
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 const cssVar = (name: string) => (typeof window === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue(name).trim());

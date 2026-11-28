@@ -12,9 +12,20 @@ export function quietly(fn: () => void) {
   }
 }
 
-/** Focuses an element without the Tooltip treating it as a keyboard visit. */
-export function returnFocus(el: HTMLElement | null | undefined) {
-  if (el) quietly(() => el.focus({ preventScroll: true }));
+type Target = HTMLElement | null | undefined;
+
+/**
+ * Focuses an element without the Tooltip treating it as a keyboard visit. A target that has left the document (its row
+ * was deleted, its view re-rendered) can't take focus, and focus would quietly land on <body>: `fallback` gets it then.
+ * True when one of them took focus.
+ */
+export function returnFocus(el: Target, fallback?: Target | (() => Target)): boolean {
+  const take = (t: Target) => {
+    if (!t?.isConnected) return false;
+    quietly(() => t.focus({ preventScroll: true }));
+    return t.ownerDocument.activeElement === t;
+  };
+  return take(el) || (fallback != null && take(typeof fallback === "function" ? fallback() : fallback));
 }
 
 export const focusIsQuiet = () => quiet;
