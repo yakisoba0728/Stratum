@@ -184,14 +184,12 @@ test("DatePicker: a browsed month stays put while the panel leaves, and the next
 });
 
 test("DatePicker: the focused chosen day shows a ring inside its disc", async ({ page }) => {
-  const small = page.getByTestId("form").getByRole("button", { name: "달력 열기" }).nth(2); // value 2026-12-01
-  await small.click();
+  // Reached and opened with keys only: Firefox keeps a focus that began with a click invisible through later moves.
+  await page.getByTestId("form").getByRole("button", { name: "달력 열기" }).nth(1).focus();
+  await page.keyboard.press("Tab"); // the small picker's input, value 2026-12-01
+  await page.keyboard.press("Alt+ArrowDown");
   await expect.poll(() => focusedDay(page)).toBe("2026-12-01");
   const shadow = () => page.evaluate(() => getComputedStyle(document.activeElement!).boxShadow);
-  // The click opened it; a key makes the focus visible.
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowLeft");
-  await expect.poll(() => focusedDay(page)).toBe("2026-12-01");
   await expect.poll(shadow).toContain("inset");
   await page.keyboard.press("ArrowRight");
   await expect.poll(shadow).toBe("none"); // an unchosen day keeps the plain ring
