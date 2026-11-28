@@ -1,7 +1,8 @@
 # A v* tag publishes the package to npm as @yakihyuk0728/stratum-ui after the same checks as CI (npm refused stratum-ui
 # as too close to stratumui). Secret NPM_TOKEN: a granular token with publish rights and 2FA bypass (npm trusted
 # publishing needs GitHub-hosted runners). 0.1.0–0.1.1 also went to GitHub Packages (private); that stopped after 0.1.1.
-# The tag must match package.json's version.
+# The tag must match package.json's version and point at a commit on master; a prerelease version (1.2.0-rc.1) goes to
+# the `next` dist-tag, so `npm install` keeps resolving to the latest stable release.
 name: Release
 
 on:
@@ -18,6 +19,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the whole history, for the master check below
+      - name: 태그가 master의 커밋
+        run: git merge-base --is-ancestor HEAD origin/master
       - uses: actions/setup-node@v7
         with:
           node-version: 24 # lts/* resolved to Node 26, whose binary does not start on the runner image (exit 127)
@@ -31,6 +36,10 @@ jobs:
       - run: npm run build
       - run: npm run check:pack
       - name: npm에 배포
-        run: npm publish --access public
+        run: |
+          case "$(node -p 'require("./package.json").version')" in
+            *-*) npm publish --access public --tag next ;;
+            *) npm publish --access public ;;
+          esac
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
