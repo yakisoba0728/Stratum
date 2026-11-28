@@ -225,6 +225,8 @@ test("when the newest expires, every toast leaves together", async ({ page }) =>
 
 test("a toast is visible and clickable over an open modal, and an earlier one keeps its clock", async ({ page }) => {
   await press(page, "saved");
+  // Read out (a moment after it shows) before the modal opens, so the move below has nothing new to say.
+  await expect(page.locator("body > .toaster .toaster-live[aria-live=polite]")).toHaveText("저장했습니다.");
   await press(page, "open-modal");
   await expect(page.locator("dialog")).toHaveJSProperty("open", true);
   await expect(page.locator("dialog .toaster")).toHaveCount(1);
