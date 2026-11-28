@@ -49,8 +49,11 @@ export const focusAndScroll = (el: HTMLElement) => {
   el.scrollIntoView?.({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
 };
 
-/** A row under the control that eases its height open and slides its text in; it keeps its last text while it closes. */
-export function Reveal({ open, tone, id, role, children }: { open: boolean; tone?: "danger" | "warning"; id?: string; role?: string; children: ReactNode }) {
+/**
+ * A row under the control that eases its height open and slides its text in; it keeps its last text while it closes.
+ * `live` overrides the politeness its `role` implies (an alert row that should not interrupt for a small change).
+ */
+export function Reveal({ open, tone, id, role, live, children }: { open: boolean; tone?: "danger" | "warning"; id?: string; role?: string; live?: "polite" | "off"; children: ReactNode }) {
   const kept = useRef(children);
   if (open) kept.current = children;
   const p = useRef<HTMLParagraphElement>(null);
@@ -70,7 +73,7 @@ export function Reveal({ open, tone, id, role, children }: { open: boolean; tone
   return (
     <div className="field-reveal" data-open={open || undefined} data-tone={tone}>
       <div>
-        <p ref={p} id={id} role={role} className={tone === "danger" ? "field-error" : "field-hint"} onAnimationEnd={(e) => e.currentTarget.classList.remove("field-swap")}>
+        <p ref={p} id={id} role={role} aria-live={live} className={tone === "danger" ? "field-error" : "field-hint"} onAnimationEnd={(e) => e.currentTarget.classList.remove("field-swap")}>
           {kept.current}
         </p>
       </div>
@@ -81,6 +84,11 @@ export function Reveal({ open, tone, id, role, children }: { open: boolean; tone
 type Validatable = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 const firstInvalid = (root: HTMLElement) =>
   [...root.querySelectorAll<Validatable>("input, textarea, select")].find((el) => el.willValidate && !el.validity.valid);
+const FLAWS = ["valueMissing", "typeMismatch", "patternMismatch", "tooLong", "tooShort", "rangeUnderflow", "rangeOverflow", "stepMismatch", "badInput", "customError"] as const;
+/** What is wrong, as one word: the message under it can change with every keystroke while this stays the same. */
+const flawOf = (el: Validatable | null | undefined) => (el ? FLAWS.find((k) => el.validity[k]) ?? "" : "");
+/** A control the user can be sent to; a hidden carrier (Select's value input) is not one: its Field's id is. */
+const reachable = (el: HTMLElement) => el.tabIndex >= 0 && !el.closest("[aria-hidden=true], [hidden], [inert]");
 
 // One submit attempt fires an `invalid` event per bad control; only the first in that pass takes focus. A task (not a
 // microtask) ends the pass: the browser's own validation runs a microtask checkpoint between the events.
@@ -111,13 +119,24 @@ export function Field({ label, description, error, required, disabled, htmlFor, 
   const root = useRef<HTMLDivElement>(null);
   const [aside, setAside] = useState<HTMLElement | null>(null);
   const [native, setNative] = useState("");
+  // How a changed native message is announced. A blur or a submit reveals it as an alert; after that it follows the
+  // typing, and a new wording of the same flaw ("12자를 줄이세요" → "11자를…") changes quietly instead of interrupting
+  // each keystroke; a different flaw (empty → wrong format) is said politely.
+  const [live, setLive] = useState<"polite" | "off" | undefined>();
+  const flaw = useRef("");
   const touched = useRef(false);
   const shownError = hasContent(error) ? error : native || null;
   const invalid = shownError != null;
 
-  const check = () => {
+  /** Re-reads the first bad control's message; `reveal` for a blur or a submit, which announce it as an alert. */
+  const check = (reveal = false) => {
     const el = root.current && firstInvalid(root.current);
-    setNative(el ? el.validationMessage : "");
+    const message = el ? el.validationMessage : "";
+    const f = flawOf(el);
+    if (reveal) setLive(undefined);
+    else if (message && message !== nativeRef.current) setLive(f === flaw.current ? "off" : "polite");
+    flaw.current = f;
+    setNative(message);
   };
   const checkRef = useRef(check);
   checkRef.current = check;
@@ -139,17 +158,20 @@ export function Field({ label, description, error, required, disabled, htmlFor, 
       if (nativeRef.current) setTimeout(() => checkRef.current());
     };
     const out = (e: FocusEvent) => {
-      if (touched.current && !el.contains(e.relatedTarget as Node | null)) checkRef.current();
+      if (touched.current && !el.contains(e.relatedTarget as Node | null)) checkRef.current(true);
     };
     const bad = (e: Event) => {
       e.preventDefault(); // no browser bubble: the message shows under the box
       const target = e.target as Validatable;
+      setLive(undefined);
+      flaw.current = flawOf(target);
       setNative(target.validationMessage);
       shake(el.querySelector(".field-control"));
       if (focusedThisPass) return;
       focusedThisPass = true;
       setTimeout(() => (focusedThisPass = false));
-      focusAndScroll(document.getElementById(id) ?? target);
+      // The control that failed (a range picker's end date, not its start); a hidden carrier sends focus to the Field's id.
+      focusAndScroll(reachable(target) ? target : document.getElementById(id) ?? target);
     };
     el.addEventListener("input", input);
     el.addEventListener("focusout", out);
@@ -197,7 +219,7 @@ export function Field({ label, description, error, required, disabled, htmlFor, 
       )}
       <FieldContext value={ctx}>{children}</FieldContext>
       {hasContent(description) && <Reveal open={!invalid} id={hintId}>{description}</Reveal>}
-      <Reveal open={invalid} tone="danger" id={errorId} role="alert">{shownError}</Reveal>
+      <Reveal open={invalid} tone="danger" id={errorId} role="alert" live={hasContent(error) ? undefined : live}>{shownError}</Reveal>
     </div>
   );
 }

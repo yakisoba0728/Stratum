@@ -237,6 +237,25 @@ test("a required upload in a form: the message and a shake, then the chosen file
   await expect(page.getByTestId("sent")).toHaveText("보냄: 식대.pdf");
 });
 
+test("a dropped file clears the required error; a form reset empties the list and the input @cross", async ({ page }) => {
+  const expense = '[aria-labelledby="expense-h"]';
+  const error = page.locator(`${expense} .field-reveal[data-tone=danger][data-open]`);
+  await page.getByRole("button", { name: "청구하기" }).click();
+  await expect(error).toHaveCount(1);
+  // A drop fires no native input event; FileUpload announces it, so the Field re-checks and the error goes.
+  await dropFiles(page, `${expense} .dropzone`, ["택시.pdf"]);
+  await expect(page.locator(`${expense} .upload-item-name`)).toHaveText(["택시.pdf"]);
+  await expect(error).toHaveCount(0);
+  await expect.poll(() => page.getByTestId("receipt").evaluate((el: HTMLInputElement) => el.files?.length)).toBe(1);
+  // A reset empties the input; the list follows it, and the form is missing its file again.
+  await page.locator(`${expense} form`).evaluate((f: HTMLFormElement) => f.reset());
+  await expect(page.locator(`${expense} .upload-item`)).toHaveCount(0);
+  expect(await page.getByTestId("receipt").evaluate((el: HTMLInputElement) => el.files?.length)).toBe(0);
+  await page.getByRole("button", { name: "청구하기" }).click();
+  await expect(error).toHaveCount(1);
+  await expect(page.getByTestId("sent")).toHaveText("");
+});
+
 test("reduced motion: rows appear without travel and go at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await stretch(page);

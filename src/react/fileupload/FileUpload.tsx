@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type ComponentProps, type Dra
 import { cx } from "../internal/cx.js";
 import { mergeRefs } from "../internal/refs.js";
 import { useControllable } from "../internal/controllable.js";
+import { useFormReset } from "../internal/reset.js";
 import { hasContent } from "../internal/content.js";
 import { duration, easing, reducedMotion } from "../internal/motion.js";
 import { IconButton } from "../button/Button.js";
@@ -95,6 +96,8 @@ export function FileUpload({
   const msg = { ...defaults, ...messages };
   const uid = useId();
   const [files, setFiles] = useControllable(filesProp, defaultFiles, onFilesChange);
+  const [initial] = useState(() => filesProp ?? defaultFiles);
+  const announce = useRef(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [over, setOver] = useState(false);
   const depth = useRef(0);
@@ -151,7 +154,7 @@ export function FileUpload({
   });
 
   // The input holds what the list holds (after a pick, a drop or a removal), so form data and `required` follow it.
-  useLayoutEffect(() => {
+  const sync = () => {
     const node = el.current;
     if (!node || typeof DataTransfer === "undefined") return;
     const cur = [...(node.files ?? [])];
@@ -159,6 +162,22 @@ export function FileUpload({
     const dt = new DataTransfer();
     for (const f of files) dt.items.add(f);
     node.files = dt.files;
+  };
+  useLayoutEffect(() => {
+    sync();
+    // A drop or a removal is an `input` on the form (a pick already is, natively), so form-level listeners (a Field, a
+    // SaveBar) see it, with the input's files already in step.
+    if (announce.current) {
+      announce.current = false;
+      el.current?.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+  // A form reset empties the input; the list goes back to the files it started with (a controlled list asks for them
+  // through onFilesChange), and the input takes them again.
+  useFormReset(el, () => {
+    setErrors([]);
+    if (files.length !== initial.length || files.some((f, i) => f !== initial[i])) setFiles(initial);
+    else sync();
   });
   // After a removal, focus goes to the next row's remove button (or the previous one, or back to the input).
   useLayoutEffect(() => {
@@ -168,7 +187,7 @@ export function FileUpload({
     focusAt.current = null;
   });
 
-  const add = (incoming: File[]) => {
+  const add = (incoming: File[], dropped = false) => {
     const limit = multiple ? (maxFiles ?? Infinity) : 1;
     let next = multiple ? [...files] : [];
     const rejected: FileRejection[] = [];
@@ -182,10 +201,14 @@ export function FileUpload({
     if (!multiple && !next.length) next = files; // nothing usable: keep the file already chosen
     setErrors(rejected.map((r) => r.message));
     if (rejected.length) onReject?.(rejected);
-    if (next.length !== files.length || next.some((f, i) => f !== files[i])) setFiles(next);
+    if (next.length !== files.length || next.some((f, i) => f !== files[i])) {
+      announce.current = dropped;
+      setFiles(next);
+    }
   };
   const remove = (f: File) => {
     focusAt.current = files.indexOf(f);
+    announce.current = true;
     setFiles(files.filter((g) => g !== f));
   };
 
@@ -223,7 +246,7 @@ export function FileUpload({
           e.preventDefault();
           depth.current = 0;
           setOver(false);
-          if (!off) add([...e.dataTransfer.files]);
+          if (!off) add([...e.dataTransfer.files], true);
         }}
       >
         <input

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { duration, reducedMotion } from "../internal/motion.js";
+import { useFormReset } from "../internal/reset.js";
 import { ChoiceRow, hasContent, pop, setRefs, useControllable, useGroupText, useShake, type ChoiceProps } from "./Choice.js";
 
 export interface CheckboxProps extends ChoiceProps {
@@ -99,6 +100,7 @@ export function CheckboxGroup({
   orientation = "vertical", className, children, ...rest
 }: CheckboxGroupProps) {
   const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
+  const [initial] = useState(() => valueProp ?? defaultValue);
   const [items, setItems] = useState<Item[]>([]);
   const [shown, setShown] = useState(value);
   const last = useRef(value);
@@ -106,6 +108,14 @@ export function CheckboxGroup({
   const cascading = useRef(false);
   const text = useGroupText(label, description, error);
   const [root] = useShake<HTMLFieldSetElement>(hasContent(error));
+  // A form reset puts each box back to how it was at mount (React doesn't keep `checked` in the attribute); the value
+  // follows (a controlled group asks for it through onValueChange).
+  useFormReset(root, () => {
+    if (sameSet(value, initial)) return;
+    pending.current = false;
+    setShown(initial);
+    setValue(initial);
+  });
 
   // The children show `shown`. After select-all they catch up with `value` one stagger step at a time (each step
   // renders before the next is scheduled), while the parent already shows where they are going. The data (`value`,

@@ -98,4 +98,4 @@
 :root[data-motion="reduce"] :is(.check, .radio, .switch) { --stretch: 0px; --press: 1; }
 :root[data-motion="reduce"] :is(.check, .radio, .switch, .choice-group) *,
 :root[data-motion="reduce"] :is(.check, .radio, .switch, .choice-group) *::before,
-:root[data-motion="reduce"] :is(.check, .radio, .switch, .choice-group) *::after { transition-duration: 0.01ms !important; transition-delay: 0ms !important; animation-duration: 0.01ms !important; }
+:root[data-motion="reduce"] :is(.check, .radio, .switch, .choice-group) *::after { transition-duration: 0s !important; transition-delay: 0ms !important; animation-duration: 0.01ms !important; }

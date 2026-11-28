@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useId, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useId, useRef, useState, type ComponentProps, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { mergeRefs } from "../internal/refs.js";
 import { useControllable } from "../internal/controllable.js";
+import { useFormReset } from "../internal/reset.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
 
 export type SliderValue = number | [number, number];
@@ -45,7 +46,7 @@ const decimals = (n: number) => (String(n).split(".")[1] ?? "").length;
 export function Slider<T extends SliderValue = number>({
   value: valueProp, defaultValue, onValueChange, onValueCommit, orientation = "horizontal", min = 0, max = 100, step = 1, pageStep, name, disabled, format, bubble = true, marks,
   thumbLabels = ["최솟값", "최댓값"], id, "aria-label": ariaLabel, "aria-labelledby": labelledBy, "aria-describedby": describedBy,
-  "aria-invalid": ariaInvalid, className, style, ref, onPointerDown, ...rest
+  "aria-invalid": ariaInvalid, className, style, ref, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture, ...rest
 }: SliderProps<T>) {
   const field = useFieldControl({ id, "aria-describedby": describedBy, "aria-invalid": ariaInvalid, disabled });
   const fieldLabel = useFieldContext()?.labelId;
@@ -69,9 +70,11 @@ export function Slider<T extends SliderValue = number>({
 
   const pct = (v: number) => (max > min ? ((v - min) / (max - min)) * 100 : 0);
   const snap = (v: number) => {
-    let n = min + Math.round((v - min) / step) * step;
-    if (n > max) n -= step; // max off the step grid: the last step under it, as the native input does
-    return Number(Math.max(min, n).toFixed(decimals(step)));
+    // The grid is min + k·step, so it carries the decimals of both (min 0.5, step 1: 1.5, not 2). Rounded before it is
+    // compared with max, so float noise (0.1 × 7 = 0.7000000000000001) doesn't count as past it.
+    const at = (k: number) => Number((min + k * step).toFixed(Math.max(decimals(step), decimals(min))));
+    const k = Math.round((v - min) / step);
+    return Math.max(min, at(k) > max ? at(k - 1) : at(k)); // max off the step grid: the last step under it, as the native input does
   };
   /** Moves thumb `i` to `v` (snapped, and kept on its side of the other thumb). */
   const set = (i: number, v: number) => {
@@ -94,7 +97,8 @@ export function Slider<T extends SliderValue = number>({
     return min + f * (max - min);
   };
   // Runs for pointerup and again for the lostpointercapture after it: only the first ends the drag.
-  const end = () => {
+  const end = (e: ReactPointerEvent<HTMLDivElement>, own?: (e: ReactPointerEvent<HTMLDivElement>) => void) => {
+    own?.(e);
     const d = drag.current;
     if (!d) return;
     drag.current = null;
@@ -104,18 +108,12 @@ export function Slider<T extends SliderValue = number>({
   };
 
   const bigStep = pageStep ?? Math.max(step, Math.round((max - min) / 10 / step) * step);
-  const markList = (marks === true ? Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, k) => snap(min + k * step)) : marks || [])
+  const markList = (marks === true ? Array.from({ length: Math.floor((max - min) / step + 1e-9) + 1 }, (_, k) => snap(min + k * step)) : marks || [])
     .map((m) => (typeof m === "number" ? { value: m } : m));
   const [lo, hi] = range ? vals : [min, vals[0]];
 
   // Form reset: the native inputs would go back to their value attribute, which React keeps equal to the current value.
-  useEffect(() => {
-    const form = inputs()?.[0]?.form;
-    if (!form) return;
-    const reset = (e: Event) => setTimeout(() => !e.defaultPrevented && String(sent.current) !== String(initial) && setValue(initial));
-    form.addEventListener("reset", reset);
-    return () => form.removeEventListener("reset", reset);
-  });
+  useFormReset(root, () => String(sent.current) !== String(initial) && setValue(initial));
 
   return (
     <div
@@ -158,6 +156,7 @@ export function Slider<T extends SliderValue = number>({
         setPointer(true);
       }}
       onPointerMove={(e) => {
+        onPointerMove?.(e);
         const d = drag.current;
         if (!d) return;
         const v = valueAt(e, d.offset);
@@ -171,9 +170,9 @@ export function Slider<T extends SliderValue = number>({
         setDragging(true);
         set(d.i, v);
       }}
-      onPointerUp={end}
-      onPointerCancel={end}
-      onLostPointerCapture={end}
+      onPointerUp={(e) => end(e, onPointerUp)}
+      onPointerCancel={(e) => end(e, onPointerCancel)}
+      onLostPointerCapture={(e) => end(e, onLostPointerCapture)}
     >
       <span className="slider-track" aria-hidden><span className="slider-fill" /></span>
       {markList.length > 0 && (
@@ -196,8 +195,9 @@ export function Slider<T extends SliderValue = number>({
             className="slider-input"
             id={i === 0 ? field.id : undefined}
             name={name}
-            min={min}
-            max={max}
+            // Each thumb's range ends at the other (APG multi-thumb slider), so it reports where it can actually go.
+            min={range && i === 1 ? vals[0] : min}
+            max={range && i === 0 ? vals[1] : max}
             step={step}
             value={v}
             disabled={off}
