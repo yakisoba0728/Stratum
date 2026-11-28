@@ -665,7 +665,7 @@ test("regression: toasts enter from the bottom edge; fanning out keeps each card
   await trackToasts(page);
   // A selection first, so the bar's "메시지 보내기" can add two more toasts later without waiting for it to slide up.
   await page.getByRole("checkbox", { name: "이도윤 선택" }).click();
-  await page.waitForTimeout(600);
+  await settled(page);
   const vh = page.viewportSize()!.height;
   // A few frozen moments of the rise (its toast's 5 s clock runs meanwhile, so only a few), then where it rests.
   await stretch(page);
@@ -684,19 +684,22 @@ test("regression: toasts enter from the bottom edge; fanning out keeps each card
   // Its 5 s clock ran through those reads: the pile below starts from a fresh one.
   await page.locator(".toast-close").click();
   await expect(page.locator(".toast")).toHaveCount(0);
-  await press(page, "notify");
-  await page.waitForTimeout(300);
-  await press(page, "refresh");
-  await page.waitForTimeout(300);
+  // Built with the stack held: the pointer on the first card pauses every clock, a toast that arrives meanwhile starts
+  // paused, and the rest are fired from the keyboard. However slow the host, none runs out before the fan-out.
   await press(page, "copy-link");
-  await press(page, "message");
-  await page.getByRole("checkbox", { name: "박서연 선택" }).click();
-  await page.waitForTimeout(300);
-  await press(page, "message");
+  await settled(page);
+  const first = (await card(page, "공유 링크를 복사했습니다.").boundingBox())!;
+  await page.mouse.move(first.x + first.width / 2, first.y + first.height - 8);
+  for (const id of ["notify", "refresh", "message"]) await page.getByTestId(id).press("Enter");
+  await page.getByRole("checkbox", { name: "박서연 선택" }).press("Space");
+  await page.getByTestId("message").press("Enter");
   await expect(live(page)).toHaveCount(5);
-  await page.waitForTimeout(500);
   const lines = new Map(await page.$$eval(".toast-message", (ps) => ps.map((p) => [p.textContent!, (p as HTMLElement).offsetHeight] as [string, number])));
   const width = await page.locator(".toast").first().evaluate((el) => (el as HTMLElement).offsetWidth);
+  // Let go and let it come to rest as a pile (a card arriving under the pointer may have fanned it out): from here to
+  // the hover below is the only stretch the clocks run.
+  await page.mouse.move(5, 5);
+  await settled(page);
   const read = () => page.$$eval(".toast", (cs) => cs.map((c) => {
     const r = c.getBoundingClientRect(), m = c.querySelector<HTMLElement>(".toast-message")!;
     return [m.textContent!, (c as HTMLElement).offsetWidth, m.offsetHeight, r.top, r.bottom, c.hasAttribute("data-hidden") ? 1 : 0, Number(getComputedStyle(c).opacity)] as [string, number, number, number, number, number, number];
