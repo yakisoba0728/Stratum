@@ -44,8 +44,10 @@ export function Pagination({
   const [raw, setPage] = useControllable(pageProp, defaultPage, onPageChange);
   const page = Math.min(Math.max(1, raw), Math.max(1, count));
   const go = (p: number) => (e: MouseEvent) => {
-    if (p < 1 || p > count || p === page) return e.preventDefault();
-    if (getHref && (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return; // a new tab or window
+    const off = p < 1 || p > count;
+    // A link opened in a new tab or window (the current page's too) is the browser's; a disabled end has no href.
+    if (getHref && !off && (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
+    if (off || p === page) return e.preventDefault();
     setPage(p);
   };
   const item = (p: number, props: { className: string; children: ReactNode; "aria-label"?: string; "aria-current"?: "page"; "aria-disabled"?: true }) => {
