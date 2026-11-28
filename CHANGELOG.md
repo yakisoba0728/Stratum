@@ -43,6 +43,7 @@
 - 라이트 `--color-border-control`을 진하게(배경 대비 2.55 → 3.13:1, WCAG 1.4.11).
 - OS 동작 줄이기에서도 Popover·Menu·Tooltip·HoverCard가 짧게 페이드(`data-motion="reduce"`와 같아짐). Dialog·Drawer·Selection·SplitView의 `data-motion="reduce"` 전환을 0s로.
 - 한국어 줄바꿈 `overflow-wrap: break-word`(좁은 flex·grid 항목이 한 글자 폭으로 접히지 않음). `max-sm:`이 640px 미만에서 `max-md:`를 이김.
+- Avatar 이니셜을 본문색으로(작은 아바타에서 surface-3 위 힌트색 4.48:1 → WCAG 1.4.3 통과).
 - 체크박스·라디오 오류 role="alert", SaveBar 개수 aria-atomic, 인쇄 시 떠 있는 SaveBar·Toaster 숨김.
 
 ### 배포·CI

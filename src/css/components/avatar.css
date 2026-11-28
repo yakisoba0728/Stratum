@@ -5,7 +5,7 @@
 .avatar {
   position: relative; display: inline-grid; place-items: center; flex: none; overflow: hidden;
   width: var(--avatar-size, 32px); height: var(--avatar-size, 32px); border-radius: 50%;
-  background: var(--color-surface-3); color: var(--color-text-hint);
+  background: var(--color-surface-3); color: var(--color-text);
   font-size: calc(var(--avatar-size, 32px) * 0.4); line-height: 1; font-weight: 600; white-space: nowrap;
   vertical-align: middle; user-select: none;
 }
