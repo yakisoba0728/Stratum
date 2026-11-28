@@ -71,3 +71,8 @@
 }
 /* The loading spinner keeps turning at half speed (base.css exempts it). */
 :root[data-motion="reduce"] .toast-spin { animation-duration: calc(var(--dur-slow) * 6); }
+
+/* Print: notifications are passing messages, not page content, and the fixed band would cover the bottom of the page. */
+@media print {
+  .toaster { display: none; }
+}

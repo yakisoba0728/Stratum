@@ -116,3 +116,9 @@ textarea.field-textarea { min-height: 0; resize: none; overflow-y: hidden;
   .savebar { padding: 8px 8px 8px 14px; }
   .savebar kbd { display: none; }
 }
+
+/* Print: the docked bar floats over whatever content is under it at the bottom of the screen, and its buttons do
+   nothing on paper. An inline (undocked) bar stays: it is part of the form. */
+@media print {
+  .savebar[data-docked] { display: none; }
+}
