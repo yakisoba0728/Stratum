@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { duration, ms, toMs } from "./motion.js";
+import { duration, ms, reducedMotion, toMs } from "./motion.js";
 
 // Minified CSS writes 320ms as .32s: every token read must land on the same number of ms.
 describe("CSS time tokens", () => {
@@ -26,5 +26,23 @@ describe("CSS time tokens", () => {
     document.documentElement.dataset.motion = "reduce";
     expect(duration("--dur-slow")).toBe(0);
     expect(ms("--dur-slow")).toBe(320);
+  });
+});
+
+describe("reducedMotion", () => {
+  const original = window.matchMedia;
+  afterEach(() => {
+    window.matchMedia = original;
+    delete document.documentElement.dataset.motion;
+  });
+
+  it("reads the OS setting and data-motion, and doesn't throw without matchMedia", () => {
+    window.matchMedia = ((query: string) => ({ ...original(query), matches: query.includes("reduce") })) as typeof window.matchMedia;
+    expect(reducedMotion()).toBe(true);
+    window.matchMedia = undefined as unknown as typeof window.matchMedia;
+    expect(reducedMotion()).toBe(false);
+    expect(duration("--dur-slow")).toBe(0);
+    document.documentElement.dataset.motion = "reduce";
+    expect(reducedMotion()).toBe(true);
   });
 });

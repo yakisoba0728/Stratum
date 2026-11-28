@@ -59,6 +59,21 @@ try {
   `;
   execFileSync(process.execPath, ["--input-type=module", "-e", probe], { cwd: app, stdio: "inherit" });
 
+  // 3b. CommonJS resolution (Jest, older tooling, require(esm) in Node): `exports` needs a `default` condition, or every
+  // require.resolve throws ERR_PACKAGE_PATH_NOT_EXPORTED; package.json itself is exported for tools that read it.
+  const cjs = `
+    const name = "@yakihyuk0728/stratum-ui";
+    const main = require.resolve(name);
+    if (!main.endsWith("/dist/index.js")) throw new Error("require.resolve: " + main);
+    for (const css of ["stratum.css", "tokens.css", "utilities.css"]) require.resolve(name + "/" + css);
+    const pkg = require(name + "/package.json");
+    if (!pkg.version || pkg.types !== "./dist/index.d.ts" || pkg.main !== "./dist/index.js") throw new Error("package.json: main/types");
+    const m = require(name); // require(esm)
+    for (const k of ["Button", "Dialog", "toast"]) if (!m[k]) throw new Error("require: export 없음: " + k);
+    console.log("require: resolve·CSS 3개·package.json·require(esm) 확인 (" + pkg.version + ")");
+  `;
+  execFileSync(process.execPath, ["--input-type=commonjs", "-e", cjs], { cwd: app, stdio: "inherit" });
+
   // 4. Types under nodenext. skipLibCheck stays off so a broken import inside the shipped .d.ts is an error, not `any`.
   const tsconfig = (include) => JSON.stringify({
     compilerOptions: { module: "nodenext", moduleResolution: "nodenext", target: "es2022", jsx: "react-jsx", strict: true, noEmit: true, skipLibCheck: false, types: [], lib: ["es2023", "dom", "dom.iterable"] },

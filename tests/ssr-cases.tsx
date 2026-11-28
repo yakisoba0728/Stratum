@@ -196,10 +196,16 @@ export const cases: Record<string, ReactElement[]> = {
   DrawerBody: [<Drawer defaultOpen><Drawer.Body>본문</Drawer.Body></Drawer>],
   DrawerFooter: [<Drawer defaultOpen><Drawer.Footer>바닥</Drawer.Footer></Drawer>],
   DrawerClose: [<Drawer defaultOpen><Drawer.Close><Button>닫기</Button></Drawer.Close></Drawer>],
-  ContextMenu: [<ContextMenu label="파일 메뉴" trigger={<div>영역</div>}><ContextMenu.Label>파일</ContextMenu.Label><ContextMenu.Item onSelect={() => {}}>열기</ContextMenu.Item><ContextMenu.Separator /></ContextMenu>],
-  HoverCard: [<HoverCard content="김하늘 · 디자이너"><a href="/u/1">@김하늘</a></HoverCard>],
+  ContextMenu: [false, true].map((open) => (
+    <ContextMenu label="파일 메뉴" trigger={<div>영역</div>} defaultOpen={open}><ContextMenu.Label>파일</ContextMenu.Label><ContextMenu.Item onSelect={() => {}}>열기</ContextMenu.Item><ContextMenu.Separator /></ContextMenu>
+  )),
+  HoverCard: [false, true].map((open) => <HoverCard content="김하늘 · 디자이너" defaultOpen={open}><a href="/u/1">@김하늘</a></HoverCard>),
   Accordion: [<Accordion defaultValue={["a"]}><Accordion.Item value="a"><Accordion.Trigger>질문</Accordion.Trigger><Accordion.Content>답</Accordion.Content></Accordion.Item></Accordion>],
-  Disclosure: [<Disclosure><Disclosure.Trigger>고급 옵션</Disclosure.Trigger><Disclosure.Content>내용</Disclosure.Content></Disclosure>],
+  Disclosure: [
+    <Disclosure><Disclosure.Trigger>고급 옵션</Disclosure.Trigger><Disclosure.Content>내용</Disclosure.Content></Disclosure>,
+    <Disclosure defaultOpen><Disclosure.Trigger>고급 옵션</Disclosure.Trigger><Disclosure.Content>펼친 내용</Disclosure.Content></Disclosure>,
+    <Disclosure open><Disclosure.Trigger>고급 옵션</Disclosure.Trigger><Disclosure.Content>제어된 내용</Disclosure.Content></Disclosure>,
+  ],
   Avatar: [<Avatar name="김민수" />, <Avatar name="이서연" src="/a.png" size="lg" />],
   AvatarGroup: [<AvatarGroup max={2} aria-label="참여자"><Avatar name="가" /><Avatar name="나" /><Avatar name="다" /></AvatarGroup>],
   Skeleton: [<Skeleton />, <Skeleton variant="circle" />],
@@ -214,7 +220,11 @@ export const cases: Record<string, ReactElement[]> = {
   PopoverClose: [<Popover trigger={<Button>공유</Button>} content="링크" footer={<PopoverClose><Button>닫기</Button></PopoverClose>} defaultOpen />],
   NavBrand: [navNamed], NavSearch: [navNamed], NavList: [navNamed], NavSection: [navNamed], NavItem: [navNamed], NavFooter: [navNamed], NavRailToggle: [navNamed],
   BreadcrumbItem: [<Breadcrumb><BreadcrumbItem href="/">홈</BreadcrumbItem><BreadcrumbItem current>알림</BreadcrumbItem></Breadcrumb>],
-  AccordionItem: [accordionNamed], AccordionTrigger: [accordionNamed], AccordionContent: [accordionNamed],
+  AccordionItem: [
+    accordionNamed,
+    <AccordionItem defaultOpen><AccordionTrigger>배송 안내</AccordionTrigger><AccordionContent>펼친 배송 안내</AccordionContent></AccordionItem>,
+  ],
+  AccordionTrigger: [accordionNamed], AccordionContent: [accordionNamed],
   DisclosureTrigger: [disclosureNamed], DisclosureContent: [disclosureNamed],
   ContextMenuItem: [contextMenuNamed], ContextMenuRadioGroup: [contextMenuNamed], ContextMenuRadioItem: [contextMenuNamed],
   ContextMenuLabel: [contextMenuNamed], ContextMenuSeparator: [contextMenuNamed],

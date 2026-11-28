@@ -29,7 +29,7 @@
   --color-text: light-dark(#1b1e23, #e8e9eb);
   --color-text-hint: light-dark(#5d636b, #9da2aa);
   --color-text-disabled: light-dark(#949aa2, #686c73);
-  --color-border-control: color-mix(in srgb, var(--color-text-hint), var(--color-surface) 30%);
+  --color-border-control: light-dark(color-mix(in srgb, var(--color-text-hint), var(--color-surface) 20%), color-mix(in srgb, var(--color-text-hint), var(--color-surface) 30%));
   --color-backdrop: light-dark(#10162038, #00000080);
   --color-shadow-near: light-dark(#1018280f, #00000059);
   --color-shadow-far: light-dark(#1018281a, #00000080);

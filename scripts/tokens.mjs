@@ -11,7 +11,8 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 // ---------- colours ----------
-// A value is a [light, dark] pair of literals, or a mix: { mix: [a, b, share of b], space? }.
+// A value is a [light, dark] pair of literals, or a mix: { mix: [a, b, share of b], space? }; the share may be a
+// [light, dark] pair too.
 // Mix operands are token names, literals, [light, dark] pairs or "transparent".
 const pair = (l, d = l) => [l, d];
 const mix = (a, b, p, space = "srgb") => ({ mix: [a, b, p], space });
@@ -45,7 +46,9 @@ export const colors = {
   text: pair("#1b1e23", "#e8e9eb"),
   "text-hint": pair("#5d636b", "#9da2aa"),
   "text-disabled": pair("#949aa2", "#686c73"),
-  "border-control": mix("text-hint", "surface", 0.3),
+  // Light 20%: at 30% it was 2.55:1 on --color-bg; controls drawn only by this colour (switch-off track, slider
+  // track, checkbox and radio rims) need 3:1 (WCAG 1.4.11). Checked below for every page background.
+  "border-control": mix("text-hint", "surface", [0.2, 0.3]),
   backdrop: pair("#10162038", "#00000080"),
   "shadow-near": pair("#1018280f", "#00000059"),
   "shadow-far": pair("#1018281a", "#00000080"),
@@ -93,7 +96,12 @@ const still = { rise: "0px", drop: "0px", slide: "0px", "scale-from": "1", press
 // ---------- CSS emission ----------
 const lit = (v) => (Array.isArray(v) ? (v[0] === v[1] ? v[0] : `light-dark(${v[0]}, ${v[1]})`) : v);
 const operand = (o) => (o === "transparent" ? "transparent" : typeof o === "string" && colors[o] ? `var(--color-${o})` : lit(o));
-const colorCss = (v) => (v.mix ? `color-mix(in ${v.space}, ${operand(v.mix[0])}, ${operand(v.mix[1])} ${Math.round(v.mix[2] * 1000) / 10}%)` : lit(v));
+const colorMix = (v, p) => `color-mix(in ${v.space}, ${operand(v.mix[0])}, ${operand(v.mix[1])} ${Math.round(p * 1000) / 10}%)`;
+const colorCss = (v) => {
+  if (!v.mix) return lit(v);
+  const p = v.mix[2];
+  return Array.isArray(p) && p[0] !== p[1] ? `light-dark(${colorMix(v, p[0])}, ${colorMix(v, p[1])})` : colorMix(v, Array.isArray(p) ? p[0] : p);
+};
 
 const decls = {
   colors: Object.entries(colors).map(([k, v]) => `--color-${k}: ${colorCss(v)};`),
@@ -186,7 +194,9 @@ add("overscroll-contain", "overscroll-behavior: contain");
 add("cursor-pointer", "cursor: pointer"); add("pointer-events-none", "pointer-events: none"); add("select-none", "user-select: none");
 add("sr-only", "position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border-width: 0");
 const rule = (sel, d) => `${sel} { ${d}; }\n`;
-const media = { sm: "(min-width: 640px)", md: "(min-width: 768px)", lg: "(min-width: 1024px)", "max-sm": "(max-width: 639.98px)", "max-md": "(max-width: 767.98px)" };
+// Later wins at equal specificity, so the narrower query must come last on each side: min-* narrowest first, max-*
+// widest first (below 640px both max-md and max-sm match, and max-sm must win). Checked below.
+const media = { sm: "(min-width: 640px)", md: "(min-width: 768px)", lg: "(min-width: 1024px)", "max-md": "(max-width: 767.98px)", "max-sm": "(max-width: 639.98px)" };
 const utilitiesCss = banner +
   Object.entries(u).filter(([, d]) => d).map(([k, d]) => rule(`.${esc(k)}`, d)).join("") +
   rule(".divide-y > * + *", `border-top: ${line}`) +
@@ -194,6 +204,13 @@ const utilitiesCss = banner +
 // Self-check: every colour token has its three utilities, and responsive classes are escaped.
 for (const k of Object.keys(colors)) if (!utilitiesCss.includes(`.bg-${k} {`)) throw new Error(`missing .bg-${k}`);
 if (!utilitiesCss.includes(".sm\\:grid-cols-2 {") || !utilitiesCss.includes(".p-2\\.5 {")) throw new Error("utility escaping broke");
+// Breakpoint order: each min-width wider than the one before it, then each max-width narrower than the one before it.
+{
+  const qs = [...utilitiesCss.matchAll(/@media \((min|max)-width: ([\d.]+)px\)/g)].map(([, side, px]) => ({ side, px: Number(px) }));
+  const firstMax = qs.findIndex((q) => q.side === "max");
+  const ok = qs.every((q, i) => i === 0 || (q.side === "min" ? qs[i - 1].side === "min" && q.px > qs[i - 1].px : qs[i - 1].side === "min" || q.px < qs[i - 1].px));
+  if (!ok || firstMax < 0 || qs.slice(firstMax).some((q) => q.side === "min")) throw new Error(`breakpoint order: ${qs.map((q) => `${q.side}-${q.px}`).join(", ")}`);
+}
 // Order: a shorthand that resets the border colour or style must come before the classes that set them.
 const at = (c) => utilitiesCss.indexOf(`\n.${c} {`);
 for (const s of ["border", "border-t", "border-r", "border-b", "border-l", "border-0"]) for (const c of ["border-accent", "border-dashed"])
@@ -225,7 +242,7 @@ function resolve(o, t) {
   if (typeof o === "string" && colors[o]) return resolve(colors[o], t);
   if (Array.isArray(o)) return hex(o[t]);
   if (o.mix) {
-    const [a, b, p] = o.mix, A = resolve(a, t), B = resolve(b, t);
+    const [a, b, share] = o.mix, p = Array.isArray(share) ? share[t] : share, A = resolve(a, t), B = resolve(b, t);
     if (!B) return { rgb: A.rgb, a: A.a * (1 - p) }; // color-mix with transparent: the colour at (1 - p) alpha
     if (o.space === "oklab") { const x = toLab(A.rgb), y = toLab(B.rgb); return { rgb: fromLab(x.map((v, i) => v * (1 - p) + y[i] * p)), a: 1 }; }
     return { rgb: A.rgb.map((v, i) => v * (1 - p) + B.rgb[i] * p), a: 1 };
@@ -247,10 +264,17 @@ for (const k of ["control-md", "control-sm", "control-xs", "row", "row-head", "c
 num("icon-md", 18);
 
 // Self-checks: a few resolved values must match what the design was drawn with.
-const expect = { "color-accent-soft": ["#E7EDF2", "#242A31"], "color-bg": ["#E3E8ED", "#121518"], "color-focus-ring": ["#3367914D", "#8DB4DC4D"], "color-success-soft": ["#E4EFE9", "#1E2C28"], "color-border-control": ["#8E9297", "#75787F"] };
+const expect = { "color-accent-soft": ["#E7EDF2", "#242A31"], "color-bg": ["#E3E8ED", "#121518"], "color-focus-ring": ["#3367914D", "#8DB4DC4D"], "color-success-soft": ["#E4EFE9", "#1E2C28"], "color-border-control": ["#7D8289", "#75787F"] };
 for (const [k, v] of Object.entries(expect)) {
   const got = pen[k].value.map((e) => e.value);
   if (got[0] !== v[0] || got[1] !== v[1]) throw new Error(`${k}: expected ${v}, got ${got}`);
+}
+// Non-text contrast (WCAG 1.4.11): a control drawn only by --color-border-control must read 3:1 on every page background.
+const luminance = (rgb) => { const [r, g, b] = rgb.map(toLin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a, b) => { const [x, y] = [luminance(a.rgb), luminance(b.rgb)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+for (const t of [0, 1]) for (const bg of ["bg", "surface", "surface-1"]) {
+  const r = contrast(resolve("border-control", t), resolve(bg, t));
+  if (r < 3) throw new Error(`border-control on ${bg} (${t ? "dark" : "light"}): ${r.toFixed(2)}:1, needs 3:1`);
 }
 
 const write = (p, s) => { mkdirSync(dirname(join(root, p)), { recursive: true }); writeFileSync(join(root, p), s); };

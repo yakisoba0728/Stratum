@@ -25,7 +25,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push to a PR or ci/* branch replaces the run in progress; a master run is never cut off midway.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
   check:
@@ -39,6 +40,9 @@ jobs:
           node-version: 24 # lts/* resolved to Node 26, whose binary does not start on the runner image (exit 127)
           cache: npm
       - run: npm ci
+      # Generated files must match scripts/tokens.mjs (an edit to the script without `npm run tokens`, or a hand edit).
+      - name: 생성 파일 일치 (tokens.mjs)
+        run: npm run tokens && git diff --exit-code src/css/tokens.css src/css/utilities.css design/tokens.json
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

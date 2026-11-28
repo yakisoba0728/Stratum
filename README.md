@@ -67,6 +67,25 @@ JS에서 불러와도 됩니다(`import "@yakihyuk0728/stratum-ui/stratum.css";`
 - 테마는 기본으로 OS를 따르고, `<html data-theme="light">` 또는 `"dark"`로 고정합니다.
 - 플레이그라운드의 "테마" 페이지에서 강조색을 바꿔 보며 실제 컴포넌트와 토큰 견본을 확인할 수 있습니다.
 
+### 지원 브라우저
+
+Chrome·Edge 123 이상, Safari 17.5 이상, Firefox 129 이상을 기준으로 만들고 시험합니다(Playwright의 Chromium·WebKit·Firefox).
+
+- 색 토큰은 `light-dark()`(Chrome 123, Safari 17.5, Firefox 120)와 `color-mix()`로 되어 있어 이보다 낮은 브라우저에서는 색이 깨집니다.
+- 오버레이는 `popover` 속성(Firefox 125, Safari 17)과 `<dialog>`를 씁니다.
+- 등장 전환은 `@starting-style`(Chrome 117, Safari 17.5, Firefox 129)로 만들어, 그 아래에서는 전환 없이 바로 나타납니다.
+- 일부 효과는 지원하는 엔진에서만 움직입니다: 닫히는 오버레이의 `overlay` 전환(Chromium, 아래 "알려진 한계"), `<details>` Accordion 높이(`interpolate-size`, Chromium).
+
+### 동작 줄이기
+
+OS의 "동작 줄이기"(`prefers-reduced-motion: reduce`)에서는 이동·확대 없이 바로 바뀌고, 떠 있는 패널(Popover·Menu·Tooltip·HoverCard)만 짧게 페이드합니다. 진행을 알리는 표시(스피너, 진행 막대)는 멈추지 않고 느리게 돕니다. 앱이나 시험에서 같은 상태를 켜려면 `<html data-motion="reduce">`를 둡니다.
+
+이 규칙은 `stratum.base` 레이어의 `!important`라 레이어 밖의 앱 CSS로도 덮을 수 없습니다. 앱이 직접 만든 모션을 그대로 두어야 하는 요소(예: 자체 로딩 표시)에는 `data-motion-exempt`를 붙입니다. 그 요소와 안쪽 전체가 전역 규칙에서 빠집니다(이동 거리 토큰 `--rise` 등은 그 안에서도 0입니다). 동작을 줄이는 일은 그 요소의 CSS가 직접 맡습니다.
+
+```html
+<div class="my-loader" data-motion-exempt>…</div>
+```
+
 ### Tailwind와 함께 써야 한다면
 
 Stratum은 Tailwind 없이 쓰도록 만들었습니다. Tailwind v4 앱에서 토큰을 쓰려면 `@yakihyuk0728/stratum-ui/tokens.css`를 Tailwind 뒤에 불러오고, 쓸 토큰을 자기 `@theme`에 같은 이름으로 등록합니다(`--color-accent: #336791;`처럼 값은 자리표시). 그러면 Tailwind의 `bg-accent`가 `var(--color-accent)`를 읽고, 실제 값은 레이어 밖에 있는 `tokens.css`의 `:root`가 정합니다. `stratum.css` 전체를 Tailwind와 섞는 경우(이름이 같은 유틸리티, 레이어 순서)와 이 방법 모두 저장소에서 시험하지 않았습니다.
@@ -169,14 +188,14 @@ npm run size       # Button 하나만 import한 번들과 전체 번들 크기 �
 
 - `dist`는 소스 모듈마다 한 파일이라 tree-shaking이 됩니다(`Button`만 쓰면 약 0.5 kB min).
 - 모든 컴포넌트는 서버 렌더링(`react-dom/server`)에서 오류 없이 렌더됩니다(`src/react/internal/ssr.test.tsx`).
-- CI(`.github/workflows/ci.yml`)는 typecheck → test → build → check:pack → size → e2e(Chromium·WebKit·Firefox) 순서로 돌립니다.
+- CI(`.github/workflows/ci.yml`): master push와 PR마다 생성 파일 일치(`npm run tokens` 뒤 diff) → typecheck → test → build → check:pack → size. 브라우저 시험(e2e: Chromium은 전부, WebKit·Firefox는 `@cross` 시험)은 PR과 수동 실행에서만 돕니다. `scripts/ci-e2e.sh`가 브랜치를 올려 고른 spec만 수동 실행합니다(`--all`이면 세 엔진에서 모든 시험).
 
 - 작업 규칙은 [CONVENTIONS.md](CONVENTIONS.md)에 있습니다.
 - 디자인은 `design/stratum.pen`(Pencil)에 있습니다. 컴포넌트별 동작 사양 프로토타입은 `design/prototypes/*.html`입니다.
 
 ## 알려진 한계
 
-- RTL 레이아웃, 가상 스크롤, 서버 정렬, 여러 달 달력, 세로 Slider는 아직 없습니다.
+- RTL 레이아웃, 가상 스크롤, 서버 정렬(DataTable은 늘 받은 행을 직접 정렬합니다)은 아직 없습니다.
 - 실제 터치 기기와 스크린리더 낭독은 직접 확인하지 않았습니다. 자동 테스트와 axe 검사만 했습니다.
 - WebKit·Firefox는 `overlay` 전환이 없어 React 컴포넌트(Dialog·Popover·Menu)가 퇴장을 대신 붙잡아 보여 줍니다. CSS만 쓰는 경우, `<form method="dialog">`로 닫는 경우, 그 밖의 팝오버 기반 부품(Select 목록 등)은 여전히 바로 사라집니다. 이 엔진에서 닫히는 Popover·Menu는 잠시 top layer 밖에 그려지고, 휴대폰 시트의 배경막은 그림자로 대신합니다.
 - HoverCard 안의 버튼·링크는 포인터로만 쓸 수 있습니다(Tab으로 카드 안에 들어가지 못합니다).
