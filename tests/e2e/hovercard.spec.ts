@@ -69,7 +69,8 @@ test("stays while the pointer crosses into the card and works there; leaves a be
   await stretch(page);
   await page.mouse.move(card.x + card.width + 200, card.y + card.height + 150, { steps: 4 });
   await expect.poll(() => shown(page, "card-haneul")).toBe(false);
-  // Few steps, read at once: in WebKit and Firefox only a real-time timer (the stretched token) holds the closing card.
+  // Chromium (this test's only engine) holds the closing card by its own exit transitions (display, overlay), which the
+  // scrub freezes with the fade: no clock involved.
   const s = (await scrub(page, CARD, 10, () => now(page))).filter((x) => x !== null);
   await release(page);
   const [left, closed] = await page.evaluate(() => (window as unknown as { __t: number[] }).__t);

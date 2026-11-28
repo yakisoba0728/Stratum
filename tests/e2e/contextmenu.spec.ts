@@ -17,7 +17,7 @@ test("a right-click opens it at the pointer and it stays open after the button i
   await page.mouse.down({ button: "right" });
   await page.waitForTimeout(80);
   await page.mouse.up({ button: "right" });
-  await settled(page);
+  await page.waitForTimeout(450); // the time is what is tested: still open a while after the release
   expect(await isOpen(page, "file-menu")).toBe(true);
   const m = (await fileMenu(page).boundingBox())!;
   expect(Math.abs(m.x - x)).toBeLessThanOrEqual(1);
@@ -160,7 +160,7 @@ test("a touch long press opens it and the release leaves it open (Chromium touch
   await page.waitForTimeout(450);
   expect(await isOpen(page, "file-menu")).toBe(true);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await settled(page);
+  await page.waitForTimeout(450); // the time is what is tested: still open a while after the release
   expect(await isOpen(page, "file-menu")).toBe(true);
   await expect(fileMenu(page).locator(".menu-label")).toHaveText("고객 인터뷰 메모.docx");
   // A finger that moves scrolls instead.

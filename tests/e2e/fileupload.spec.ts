@@ -132,11 +132,13 @@ const frame = (page: Page) =>
       leaving: document.querySelectorAll(`${album} .upload-item[data-leaving]`).length,
     };
   }, album);
-/** Rises only, and no step (1/24 of the run) covers a third of the whole rise: a whole row jumping at once would. */
-const glides = (ys: number[]) => {
+/** Sets off from `from`, rises only, and no step (1/48 of the run) covers a sixth of the whole rise: a whole row jumping
+    at once would. */
+const glides = (ys: number[], from: number) => {
+  expect(Math.abs(ys[0] - from), JSON.stringify(ys.map(Math.round))).toBeLessThan(1);
   for (let i = 1; i < ys.length; i++) {
     expect(ys[i]).toBeLessThanOrEqual(ys[i - 1] + 0.5);
-    expect(ys[i - 1] - ys[i], JSON.stringify(ys.map(Math.round))).toBeLessThan((ys[0] - ys.at(-1)!) / 3);
+    expect(ys[i - 1] - ys[i], JSON.stringify(ys.map(Math.round))).toBeLessThan((ys[0] - ys.at(-1)!) / 6);
   }
 };
 /** Lets the folded animations under `selector` end (all of them when omitted), waits for `left` rows to be leaving, and
@@ -166,15 +168,15 @@ test("a removed row folds away while the rows below rise into its room, also for
   await expect(page.getByRole("button", { name: "c.png 삭제" })).toBeFocused(); // focus skips the folding row
   await page.keyboard.press("Enter"); // c goes too, while b is still folding
   await expect(page.getByRole("button", { name: "d.png 삭제" })).toBeFocused();
-  const f = await scrub(page, `${album} .upload-list`, 24, () => frame(page));
+  const f = await scrub(page, `${album} .upload-list`, 48, () => frame(page));
 
   // The folding row shrinks through many in-between heights and fades; the rows below and the line under the upload rise
   // smoothly, with no step when a folded row finally leaves the DOM (b first, then c).
   const bHeights = f.map((x) => x.rows["b.png"][1]);
   expect(new Set(bHeights.filter((h) => h > 1 && h < bHeights[0] - 1).map(Math.round)).size).toBeGreaterThan(4);
   for (let i = 1; i < bHeights.length; i++) expect(bHeights[i]).toBeLessThanOrEqual(bHeights[i - 1] + 0.5);
-  glides(f.map((x) => x.rows["d.png"][0]));
-  glides(f.map((x) => x.below));
+  glides(f.map((x) => x.rows["d.png"][0]), start[3]);
+  glides(f.map((x) => x.below), belowStart);
   expect(f.some((x) => x.leaving === 2)).toBe(true);
   await leaveInPlace(page, 1, item(2));
   await leaveInPlace(page, 0);
@@ -193,13 +195,14 @@ test("removing the first row and then the last leaves no step behind", async ({ 
   await page.getByTestId("photos").setInputFiles([png("a.png"), png("b.png")]);
   await expect(rows(page)).toHaveCount(2);
   await uploaded(page);
+  const full = await below();
   await stretch(page);
   await page.getByRole("button", { name: "a.png 삭제" }).click();
   await expect(page.getByRole("button", { name: "b.png 삭제" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("photos")).toBeFocused();
-  const f = await scrub(page, `${album} .upload-list`, 24, () => frame(page));
-  glides(f.map((x) => x.below));
+  const f = await scrub(page, `${album} .upload-list`, 48, () => frame(page));
+  glides(f.map((x) => x.below), full);
   await leaveInPlace(page, 1, item(1));
   await leaveInPlace(page, 0);
   await expect(page.locator(`${album} .upload-list`)).toHaveCount(0);

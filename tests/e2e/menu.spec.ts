@@ -22,7 +22,7 @@ test("a real click opens the menu below, and clicking its trigger again closes i
   expect(await page.getByTestId("row-menu-0").evaluate((el) => el.style.transformOrigin)).toMatch(/^right top( 0px)?$/);
   // align="end": the right edges line up.
   expect(Math.abs(m.x + m.width - (t.x + t.width))).toBeLessThan(2);
-  await page.waitForTimeout(400);
+  await settled(page);
   await trigger.click();
   await expect.poll(() => isOpen(page, "row-menu-0")).toBe(false);
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -207,7 +207,7 @@ test("radio: the tick moves to the pick and the trigger shows it", async ({ page
   const trigger = page.getByTestId("sort");
   await trigger.click();
   await expect(page.getByRole("menuitemradio", { name: "최근 수정순" })).toHaveAttribute("aria-checked", "true");
-  await page.waitForTimeout(400);
+  await settled(page);
   await page.getByRole("menuitemradio", { name: "이름순" }).click();
   await expect(page.locator("[role=menuitemradio]", { hasText: "이름순" })).toHaveAttribute("aria-checked", "true");
   await expect.poll(() => isOpen(page, "sort-menu")).toBe(false);
@@ -251,9 +251,11 @@ test("on a phone it is a bottom sheet with 48px rows", async ({ page }) => {
 
 test("reduced motion: fades only, no travel or scale, picks close at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await stretch(page);
   await page.getByTestId("row-0").click();
-  await page.waitForTimeout(30);
+  await seek(page, 0.2, "[data-testid=row-menu-0]"); // early in the entrance
   const s = await page.getByTestId("row-menu-0").evaluate((el) => ({ scale: getComputedStyle(el).scale, translate: getComputedStyle(el).translate }));
+  await release(page);
   expect(s.scale).toMatch(/^(1|none)$/);
   expect(s.translate).toMatch(/^(0px|none|0px 0px)$/);
   await page.getByRole("menuitem", { name: "편집" }).click();

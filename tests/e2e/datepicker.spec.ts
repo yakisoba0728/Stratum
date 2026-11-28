@@ -91,6 +91,9 @@ test("Calendar: the new month slides in from the side it came from, never stacki
     await next.click({ delay: 0 });
     expect((await slide(single)).anims).toBeLessThanOrEqual(1);
   }
+  // The last click's slide starts a frame or two later: still one.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  expect((await slide(single)).anims).toBeLessThanOrEqual(1);
   await seek(page, 1, body); // release() only finishes what a seek froze
   await release(page);
   await expect(title(single)).toHaveText("2027년 4월");
@@ -160,7 +163,7 @@ test("DatePicker: opens on the day, picks with the keyboard, closes and returns 
   await expect.poll(() => isOpen(panel(page))).toBe(false);
 });
 
-test("DatePicker: a browsed month stays put while the panel leaves, and the next open starts on the value @cross", async ({ page }) => {
+test("DatePicker: a browsed month stays put while the panel leaves, and the next open starts on the value @cross", async ({ page, browserName }) => {
   const small = page.getByTestId("form").getByRole("button", { name: "달력 열기" }).nth(2); // value 2026-12-01
   const p = page.locator(".datepicker-panel").nth(2);
   await small.click();
@@ -170,12 +173,16 @@ test("DatePicker: a browsed month stays put while the panel leaves, and the next
   await expect(title(p)).toHaveText("2027년 2월");
   await stretch(page);
   await page.keyboard.press("Escape");
-  // A moment of the exit itself (closed but still shown), on the browsed month. Not required to be moving: WebKit at
-  // times drops the panel's exit transition (the closing hold still keeps it shown).
-  await seek(page, 0.5, ".datepicker-panel");
-  const frame = await p.evaluate((el) => ({ title: el.querySelector(".calendar-title")!.textContent!, open: el.matches(":popover-open"), shown: getComputedStyle(el).display !== "none" }));
+  // Moments through the exit itself (closed but still shown), all on the browsed month. Not required to be moving in
+  // WebKit: it at times drops the panel's exit transition (the closing hold still keeps it shown).
+  const frames = [];
+  for (const at of [0.25, 0.5, 0.75, 0.95]) {
+    const moving = await seek(page, at, ".datepicker-panel");
+    frames.push({ moving, ...(await p.evaluate((el) => ({ title: el.querySelector(".calendar-title")!.textContent!, open: el.matches(":popover-open"), shown: getComputedStyle(el).display !== "none" }))) });
+  }
   await release(page);
-  expect(frame).toEqual({ title: "2027년 2월", open: false, shown: true });
+  for (const f of frames) expect(f, JSON.stringify(frames)).toMatchObject({ title: "2027년 2월", open: false, shown: true });
+  if (browserName !== "webkit") expect(frames.every((f) => f.moving > 0), JSON.stringify(frames)).toBe(true);
   await expect.poll(() => isOpen(p)).toBe(false);
   await small.click(); // at once: the next open starts on the value however soon it comes
   await expect.poll(() => isOpen(p)).toBe(true);

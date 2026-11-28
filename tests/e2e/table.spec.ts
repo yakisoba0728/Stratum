@@ -36,7 +36,7 @@ test("sorting glides rows from their old place to the new one, and the arrow tur
   await stretch(page);
   await page.getByTestId("members-table").getByRole("button", { name: "이름" }).click();
   const mid = await snapshot(page);
-  const seen = await scrub(page, TABLE, 16, () => snapshot(page));
+  const seen = await scrub(page, TABLE, 32, () => snapshot(page));
   await release(page);
   const after = await snapshot(page);
   expect(after.map((r) => r.name)).toEqual([...after.map((r) => r.name)].sort((a, b) => a.localeCompare(b, "ko")));
@@ -45,9 +45,11 @@ test("sorting glides rows from their old place to the new one, and the arrow tur
   expect(Math.abs(far.to - far.from)).toBeGreaterThan(200);
   const between = (t: number) => t > Math.min(far.from, far.to) + 4 && t < Math.max(far.from, far.to) - 4;
   expect(seen.some((f) => between(f.find((r) => r.name === far.name)!.top))).toBe(true);
-  // It never jumps: no step (1/16 of the run) covers more than half the trip.
+  // It never jumps: it sets off from its old place, and no step (1/32 of the run; ease-out's first is 0.14 of the trip)
+  // covers a quarter of the trip.
   const path = seen.map((f) => f.find((r) => r.name === far.name)!.top);
-  expect(Math.max(...path.slice(1).map((t, i) => Math.abs(t - path[i]))), JSON.stringify(path.map(Math.round))).toBeLessThan(Math.abs(far.to - far.from) / 2);
+  expect(Math.abs(path[0] - far.from), JSON.stringify(path.map(Math.round))).toBeLessThan(1);
+  expect(Math.max(...path.slice(1).map((t, i) => Math.abs(t - path[i]))), JSON.stringify(path.map(Math.round))).toBeLessThan(Math.abs(far.to - far.from) / 4);
   expect(mid.some((r) => r.anims.includes("flip"))).toBe(true);
   const header = page.getByTestId("members-table").getByRole("columnheader", { name: "이름" });
   await expect(header).toHaveAttribute("aria-sort", "ascending");
@@ -121,8 +123,7 @@ test("the selection bar slides up from the card's bottom edge and the count roll
   await expect(bar).toHaveAttribute("inert", "");
 });
 
-// @chromium: the undo bar closes on a real 6 s timer, which a loaded Firefox runner outran before the restore click.
-test("deleting folds the rows away; undo brings them back in order @chromium", async ({ page }) => {
+test("deleting folds the rows away; undo brings them back in order", async ({ page }) => {
   const original = await names(page);
   const rows = page.locator(`${TABLE} .data-table-row`);
   await rows.nth(1).getByRole("checkbox").click();
@@ -130,7 +131,8 @@ test("deleting folds the rows away; undo brings them back in order @chromium", a
   await settled(page);
   await stretch(page);
   await page.getByTestId("members-delete").click();
-  const out = await scrub(page, TABLE, 16, () => snapshot(page));
+  // Few steps: the undo bar closes on a real 6 s timer, and the restore click below has to come well before it.
+  const out = await scrub(page, TABLE, 8, () => snapshot(page));
   await seek(page, 1, "[data-testid=members-undo]"); // the undo bar's stretched rise too, so it holds still for the click
   await release(page);
   const folding = out.filter((f) => f.some((r) => r.leaving));
