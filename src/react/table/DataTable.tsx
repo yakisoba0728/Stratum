@@ -1,8 +1,10 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { reducedMotion } from "../internal/motion.js";
 import { useDocumentLang } from "../internal/platform.js";
-import { canAnimate, ms, OUT, play } from "./play.js";
+import { mergeRefs } from "../internal/refs.js";
+import { canAnimate, focusHere, ms, OUT, play } from "./play.js";
+import { drop, merge, type Item } from "./rows.js";
 
 export type RowId = string | number;
 export type SortDirection = "ascending" | "descending";
@@ -18,7 +20,10 @@ export interface Column<T> {
   cell?: (row: T) => ReactNode;
   align?: "start" | "end" | "center";
   sortable?: boolean;
-  /** Ascending comparator; defaults to comparing `row[key]` (numbers, dates, then text collated in `locale`, numeric). */
+  /**
+   * Ascending comparator; defaults to comparing `row[key]` (numbers, dates, then text collated in `locale`, numeric).
+   * Keep it stable (module-level or memoized): a new function re-sorts the rows on every render.
+   */
   sort?: (a: T, b: T) => number;
   /** Grid track: px number or any track ("minmax(200px, 1fr)"). Default `minmax(120px, 1fr)`; sticky columns default 160px. */
   width?: number | string;
@@ -37,12 +42,22 @@ export interface DataTableProps<T> extends Omit<ComponentProps<"div">, "children
   locale?: string | string[];
   /** Shows a checkbox column. Implied by `selected`, `defaultSelected` or `onSelectedChange`. */
   selectable?: boolean;
+  /**
+   * Selected row ids (controlled). The table leaves the set alone: ids of rows that are not in `rows` (filtered out,
+   * on another page, deleted) stay selected until you drop them. Select-all and the indeterminate state count only
+   * the rows shown.
+   */
   selected?: ReadonlySet<RowId>;
+  /**
+   * Initial selection (uncontrolled). Uncontrolled selection follows the rows: when a row leaves `rows` (deleted or
+   * filtered out) its id leaves the selection too, reported through `onSelectedChange`. Ids of rows that haven't
+   * arrived yet are kept until they do. To keep a selection across filtering or paging, control `selected`.
+   */
   defaultSelected?: Iterable<RowId>;
   onSelectedChange?: (selected: Set<RowId>) => void;
   /** Row click or Enter on the current row. */
   onRowAction?: (row: T) => void;
-  /** Shown when there are no rows (and not loading). */
+  /** Shown when there are no rows (and not loading), in a polite status region so it is announced when it appears. */
   empty?: ReactNode;
   /** Skeleton rows with a sheen in place of the rows. */
   loading?: boolean;
@@ -54,7 +69,6 @@ export interface DataTableProps<T> extends Omit<ComponentProps<"div">, "children
   selectRowLabel?: (name: string) => string;
 }
 
-type Item<T> = { id: RowId; row: T; leaving: boolean };
 type Snap = { top: number; h: number; op: number; leaving: boolean };
 
 function collatorFor(locale: string | string[]) {
@@ -74,20 +88,8 @@ const track = (w: number | string | undefined, sticky?: boolean) =>
   w === undefined ? (sticky ? "160px" : "minmax(120px, 1fr)") : typeof w === "number" ? `${w}px` : w;
 const CHECK = "var(--data-table-check)";
 const INTERACTIVE = "a, button, input, select, textarea, label, [contenteditable]";
-
-/** Leaving rows stay right after the row they followed, so they fold away in place. */
-function merge<T>(prev: Item<T>[], next: Item<T>[]): Item<T>[] {
-  const ids = new Set(next.map((i) => i.id));
-  const after = new Map<RowId | null, Item<T>[]>();
-  let anchor: RowId | null = null;
-  for (const it of prev) {
-    if (ids.has(it.id)) anchor = it.id;
-    else after.set(anchor, [...(after.get(anchor) ?? []), it.leaving ? it : { ...it, leaving: true }]);
-  }
-  const out = [...(after.get(null) ?? [])];
-  for (const it of next) out.push(it, ...(after.get(it.id) ?? []));
-  return out;
-}
+/** Above this many rows (before or after a change) rows swap in place without motion: measuring and animating them all costs more than it shows. */
+const MOTION_LIMIT = 500;
 
 const Arrow = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg>
@@ -98,7 +100,7 @@ export function DataTable<T>({
   selectable, selected: selectedProp, defaultSelected, onSelectedChange, onRowAction,
   empty = "표시할 항목이 없습니다.", loading = false, loadingRows = 6, density,
   rowLabel, selectAllLabel = "모두 선택", selectRowLabel = (name) => `${name} 선택`,
-  className, style, onScroll, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, ...rest
+  className, style, onScroll, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, ref, ...rest
 }: DataTableProps<T>) {
   const [ownSort, setOwnSort] = useState(defaultSort);
   const sort = sortProp !== undefined ? sortProp : ownSort;
@@ -112,24 +114,29 @@ export function DataTable<T>({
   const pageLang = useDocumentLang();
   const sortLocale = locale ?? (pageLang || "ko");
 
+  // Keyed on the sorted column's key and comparator, not the columns array: columns written inline are a new array
+  // every render, and re-sorting thousands of rows for that would be wasted.
+  const sortCol = sort ? columns.find((c) => c.key === sort.key) : undefined;
   const sortedItems = useMemo(() => {
-    const col = sort && columns.find((c) => c.key === sort.key);
     let out = rows as readonly T[];
-    if (sort && col) {
+    if (sort && sortCol) {
       const collator = collatorFor(sortLocale);
-      const cmp = col.sort ?? ((a: T, b: T) => compareValues(collator, valueOf(a, col.key), valueOf(b, col.key)));
+      const cmp = sortCol.sort ?? ((a: T, b: T) => compareValues(collator, valueOf(a, sortCol.key), valueOf(b, sortCol.key)));
       const dir = sort.direction === "descending" ? -1 : 1;
       out = [...rows].sort((a, b) => dir * cmp(a, b));
     }
     return out.map((row) => ({ id: getRowId(row), row, leaving: false }));
-    // getRowId is read fresh whenever rows, columns or the sort change; it rarely changes on its own.
-  }, [rows, sort?.key, sort?.direction, columns, String(sortLocale)]);
+    // getRowId is read fresh whenever rows or the sort change; it rarely changes on its own.
+  }, [rows, sort?.key, sort?.direction, sortCol?.key, sortCol?.sort, String(sortLocale)]);
 
   // Rendered order and membership, including rows still folding away.
   const [list, setList] = useState<Item<T>[]>(sortedItems);
   const listRef = useRef(list);
   const els = useRef(new Map<RowId, HTMLDivElement>());
+  const root = useRef<HTMLDivElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
+  const doomed = useRef<Set<RowId> | null>(null);
   const first = useRef<Map<RowId, Snap> | null>(null);
   const leaveTok = useRef(new WeakMap<Element, number>());
   const wasLoading = useRef(loading);
@@ -140,14 +147,41 @@ export function DataTable<T>({
     listRef.current = list;
   });
 
+  /**
+   * A row is leaving (it turns inert, so the browser would drop focus to <body>): if focus is in it, hand it to the next
+   * row that stays in `order`, else the one before, else the grid itself.
+   */
+  const rescueFocus = (order: readonly Item<T>[], stays: (id: RowId) => boolean) => {
+    const active = document.activeElement;
+    if (!active || !body.current?.contains(active)) return;
+    const at = order.findIndex((it) => !stays(it.id) && els.current.get(it.id)?.contains(active));
+    if (at < 0) return;
+    const pick = (from: number, step: number) => {
+      for (let i = from; i >= 0 && i < order.length; i += step) {
+        const el = stays(order[i].id) && els.current.get(order[i].id);
+        if (el) return { id: order[i].id, el };
+      }
+    };
+    const to = interactive ? pick(at + 1, 1) ?? pick(at - 1, -1) : undefined;
+    if (to) {
+      setCurrent(to.id);
+      to.el.focus({ preventScroll: true });
+    } else focusHere(grid.current);
+  };
+
   // A: the DOM still shows the old order. Measure where every row is right now (mid-glide, half folded) before it changes.
   useLayoutEffect(() => {
     const prev = listRef.current;
-    // While loading, and in the commit that ends it, rows swap in quietly (the stagger below brings them in).
-    const quiet = loading || wasLoading.current;
+    // While loading, and in the commit that ends it, rows swap in quietly (the stagger below brings them in). So do
+    // long lists.
+    const quiet = loading || wasLoading.current || prev.length > MOTION_LIMIT || sortedItems.length > MOTION_LIMIT;
     const next = quiet ? sortedItems : merge(prev, sortedItems);
     const sameOrder = next.length === prev.length && next.every((it, i) => it.id === prev[i].id && it.leaving === prev[i].leaving);
     if (sameOrder && next.every((it, i) => it.row === prev[i].row)) return;
+    if (!sameOrder) {
+      const stays = new Set(sortedItems.map((i) => i.id));
+      rescueFocus(prev, (id) => stays.has(id));
+    }
     if (!sameOrder && !quiet && body.current) {
       const top0 = body.current.getBoundingClientRect().top;
       const snap = new Map<RowId, Snap>();
@@ -155,7 +189,9 @@ export function DataTable<T>({
         const el = els.current.get(it.id);
         if (!el) continue;
         const r = el.getBoundingClientRect();
-        snap.set(it.id, { top: r.top - top0, h: r.height, op: canAnimate() ? +getComputedStyle(el).opacity : 1, leaving: it.leaving });
+        // Only a row that is animating can be part-way faded.
+        const op = canAnimate() && el.getAnimations().length ? +getComputedStyle(el).opacity : 1;
+        snap.set(it.id, { top: r.top - top0, h: r.height, op, leaving: it.leaving });
       }
       first.current = snap;
     }
@@ -168,13 +204,32 @@ export function DataTable<T>({
     const snap = first.current;
     first.current = null;
     listPending.current = false;
-    const gone: RowId[] = [];
-    const finish = (id: RowId) => setList((l) => l.filter((i) => !(i.leaving && i.id === id)));
+    // Focus may have landed in a row that is leaving now (a SelectionBar handing it back mid-change): move it on.
+    const staying = new Set<RowId>();
+    for (const it of list) if (!it.leaving) staying.add(it.id);
+    if (staying.size < list.length) rescueFocus(list, (id) => staying.has(id));
+    const gone = new Set<RowId>();
+    // Leavers that finish together (they do: one fold length) are dropped in one pass.
+    const finish = (id: RowId) => {
+      if (!doomed.current) {
+        const ids = (doomed.current = new Set());
+        queueMicrotask(() => {
+          doomed.current = null;
+          setList((l) => drop(l, ids));
+        });
+      }
+      doomed.current.add(id);
+    };
     const motion = canAnimate();
     if (snap && motion && body.current) {
       const still = reducedMotion();
       const top0 = body.current.getBoundingClientRect().top;
       const fast = ms("--dur"), slow = ms("--dur-slow"), out = OUT();
+      // Rows glide only where they can be seen: the scroller's visible part (and the window's), one more of it each
+      // way. A row whose whole path is outside that just takes its new place.
+      const box = (root.current ?? body.current).getBoundingClientRect();
+      const lo = Math.max(box.top, 0) - top0, hi = Math.min(box.bottom, window.innerHeight) - top0, span = Math.max(0, hi - lo);
+      const seen = (a: number, b: number, h: number) => Math.max(a, b) + h > lo - span && Math.min(a, b) < hi + span;
       const placed: { el: HTMLDivElement; s?: Snap; it: Item<T> }[] = [];
       for (const it of list) {
         const el = els.current.get(it.id);
@@ -191,8 +246,8 @@ export function DataTable<T>({
       }
       const moves = still ? [] : placed.flatMap(({ el, s, it }) => {
         if (it.leaving || !s || s.leaving) return [];
-        const dy = s.top - (el.getBoundingClientRect().top - top0);
-        return Math.abs(dy) > 0.5 ? [{ el, dy }] : [];
+        const r = el.getBoundingClientRect(), dy = s.top - (r.top - top0);
+        return Math.abs(dy) > 0.5 && seen(s.top, r.top - top0, r.height) ? [{ el, dy }] : [];
       });
       for (const { el } of placed) el.style.height = "";
 
@@ -201,7 +256,7 @@ export function DataTable<T>({
       }
       for (const { el, s, it } of placed) {
         if (it.leaving) {
-          if (!s) { gone.push(it.id); continue; }
+          if (!s) { gone.add(it.id); continue; }
           const tok = (leaveTok.current.get(el) ?? 0) + 1;
           leaveTok.current.set(el, tok);
           const d = still ? fast : slow * 0.7;
@@ -209,8 +264,8 @@ export function DataTable<T>({
             ? play(el, "fade", [{ opacity: s.op }, { opacity: 0 }], { duration: d, easing: out, fill: "forwards" })
             : play(el, "fold", [{ height: `${s.h}px`, opacity: s.op }, { opacity: 0, offset: 0.55 }, { height: "0px", opacity: 0 }], { duration: d, easing: out, fill: "forwards" });
           const done = () => leaveTok.current.get(el) === tok && finish(it.id);
-          a.finished.then(done, () => {});
-          setTimeout(done, d + 120); // a hidden tab may never finish the animation
+          const late = setTimeout(done, d + 120); // a hidden tab may never finish the animation
+          a.finished.then(() => (clearTimeout(late), done()), () => clearTimeout(late));
           continue;
         }
         const h0 = s ? s.h : 0, op0 = s ? s.op : 0;
@@ -222,8 +277,8 @@ export function DataTable<T>({
         }
       }
     }
-    for (const it of list) if (it.leaving && (!motion || !els.current.has(it.id))) gone.push(it.id);
-    if (gone.length) setList((l) => l.filter((i) => !(i.leaving && gone.includes(i.id))));
+    for (const it of list) if (it.leaving && (!motion || !els.current.has(it.id))) gone.add(it.id);
+    if (gone.size) setList((l) => drop(l, gone));
   }, [list]);
 
   // Rows arrive top to bottom, a short step apart, when loading ends (after any rows that came with it are in).
@@ -232,7 +287,7 @@ export function DataTable<T>({
     wasLoading.current = loading;
     if (!staggerDue.current || loading || listPending.current) return;
     staggerDue.current = false;
-    if (canAnimate()) {
+    if (canAnimate() && list.length <= MOTION_LIMIT) {
       const still = reducedMotion(), rise = ms("--rise");
       list.filter((i) => !i.leaving).forEach((it, i) => {
         const el = els.current.get(it.id);
@@ -258,6 +313,16 @@ export function DataTable<T>({
     if (selectedProp === undefined) setOwnSelected(next);
     onSelectedChange?.(next);
   };
+  // Uncontrolled selection follows the rows: ids of rows that were here and left drop out (see `defaultSelected`).
+  const hadIds = useRef<ReadonlySet<RowId>>(new Set());
+  useLayoutEffect(() => {
+    if (loading) return;
+    const had = hadIds.current, now = new Set(sortedItems.map((i) => i.id));
+    hadIds.current = now;
+    if (selectedProp !== undefined || !ownSelected.size) return;
+    const keep = [...ownSelected].filter((id) => now.has(id) || !had.has(id));
+    if (keep.length < ownSelected.size) setSelected(new Set(keep));
+  }, [sortedItems, loading]);
   const toggle = (id: RowId, on: boolean, range: boolean) => {
     const next = new Set(selected);
     const from = anchor.current !== null ? liveIds.indexOf(anchor.current) : -1;
@@ -325,17 +390,46 @@ export function DataTable<T>({
   const lastPinned = columns.findLastIndex((c) => c.sticky);
   const cellClass = (c: Column<T>, i: number) =>
     cx("data-table-cell", c.align === "end" && "data-table-end", c.align === "center" && "data-table-center", c.sticky && "data-table-sticky", i === lastPinned && "data-table-edge");
-  const checkClass = cx("data-table-cell data-table-checkcell", pinned && "data-table-sticky", checks && lastPinned < 0 && pinned && "data-table-edge");
+  const checkClass = cx("data-table-cell data-table-checkcell", pinned && "data-table-sticky");
   const nameOf = (row: T) => rowLabel?.(row) ?? String(valueOf(row, columns[0]?.key ?? "") ?? "");
   const cellRole = interactive ? "gridcell" : "cell";
   const anySortable = columns.some((c) => c.sortable);
   const isEmpty = !loading && live.length === 0;
 
+  // Nothing inside to focus (no sort buttons, no row stop): the scroller itself takes Tab, but only when it scrolls.
+  const needsStop = !anySortable && !(interactive && !loading && live.length > 0);
+  const [overflows, setOverflows] = useState(false);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!needsStop || !el) return;
+    const check = () => setOverflows(el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+    check();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (grid.current) ro.observe(grid.current);
+    return () => ro.disconnect();
+  }, [needsStop]);
+  const scrollStop = needsStop && overflows;
+
+  // The empty state's content mounts afresh each time it opens, so its status region announces it. (It stays while
+  // fading out, and a table that starts empty is not announced: that's the page's content, not news.)
+  const [emptyNow, setEmptyNow] = useState(isEmpty);
+  const [emptyKey, setEmptyKey] = useState(0);
+  if (isEmpty !== emptyNow) {
+    setEmptyNow(isEmpty);
+    if (isEmpty) setEmptyKey((k) => k + 1);
+  }
+
   return (
     <div
+      ref={mergeRefs(root, ref)}
       className={cx("data-table", className)}
       data-density={density}
-      tabIndex={anySortable || (interactive && !loading && live.length > 0) ? undefined : 0}
+      tabIndex={scrollStop ? 0 : undefined}
+      role={scrollStop && (ariaLabel || ariaLabelledby) ? "group" : undefined}
+      aria-label={scrollStop ? ariaLabel : undefined}
+      aria-labelledby={scrollStop ? ariaLabelledby : undefined}
       style={{ ...style, "--data-table-cols": tracks } as CSSProperties}
       onScroll={(e) => {
         const el = e.currentTarget;
@@ -346,6 +440,7 @@ export function DataTable<T>({
       {...rest}
     >
       <div
+        ref={grid}
         className="data-table-grid"
         role={interactive ? "grid" : "table"}
         aria-label={ariaLabel}
@@ -448,11 +543,10 @@ export function DataTable<T>({
           </div>
         )}
       </div>
-      {!loading && (
-        <div className="data-table-empty" data-state={isEmpty ? "open" : "closed"} aria-hidden={!isEmpty || undefined} inert={!isEmpty || undefined}>
-          {empty}
-        </div>
-      )}
+      {/* Mounted while loading too, so a load that ends empty is announced. */}
+      <div className="data-table-empty" role="status" data-state={isEmpty ? "open" : "closed"} aria-hidden={!isEmpty || undefined} inert={!isEmpty || undefined}>
+        <Fragment key={emptyKey}>{empty}</Fragment>
+      </div>
     </div>
   );
 }

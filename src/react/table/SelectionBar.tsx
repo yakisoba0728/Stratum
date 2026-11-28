@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
 import { reducedMotion } from "../internal/motion.js";
-import { canAnimate, IN, ms, OUT, play } from "./play.js";
+import { mergeRefs } from "../internal/refs.js";
+import { canAnimate, focusHere, IN, ms, OUT, play } from "./play.js";
 
 export interface SelectionBarProps extends ComponentProps<"div"> {
   /** Number of selected items; the bar slides up while it is above zero. */
@@ -23,9 +24,11 @@ const X = () => (
 /**
  * A bar for acting on a selection. Place it inside a positioned container (`.data-table-card`): it slides up from that
  * container's bottom edge, over a footer, and leaves faster than it came. The number rolls when it changes.
- * Actions go in as children. If focus is inside when the count drops to zero, move it somewhere useful yourself.
+ * Actions go in as children. When the count drops to zero with focus inside (an action that cleared the selection), the
+ * bar hands focus to the table in the same container (its current row, else the grid), so it doesn't fall to the page.
+ * Move it yourself to override this (an undo button, say): the bar only acts if focus is still inside it.
  */
-export function SelectionBar({ count, label = "선택한 항목", unit = "개 선택됨", onClear, clearLabel = "선택 해제", className, children, ...rest }: SelectionBarProps) {
+export function SelectionBar({ count, label = "선택한 항목", unit = "개 선택됨", onClear, clearLabel = "선택 해제", className, children, ref, ...rest }: SelectionBarProps) {
   const open = count > 0;
   // While sliding away, keep showing the last count instead of 0.
   const [last, setLast] = useState(count);
@@ -52,8 +55,26 @@ export function SelectionBar({ count, label = "선택한 항목", unit = "개 �
     a.finished.then(() => ghost.remove(), () => ghost.remove());
   }, [shown, open]);
 
+  // Closing turns the bar inert, and the browser would drop focus held inside to <body>.
+  const self = useRef<HTMLDivElement>(null);
+  const wasOpen = useRef(open);
+  useLayoutEffect(() => {
+    const was = wasOpen.current, bar = self.current;
+    wasOpen.current = open;
+    if (!was || open || !bar?.contains(document.activeElement)) return;
+    // After this commit's follow-ups (the table dropping the rows that went, the app's own focus move).
+    queueMicrotask(() => {
+      const now = document.activeElement;
+      if (now && now !== document.body && !bar.contains(now)) return;
+      const scope = bar.parentElement ?? document;
+      const row = scope.querySelector<HTMLElement>(".data-table-row[tabindex='0']");
+      if (row) row.focus({ preventScroll: true });
+      else focusHere(scope.querySelector<HTMLElement>(".data-table-grid"));
+    });
+  }, [open]);
+
   return (
-    <div role="region" aria-label={label} className={cx("selection-bar", className)} data-state={open ? "open" : "closed"} inert={!open || undefined} {...rest}>
+    <div ref={mergeRefs(self, ref)} role="region" aria-label={label} className={cx("selection-bar", className)} data-state={open ? "open" : "closed"} inert={!open || undefined} {...rest}>
       <span className="selection-bar-count" aria-live="polite" aria-atomic="true">
         <span className="selection-bar-roll" ref={roll}><span>{shown}</span></span>
         {unit}
