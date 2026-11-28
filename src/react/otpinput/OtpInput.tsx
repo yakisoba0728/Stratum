@@ -114,8 +114,15 @@ export function OtpInput({
     rerender((n) => n + 1); // even when nothing changed: a dropped character must leave the box
     if (next === shown) return;
     setOwn(next);
-    if (next.length === length) onComplete?.(next);
+    // Once per code: an insertion can reach here twice before a re-render (Firefox: input, then compositionend).
+    if (next.length === length && completed.current !== next) {
+      completed.current = next;
+      onComplete?.(next);
+    }
   };
+  /** The full code onComplete last saw; cleared once the value is incomplete again (typed or set from outside). */
+  const completed = useRef<string | null>(null);
+  if (shown.length < length) completed.current = null;
 
   // After a change React writes the cleaned value back, which can throw the caret to the end: put it where it belongs.
   // A value set from outside (cleared after a wrong code) moves the drawn caret along with the input's.
