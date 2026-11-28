@@ -30,39 +30,6 @@ const tipShown = (page: Page) => page.evaluate(() => !!document.getElementById("
 const dialogOpen = (page: Page, testId: string) => page.getByTestId(testId).evaluate((d) => (d as HTMLDialogElement).open);
 const focused = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute("data-testid") ?? document.activeElement?.textContent?.trim() ?? null);
 const settle = (page: Page) => page.waitForTimeout(700);
-/** Every motion token ten times slower (CSS and the JS that reads them), so mid-flight states show in every engine. */
-const slow = (page: Page) =>
-  page.evaluate(() => {
-    const s = document.documentElement.style;
-    for (const [k, v] of [["--dur-fast", 120], ["--dur", 180], ["--dur-slow", 320]] as const) s.setProperty(k, `${v * 10}ms`);
-  });
-
-/** Evaluates `read` (an expression of `el`) on the first match of `selector` every frame while `act` runs and for `ms` after it. */
-async function frames<T>(page: Page, selector: string, read: string, ms: number, act: () => Promise<unknown>) {
-  const key = Math.random().toString(36).slice(2);
-  const done = page.evaluate(
-    ([sel, src, key]) =>
-      new Promise<unknown[]>((resolve) => {
-        const fn = new Function("el", `return ${src}`) as (el: Element) => unknown;
-        const out: unknown[] = [];
-        // Runs until `ms` after `act` has finished (set below): a busy machine can take long to deliver the input.
-        const w = window as unknown as { __rec?: Record<string, number> };
-        (w.__rec ??= {})[key as string] ??= Infinity;
-        const tick = () => {
-          const el = document.querySelector(sel as string);
-          if (el) out.push(fn(el));
-          if (performance.now() < w.__rec![key as string]) requestAnimationFrame(tick);
-          else resolve(out);
-        };
-        tick();
-      }),
-    [selector, read, key] as const,
-  );
-  await act();
-  await page.evaluate(([k, ms]) => void ((window as unknown as { __rec: Record<string, number> }).__rec[k] = performance.now() + ms), [key, ms] as const);
-  return (await done) as T[];
-}
-
 /**
  * `read` (an expression of `el`, the first match of `selector`) before `act`, then at the start, quarters and end of
  * whatever `act` set moving under `scope` (frozen there, with the tokens stretched, so any host speed shows each moment)
@@ -1134,15 +1101,21 @@ test("phone sheet: a toast fired from the SplitView sheet is visible, clickable 
   await expect(card(page, "요청을 새 탭에서 열었습니다.")).toBeVisible();
   await expect(sv).toHaveAttribute("data-state", "open");
 
-  // The footer grows (the unsaved-changes question wraps to two rows): sampled every frame, the stack keeps above it.
+  // The footer grows (the unsaved-changes question wraps to two rows): its morph and the stack's move walked on one
+  // clock, the stack keeps above it at every moment.
   await page.getByTestId("request-note").fill("교체 승인");
   await press(page, "pane-toast");
-  await settle(page);
-  await slow(page);
-  const grow = await frames<Gap>(page, "[data-testid=pane-footer]", OVERLAP, 2500, () => page.getByRole("button", { name: "목록으로" }).click());
+  await settled(page);
+  const gap = () => page.getByTestId("pane-footer").evaluate((el, src) => new Function("el", `return ${src}`)(el) as Gap, OVERLAP);
+  await stretch(page);
+  await page.getByRole("button", { name: "목록으로" }).click();
+  const grow = await scrub(page, "[data-testid=pane-footer], .toaster", 24, gap);
+  await release(page);
   noOverlap(grow, "footer growing");
   await expect(page.getByTestId("pane-footer")).toHaveAttribute("data-asking", "");
-  await page.evaluate(() => ["--dur-fast", "--dur", "--dur-slow"].forEach((k) => document.documentElement.style.removeProperty(k)));
+  const grown = await gap();
+  expect(grow.some((x) => x.top > grown.top + 10), "the footer was seen mid-growth").toBe(true);
+  expect(grow[0].toast! - grown.toast!, "the stack rose").toBeGreaterThan(10);
   await page.getByRole("button", { name: "계속 편집" }).click();
   await page.getByTestId("pane-revert").click();
   await settle(page);
