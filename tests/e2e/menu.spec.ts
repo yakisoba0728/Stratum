@@ -29,6 +29,9 @@ test("a real click opens the menu below, and clicking its trigger again closes i
 });
 
 const mid = (o: number) => o > 0.02 && o < 0.98;
+// WebKit and Firefox hold a closing panel on a real timer of the stretched --dur (place.ts hold()). Six seek-and-read
+// round trips through the exit outlast ×20 (3.6 s) on a loaded runner, and the last reads find it gone: ×100 (18 s).
+const HELD = 100;
 /** Reads the closing panel at points through its exit (the ease-in fade is still near 1 before halfway). */
 async function exit<T>(page: Page, selector: string, read: () => Promise<T>) {
   const out: T[] = [];
@@ -86,7 +89,7 @@ test("closing fades the panel out through mid values in every engine; focus is b
   const trigger = page.getByTestId("sort");
   await trigger.click();
   await settled(page);
-  await stretch(page);
+  await stretch(page, HELD);
   await page.keyboard.press("Escape");
   const frames = await exit(page, "[data-testid=sort-menu]", () =>
     page.getByTestId("sort-menu").evaluate((el) => (getComputedStyle(el).display === "none" ? -1 : Number(getComputedStyle(el).opacity))));
@@ -103,12 +106,16 @@ test("the panel keeps its size and place while it fades out", async ({ page }) =
   const menu = page.getByTestId("sort-menu");
   const read = () => menu.evaluate((el: HTMLElement) => (getComputedStyle(el).display === "none" ? null : [el.offsetWidth, el.offsetHeight, el.offsetLeft, el.offsetTop]));
   const before = await read();
-  await stretch(page);
+  await stretch(page, HELD);
   await page.keyboard.press("Escape");
   const frames = await exit(page, "[data-testid=sort-menu]", read);
   await release(page);
   for (const f of frames) expect(f).toEqual(before);
-  // Gone once the exit is over (WebKit and Firefox: the component's hold ends on a timer of the stretched length).
+  // Gone once the exit is over (WebKit and Firefox: the component's hold ends on a timer of --dur). The hold above runs
+  // 18 s, so this is a fresh close at the normal length: reopening turns the held panel around and clears its timer.
+  await trigger.click();
+  await settled(page);
+  await page.keyboard.press("Escape");
   await expect.poll(() => read(), { timeout: 8000 }).toBeNull();
 });
 
