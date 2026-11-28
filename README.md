@@ -141,6 +141,11 @@ export function Example() {
 | EmptyState | `EmptyState` | 아이콘·제목·설명·동작 슬롯 |
 | Slider | `Slider` | 네이티브 range 기반, 단일·범위, 트랙 클릭 시 미끄러짐, 값 말풍선, 눈금, 폼 제출 |
 | FileUpload | `FileUpload`, `acceptsFile`, `formatBytes` | 드롭존(클릭·키보드·드래그), 형식·크기·개수 검증, 파일 목록(진행률·오류·재시도 슬롯) |
+| Alert | `Alert`(+`Title`·`Description`·`Actions`) | 페이지 안 안내, neutral·info·success·warning·danger, 톤별 아이콘(`icon={null}`로 숨김), 동작 슬롯, 닫기(`onDismiss`), 알림 역할은 `live`로만 |
+| Card | `Card`(+`Header`·`Title`·`Description`·`Body`·`Footer`) | outline·elevated, 여백 none·sm·md·lg, 그냥 상자로도, `interactive` + `.card-link`로 카드 전체가 링크 |
+| Separator | `Separator` | 가로·세로 1px 선, 기본은 장식(`role="none"`), `decorative={false}`면 `role="separator"` |
+| Kbd | `Kbd` | 키 모양 `<kbd>`, `keys="Mod+K"`는 Mac에서 ⌘·그 밖에서 Ctrl(서버 렌더는 Ctrl 뒤 보정) |
+| Link | CSS `.link` | 본문 속 링크: 강조색, 밑줄 간격, 포인터 위 진해짐, 키보드 포커스 링 (`<a>`·`<button>` 모두) |
 
 하위 부품은 점 접근(`Tabs.List`)과 이름 있는 export(`TabsList`, `MenuItem`, `NavItem`, `AccordionItem`, `PopoverClose`, `BreadcrumbItem`, `ContextMenuItem` 등) 둘 다 됩니다. Next.js 서버 컴포넌트에서는 이름 있는 export를 쓰세요(점 접근은 클라이언트 경계를 넘지 못합니다). `"use client"`는 React를 쓰는 모듈에만 붙어서, `formatBytes`·`pageItems`·`toISODate`·`parseISODate`·`reducedMotion` 같은 순수 함수는 서버에서도 부를 수 있습니다.
 

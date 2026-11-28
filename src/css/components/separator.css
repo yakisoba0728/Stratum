@@ -1,0 +1,5 @@
+/* Separator: a 1px hairline in --color-line. Horizontal fills its line; vertical stretches to the height of its flex
+   row (1em at least). No margin of its own: spacing comes from the parent's gap or the utilities. */
+.separator { flex: none; border: 0; background: var(--color-line); }
+.separator[data-orientation="horizontal"] { height: 1px; align-self: stretch; }
+.separator[data-orientation="vertical"] { width: 1px; min-height: 1em; align-self: stretch; }
