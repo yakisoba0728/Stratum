@@ -153,6 +153,24 @@ describe("TagInput", () => {
     expect(input).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("readOnly: neither Backspace, the chips' buttons nor a paste change the tags", async () => {
+    const onValueChange = vi.fn();
+    render(<TagInput aria-label="태그" defaultValue={["회의", "출장"]} readOnly onValueChange={onValueChange} />);
+    const input = screen.getByRole("textbox");
+    input.focus();
+    await userEvent.keyboard("{Backspace}");
+    expect(screen.getByRole("button", { name: "출장 삭제" })).toBeDisabled();
+    fireEvent.paste(input, { clipboardData: { getData: () => "교육, 휴가" } });
+    expect(chips()).toEqual(["회의", "출장"]);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("statusLabel words the suggestion count", async () => {
+    render(<TagInput aria-label="Skills" suggestions={["Design", "Design system"]} statusLabel={(n) => `${n} suggestions`} />);
+    await userEvent.type(screen.getByRole("combobox"), "des");
+    expect(screen.getByRole("status")).toHaveTextContent("2 suggestions");
+  });
+
   it("without max or validate no extra rows are drawn", () => {
     const { container } = render(<TagInput aria-label="t" />);
     expect(container.querySelector(".field-reveal")).toBeNull();
