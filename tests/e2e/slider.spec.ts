@@ -160,6 +160,30 @@ test("reduced motion: the thumb jumps to the press", async ({ page }) => {
   expect(await px(page, thumb("volume"), "left")).toBeCloseTo(t.width * 0.9, 0);
 });
 
+test("reduced motion: thumb and fill are at the new value in the first frame after a key step", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // Thumb left, fill left and fill right, as painted.
+  const at = () => page.evaluate(() => (window as unknown as { __at: () => string[] }).__at());
+  await page.evaluate(() => {
+    const cs = (sel: string) => getComputedStyle(document.querySelector(`[data-testid="volume"] ${sel}`)!);
+    (window as unknown as { __at: () => string[] }).__at = () => [cs(".slider-thumb").left, cs(".slider-fill").left, cs(".slider-fill").right];
+  });
+  await page.locator('[data-testid="volume"] .slider-input').focus();
+  await settled(page);
+  const before = await at();
+  // Armed before the key: a read sent after it can land frames later and miss a held thumb.
+  await page.evaluate(() => {
+    const w = window as unknown as { __at: () => string[]; __first: Promise<string[]> };
+    w.__first = new Promise((done) => document.addEventListener("keydown", () => requestAnimationFrame(() => done(w.__at())), { capture: true, once: true }));
+  });
+  await page.keyboard.press("PageUp");
+  const first = await page.evaluate(() => (window as unknown as { __first: Promise<string[]> }).__first);
+  await settled(page);
+  const end = await at();
+  expect(end).not.toEqual(before);
+  expect(first).toEqual(end);
+});
+
 test("onValueCommit: once when a drag is released, once per key step", async ({ page }) => {
   const t = await track(page, "volume");
   const box = (await page.locator(thumb("volume")).boundingBox())!;

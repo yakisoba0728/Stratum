@@ -93,7 +93,7 @@ textarea.field-textarea { min-height: 0; resize: none; overflow-y: hidden;
 /* Reduced motion: the spinner keeps turning at half speed (base.css exempts it). */
 @media (prefers-reduced-motion: reduce) {
   .savebar:is([data-state="saving"], [data-was="saving"]) .savebar-spin { animation-duration: calc(var(--dur-slow) * 6); }
-  .savebar-spin { transition-duration: 0.01ms !important; } /* the exemption also lifts the instant swap: no pop-in */
+  .savebar-spin { transition-duration: 0s !important; } /* the exemption also lifts the instant swap: no pop-in */
 }
 :root[data-motion="reduce"] .savebar .savebar-spin { animation-duration: calc(var(--dur-slow) * 6); }
 .savebar-ok path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset var(--dur-fast) var(--ease-in); }

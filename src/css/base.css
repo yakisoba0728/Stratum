@@ -15,13 +15,16 @@ code, kbd, samp, .mono { font-family: var(--font-mono); }
 table, .mono { font-variant-numeric: tabular-nums; }
 
 /* The one reduced-motion rule: everything changes at once (tokens also zero the travel distances).
+   Transitions get 0s, not 0.01ms: 0.01ms would turn every element's default `all 0s` into a real transition, and one
+   still waiting to start paints the old value for a frame or two. Nothing listens for transitionend. Animations keep
+   0.01ms so animationend still fires (Field, replayClass).
    `<html data-motion="reduce">` zeroes the same distance tokens (tokens.css); each component handles its own timing for it.
    Exempt: busy indicators whose motion is the message; their own CSS slows them down instead of stopping them
    (progress.css, button.css, toast.css, form.css, combobox.css). dialog.css and popover.css repeat this list. */
 @media (prefers-reduced-motion: reduce) {
   *:not(.spinner, .progress-circle > svg, .progress[data-state="indeterminate"] > .progress-bar, .btn-spinner, .toast-spin, .savebar-spin, .combobox-spinner), *::before, *::after {
     animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
+    transition-duration: 0s !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
   }
 }
 

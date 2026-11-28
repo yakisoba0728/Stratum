@@ -119,6 +119,25 @@ test("reduced motion: no travel or growth on open, the highlight jumps", async (
   expect(mid).toBe(await hlY(page)); // halfway through anything still running, it is already where it ends
 });
 
+test("reduced motion: the highlight is on the next row in the first frame after the key", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await page.keyboard.press("ArrowDown");
+  await settle(page);
+  const before = await hlY(page);
+  // Armed before the key: a read sent after it can land frames later and miss a held highlight.
+  await page.evaluate(() => {
+    (window as unknown as { __first: Promise<number> }).__first = new Promise((done) => document.addEventListener("keydown", () => requestAnimationFrame(() =>
+      done(parseFloat(getComputedStyle(document.querySelector(".command-palette-hl")!).translate.split(" ")[1] ?? "0"))), { capture: true, once: true }));
+  });
+  await page.keyboard.press("ArrowDown");
+  const first = await page.evaluate(() => (window as unknown as { __first: Promise<number> }).__first);
+  await settle(page);
+  const end = await hlY(page);
+  expect(end).toBeGreaterThan(before);
+  expect(first).toBe(end);
+});
+
 test("on a phone it hangs from the top edge, inside the screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.getByTestId("open").click();

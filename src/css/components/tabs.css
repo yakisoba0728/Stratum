@@ -99,8 +99,7 @@
 .tab-panel:focus-visible { outline-offset: -2px; }
 
 /* While jumping (first paint, resize) the indicator and thumb are placed at once; the hover shade only fades in. */
-/* transition-property, not duration: the global reduced-motion rule forces durations to 0.01ms with !important,
-   and WebKit paints the first frame of even that. */
+/* transition-property, not duration: the global reduced-motion rule forces durations with !important. */
 .tabs-list[data-jump], .segmented[data-jump] { transition-property: none; }
 .tabs-list[data-hover-jump]::before { transition: opacity var(--dur-fast) var(--ease-out); }
 /* Reduced motion: nothing slides, stretches or squeezes. */
@@ -109,9 +108,5 @@
 :root[data-motion="reduce"] :is(.tab, .segmented-item):active:not(:disabled), :root[data-motion="reduce"] .segmented[data-pressing]::before { scale: none; }
 @media (prefers-reduced-motion: reduce) {
   .tabs-list, .segmented { --tabs-move: 0s; }
-  /* base.css makes their default `all 0s` an `all 0.01ms` transition, and one still waiting to start shows the old
-     edge for a frame or two after the click. */
-  .tabs-list::after { transition: none; }
-  .tabs-list::before { transition-property: opacity; }
   :is(.tab, .segmented-item):active:not(:disabled), .segmented[data-pressing]::before { scale: none; }
 }

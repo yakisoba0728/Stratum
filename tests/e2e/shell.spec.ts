@@ -398,7 +398,7 @@ test.describe("reduced motion", () => {
     await link(page, /알림/).click();
     const [first, box] = [await highlight(page), await itemBox(page, /알림/)];
     expect(Math.abs(first.t - box.t)).toBeLessThan(0.6);
-    // Reduced motion leaves 0.01ms transitions (base.css); under load WebKit can still report those as running, so only
+    // Reduced motion leaves 0.01ms animations (base.css); under load WebKit can still report those as running, so only
     // count animations long enough to be seen.
     const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && Number(a.effect?.getTiming().duration) > 1 && ((a.effect as KeyframeEffect).target as Element)?.closest?.("[data-testid=shell]")).length);
     expect(running).toBe(0);

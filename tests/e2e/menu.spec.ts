@@ -282,3 +282,24 @@ test("defaultOpen (mounted under StrictMode) opens once with the first row curre
   await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute("data-testid"))).toMatch(/^(mount-open|default-open-trigger)$/);
   expect(errors).toEqual([]);
 });
+
+test("reduced motion: the highlight is on the next row in the first frame after the key", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByTestId("row-2").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => isOpen(page, "row-menu-2")).toBe(true);
+  await settled(page);
+  const hl = "[data-testid=row-menu-2] .menu-hl";
+  const y = () => page.locator(hl).evaluate((el) => getComputedStyle(el).translate);
+  const before = await y();
+  // Armed before the key: a read sent after it can land frames later and miss a held highlight.
+  await page.evaluate((sel) => {
+    (window as unknown as { __first: Promise<string> }).__first = new Promise((done) => document.addEventListener("keydown", () => requestAnimationFrame(() =>
+      done(getComputedStyle(document.querySelector(sel)!).translate)), { capture: true, once: true }));
+  }, hl);
+  await page.keyboard.press("ArrowDown");
+  const first = await page.evaluate(() => (window as unknown as { __first: Promise<string> }).__first);
+  await settled(page);
+  expect(await y()).not.toBe(before);
+  expect(first).toBe(await y());
+});
