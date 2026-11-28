@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Avatar } from "../../src/react/avatar";
 import { Button } from "../../src/react/button";
 import { RelativeTime, formatRelative } from "../../src/react/relativetime";
 
@@ -51,7 +50,6 @@ export default function RelativeTimePage() {
         <ul className="grid list-none gap-3 p-0" data-testid="notifications">
           {notifications.map((n) => (
             <li key={n.what} className="flex items-center gap-3">
-              <Avatar name={n.who} size="sm" />
               <p className="flex-1 min-w-0 truncate text-sm"><b className="font-medium">{n.who}</b> {n.what}</p>
               <RelativeTime date={n.at} className="text-sm text-text-hint" />
             </li>

@@ -25,10 +25,10 @@ test("keeps itself current: one minute on, the text has moved", async ({ page })
   await page.clock.pauseAt(new Date(T.getTime() + 20_000));
   await page.getByRole("button", { name: "댓글 달기" }).click();
   await expect(page.getByTestId("comments").locator("time")).toHaveText(["2분 전", "방금"]);
-  await page.clock.fastForward("01:00");
+  await page.clock.fastForward(60_000);
   await expect(page.getByTestId("comments").locator("time")).toHaveText(["3분 전", "1분 전"]);
   await expect(page.getByTestId("notifications").locator("time").first()).not.toHaveText("방금");
-  await page.clock.fastForward("2:00:00");
+  await page.clock.fastForward(2 * 60 * 60_000);
   await expect(page.getByTestId("comments").locator("time")).toHaveText(["2시간 전", "2시간 전"]);
 });
 

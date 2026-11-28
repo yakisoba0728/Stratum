@@ -126,6 +126,25 @@ describe("OtpInput", () => {
     expect([input.selectionStart, input.selectionEnd]).toEqual([2, 3]);
   });
 
+  it("onComplete runs once per code, even when one insertion arrives as two events before a re-render", () => {
+    const complete = vi.fn();
+    render(<OtpInput onComplete={complete} />);
+    const input = screen.getByRole<HTMLInputElement>("textbox");
+    act(() => input.focus());
+    act(() => {
+      fireEvent.compositionStart(input);
+      fireEvent.change(input, { target: { value: "１２３４５６" } });
+      fireEvent.compositionEnd(input);
+      fireEvent.change(input, { target: { value: "123456" } });
+    });
+    expect(input).toHaveValue("123456");
+    expect(complete).toHaveBeenCalledTimes(1);
+    // Incomplete again, then the same code: it completes again.
+    fireEvent.change(input, { target: { value: "12345" } });
+    fireEvent.change(input, { target: { value: "123456" } });
+    expect(complete).toHaveBeenCalledTimes(2);
+  });
+
   it("alphanumeric codes take letters; mask draws dots", async () => {
     const { container } = render(<OtpInput type="alphanumeric" length={4} mask aria-label="복구 코드" />);
     const input = screen.getByRole("textbox", { name: "복구 코드" });

@@ -34,12 +34,15 @@ const clickBox = async (page: Page, id: string, i: number) => {
   await page.mouse.click(x, y);
 };
 
-/** A paste as the browser delivers it (the clipboard itself is not open to tests in every engine). */
+/**
+ * A paste event carrying `text` (the clipboard itself is not open to tests in every engine). Firefox empties the
+ * clipboardData of a script-made ClipboardEvent, so the event gets a stand-in with just getData.
+ */
 const paste = (page: Page, id: string, text: string) =>
   page.getByTestId(id).evaluate((el, text) => {
-    const dt = new DataTransfer();
-    dt.setData("text/plain", text);
-    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+    const e = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(e, "clipboardData", { value: { getData: (type: string) => (/^text(\/plain)?$/.test(type) ? text : "") } });
+    el.dispatchEvent(e);
   }, text);
 
 test("typing fills the boxes; Backspace, ←/→, Home/End and Delete move the caret box by box @cross", async ({ page }) => {
@@ -222,7 +225,13 @@ test("the caret blinks; reduced motion keeps it steady", async ({ page }) => {
   expect(await blink()).toEqual([]);
 });
 
-test("eight boxes fit a phone without scrolling sideways @cross", async ({ page }) => {
+test("boxes are 44px (34px small), empty or not; eight fit a phone without scrolling sideways @cross", async ({ page }) => {
+  const widths = (id: string) => page.locator(`${root(id)} .otp-slot`).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+  expect(new Set(await widths("totp"))).toEqual(new Set([44])); // empty
+  expect(new Set(await widths("readonly"))).toEqual(new Set([44])); // filled
+  expect(new Set(await widths("pin"))).toEqual(new Set([34]));
+  // The row is as wide as its boxes, not the whole Field (a click beside them is not a click on the code).
+  expect(await page.locator(root("totp")).evaluate((el) => el.getBoundingClientRect().width)).toBe(6 * 44 + 5 * 8);
   await page.setViewportSize({ width: 360, height: 740 });
   await settled(page);
   const fit = await page.locator(root("invite")).evaluate((el) => {
