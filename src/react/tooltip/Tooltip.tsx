@@ -1,4 +1,5 @@
 import { Children, cloneElement, useCallback, useEffect, useRef, type HTMLAttributes, type ReactElement, type Ref } from "react";
+import { cx } from "../internal/cx.js";
 import { focusIsQuiet } from "../internal/focus.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { mergeRefs } from "../internal/refs.js";
@@ -15,6 +16,8 @@ let tip: HTMLElement | null = null;
 let tipText: HTMLElement, tipKbd: HTMLElement, tipArrow: HTMLElement;
 let tipFor: HTMLElement | null = null;
 let shown = false, byKey = false, hiddenAt = -Infinity, openTimer = 0, closeTimer = 0, pressTimer = 0;
+// Which anchor a pending hover delay or long press belongs to, so letting go of that anchor cancels it.
+let openFor: HTMLElement | null = null, pressFor: HTMLElement | null = null;
 // Something else that answers Escape: a modal dialog, or a menu or popover (a hint popover is the bubble itself).
 const LAYERS = 'dialog:modal, [popover]:not([popover="manual"], [popover="hint"]):popover-open';
 
@@ -58,6 +61,12 @@ function bubble(): HTMLElement {
     e.preventDefault();
     e.stopPropagation();
   }, true);
+  // The pointer can move onto the bubble (to read or select it) without it closing; leaving it closes after GRACE,
+  // unless it went back to the anchor. One that came with keyboard focus stays with the focus.
+  tip.addEventListener("pointerenter", (e) => e.pointerType !== "touch" && clearTimeout(closeTimer));
+  tip.addEventListener("pointerleave", (e) => {
+    if (e.pointerType !== "touch" && shown && !byKey && !tipFor?.contains(e.relatedTarget as Node | null)) closeTimer = window.setTimeout(hide, GRACE);
+  });
   addEventListener("scroll", hide, { capture: true, passive: true });
   addEventListener("resize", hide);
   document.body.append(tip);
@@ -163,7 +172,10 @@ function enter(t: HTMLElement, key: boolean) {
   if (blocked(t) || (tipFor === t && shown)) return;
   clearTimeout(openTimer);
   if (key || warm()) want(t, key);
-  else openTimer = window.setTimeout(() => want(t, false), DELAY);
+  else {
+    openFor = t;
+    openTimer = window.setTimeout(() => want(t, false), DELAY);
+  }
 }
 
 function leave(t: HTMLElement) {
@@ -186,6 +198,7 @@ function attach(t: HTMLElement): () => void {
       clearTimeout(pressTimer);
       // A disabled tooltip leaves touch alone: no long press, so the next click and the context menu go through.
       if (off()) return;
+      pressFor = t;
       pressTimer = window.setTimeout(() => {
         if (off()) return;
         pressed = t;
@@ -216,6 +229,9 @@ function attach(t: HTMLElement): () => void {
   for (const [type, fn, capture] of on) t.addEventListener(type, fn as EventListener, capture);
   return () => {
     for (const [type, fn, capture] of on) t.removeEventListener(type, fn as EventListener, capture);
+    // A hover delay or long press still running for this anchor would show a bubble for a node that is gone.
+    if (openFor === t) clearTimeout(openTimer);
+    if (pressFor === t) clearTimeout(pressTimer);
     if (tipFor === t) hide();
     if (muted === t) muted = null;
     if (pressed === t) pressed = null;
@@ -229,7 +245,10 @@ export interface TooltipProps extends Omit<HTMLAttributes<HTMLElement>, "content
   shortcut?: string;
   /** Preferred side; it flips when that side lacks room. */
   placement?: Placement;
-  /** One element that takes a ref (a button, a link). Other props given to Tooltip are passed on to it. */
+  /**
+   * One element that takes a ref (a button, a link). Other props given to Tooltip are passed on to it, joined with its
+   * own: handlers both run (the child's first), `className` and `style` combine, anything else given here wins.
+   */
   children: ReactElement;
   ref?: Ref<HTMLElement>;
   /** Never shows (and hides if showing), e.g. where the label is already on screen. */
@@ -289,6 +308,21 @@ export function Tooltip({ content, shortcut, placement = "top", disabled, open, 
   }, [content, shortcut, placement]);
 
   const child = Children.only(children) as ReactElement<Record<string, unknown>>;
+  // Props given to Tooltip join the child's own instead of replacing them: both handlers run (the child's first),
+  // classes and styles combine.
+  const own = child.props;
+  const merged: Record<string, unknown> = { ...rest };
+  for (const [k, v] of Object.entries(rest)) {
+    const mine = own[k];
+    if (/^on[A-Z]/.test(k) && typeof v === "function" && typeof mine === "function") {
+      merged[k] = (...args: unknown[]) => {
+        mine(...args);
+        v(...args);
+      };
+    }
+  }
+  if (rest.className && own.className) merged.className = cx(own.className as string, rest.className);
+  if (rest.style && own.style) merged.style = { ...(own.style as object), ...rest.style };
   // `title` would show the browser's own tooltip on top of this one.
-  return cloneElement(child, { ...rest, title: undefined, ref: mergeRefs(child.props.ref as Ref<HTMLElement>, ref, setAnchor) });
+  return cloneElement(child, { ...merged, title: undefined, ref: mergeRefs(child.props.ref as Ref<HTMLElement>, ref, setAnchor) });
 }

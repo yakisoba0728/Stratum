@@ -64,6 +64,22 @@ test("a short grace keeps it up across a gap, then it hides", async ({ page }) =
   expect(await shown(page)).toBe(false);
 });
 
+test("the pointer can move onto the bubble and rest there (WCAG 1.4.13); leaving it closes it", async ({ page }) => {
+  await hover(page, "bold");
+  await expect.poll(() => shown(page), { timeout: 1500 }).toBe(true);
+  await settled(page);
+  const t = (await tip(page).boundingBox())!;
+  // Across the gap and onto the bubble: it takes the pointer, and stays up well past the grace.
+  await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2, { steps: 4 });
+  expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("#st-tooltip"), [t.x + t.width / 2, t.y + t.height / 2])).toBe(true);
+  await page.waitForTimeout(400);
+  expect(await shown(page)).toBe(true);
+  await page.mouse.move(5, 400);
+  await expect.poll(() => shown(page), { timeout: 1000 }).toBe(false);
+  // Closing, it no longer catches clicks.
+  expect(await tip(page).evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
+});
+
 test("warm-up: the neighbour shows at once and the bubble glides there", async ({ page }) => {
   await hover(page, "bold");
   await expect.poll(() => shown(page), { timeout: 1500 }).toBe(true);
