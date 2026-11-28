@@ -24,7 +24,10 @@ export interface TagInputProps extends Omit<ComponentProps<"input">, "value" | "
   duplicateMessage?: (tag: string) => string;
   /** Name of the chip list. */
   listLabel?: string;
-  /** Most chips. At the limit the input turns read-only (Backspace and the chips still work) and a note under it says why. */
+  /** The polite announcement of how many suggestions match; "" says nothing. */
+  statusLabel?: (count: number) => string;
+  /** Most chips. At the limit the input turns read-only (Backspace and the chips still work) and a note under it says why.
+      `readOnly` itself is different: the tags can be neither added nor removed. */
   max?: number;
   maxMessage?: (max: number) => string;
   /** Checks each new value: a string is why it is refused. The reason shows under the box like a Field error, the box
@@ -38,6 +41,7 @@ const X = (
 );
 const same = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
 const SPLIT = /[,\n\t]/;
+const defaultStatus = (n: number) => (n ? `제안 ${n}개` : "");
 
 /**
  * Several values typed as chips. Enter or a comma adds (a pasted list adds every item), Backspace in the empty input
@@ -48,12 +52,14 @@ const SPLIT = /[,\n\t]/;
 export function TagInput({
   value: valueProp, defaultValue = [], onValueChange, suggestions, required, requiredMessage = "하나 이상 입력하세요.",
   removeLabel = (t) => `${t} 삭제`, addedMessage = (t) => `${t.join(", ")} 추가함`, removedMessage = (t) => `${t} 삭제함`,
-  duplicateMessage = (t) => `${t}은(는) 이미 있습니다`, listLabel = "입력한 항목", size = "md",
+  duplicateMessage = (t) => `${t}은(는) 이미 있습니다`, listLabel = "입력한 항목", statusLabel = defaultStatus, size = "md",
   max, maxMessage = (n) => `최대 ${n}개까지 입력할 수 있습니다.`, validate,
   name, form, className, style, onKeyDown, onPaste, onBlur, ref, ...rest
 }: TagInputProps) {
   const ctx = useFieldContext();
   const field = useFieldControl({ ...rest, required });
+  // Read-only shows the tags but changes none (the browser already blocks typing).
+  const readOnly = !!rest.readOnly;
   const [tags, setTags] = useControllable(valueProp, defaultValue, onValueChange);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
@@ -169,7 +175,7 @@ export function TagInput({
     autoActivate: false,
     loadingLabel: null,
     emptyLabel: null,
-    statusLabel: (n) => (n ? `제안 ${n}개` : ""),
+    statusLabel,
     labelledBy: rest["aria-labelledby"] ?? ctx?.labelId,
     label: rest["aria-label"],
   });
@@ -188,7 +194,7 @@ export function TagInput({
       setText(add(text.split(SPLIT)).join(", "));
     } else if (locked && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
       shake(box.current); // read-only at the limit: a typed character says so
-    } else if (e.key === "Backspace" && !text && tags.length) {
+    } else if (e.key === "Backspace" && !text && tags.length && !readOnly) {
       e.preventDefault();
       remove(tags.length - 1, "input");
     } else if (e.key === "ArrowLeft" && atStart && tags.length) {
@@ -240,7 +246,7 @@ export function TagInput({
                   tabIndex={-1}
                   aria-label={removeLabel(t)}
                   title={removeLabel(t)}
-                  disabled={field.disabled}
+                  disabled={field.disabled || readOnly}
                   // A press keeps focus where it is, so a click doesn't pull focus off the input first.
                   onMouseDown={(e) => e.preventDefault()}
                   onKeyDown={(e) => chipKey(e, i)}
@@ -264,7 +270,7 @@ export function TagInput({
           required={undefined}
           aria-required={field.required || undefined}
           ref={mergeRefs(input, ref)}
-          readOnly={locked || rest.readOnly}
+          readOnly={locked || readOnly}
           aria-invalid={error ? true : field["aria-invalid"]}
           aria-describedby={cx(field["aria-describedby"], error && errorId, full && maxId) || undefined}
           value={text}
@@ -285,7 +291,7 @@ export function TagInput({
           onPaste={(e) => {
             onPaste?.(e);
             const pasted = e.clipboardData.getData("text");
-            if (e.defaultPrevented || !SPLIT.test(pasted)) return;
+            if (e.defaultPrevented || readOnly || !SPLIT.test(pasted)) return;
             e.preventDefault();
             // shortcut: the paste goes after the text already typed, not at the caret; fine for lists pasted into an empty box.
             setText(add((text + pasted).split(SPLIT)).join(", "));

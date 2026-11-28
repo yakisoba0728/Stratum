@@ -44,6 +44,8 @@ export function useListbox(c: ListboxConfig) {
   const [want, setWant] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const nav = useRef(false);
+  // The active option came from the pointer: the highlight shows without the accent ring keyboard focus gets.
+  const pointed = useRef(false);
   const hl = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const { id, panelRef, triggerRef, openRef, open } = useAnchored("start", (now) => {
@@ -72,19 +74,22 @@ export function useListbox(c: ListboxConfig) {
     }
     const el = at >= 0 && on ? document.getElementById(optionId(at)) : null;
     glide(hl.current, el, list.current);
+    hl.current?.toggleAttribute("data-kbd", !!el && !pointed.current);
   });
   useLayoutEffect(() => {
     if (nav.current && at >= 0) document.getElementById(optionId(at))?.scrollIntoView?.({ block: "nearest" });
   }, [at]);
 
   const keyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing) return;
+    // A key that ends a Hangul syllable belongs to the IME (Safari reports it as keyCode 229 instead of isComposing).
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     const isOpen = openRef.current;
     const n = enabled.length;
     const i = current ? enabled.indexOf(current) : -1;
     const go = (to: number) => {
       e.preventDefault();
       nav.current = true;
+      pointed.current = false;
       setActive(enabled[(to + n) % n]?.value ?? null);
     };
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -95,6 +100,7 @@ export function useListbox(c: ListboxConfig) {
         setWant(true);
         if (e.altKey) return;
         nav.current = true;
+        pointed.current = false;
         return setActive((enabled.find((o) => c.selected(o.value)) ?? (down ? enabled[0] : enabled.at(-1)))?.value ?? null);
       }
       if (!n) return e.preventDefault();
@@ -133,6 +139,7 @@ export function useListbox(c: ListboxConfig) {
           const v = (e.target as Element).closest<HTMLElement>("[role=option]:not([aria-disabled=true])")?.dataset.value;
           if (v !== undefined && v !== current?.value) {
             nav.current = false;
+            pointed.current = true;
             setActive(v);
           }
         }}
@@ -173,6 +180,7 @@ export function useListbox(c: ListboxConfig) {
     /** Typing starts over: no option is active (or the first, with autoActivate). */
     reset: () => {
       nav.current = false;
+      pointed.current = false;
       setActive(null);
     },
     keyDown,

@@ -34,6 +34,9 @@ interface PickerBase {
   dialogLabel?: string;
   /** Months shown side by side in the panel (one on a phone). */
   months?: number;
+  /** Accessible names of the calendar's previous and next month buttons. */
+  prevLabel?: string;
+  nextLabel?: string;
 }
 
 /** Text → day: "" for empty, null when it isn't an allowed day. */
@@ -143,8 +146,24 @@ function useTyping(input: { current: HTMLInputElement | null }, onType: (text: s
   }, [input]);
 }
 
-const openKey = (e: KeyboardEvent, setOpen: (o: boolean) => void) => {
-  if (e.altKey && e.key === "ArrowDown") {
+/**
+ * A controlled parent may refuse a typed or picked day (its `value` stays). The text then goes back to the value, so the
+ * input (which carries `name`) never shows or submits a day the parent didn't take. The returned `offer` notes each one.
+ */
+function useRefusal<T>(value: T, same: (a: T, b: T) => boolean, revert: () => void, announce: { current: boolean }) {
+  const offered = useRef<{ day: T } | null>(null);
+  useLayoutEffect(() => {
+    const o = offered.current;
+    offered.current = null;
+    if (!o || same(o.day, value)) return;
+    announce.current = false;
+    revert();
+  });
+  return (day: T) => void (offered.current = { day });
+}
+
+const openKey = (e: KeyboardEvent, setOpen: (o: boolean) => void, readOnly?: boolean) => {
+  if (e.altKey && e.key === "ArrowDown" && !readOnly) {
     e.preventDefault();
     setOpen(true);
   }
@@ -165,7 +184,7 @@ export interface DatePickerProps extends InputBase, PickerBase {
  */
 export function DatePicker({
   value: valueProp, defaultValue = "", onValueChange, min, max, isDateDisabled, locale, weekStartsOn, months, size, invalidMessage, unavailableMessage, openLabel, dialogLabel,
-  className, style, placeholder = "YYYY-MM-DD", onChange, onBlur, onKeyDown, ref, ...rest
+  prevLabel, nextLabel, className, style, placeholder = "YYYY-MM-DD", onChange, onBlur, onKeyDown, ref, ...rest
 }: DatePickerProps) {
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
@@ -184,16 +203,21 @@ export function DatePicker({
     setSeen(value);
     if (day(text) !== value) setText(value);
   }
+  const offer = useRefusal(value, (a, b) => a === b, () => setText(value), announce);
   useValidity(input, message, announce);
   useTyping(input, (t, el) => {
     el.setCustomValidity(problem(t));
     setText(t);
     const d = day(t);
-    if (d !== null && d !== value) setValue(d);
+    if (d !== null && d !== value) {
+      offer(d);
+      setValue(d);
+    }
   });
 
   const pick = (d: string) => {
     announce.current = true;
+    offer(d);
     setText(d);
     setValue(d);
     setOpen(false);
@@ -224,11 +248,11 @@ export function DatePicker({
           }}
           onKeyDown={(e) => {
             onKeyDown?.(e);
-            openKey(e, setOpen);
+            openKey(e, setOpen, rest.readOnly);
           }}
         />
       }
-      calendar={<Calendar value={value} onValueChange={pick} {...{ min, max, isDateDisabled, locale, weekStartsOn, months }} />}
+      calendar={<Calendar value={value} onValueChange={pick} {...{ min, max, isDateDisabled, locale, weekStartsOn, months, prevLabel, nextLabel }} />}
     />
   );
 }
@@ -261,7 +285,7 @@ export interface DateRangePickerProps extends Omit<InputBase, "name" | "placehol
  */
 export function DateRangePicker({
   value: valueProp, defaultValue = { start: "", end: "" }, onValueChange, min, max, isDateDisabled, locale, weekStartsOn, months, size, invalidMessage, unavailableMessage, openLabel, dialogLabel,
-  startName, endName, startLabel = "시작 날짜", endLabel = "끝 날짜", orderMessage = "끝 날짜가 시작 날짜보다 빠릅니다.", presets, presetsLabel = "빠른 선택", className, style, onBlur, onKeyDown, ref, ...rest
+  prevLabel, nextLabel, startName, endName, startLabel = "시작 날짜", endLabel = "끝 날짜", orderMessage = "끝 날짜가 시작 날짜보다 빠릅니다.", presets, presetsLabel = "빠른 선택", className, style, onBlur, onKeyDown, ref, ...rest
 }: DateRangePickerProps) {
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
@@ -286,6 +310,7 @@ export function DateRangePicker({
     setSeen(value);
     if (a !== value.start || b !== value.end) setTexts([value.start, value.end]);
   }
+  const offer = useRefusal(value, (x, y) => x.start === y.start && x.end === y.end, () => setTexts([value.start, value.end]), announce);
   useValidity(startInput, startMessage, announce);
   useValidity(endInput, endMessage, { current: false });
   useTyping(startInput, (t) => type([t, texts[1]]));
@@ -298,10 +323,14 @@ export function DateRangePicker({
     setTexts(next);
     const [s, e] = next.map(day);
     if (s === null || e === null || (s && e && e < s)) return;
-    if (s !== value.start || e !== value.end) setValue({ start: s!, end: e! });
+    if (s !== value.start || e !== value.end) {
+      offer({ start: s!, end: e! });
+      setValue({ start: s!, end: e! });
+    }
   };
   const pick = (r: DateRange) => {
     announce.current = true;
+    offer(r);
     setTexts([r.start, r.end]);
     setValue(r);
     if (r.end) setOpen(false);
@@ -319,7 +348,8 @@ export function DateRangePicker({
     "aria-label": label,
     // Its own label after the Field's: "기간 시작 날짜".
     "aria-labelledby": ctx?.labelId ? `${ctx.labelId} ${which ? endId : field.id}` : undefined,
-    "aria-invalid": rest["aria-invalid"] ?? ((!!message && (ctx ? ctx.invalid : blurred)) || undefined),
+    // A Field error marks the input it is about, or both when it is about neither (an `error` on the whole range).
+    "aria-invalid": rest["aria-invalid"] ?? ((ctx ? ctx.invalid && (!!message || (!startMessage && !endMessage)) : blurred && !!message) || undefined),
     value: texts[which],
     onChange: () => {}, // typing is handled by useTyping
     onBlur: (e: FocusEvent<HTMLInputElement>) => {
@@ -328,7 +358,7 @@ export function DateRangePicker({
     },
     onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
       onKeyDown?.(e);
-      openKey(e, setOpen);
+      openKey(e, setOpen, rest.readOnly);
     },
   });
 
@@ -356,7 +386,7 @@ export function DateRangePicker({
               ))}
             </ul>
           )}
-          <Calendar mode="range" value={value} onValueChange={pick} {...{ min, max, isDateDisabled, locale, weekStartsOn, months }} />
+          <Calendar mode="range" value={value} onValueChange={pick} {...{ min, max, isDateDisabled, locale, weekStartsOn, months, prevLabel, nextLabel }} />
         </div>
       }
     />

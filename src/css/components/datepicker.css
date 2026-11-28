@@ -31,6 +31,9 @@
 .calendar-grid td[aria-selected="true"]:not([data-range="middle"]) > .calendar-day,
 .calendar-grid td[data-preview]:is([data-range="start"], [data-range="end"]) > .calendar-day { background: var(--color-accent); color: var(--color-accent-text); font-weight: 600; }
 .calendar-grid td[aria-selected="true"]:not([data-range="middle"]) > .calendar-day:hover { background: var(--color-accent-hover); }
+/* A flush ring would vanish into the disc: a focused disc carries an inner ring in its text colour as well. */
+.calendar-grid td[aria-selected="true"]:not([data-range="middle"]) > .calendar-day:focus-visible,
+.calendar-grid td[data-preview]:is([data-range="start"], [data-range="end"]) > .calendar-day:focus-visible { box-shadow: inset 0 0 0 2px var(--color-accent-text); }
 .calendar-grid td[data-range] { --band: var(--color-accent-soft); }
 .calendar-grid td[data-preview] { --band: var(--color-accent-faint); }
 .calendar-grid td[data-range="middle"] { background-color: var(--band); }
