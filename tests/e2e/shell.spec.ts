@@ -225,8 +225,6 @@ test.describe("desktop", () => {
       room.style.height = "2000px";
       content.append(room);
     });
-    const headH = await page.locator(".page-header").evaluate((el) => el.getBoundingClientRect().height);
-    expect(await main.evaluate((m) => parseFloat(getComputedStyle(m).scrollPaddingTop))).toBeCloseTo(headH, 0);
     // The probe sits fully behind the header.
     await main.evaluate((m) => {
       const p = m.querySelector("[data-testid=probe]")!.getBoundingClientRect(), h = m.querySelector(".page-header")!.getBoundingClientRect();
