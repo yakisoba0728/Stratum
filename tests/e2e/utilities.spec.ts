@@ -29,13 +29,14 @@ test("every rule in utilities.css is listed once", async ({ page }) => {
   expect(listed.some((n) => n.includes(":"))).toBe(false);
   const flex = page.getByTestId("row").filter({ has: page.locator('[data-testid="name"]', { hasText: /^\.flex$/ }) });
   await expect(flex.locator("td").nth(1)).toHaveText("display: flex");
-  await expect(flex.locator("td").nth(2)).toHaveText("sm md lg max-sm max-md");
+  // File order, which is cascade order: max-* widest first so the narrower max-sm: wins below 640px.
+  await expect(flex.locator("td").nth(2)).toHaveText("sm md lg max-md max-sm");
 });
 
 test("the prefix table comes from the file's media queries @cross", async ({ page }) => {
   await go(page);
   const rows = page.getByTestId("media").locator("tbody tr");
-  expect(await rows.locator("td:first-child").allTextContents()).toEqual(["sm:", "md:", "lg:", "max-sm:", "max-md:"]);
+  expect(await rows.locator("td:first-child").allTextContents()).toEqual(["sm:", "md:", "lg:", "max-md:", "max-sm:"]);
   await expect(rows.first().locator("td").nth(1)).toHaveText("@media (min-width: 640px)");
 });
 
