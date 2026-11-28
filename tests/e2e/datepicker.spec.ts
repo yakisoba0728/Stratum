@@ -184,25 +184,14 @@ test("DatePicker: a browsed month stays put while the panel leaves, and the next
 });
 
 test("DatePicker: the panel fades in (sampled mid-way), never back @cross", async ({ page }) => {
-  // Motion tokens ×4: a loaded engine can drop a 180ms fade into a single frame gap.
-  await page.evaluate(() => {
-    const s = document.documentElement.style;
-    s.setProperty("--dur-fast", "480ms");
-    s.setProperty("--dur", "720ms");
-    s.setProperty("--dur-slow", "1280ms");
-  });
   const button = page.getByTestId("form").getByRole("button", { name: "달력 열기" }).first();
-  const rec = panel(page).evaluate((el) => new Promise<number[]>((done) => {
-    const out: number[] = [];
-    const tick = () => {
-      out.push(parseFloat(getComputedStyle(el).opacity));
-      if (out.length < 30 || (out.at(-1)! < 1 && out.length < 200)) requestAnimationFrame(tick);
-      else done(out);
-    };
-    requestAnimationFrame(tick);
-  }));
+  const read = () => panel(page).evaluate((el) => parseFloat(getComputedStyle(el).opacity));
+  await stretch(page);
   await button.click();
-  const opacity = await rec;
+  const opacity = await scrub(page, ".datepicker-panel", 20, read);
+  await release(page);
+  await settled(page);
+  opacity.push(await read());
   expect(opacity.some((o) => o > 0.05 && o < 0.95), JSON.stringify(opacity)).toBe(true);
   expect(opacity.at(-1)).toBe(1);
   for (let i = 1; i < opacity.length; i++) expect(opacity[i]!).toBeGreaterThanOrEqual(opacity[i - 1]! - 0.01);

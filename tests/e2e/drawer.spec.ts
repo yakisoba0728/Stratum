@@ -44,7 +44,6 @@ const now = (page: Page) =>
     const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
     return { t: 0, open: el.open ? 1 : 0, opacity: +cs.opacity, x: r.x, y: r.y, w: el.offsetWidth, h: el.offsetHeight, display: cs.display };
   });
-const settle = (page: Page) => page.waitForTimeout(700);
 
 test("slides in from the end edge; Escape closes and focus returns to the opener @cross", async ({ page }) => {
   const opener = page.getByTestId("open-end");
@@ -77,7 +76,7 @@ test("slides in from the end edge; Escape closes and focus returns to the opener
 
 test("closing slides back out at full size, without a blink or a jump", async ({ page }) => {
   await page.getByTestId("open-end").click();
-  await settle(page);
+  await settled(page);
   const before = await open(page).evaluate((el: HTMLElement) => ({ w: el.offsetWidth, h: el.offsetHeight, x: el.getBoundingClientRect().x }));
   await stretch(page);
   await page.keyboard.press("Escape");
@@ -101,7 +100,7 @@ test("closing slides back out at full size, without a blink or a jump", async ({
 
 test("at real speed the exit runs out to the edge before it is gone @chromium", async ({ page }) => {
   await page.getByTestId("open-end").click();
-  await settle(page);
+  await settled(page);
   // How the exit slide ends: run out (transitionend) or cut off when the panel is hidden (transitioncancel). Read from the
   // transition itself rather than the last painted frame, which a busy machine can leave mid-slide by skipping frames.
   await open(page).evaluate((d) => {
@@ -122,7 +121,7 @@ test("at real speed the exit runs out to the edge before it is gone @chromium", 
 test("reopening mid-close turns around from where it is @cross", async ({ page }) => {
   const opener = page.getByTestId("open-end");
   await opener.click();
-  await settle(page);
+  await settled(page);
   const from = (await now(page))!;
   await stretch(page);
   await page.keyboard.press("Escape");
@@ -147,7 +146,7 @@ test("reopening mid-close turns around from where it is @cross", async ({ page }
 test("each side attaches to its edge; size sets the width", async ({ page }) => {
   const vw = page.viewportSize()!.width, vh = page.viewportSize()!.height;
   await page.getByTestId("open-start").click();
-  await settle(page);
+  await settled(page);
   let b = (await open(page).boundingBox())!;
   expect([Math.round(b.x), Math.round(b.y), Math.round(b.height)]).toEqual([0, 0, vh]);
   expect(Math.round(b.width)).toBe(320);
@@ -155,7 +154,7 @@ test("each side attaches to its edge; size sets the width", async ({ page }) => 
   await expect(open(page)).toHaveCount(0);
 
   await page.getByTestId("open-top").click();
-  await settle(page);
+  await settled(page);
   b = (await open(page).boundingBox())!;
   expect([Math.round(b.x), Math.round(b.y), Math.round(b.width)]).toEqual([0, 0, vw]);
   expect(b.height).toBeLessThan(vh / 2); // fits its content
@@ -163,21 +162,21 @@ test("each side attaches to its edge; size sets the width", async ({ page }) => 
   await expect(open(page)).toHaveCount(0);
 
   await page.getByTestId("open-bottom").click();
-  await settle(page);
+  await settled(page);
   b = (await open(page).boundingBox())!;
   expect([Math.round(b.x), Math.round(b.y + b.height), Math.round(b.width)]).toEqual([0, vh, vw]);
   await page.keyboard.press("Escape");
   await expect(open(page)).toHaveCount(0);
 
   await page.getByTestId("open-form").click();
-  await settle(page);
+  await settled(page);
   b = (await open(page).boundingBox())!;
   expect(Math.round(b.width)).toBe(560);
 });
 
 test("a backdrop click closes; Tab stays inside @cross", async ({ page }) => {
   await page.getByTestId("open-end").click();
-  await settle(page);
+  await settled(page);
   for (let i = 0; i < 6; i++) {
     await page.keyboard.press("Tab");
     const inside = await page.evaluate(() => {
@@ -192,18 +191,18 @@ test("a backdrop click closes; Tab stays inside @cross", async ({ page }) => {
 
 test("a dialog on top takes Escape first; closing both together lets the page scroll again @cross", async ({ page }) => {
   await page.getByTestId("open-form").click();
-  await settle(page);
+  await settled(page);
   await expect(page.getByRole("textbox", { name: "제목" })).toBeFocused();
   await page.keyboard.press("Escape"); // the drawer asks first
   const confirm = page.getByRole("alertdialog", { name: "저장하지 않고 닫을까요?" });
   await expect(confirm).toBeVisible();
-  await settle(page);
+  await settled(page);
   await page.keyboard.press("Escape");
   await expect(confirm).toBeHidden();
   await expect(open(page)).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(confirm).toBeVisible();
-  await settle(page);
+  await settled(page);
   await confirm.getByRole("button", { name: "버리기" }).click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.getByTestId("log")).toHaveText("변경 내용을 버렸습니다.");
@@ -213,7 +212,7 @@ test("a dialog on top takes Escape first; closing both together lets the page sc
 
 test("a bottom drawer follows a drag on its handle: a short one springs back, a long one closes", async ({ page }) => {
   await page.getByTestId("open-bottom").click();
-  await settle(page);
+  await settled(page);
   const d = open(page);
   const top = (await d.boundingBox())!.y;
   const handle = (await d.locator(".drawer-handle").boundingBox())!;
@@ -224,7 +223,7 @@ test("a bottom drawer follows a drag on its handle: a short one springs back, a 
   expect(Math.round((await d.boundingBox())!.y - top)).toBe(30); // follows the pointer 1:1
   await page.waitForTimeout(200); // held still before letting go: not a flick
   await page.mouse.up();
-  await settle(page);
+  await settled(page);
   await expect(d).toHaveCount(1);
   expect(Math.round((await d.boundingBox())!.y)).toBe(Math.round(top));
 
@@ -239,24 +238,26 @@ test("a bottom drawer follows a drag on its handle: a short one springs back, a 
 
 test("reduced motion: no travel, only a fade", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await sample(page);
+  await stretch(page);
   await page.getByTestId("open-end").click();
-  await settle(page);
-  const s = await samples(page);
-  const final = s.at(-1)!;
-  for (const x of s.filter((v) => v.open)) expect(x.x).toBe(final.x);
+  // Frozen through what does animate (the backdrop's fade): the panel is where it ends up at every moment.
+  const s = (await scrub(page, "dialog.drawer[open]", 12, () => now(page))).filter((x) => x !== null);
+  await release(page);
+  await settled(page);
+  const final = (await now(page))!;
+  for (const x of s) expect(x.x).toBe(final.x);
   await page.keyboard.press("Escape");
   await expect(open(page)).toHaveCount(0);
 });
 
 test("no axe violations while open @chromium", async ({ page }) => {
   await page.getByTestId("open-end").click();
-  await settle(page);
+  await settled(page);
   const r = await new AxeBuilder({ page }).include("dialog.drawer[open]").analyze();
   expect(r.violations).toEqual([]);
   await page.keyboard.press("Escape");
   await page.getByTestId("open-bottom").click();
-  await settle(page);
+  await settled(page);
   const r2 = await new AxeBuilder({ page }).analyze();
   expect(r2.violations).toEqual([]);
 });

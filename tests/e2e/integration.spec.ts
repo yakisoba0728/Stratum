@@ -513,6 +513,8 @@ test("reduced motion: across the page, overlays, toasts, tabs and the selection 
 test("keyboard only: Tab walks the page in reading order with no trap, the popover lets focus out, the modal keeps it", async ({ page }) => {
   await press(page, "refresh"); // a toast, so the stack is part of the walk
   // The pointer rests on the toast: that pauses it (as it would a reader's), so a slow walk can't outlast its 5 s.
+  // Measured once it has landed: mid-rise its box is lower, and the card would rise out from under the pointer.
+  await settled(page);
   const t = (await page.locator(".toaster .toast").first().boundingBox())!;
   await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());

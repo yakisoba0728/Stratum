@@ -137,37 +137,29 @@ test("Select reopened during its close fade doesn't blink @cross", async ({ page
   const trigger = page.getByTestId("digest");
   await trigger.scrollIntoViewIfNeeded();
   const t = (await trigger.boundingBox())!;
-  const read = "[getComputedStyle(el).display, Number(getComputedStyle(el).opacity)]";
   const sel = "[data-testid=digest] ~ [role=listbox]";
-  let samples: [string, number][] = [];
-  let stayedUp = false;
-  // Close, then reopen mid-fade with raw mouse clicks. A loaded machine can outlast the 120ms fade between the clicks,
-  // so Chromium gets a few tries to land the reopen inside it.
-  for (let attempt = 0; attempt < 4 && !stayedUp; attempt++) {
-    await page.mouse.click(t.x + 20, t.y + t.height / 2);
-    await expect.poll(() => isOpen(page, "digest")).toBe(true);
-    await page.waitForTimeout(450);
-    // The close fade ×4 (480 ms): a slow, software-painted engine could otherwise finish the 120 ms fade before the
-    // reopen click lands, and a fresh open from 0 is not the blink this test looks for.
-    await page.evaluate(() => document.documentElement.style.setProperty("--dur-fast", "480ms"));
-    samples = await record<[string, number]>(page, sel, read, 900, async () => {
-      await page.mouse.click(t.x + 20, t.y + t.height / 2);
-      await page.waitForTimeout(30);
-      await page.mouse.click(t.x + 20, t.y + t.height / 2);
-    });
-    expect(await isOpen(page, "digest")).toBe(true);
-    stayedUp = samples.every(([d]) => d !== "none");
-    if (browserName !== "chromium") break;
-    await page.evaluate(() => document.documentElement.style.removeProperty("--dur-fast"));
-    if (!stayedUp) {
-      await page.keyboard.press("Escape");
-      await page.waitForTimeout(300);
-    }
-  }
+  const read = () => page.locator(sel).evaluate((el) => [getComputedStyle(el).display, Number(getComputedStyle(el).opacity)] as [string, number]);
+  await page.mouse.click(t.x + 20, t.y + t.height / 2);
+  await expect.poll(() => isOpen(page, "digest")).toBe(true);
+  await settled(page);
+  // Close, frozen early in the fade, then reopen there, with raw mouse clicks. Every token stretched alike, so the
+  // closing hold (WebKit, Firefox) still outlasts the fade, as it does at real speed.
+  await stretch(page);
+  await page.mouse.click(t.x + 20, t.y + t.height / 2);
+  const fading = await seek(page, 0.3, sel);
+  if (browserName === "chromium") expect(fading).toBeGreaterThan(0);
+  await page.mouse.click(t.x + 20, t.y + t.height / 2);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const samples = [await read()];
+  if (await seek(page, 0, sel)) samples.push(...(await scrub(page, sel, 12, read)));
+  await release(page);
+  await settled(page);
+  samples.push(await read());
+  expect(await isOpen(page, "digest")).toBe(true);
+  const stayedUp = samples.every(([d]) => d !== "none");
   if (browserName === "chromium") expect(stayedUp).toBe(true); // the engine with an exit fade must exercise the check
   if (stayedUp) {
     // A blink would drop the panel back to transparent when it reopens; it turns around from where it was instead.
-    // (A per-frame step limit is not used: on a slow host the 120 ms fade spans two or three frames.)
     expect(Math.min(...samples.map(([, o]) => o))).toBeGreaterThan(0.2);
   } else test.info().annotations.push({ type: "note", description: "listbox was hidden between close and reopen (no exit fade)" });
   await expect.poll(() => listbox(page, "digest").evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);

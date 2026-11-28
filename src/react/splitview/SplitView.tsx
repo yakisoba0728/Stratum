@@ -639,13 +639,21 @@ function SplitViewPaneFooter({ className, children, ref, ...rest }: ComponentPro
   const { asking, labels, refs } = ctx;
   const askRef = useRef<HTMLDivElement>(null);
   const first = useRef(true);
+  const morph = useRef<Animation | null>(null);
+  const publish = useRef(() => {});
   // The footer morphs between its two heights; the question rises in.
   useLayoutEffect(() => {
     const f = refs.footer.current;
     if (first.current || !f) return void (first.current = false);
     const from = refs.morphFrom.current, to = f.offsetHeight;
     refs.morphFrom.current = 0;
-    if (from && Math.abs(from - to) > 1) animateOnce(f, "morph", [{ height: `${from}px` }, { height: `${to}px` }], { duration: duration("--dur"), easing: easing("--ease-out") });
+    if (from && Math.abs(from - to) > 1) {
+      // The toasts head for where the footer lands, starting with it: chasing each frame's height would trail it by a
+      // frame or more, and over a growing footer on a slow host that is an overlap.
+      morph.current = null;
+      publish.current();
+      morph.current = animateOnce(f, "morph", [{ height: `${from}px` }, { height: `${to}px` }], { duration: duration("--dur"), easing: easing("--ease-out") });
+    }
     const g = asking ? askRef.current : f.firstElementChild;
     if (g) animateOnce(g, "enter", [{ opacity: 0, translate: `0 ${asking ? px(f, "--drop") * 0.67 : 0}px` }, { opacity: 1, translate: "0 0" }], { duration: duration("--dur"), easing: easing("--ease-out"), fill: "backwards" });
   }, [asking]);
@@ -659,17 +667,20 @@ function SplitViewPaneFooter({ className, children, ref, ...rest }: ComponentPro
     const root = document.documentElement.style;
     clearTimeout(clearSpace.current);
     const set = () => {
+      if (morph.current?.playState === "running") return; // already published where it lands
       // The pane, not the footer, reaches the bottom: on a phone the sheet keeps the safe-area inset under the footer.
       const down = (refs.pane.current ?? f).getBoundingClientRect().bottom >= innerHeight - 1;
       root.setProperty("--splitview-footer-space", `${down ? Math.max(0, innerHeight - f.getBoundingClientRect().top) : 0}px`);
     };
     set();
+    publish.current = set;
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(set) : null;
     ro?.observe(f);
     addEventListener("resize", set);
     return () => {
       ro?.disconnect();
       removeEventListener("resize", set);
+      publish.current = () => {};
       clearSpace.current = window.setTimeout(() => root.removeProperty("--splitview-footer-space"), reducedMotion() ? 0 : duration("--dur"));
     };
   }, [ctx.open]);
