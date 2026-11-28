@@ -138,13 +138,13 @@ export function Example() {
 | Menu | `Menu`(+`Item`·`Label`·`Separator`·`RadioGroup`·`RadioItem`) | 버튼마다 popover, 미끄러지는 강조, 한글 초성 찾기 |
 | Popover | `Popover` | 비모달 패널, 폰에서는 아래 시트 |
 | Tooltip | `Tooltip` | 지연·워밍업·미끄러짐, 키보드 포커스 시 바로 표시 |
-| Toast | `toast()`, `toast.promise()`, `Toaster` | 카드마다 따로 세는 시간, 마우스를 올리면 펼침·멈춤, 모달 위에 표시 |
+| Toast | `toast()`, `toast.promise()`, `Toaster` | 카드마다 따로 세는 시간, 마우스를 올리면 펼침·멈춤, 모달 위에 표시, 라이브 영역 읽기(위험은 assertive), Alt+T로 최근 알림에 포커스(`hotkey`) |
 | Tabs | `Tabs`(+`List`·`Tab`·`Panels`·`Panel`), `SegmentedControl` | 감속 밑줄, 방향 전환, 높이 따라가기 |
 | Selection | `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `Switch` | 네이티브 input 스타일링, 모두 선택 3상태 |
 | Table | `DataTable`, `SelectionBar`, `Badge` | 정렬(FLIP), 범위 선택, 고정 열, 로딩·빈 상태 |
 | Form | `Field`, `Input`, `Textarea`, `SearchInput`, `PasswordInput`, `NumberInput`, `Select`, `Fieldset`, `FormSection`, `SaveBar`, `useFormDirty` | 네이티브 제약 검사, 저장 바 |
-| Shell | `AppShell`, `Nav`(+`Brand`·`Search`·`List`·`Section`·`Item`·`Footer`·`RailToggle`), `PageHeader`, `Breadcrumb`, `PageTransition` | 레일 접기, 폰 서랍, 라우터와 무관 |
-| SplitView | `SplitView`(+`List`·`Pane`·`PaneHeader`·`PaneBody`·`PaneFooter`·`Status`), `useSplitViewNavigation` | 크기 조절, 미저장 확인, 폰에서는 전체 화면 시트 |
+| Shell | `AppShell`, `Nav`(+`Brand`·`Search`·`List`·`Section`·`Item`·`Footer`·`RailToggle`), `PageHeader`, `Breadcrumb`, `PageTransition` | 레일 접기(⌘\\ / Ctrl+\\, `shortcut={false}`로 끔), 폰 서랍, 라우터와 무관 |
+| SplitView | `SplitView`(+`List`·`Pane`·`PaneHeader`·`PaneBody`·`PaneFooter`·`Status`), `useSplitViewNavigation` | 크기 조절(끝날 때 한 번 `onSizeCommit`), 미저장 확인, J/K 이동(`shortcuts={false}`로 끔), 폰에서는 전체 화면 시트 |
 | Combobox | `Combobox` | 입력하며 걸러 고르는 단일 선택, 한글 초성·조합 중 매칭, 비동기 로딩·빈 결과, 자유 입력(`allowCustom`) |
 | CommandPalette | `CommandPalette` | ⌘K/Ctrl+K 모달, 그룹·플랫폼별 단축키·최근 항목, 검색 필터, 실행하면 닫힘 |
 | TagInput | `TagInput` | Enter/쉼표/붙여넣기로 추가, Backspace로 삭제, 칩 키보드 이동, 중복 방지, 제안 목록 |
