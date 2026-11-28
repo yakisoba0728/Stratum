@@ -133,8 +133,10 @@
    not 0.01ms, for the same reason as base.css: a transition waiting to start paints the old value for a frame or two.
    Pseudo-elements stay out of :is() (it never matches them). */
 :root[data-motion="reduce"] .dialog, :root[data-motion="reduce"] .dialog::backdrop { transition-duration: 0s; }
-/* Busy marks inside keep turning, slowed by their own CSS (the same list base.css exempts). */
-:root[data-motion="reduce"] .dialog *:not(.spinner, .progress-circle > svg, .progress[data-state="indeterminate"] > .progress-bar, .btn-spinner, .toast-spin, .savebar-spin, .combobox-spinner), :root[data-motion="reduce"] .dialog *::after { animation: none !important; }
+/* Busy marks inside keep turning, slowed by their own CSS, and [data-motion-exempt] keeps its own motion (the same list
+   base.css exempts). */
+:root[data-motion="reduce"] .dialog *:not(.spinner, .progress-circle > svg, .progress[data-state="indeterminate"] > .progress-bar, .btn-spinner, .toast-spin, .savebar-spin, .combobox-spinner, [data-motion-exempt], [data-motion-exempt] *),
+:root[data-motion="reduce"] .dialog *:not([data-motion-exempt], [data-motion-exempt] *)::after { animation: none !important; }
 :root[data-motion="reduce"] .dialog[aria-busy="true"]::before { width: 100%; animation: none; opacity: 0.6; }
 
 @keyframes dialog-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone), transparent 55%); } to { box-shadow: 0 0 0 12px color-mix(in srgb, var(--tone), transparent 100%); } }
