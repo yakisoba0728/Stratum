@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { DataTable, type Column, type RowId, type SortState } from "./DataTable.js";
 import { SelectionBar } from "./SelectionBar.js";
+import { drop, merge } from "./rows.js";
 
 type Task = { id: string; title: string; hours: number };
 const TASKS: Task[] = [
@@ -165,7 +166,87 @@ describe("DataTable", () => {
     expect(container.querySelectorAll(".data-table-skel")).toHaveLength(4);
     expect(container.querySelector(".data-table-skeleton")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("checkbox", { name: "모두 선택" })).toBeDisabled();
-    expect(container.querySelector(".data-table-empty")).toBeNull();
+    // The empty state's status region stays mounted (closed), so a load that ends empty is announced.
+    expect(container.querySelector(".data-table-empty")).toHaveAttribute("data-state", "closed");
+  });
+
+  it("announces the empty state: a status region whose content mounts afresh each time it opens", () => {
+    const { rerender, container } = render(<DataTable aria-label="할 일" columns={columns} rows={TASKS} getRowId={id} empty={<b>할 일이 없습니다</b>} />);
+    const region = container.querySelector(".data-table-empty")!;
+    expect(region).toHaveAttribute("role", "status");
+    const closedNode = region.querySelector("b");
+    rerender(<DataTable aria-label="할 일" columns={columns} rows={[]} getRowId={id} empty={<b>할 일이 없습니다</b>} />);
+    expect(screen.getByRole("status")).toHaveTextContent("할 일이 없습니다");
+    expect(region.querySelector("b")).not.toBe(closedNode); // inserted anew, so screen readers read it
+    const openNode = region.querySelector("b");
+    rerender(<DataTable aria-label="할 일" columns={columns} rows={TASKS} getRowId={id} empty={<b>할 일이 없습니다</b>} />);
+    expect(region.querySelector("b")).toBe(openNode); // kept while it fades out
+  });
+
+  it("re-sorts only when the sort, rows or the sorted column's comparator change, not for a new columns array", () => {
+    const byHours = vi.fn((a: Task, b: Task) => a.hours - b.hours);
+    const cols: Column<Task>[] = [columns[0], { ...columns[1], sort: byHours }];
+    const sort: SortState = { key: "hours", direction: "ascending" };
+    const { rerender } = render(<DataTable aria-label="할 일" columns={cols} rows={TASKS} getRowId={id} sort={sort} />);
+    expect(bodyRows()[0]).toHaveTextContent("알림 문구 수정");
+    byHours.mockClear();
+    rerender(<DataTable aria-label="할 일" columns={[...cols]} rows={TASKS} getRowId={id} sort={{ ...sort }} />);
+    expect(byHours).not.toHaveBeenCalled();
+    rerender(<DataTable aria-label="할 일" columns={cols} rows={[...TASKS]} getRowId={id} sort={sort} />);
+    expect(byHours).toHaveBeenCalled();
+  });
+
+  it("hands focus to the next row when the focused row leaves, else the one before, else the grid", () => {
+    const view = (rows: Task[]) => <DataTable aria-label="할 일" columns={columns} rows={rows} getRowId={id} selectable />;
+    const { rerender } = render(view(TASKS));
+    const rowOf = (title: string) => screen.getByText(title).closest("[role=row]") as HTMLElement;
+    act(() => rowOf("결제 오류 확인").focus());
+    rerender(view(TASKS.filter((t) => t.id !== "b")));
+    expect(document.activeElement).toBe(rowOf("알림 문구 수정"));
+    expect(rowOf("알림 문구 수정")).toHaveAttribute("aria-current", "true");
+    expect(rowOf("알림 문구 수정").tabIndex).toBe(0);
+    // A control inside the row counts too; the last row hands back to the one before it.
+    act(() => within(rowOf("파일 정리")).getByRole("checkbox").focus());
+    rerender(view(TASKS.filter((t) => t.id !== "b" && t.id !== "e")));
+    expect(document.activeElement).toBe(rowOf("배포 일정 공유"));
+    rerender(view([]));
+    expect(document.activeElement).toBe(screen.getByRole("grid"));
+    expect(screen.getByRole("grid")).toHaveAttribute("tabindex", "-1");
+    act(() => (document.activeElement as HTMLElement).blur());
+    expect(screen.getByRole("grid")).not.toHaveAttribute("tabindex"); // never a Tab stop
+  });
+
+  it("makes the scroller a named Tab stop only when nothing inside takes focus and it overflows", () => {
+    const plain: Column<Task>[] = columns.map((c) => ({ ...c, sortable: false }));
+    const { container } = render(<DataTable aria-label="할 일" columns={plain} rows={TASKS} getRowId={id} />);
+    expect(container.querySelector(".data-table")).not.toHaveAttribute("tabindex"); // jsdom lays nothing out: no overflow
+    const desc = Object.getOwnPropertyDescriptor(Element.prototype, "scrollHeight")!;
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get() { return this.classList.contains("data-table") ? 500 : 0; } });
+    try {
+      render(<DataTable aria-label="할 일" columns={plain} rows={TASKS} getRowId={id} data-testid="tall" />);
+      const tall = screen.getByTestId("tall");
+      expect(tall).toHaveAttribute("tabindex", "0");
+      expect(tall).toHaveAttribute("role", "group");
+      expect(tall).toHaveAccessibleName("할 일");
+      // Sort buttons are something to Tab to: no extra stop.
+      render(<DataTable aria-label="할 일" columns={columns} rows={TASKS} getRowId={id} data-testid="sortable" />);
+      expect(screen.getByTestId("sortable")).not.toHaveAttribute("tabindex");
+    } finally {
+      delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight; // back to Element's
+      expect(Object.getOwnPropertyDescriptor(Element.prototype, "scrollHeight")).toEqual(desc);
+    }
+  });
+
+  it("uncontrolled selection drops ids of rows that leave, and keeps ones that haven't arrived", () => {
+    const onSelectedChange = vi.fn();
+    const view = (rows: Task[]) => <DataTable aria-label="할 일" columns={columns} rows={rows} getRowId={id} defaultSelected={["a", "b", "z"]} onSelectedChange={onSelectedChange} />;
+    const { rerender } = render(view(TASKS));
+    expect(onSelectedChange).not.toHaveBeenCalled();
+    rerender(view(TASKS.filter((t) => t.id !== "b")));
+    expect([...onSelectedChange.mock.lastCall![0]]).toEqual(["a", "z"]);
+    rerender(view(TASKS));
+    expect(bodyRows()[1]).toHaveAttribute("aria-selected", "false"); // it came back unselected
+    expect(bodyRows()[0]).toHaveAttribute("aria-selected", "true");
   });
 
   it("builds the column template and pins sticky columns at cumulative offsets", () => {
@@ -198,5 +279,54 @@ describe("SelectionBar", () => {
     rerender(<SelectionBar count={0} onClear={onClear} data-testid="bar"><button>삭제</button></SelectionBar>);
     expect(bar).toHaveAttribute("data-state", "closed");
     expect(bar).toHaveTextContent("3개 선택됨");
+  });
+
+  function Card({ undo = false }: { undo?: boolean }) {
+    const [rows, setRows] = useState(TASKS);
+    const [sel, setSel] = useState<ReadonlySet<RowId>>(new Set());
+    const [done, setDone] = useState(false);
+    return (
+      <div className="data-table-card">
+        <DataTable aria-label="할 일" columns={columns} rows={rows} getRowId={id} selected={sel} onSelectedChange={setSel} />
+        <SelectionBar count={sel.size}>
+          <button onClick={() => { setRows((r) => r.filter((t) => !sel.has(t.id))); setSel(new Set()); setDone(true); }}>삭제</button>
+        </SelectionBar>
+        {undo && done && <button ref={(el) => el?.focus()}>실행 취소</button>}
+      </div>
+    );
+  }
+
+  it("hands focus to the table's current row when an action inside clears the selection", async () => {
+    render(<Card />);
+    await userEvent.click(screen.getByRole("checkbox", { name: "디자인 검토 선택" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "알림 문구 수정 선택" }));
+    await userEvent.click(screen.getByRole("button", { name: "삭제" }));
+    await act(() => Promise.resolve());
+    // "알림 문구 수정" was current and is gone: the roving stop, now the first row, takes focus.
+    expect(document.activeElement).toBe(bodyRows()[0]);
+    expect(bodyRows()[0]).toHaveTextContent("결제 오류 확인");
+  });
+
+  it("leaves focus alone when the app already moved it", async () => {
+    render(<Card undo />);
+    await userEvent.click(screen.getByRole("checkbox", { name: "디자인 검토 선택" }));
+    await userEvent.click(screen.getByRole("button", { name: "삭제" }));
+    await act(() => Promise.resolve());
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "실행 취소" }));
+  });
+});
+
+describe("table rows bookkeeping", () => {
+  const it_ = (id: string, leaving = false) => ({ id, row: id, leaving });
+  it("merge keeps leavers after the row they followed", () => {
+    const out = merge([it_("a"), it_("b"), it_("c"), it_("d")], [it_("c"), it_("a")]);
+    expect(out.map((i) => `${i.id}${i.leaving ? "-" : ""}`)).toEqual(["c", "d-", "a", "b-"]);
+    expect(merge([it_("x"), it_("a")], [it_("a")]).map((i) => i.id)).toEqual(["x", "a"]);
+  });
+  it("drop returns the same list when there is nothing to drop", () => {
+    const list = [it_("a"), it_("b", true)];
+    expect(drop(list, new Set(["a"]))).toBe(list); // "a" isn't leaving
+    expect(drop(list, new Set())).toBe(list);
+    expect(drop(list, new Set(["b"])).map((i) => i.id)).toEqual(["a"]);
   });
 });

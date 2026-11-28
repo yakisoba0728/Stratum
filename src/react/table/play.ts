@@ -1,4 +1,4 @@
-// Table motion helpers. Unlike internal/motion's animateOnce these keep their duration under reduced motion, because
+// Table helpers: motion, and a focus move. Unlike internal/motion's animateOnce these keep their duration under reduced motion, because
 // the table still fades there (only travel and size changes are dropped, and callers skip those themselves).
 import { easing } from "../internal/motion.js";
 
@@ -15,3 +15,16 @@ export function play(el: Element, id: string, keyframes: Keyframe[], options: Ke
 
 export const OUT = () => easing("--ease-out");
 export const IN = () => easing("--ease-in");
+
+/**
+ * Focuses an element that may not be focusable on its own (the grid, once the rows that held focus are gone): it takes
+ * tabindex="-1" until focus leaves it, so it never becomes a Tab stop.
+ */
+export function focusHere(el: HTMLElement | null | undefined) {
+  if (!el) return;
+  if (!el.hasAttribute("tabindex")) {
+    el.tabIndex = -1;
+    el.addEventListener("blur", () => el.removeAttribute("tabindex"), { once: true });
+  }
+  el.focus({ preventScroll: true });
+}

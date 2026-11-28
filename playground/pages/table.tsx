@@ -50,15 +50,17 @@ function Members() {
   const [undo, setUndo] = useState<{ ids: string[]; text: string } | null>(null);
   const undoTimer = useRef(0);
   const undoButton = useRef<HTMLButtonElement>(null);
+  const focusUndo = useRef(false);
 
   const q = query.trim().toLowerCase();
   const rows = useMemo(() => MEMBERS.filter((m) => !deleted.has(m.id) && (!q || m.name.includes(q) || m.email.includes(q))), [deleted, q]);
   const visibleSelected = rows.filter((m) => selected.has(m.id));
   const total = MEMBERS.length - deleted.size;
 
-  const remove = () => {
+  const remove = (fromBar: boolean) => {
     const ids = visibleSelected.map((m) => m.id);
     if (!ids.length) return;
+    focusUndo.current = fromBar;
     // Deletes made while the undo bar is still up join it, so one "실행 취소" brings them all back.
     const group = [...(undo?.ids ?? []), ...ids];
     setDeleted((d) => new Set([...d, ...ids]));
@@ -73,9 +75,11 @@ function Members() {
     setDeleted((d) => new Set([...d].filter((id) => !undo.ids.includes(id))));
     setUndo(null);
   };
-  // The selection bar closes under the focused 삭제 button; hand focus to the undo button.
+  // The selection bar closes under the focused 삭제 button; hand focus to the undo button. (Delete in the table keeps
+  // focus there: the table moves it to the next row.)
   useEffect(() => {
-    if (undo) undoButton.current?.focus();
+    if (undo && focusUndo.current) undoButton.current?.focus();
+    focusUndo.current = false;
   }, [undo]);
   useEffect(() => () => clearTimeout(undoTimer.current), []);
 
@@ -106,6 +110,12 @@ function Members() {
         onRowAction={(m) => setOpened(m.name)}
         rowLabel={(m) => m.name}
         loading={loading}
+        onKeyDown={(e) => {
+          if (e.key === "Delete" && visibleSelected.length) {
+            e.preventDefault();
+            remove(false);
+          }
+        }}
         data-testid="members-table"
         empty={
           q ? (
@@ -128,7 +138,7 @@ function Members() {
       </div>
       <SelectionBar count={visibleSelected.length} label="선택한 팀원" unit="명 선택됨" onClear={() => setSelected(new Set())} data-testid="members-selbar">
         <Button size="sm" variant="secondary">내보내기</Button>
-        <Button size="sm" variant="danger" onClick={remove} data-testid="members-delete">삭제</Button>
+        <Button size="sm" variant="danger" onClick={() => remove(true)} data-testid="members-delete">삭제</Button>
       </SelectionBar>
       <div
         role="status"
@@ -228,7 +238,7 @@ export default function TablePage() {
     <div className="grid gap-8">
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">Table</h1>
-        <p className="max-w-2xl text-text-hint">머리글을 눌러 정렬하면 행이 새 자리로 미끄러지고, 검색·삭제로 빠지는 행은 접히고 들어오는 행은 펼쳐집니다. Shift를 누른 채 체크하면 범위로 고르고, ↑·↓로 현재 행을 옮기며 Space로 고르고 Enter로 엽니다. 옆으로 밀면 첫 열과 머리글이 제자리에 남습니다.</p>
+        <p className="max-w-2xl text-text-hint">머리글을 눌러 정렬하면 행이 새 자리로 미끄러지고, 검색·삭제로 빠지는 행은 접히고 들어오는 행은 펼쳐집니다. Shift를 누른 채 체크하면 범위로 고르고, ↑·↓로 현재 행을 옮기며 Space로 고르고 Enter로 열고 Delete로 지웁니다. 옆으로 밀면 첫 열과 머리글이 제자리에 남습니다.</p>
       </header>
       <Members />
       <Payments />

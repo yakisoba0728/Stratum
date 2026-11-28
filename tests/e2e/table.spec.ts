@@ -180,6 +180,29 @@ test("arrow keys move the current row, Space selects, Enter opens", async ({ pag
   await expect(page.getByTestId("members-opened")).toHaveText(`‘${name}’ 님의 프로필을 엽니다.`);
 });
 
+// @cross: each engine drops focus out of a node turning inert in its own way (and WebKit doesn't focus clicked buttons).
+test("focus survives rows leaving: the next row takes it, and a closing selection bar hands it back to the table @cross", async ({ page }) => {
+  const original = await names(page);
+  const rows = page.locator(`${TABLE} .data-table-row`);
+  const focusedName = () => page.evaluate(() => document.activeElement?.closest(".data-table-row")?.querySelector(".data-table-cell:nth-child(2)")?.textContent ?? document.activeElement?.tagName);
+  await rows.nth(1).locator(".data-table-cell").nth(3).click();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Delete"); // the playground deletes the selection; the focused row folds away
+  await settled(page);
+  expect(await names(page)).toEqual(original.filter((_, i) => i !== 1));
+  expect(await focusedName()).toBe(original[2]);
+  await expect(rows.nth(1)).toHaveAttribute("aria-current", "true");
+  // Arrow keys carry on from there, not from the first row.
+  await page.keyboard.press("ArrowDown");
+  expect(await focusedName()).toBe(original[3]);
+  // The bar's clear button empties the selection under itself: focus goes back to the current row, not to <body>.
+  await page.keyboard.press("Space");
+  await page.getByTestId("members-selbar").getByRole("button", { name: "선택 해제" }).click();
+  await settled(page);
+  await expect(page.getByTestId("members-selbar")).toHaveAttribute("inert", "");
+  expect(await focusedName()).toBe(original[3]);
+});
+
 test("search: leaving rows fold, then the empty state fades in; loading shows a skeleton", async ({ page }) => {
   await page.getByTestId("members-search").fill("없는사람");
   const empty = page.locator(`${TABLE} .data-table-empty`);
