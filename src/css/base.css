@@ -7,8 +7,10 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-/* Korean breaks between words, not inside them; a run too long for its line (an id, a URL) still wraps. */
-:root:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+/* Korean breaks between words, not inside them; a run too long for its line (an id, a URL) still wraps.
+   break-word, not anywhere: anywhere's emergency breaks count toward min-content (CSS Text 3, overflow-wrap), so a
+   flex or grid item with keep-all text could be squeezed to one syllable per line instead of holding its words. */
+:root:lang(ko) { word-break: keep-all; overflow-wrap: break-word; }
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 ::selection { background: var(--color-selection); }
 code, kbd, samp, .mono { font-family: var(--font-mono); }
@@ -20,11 +22,20 @@ table, .mono { font-variant-numeric: tabular-nums; }
    0.01ms so animationend still fires (Field, replayClass).
    `<html data-motion="reduce">` zeroes the same distance tokens (tokens.css); each component handles its own timing for it.
    Exempt: busy indicators whose motion is the message; their own CSS slows them down instead of stopping them
-   (progress.css, button.css, toast.css, form.css, combobox.css). dialog.css and popover.css repeat this list. */
+   (progress.css, button.css, toast.css, form.css, combobox.css). dialog.css and popover.css repeat this list.
+   Exempt from the transition half only: the floating panels that keep a short opacity fade (popover.css, tooltip.css,
+   hovercard.css narrow their own transition to opacity). An !important here, in an earlier layer, would beat theirs,
+   so without this they faded under `data-motion="reduce"` but snapped under the OS setting.
+   `[data-motion-exempt]` lets an app keep its own motion for an element and everything inside it (unlayered CSS can't
+   beat an !important in a layer); the travel-distance tokens stay zero there. */
 @media (prefers-reduced-motion: reduce) {
-  *:not(.spinner, .progress-circle > svg, .progress[data-state="indeterminate"] > .progress-bar, .btn-spinner, .toast-spin, .savebar-spin, .combobox-spinner), *::before, *::after {
-    animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
-    transition-duration: 0s !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
+  :not(.spinner, .progress-circle > svg, .progress[data-state="indeterminate"] > .progress-bar, .btn-spinner, .toast-spin, .savebar-spin, .combobox-spinner, [data-motion-exempt], [data-motion-exempt] *),
+  :not([data-motion-exempt], [data-motion-exempt] *)::before, :not([data-motion-exempt], [data-motion-exempt] *)::after {
+    animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important;
+  }
+  :not(.spinner, .progress-circle > svg, .progress[data-state="indeterminate"] > .progress-bar, .btn-spinner, .toast-spin, .savebar-spin, .combobox-spinner, .menu, .popover, .tooltip, .hovercard, [data-motion-exempt], [data-motion-exempt] *),
+  :not([data-motion-exempt], [data-motion-exempt] *)::before, :not([data-motion-exempt], [data-motion-exempt] *)::after {
+    transition-duration: 0s !important; transition-delay: 0ms !important;
   }
 }
 
