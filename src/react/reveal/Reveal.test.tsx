@@ -80,7 +80,7 @@ describe("Reveal", () => {
 
   it("stagger makes a reveal-group; `as`, className, native props and the ref pass through; unmounting disconnects", () => {
     at(1200);
-    const ref = { current: null as HTMLDivElement | null };
+    const ref = { current: null as HTMLUListElement | null };
     const { unmount } = render(
       <Reveal stagger as="ul" ref={ref} className="grid" aria-label="기능" threshold={0.3} rootMargin="0px">
         <li>일정</li><li>파일</li>
@@ -111,3 +111,11 @@ describe("useReveal", () => {
     expect(s).toHaveAttribute("data-reveal", "shown");
   });
 });
+
+// Type-level (`npm run typecheck`): the ref follows `as`; the default is a div.
+void [
+  <Reveal key="a" as="ul" ref={{ current: null as HTMLUListElement | null }} />,
+  <Reveal key="b" ref={{ current: null as HTMLDivElement | null }} />,
+  // @ts-expect-error a list's ref is not a div's
+  <Reveal key="c" as="ul" ref={{ current: null as HTMLDivElement | null }} />,
+];

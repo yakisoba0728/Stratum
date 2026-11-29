@@ -1,4 +1,4 @@
-import { useCallback, type ComponentProps, type ElementType } from "react";
+import { useCallback, type ComponentProps, type ElementType, type Ref } from "react";
 import { cx } from "../internal/cx.js";
 import { reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
@@ -55,17 +55,21 @@ export function useReveal<T extends Element = HTMLElement>({ threshold, rootMarg
   return useCallback((el: T | null) => (el ? armReveal(el, { threshold, rootMargin }) : undefined), [threshold, rootMargin]);
 }
 
-export interface RevealProps extends ComponentProps<"div">, RevealOptions {
+/** The elements Reveal can render. */
+export type RevealElement = "div" | "section" | "article" | "header" | "footer" | "ul" | "ol" | "li" | "figure";
+
+/** The props of the element `as` names (its ref type too: `as="ul"` takes a Ref<HTMLUListElement>), plus Reveal's own. */
+export type RevealProps<T extends RevealElement = "div"> = Omit<ComponentProps<T>, "as"> & RevealOptions & {
   /** Play each direct child in turn (`reveal-group`, staggered by `--reveal-stagger`) instead of the block as one. */
   stagger?: boolean;
   /** The element to render. Default "div". */
-  as?: "div" | "section" | "article" | "header" | "footer" | "ul" | "ol" | "li" | "figure";
-}
+  as?: T;
+};
 
 /** A block that rises and fades in the first time it scrolls into view (see useReveal). */
-export function Reveal({ stagger, as = "div", threshold, rootMargin, className, ref, ...rest }: RevealProps) {
-  const reveal = useReveal<HTMLDivElement>({ threshold, rootMargin });
-  const merged = useMergedRefs(ref, reveal);
-  const El = as as ElementType;
+export function Reveal<T extends RevealElement = "div">({ stagger, as, threshold, rootMargin, className, ref, ...rest }: RevealProps<T>) {
+  const reveal = useReveal<Element>({ threshold, rootMargin });
+  const merged = useMergedRefs<Element>(ref as Ref<Element> | undefined, reveal);
+  const El = (as ?? "div") as ElementType;
   return <El ref={merged} className={cx(stagger ? "reveal-group" : "reveal", className)} {...rest} />;
 }
