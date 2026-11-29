@@ -7,3 +7,8 @@
   vertical-align: baseline;
 }
 .kbd-group { display: inline-flex; gap: 3px; vertical-align: baseline; font: inherit; font-family: var(--font-mono); white-space: nowrap; }
+
+/* Forced colours: the cap's fill is forced to Canvas like the text around it; an inset outline keeps it a key. */
+@media (forced-colors: active) {
+  .kbd { outline: 1px solid CanvasText; outline-offset: -1px; }
+}

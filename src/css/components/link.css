@@ -14,3 +14,11 @@
 .link:hover { color: var(--color-accent-hover); text-decoration-color: currentColor; }
 .link:active { color: var(--color-accent-active); }
 .link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* Forced colours: the system link colour in every state, also for a <button class="link">, which would otherwise take
+   the button text colour and read as plain text. The underline follows on its own; the focus ring takes the system
+   focus colour like every other ring (base.css). */
+@media (forced-colors: active) {
+  .link, .link:is(:visited, :hover, :active) { color: LinkText; }
+  .link:focus-visible { outline-color: Highlight; }
+}

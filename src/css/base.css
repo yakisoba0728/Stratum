@@ -47,3 +47,12 @@ table, .mono { font-variant-numeric: tabular-nums; }
 @keyframes st-spin { to { rotate: 360deg; } }
 @keyframes st-shake { 20% { translate: -4px 0; } 40% { translate: 4px 0; } 60% { translate: -2.4px 0; } 80% { translate: 1.6px 0; } }
 @keyframes st-tick { from { opacity: 0; translate: 0 calc(-1 * var(--rise)); } }
+
+/* Forced colours (Windows High Contrast): the system palette replaces every colour and box-shadows are dropped. The
+   focus ring above is already an outline, so it survives; it takes the system highlight colour. A selection tinted
+   with an alpha token would keep its alpha on a forced Canvas fill and vanish, so it takes the system pair too.
+   Each component file ends with its own forced-colours block. */
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+  ::selection { background: Highlight; color: HighlightText; }
+}

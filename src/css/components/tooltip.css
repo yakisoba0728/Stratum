@@ -42,3 +42,11 @@
 }
 :root[data-motion="reduce"] .tooltip { --nudge: 0px; --scale-from: 1; transition-property: opacity, display, overlay !important; transition-duration: var(--dur-fast) !important; }
 :root[data-motion="reduce"] .tooltip * { transition-duration: 0s !important; }
+
+/* Forced colours: the bubble's fill is forced to Canvas like the page and its shadow dropped, so it gets a border (only
+   in this mode); the arrow, which inherits the fill, is drawn in the text colour so it still points at the anchor. */
+@media (forced-colors: active) {
+  .tooltip { border: 1px solid CanvasText; }
+  .tooltip-arrow { background: CanvasText; }
+  .tooltip kbd { outline: 1px solid CanvasText; outline-offset: -1px; }
+}

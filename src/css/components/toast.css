@@ -82,3 +82,13 @@
 @media print {
   .toaster { display: none; }
 }
+
+/* Forced colours (Windows High Contrast): the card's edge was the --shadow-2 ring, which is dropped; it becomes a
+   border (only in this mode: the body sits on the card's bottom edge, so the border only trims 2px of its top padding).
+   The action and close buttons get a button edge like .btn, and the time line, a fill, takes the text colour. */
+@media (forced-colors: active) {
+  .toast { border: 1px solid CanvasText; }
+  .toast-action, .toast-close { border: 1px solid ButtonText; }
+  .toast-action:hover, .toast-close:hover { border-color: Highlight; }
+  .toast-time { background: CanvasText; }
+}

@@ -27,3 +27,10 @@
   border-radius: calc(var(--chip) / 2);
   font: 600 var(--text-xs) / 1 var(--font-mono); font-variant-numeric: tabular-nums;
 }
+
+/* Forced colours: the fill is forced to Canvas and the tone hairline (a box-shadow) is dropped, so a badge gets an inset
+   outline (no layout change: it sits in a line of text); the status dot, a fill, takes the text colour. */
+@media (forced-colors: active) {
+  .badge { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .badge-dot::before { background: CanvasText; }
+}

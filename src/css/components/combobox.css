@@ -74,3 +74,15 @@
 /* The loading spinner keeps turning at half speed (base.css exempts it). */
 :root[data-motion="reduce"] .combobox-spinner { animation-duration: calc(var(--dur-slow) * 6); }
 @media (prefers-reduced-motion: reduce) { .combobox-spinner { animation-duration: calc(var(--dur-slow) * 6); } }
+
+/* Forced colours: the panel's shadow ring becomes a border (only in this mode). The gliding highlight is a tint and its
+   keyboard ring a box-shadow, both lost, so the active option itself takes the system highlight, with an outline inside
+   it while the keys drive it. Disabled options are GrayText. The spinner keeps its own colours so its gap stays open. */
+@media (forced-colors: active) {
+  .combobox-list { border: 1px solid CanvasText; }
+  .combobox-option[data-active] { background: Highlight; color: HighlightText; }
+  .combobox-option[data-active] :is(svg, .combobox-option-description) { color: HighlightText; }
+  .combobox-options:has(> .combobox-hl[data-kbd]) .combobox-option[data-active] { outline: 2px solid HighlightText; outline-offset: -4px; }
+  .combobox-option[aria-disabled="true"] { color: GrayText; opacity: 1; }
+  .combobox-spinner { forced-color-adjust: none; }
+}

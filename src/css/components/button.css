@@ -57,3 +57,15 @@
 .icon-btn:not(:disabled, [aria-busy="true"]):hover, .icon-btn[aria-expanded="true"] { background: var(--color-hover); color: var(--color-text); }
 .icon-btn:is(:active, [data-pressed]):not(:disabled, [aria-busy="true"]) { background: var(--color-surface-3); scale: var(--press); transition-duration: var(--dur-fast); }
 .icon-btn:disabled { opacity: var(--disabled-opacity); cursor: default; }
+
+/* Forced colours (Windows High Contrast): the fill and shadow are gone, so every button draws an edge in the button
+   text colour and the pointer turns it to the highlight colour. Only in this mode, so the normal look never moves; the
+   box is border-box with a fixed height, so the edge narrows the inside rather than growing the button. Disabled is
+   GrayText at full opacity (dimming GrayText again leaves it unreadable). The spinner keeps its own colours: forcing
+   them would close its gap into a ring that turns unseen. */
+@media (forced-colors: active) {
+  .btn, .icon-btn { border: 1px solid ButtonText; }
+  .btn:not(:disabled, [aria-busy="true"]):hover, .icon-btn:not(:disabled, [aria-disabled="true"]):hover, .icon-btn[aria-expanded="true"] { border-color: Highlight; }
+  :is(.btn, .icon-btn):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) { border-color: GrayText; color: GrayText; opacity: 1; }
+  .btn-spinner { forced-color-adjust: none; }
+}

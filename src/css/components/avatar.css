@@ -26,3 +26,9 @@
 .avatar-group > .avatar { box-shadow: 0 0 0 2px var(--color-surface); }
 .avatar-group > .avatar + .avatar { margin-inline-start: calc(var(--avatar-size, 32px) * -0.25); }
 .avatar-more { background: var(--color-surface-2); color: var(--color-text); font-size: calc(var(--avatar-size, 32px) * 0.36); font-variant-numeric: tabular-nums; }
+
+/* Forced colours: the fill is forced to Canvas and a group's ring (a box-shadow) is dropped, so each avatar gets an
+   inset outline: initials stay inside a circle and overlapping avatars stay apart. An outline, so the image keeps its size. */
+@media (forced-colors: active) {
+  .avatar { outline: 1px solid CanvasText; outline-offset: -1px; }
+}

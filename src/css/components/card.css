@@ -45,3 +45,11 @@ button.card { font: inherit; width: 100%; }
 .card-link::after { content: ""; position: absolute; inset: 0; z-index: 0; }
 /* Other controls sit above the stretched link (0 specificity: a control that positions itself keeps its own). */
 .card-interactive :where(a, button, input, select, textarea, label, [tabindex]):where(:not(.card-link)) { position: relative; z-index: 1; }
+
+/* Forced colours (Windows High Contrast): the hairline border is forced to the text colour, so every card keeps its
+   edge without the shadow; an interactive card shows the pointer with the highlight colour on that edge, and its
+   stretched link's focus ring takes the system focus colour like every other ring (base.css). */
+@media (forced-colors: active) {
+  .card-interactive:hover { border-color: Highlight; }
+  .card-interactive:has(.card-link:focus-visible) { outline-color: Highlight; }
+}
