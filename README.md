@@ -137,40 +137,51 @@ export function Example() {
 | Dialog | `Dialog`(+`Title`·`Description`·`Body`·`Actions`·`Icon`·`Close`), `ConfirmDialog` | 네이티브 `<dialog>`, 문구 입력 확인, 비동기 작업 중 상태, 폰에서는 아래 시트 |
 | Menu | `Menu`(+`Item`·`Label`·`Separator`·`RadioGroup`·`RadioItem`) | 버튼마다 popover, 미끄러지는 강조, 한글 초성 찾기 |
 | Popover | `Popover` | 비모달 패널, 폰에서는 아래 시트 |
-| Tooltip | `Tooltip` | 지연·워밍업·미끄러짐, 키보드 포커스 시 바로 표시 |
-| Toast | `toast()`, `toast.promise()`, `Toaster` | 톤 neutral(기본)·success·info·warning·danger·loading, 카드마다 따로 세는 시간, 마우스를 올리면 펼침·멈춤, 모달 위에 표시, 라이브 영역 읽기(위험은 assertive), Alt+T로 최근 알림에 포커스(`hotkey`) |
+| Tooltip | `Tooltip` | 지연(`delay`, 기본 500ms)·워밍업·미끄러짐, 키보드 포커스 시 바로 표시, 글자 또는 ReactNode `content`(앵커의 설명은 그 글자), 모달 안에서는 말풍선도 모달 안 |
+| Toast | `toast()`, `toast.promise()`, `Toaster` | 톤 neutral(기본)·success·info·warning·danger·loading, 카드마다 따로 세는 시간, 마우스를 올리면 펼침·멈춤, 숨은 탭에서도 멈춤, 모달 위에 표시, 라이브 영역 읽기(위험은 assertive), Alt+T로 최근 알림에 포커스(`hotkey`). 톤 없는 `handle.update()`는 톤을 유지하되 loading은 neutral로 |
 | Tabs | `Tabs`(+`List`·`Tab`·`Panels`·`Panel`), `SegmentedControl` | 감속 밑줄, 방향 전환, 높이 따라가기 |
 | Selection | `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `Switch` | 네이티브 input 스타일링, 모두 선택 3상태 |
-| Table | `DataTable`, `SelectionBar`, `Badge` | 정렬(FLIP), 범위 선택, 고정 열, 로딩·빈 상태 |
-| Form | `Field`, `Input`, `Textarea`, `SearchInput`, `PasswordInput`, `NumberInput`, `Select`, `Fieldset`, `FormSection`, `SaveBar`, `useFormDirty` | 네이티브 제약 검사, 저장 바 |
-| Shell | `AppShell`, `Nav`(+`Brand`·`Search`·`List`·`Section`·`Item`·`Footer`·`RailToggle`), `PageHeader`, `Breadcrumb`, `PageTransition` | 레일 접기(⌘\\ / Ctrl+\\, `shortcut={false}`로 끔), 폰 서랍, 라우터와 무관 |
-| SplitView | `SplitView`(+`List`·`Pane`·`PaneHeader`·`PaneBody`·`PaneFooter`·`Status`), `useSplitViewNavigation` | 크기 조절(끝날 때 한 번 `onSizeCommit`), 미저장 확인, J/K 이동(`shortcuts={false}`로 끔), 폰에서는 전체 화면 시트 |
+| Table | `DataTable`, `SelectionBar`, `Badge` | 정렬(FLIP), 범위 선택, 고정 열, 로딩·빈 상태, 개수 배지 `max`("99+") |
+| Form | `Field`, `Input`, `Textarea`, `SearchInput`, `PasswordInput`, `NumberInput`, `Select`, `Fieldset`, `FormSection`, `SaveBar`, `useFormDirty` | 네이티브 제약 검사, 저장 바(⌘S·나가기 확인은 고정 막대만 기본, `docked={false}`면 켜야 함), 섹션 폭으로 쌓이는 FormSection, `.form-row`(아래), Field 밖의 SearchInput은 이름 "검색" |
+| Shell | `AppShell`, `Nav`(+`Brand`·`Search`·`List`·`Section`·`Item`·`Footer`·`RailToggle`), `PageHeader`, `Breadcrumb`, `PageTransition` | 레일 접기(⌘\\ / Ctrl+\\, `shortcut={false}`로 끔), 폰 서랍, 라우터와 무관, Nav.Search ⌘K(`shortcut={false}`로 끔: CommandPalette와 함께 쓸 때), PageHeader `level`, 페이지 안에 넣기(`embedded`, `--shell-height`) |
+| SplitView | `SplitView`(+`List`·`Pane`·`PaneHeader`·`PaneBody`·`PaneFooter`·`Status`), `useSplitViewNavigation` | 크기 조절(끝날 때 한 번 `onSizeCommit`), 미저장 확인, J/K 이동(`shortcuts={false}`로 끔), 폰에서는 전체 화면 시트(틀 안에서는 `sheet="never"`로 늘 나란히) |
 | Combobox | `Combobox` | 입력하며 걸러 고르는 단일 선택, 한글 초성·조합 중 매칭, 비동기 로딩·빈 결과, 자유 입력(`allowCustom`) |
-| CommandPalette | `CommandPalette` | ⌘K/Ctrl+K 모달, 그룹·플랫폼별 단축키·최근 항목, 검색 필터, 실행하면 닫힘 |
+| CommandPalette | `CommandPalette` | ⌘K/Ctrl+K 모달(`trigger` 버튼도), 그룹·플랫폼별 단축키·최근 항목, 검색 필터, 실행하면 닫힘 |
 | TagInput | `TagInput` | Enter/쉼표/붙여넣기로 추가, Backspace로 삭제, 칩 키보드 이동, 중복 방지, 제안 목록 |
-| DatePicker | `Calendar`, `DatePicker`, `DateRangePicker`, `parseISODate`, `toISODate` | ARIA 날짜 그리드, 범위·min/max·비활성 날짜, `Intl` 지역화, YYYY-MM-DD 직접 입력, 폰에서는 아래 시트 |
+| DatePicker | `Calendar`, `DatePicker`, `DateRangePicker`, `parseISODate`, `toISODate`, `addDays`, `addMonths`, `todayISO` | ARIA 날짜 그리드, 범위·min/max·비활성 날짜, `Intl` 지역화, YYYY-MM-DD 직접 입력, 폰에서는 아래 시트, Calendar 기본 이름 "날짜 선택"(범위 "기간 선택") |
 | Drawer | `Drawer`(+`Header`·`Title`·`Description`·`Body`·`Footer`·`Close`) | 네 방향 모달 시트(Dialog 기반), 크기 sm·md·lg·full, 아래 시트 끌어 닫기 |
 | ContextMenu | `ContextMenu`(+`Item`·`Label`·`Separator`·`RadioGroup`·`RadioItem`) | 오른쪽 클릭·길게 누르기·Shift+F10, 포인터 위치, 가장자리 뒤집기 |
 | HoverCard | `HoverCard` | 지연 미리보기 카드, 카드로 옮겨도 유지, 키보드 포커스로 열림, 터치 무시 |
 | Accordion | `Accordion`(+`Item`·`Trigger`·`Content`), `Disclosure` | 하나만·여러 개 열기, ↑/↓·Home/End, 높이가 현재 위치에서 이어짐, `<details name>` CSS만 버전 |
 | Avatar | `Avatar`, `AvatarGroup` | 이미지 실패 시 이니셜, sm·md·lg·xl, 겹침과 +N |
-| Skeleton | `Skeleton` | text·rect·circle, 화면 전체가 맞춰 반짝임, 동작 줄이기에서 정지 |
-| Progress | `Progress`, `Spinner` | 선형·원형, 확정·불확정, progressbar aria |
-| Pagination | `Pagination`, `pageItems` | 말줄임, 칸 수 고정, 폰에서 "3 / 18" |
-| EmptyState | `EmptyState` | 아이콘·제목·설명·동작 슬롯 |
+| Skeleton | `Skeleton` | text·rect·circle, Avatar 크기 `size`(sm·md·lg·xl), 화면 전체가 맞춰 반짝임, 동작 줄이기에서 정지 |
+| Progress | `Progress`, `Spinner` | 선형·원형(Spinner와 같은 `size`), 확정·불확정, progressbar aria |
+| Pagination | `Pagination`, `pageItems` | 말줄임, 칸 수 고정, 폰에서 "3 / 18", 링크 모드(`getHref`: `onPageChange`를 함께 주면 그냥 클릭은 앱이 옮기고 Ctrl/⌘·가운데 클릭만 새 탭) |
+| EmptyState | `EmptyState` | 아이콘·제목·설명·동작 슬롯, 제목을 제목 요소로(`level`) |
 | Slider | `Slider` | 네이티브 range 기반, 단일·범위, 트랙 클릭 시 미끄러짐, 값 말풍선, 눈금, 폼 제출 |
 | FileUpload | `FileUpload`, `acceptsFile`, `formatBytes` | 드롭존(클릭·키보드·드래그), 형식·크기·개수 검증, 파일 목록(진행률·오류·재시도 슬롯) |
-| Alert | `Alert`(+`Title`·`Description`·`Actions`) | 페이지 안 안내, neutral·info·success·warning·danger, 톤별 아이콘(`icon={null}`로 숨김), 동작 슬롯, 닫기(`onDismiss`), 알림 역할은 `live`로만 |
+| Alert | `Alert`(+`Title`·`Description`·`Actions`) | 페이지 안 안내, neutral·info·success·warning·danger, 톤별 아이콘(`icon={null}`로 숨김), 동작 슬롯, 닫기(`onDismiss`), 알림 역할은 `live`로만, 제목 수준 `level` |
 | Card | `Card`(+`Header`·`Title`·`Description`·`Body`·`Footer`) | outline·elevated, 여백 none·sm·md·lg, 그냥 상자로도, `interactive` + `.card-link`로 카드 전체가 링크 |
-| Separator | `Separator` | 가로·세로 1px 선, 기본은 장식(`role="none"`), `decorative={false}`면 `role="separator"` |
+| Separator | `Separator` | 가로·세로 1px 선(`<span>`이라 문단 안에도), 기본은 장식(`role="none"`), `decorative={false}`면 `role="separator"` |
 | Kbd | `Kbd` | 키 모양 `<kbd>`, `keys="Mod+K"`는 Mac에서 ⌘·그 밖에서 Ctrl(서버 렌더는 Ctrl 뒤 보정) |
 | Link | CSS `.link` | 본문 속 링크: 강조색, 밑줄 간격, 포인터 위 진해짐, 키보드 포커스 링 (`<a>`·`<button>` 모두) |
 | OtpInput | `OtpInput`, `cleanOtp` | 인증 코드 칸(네이티브 input 하나: 붙여넣기·문자 자동 완성 `one-time-code`·IME·폼 제출), 숫자·영숫자, 전각 숫자 정리, 가리기, Field 연동 |
 | RelativeTime | `RelativeTime`, `formatRelative`, `formatAbsolute` | `<time>`에 "방금·3분 전·어제", 제목에 전체 날짜, 기준 넘으면 날짜로, 타이머 하나로 갱신, 하이드레이션 안전(`now`), `formatRelative`는 서버에서도 |
 
-하위 부품은 점 접근(`Tabs.List`)과 이름 있는 export(`TabsList`, `MenuItem`, `NavItem`, `AccordionItem`, `PopoverClose`, `BreadcrumbItem`, `ContextMenuItem` 등) 둘 다 됩니다. Next.js 서버 컴포넌트에서는 이름 있는 export를 쓰세요(점 접근은 클라이언트 경계를 넘지 못합니다). `"use client"`는 React를 쓰는 모듈에만 붙어서, `formatBytes`·`pageItems`·`toISODate`·`parseISODate`·`reducedMotion` 같은 순수 함수는 서버에서도 부를 수 있습니다.
+하위 부품은 점 접근(`Tabs.List`)과 이름 있는 export(`TabsList`, `MenuItem`, `NavItem`, `AccordionItem`, `PopoverClose`, `BreadcrumbItem`, `ContextMenuItem` 등) 둘 다 됩니다. Next.js 서버 컴포넌트에서는 이름 있는 export를 쓰세요(점 접근은 클라이언트 경계를 넘지 못합니다). `"use client"`는 React를 쓰는 모듈에만 붙어서, `formatBytes`·`pageItems`·`toISODate`·`parseISODate`·`addDays`·`addMonths`·`reducedMotion` 같은 순수 함수는 서버에서도 부를 수 있습니다(`todayISO`는 서버의 시간대를 따르니 브라우저에서 부르세요).
 
-오버레이(Dialog·Drawer·Popover·Menu·ContextMenu·Tooltip·HoverCard·CommandPalette)와 입력 팝업(Select·Combobox·DatePicker·DateRangePicker)은 모두 `open`·`defaultOpen`·`onOpenChange`로 제어와 비제어를 함께 지원합니다. Dialog·Drawer·Popover·Menu는 `trigger`(요소 또는 렌더 함수)를 받으면 상태 없이도 열립니다.
+오버레이(Dialog·Drawer·Popover·Menu·ContextMenu·Tooltip·HoverCard·CommandPalette)와 입력 팝업(Select·Combobox·DatePicker·DateRangePicker)은 모두 `open`·`defaultOpen`·`onOpenChange`로 제어와 비제어를 함께 지원합니다. Dialog·Drawer·Popover·Menu·CommandPalette는 `trigger`(요소 또는 렌더 함수)를 받으면 상태 없이도 열립니다.
+
+- **트리거는 진짜 버튼으로:** `trigger`에는 `<button>`(또는 `Button`·`IconButton`)을 줍니다. 받은 props(`aria-expanded`·`aria-controls`, Popover·Menu는 `popovertarget`)와 Enter·Space·포커스를 버튼이 처리하므로, `<div onClick>`이나 `<a>`로는 키보드로 열리지 않거나 popovertarget이 동작하지 않습니다. 렌더 함수라면 받은 props를 버튼에 펼칩니다.
+- **`dismissible={false}`와 비제어 `trigger`:** Dialog·Drawer는 Esc·배경·닫기 버튼을 모두 거절하므로, 상태 없이 `trigger`로만 연 대화상자는 닫을 길이 없습니다. 작업 중에만 막을 때도 `open`·`onOpenChange`로 제어하고, 끝나면 `open`을 false로 둡니다.
+
+Tooltip `content`는 보통 짧은 글자입니다. ReactNode를 주면 말풍선에 그대로 그리고, 앵커의 설명(aria-describedby)은 그 내용의 글자입니다. 그래서 글 없는 아이콘이나 누를 수 있는 것은 넣지 않습니다(말풍선은 포커스를 받지 않습니다). `open`으로 제어하는 툴팁은 스크롤·blur·Esc에 숨으면 `onOpenChange(false)`로 알리고, 부모가 `open`을 그대로 두면 다시 뜹니다.
+
+### 폼 배치
+
+- `FormSection`은 왼쪽에 제목·설명, 오른쪽에 칸을 둡니다. 화면 폭이 아니라 섹션 자신의 폭을 보고, 내용이 약 650px보다 좁으면(AppShell 안, 대화상자 안) 칸이 제목 아래로 내려갑니다.
+- `.form-row`는 칸 여럿을 한 줄에 둡니다. 칸마다 160px 이상이면 나란히, 모자라면 다음 줄로 넘깁니다(`grid-template-columns: repeat(auto-fit, minmax(160px, 1fr))`, 간격 20px·16px). 예: `<div className="form-row"><Field label="시">…</Field><Field label="우편번호">…</Field></div>`.
+- `SaveBar`는 기본으로 화면 아래에 붙고(`docked`), 그때만 ⌘S/Ctrl+S와 나가기 전 확인(`warnOnUnload`)이 기본으로 켜집니다. 자리에 놓는 `docked={false}` 막대는 둘 다 꺼져 있고 `shortcut`·`warnOnUnload`로 켭니다. 붙은 막대가 둘 이상이어도 토스트는 가장 높은 막대 위로 뜹니다.
 
 강제 색상 모드(Windows 고대비)에서는 가장자리·선택·현재·포커스가 시스템 색 테두리와 Highlight로 그려집니다.
 
@@ -207,9 +218,9 @@ npm run size       # Button 하나만 import한 번들과 전체 번들 크기 �
 - RTL 레이아웃, 가상 스크롤, 서버 정렬(DataTable은 늘 받은 행을 직접 정렬합니다)은 아직 없습니다.
 - 실제 터치 기기와 스크린리더 낭독은 직접 확인하지 않았습니다. 자동 테스트와 axe 검사만 했습니다.
 - WebKit·Firefox는 `overlay` 전환이 없어 React 컴포넌트(Dialog·Popover·Menu)가 퇴장을 대신 붙잡아 보여 줍니다. CSS만 쓰는 경우, `<form method="dialog">`로 닫는 경우, 그 밖의 팝오버 기반 부품(Select 목록 등)은 여전히 바로 사라집니다. 이 엔진에서 닫히는 Popover·Menu는 잠시 top layer 밖에 그려지고, 휴대폰 시트의 배경막은 그림자로 대신합니다.
-- HoverCard 안의 버튼·링크는 포인터로만 쓸 수 있습니다(Tab으로 카드 안에 들어가지 못합니다).
 - CSS만 쓰는 `<details name>` Accordion은 Chromium에서만 높이가 움직입니다. WebKit·Firefox에서는 바로 열리고 닫힙니다.
 - 유틸리티에는 임의값과 상태 변형(`hover:` 등)이 없고, 반응형 접두사는 레이아웃 계열에만 있습니다.
+- AppShell(서랍)·SplitView(시트)의 900px, FormSection 여백의 760px 기준은 화면 폭입니다. 페이지 안에 넣은 셸은 `embedded`, 틀 안의 SplitView는 `sheet="never"`를 씁니다.
 - `data-theme`은 `<html>`에서만 동작합니다. 한 영역만 다른 테마로 보이려면 그 요소에 `color-scheme: dark`를 거는 방법이 있지만(플레이그라운드 "테마" 페이지의 미리보기), body에 붙는 Toaster는 따라오지 않습니다.
 
 ## 라이선스
