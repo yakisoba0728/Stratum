@@ -35,4 +35,5 @@ export * from "./otpinput/index.js";
 export * from "./relativetime/index.js";
 export * from "./reveal/index.js";
 export * from "./topnav/index.js";
+export * from "./footer/index.js";
 export { reducedMotion, duration, easing } from "./internal/motion.js";

@@ -318,8 +318,19 @@ const topNavNamed = (
     <S.TopNavActions><Button href="/app" disabled>열기</Button><Button href="/app" loading>여는 중</Button></S.TopNavActions>
   </S.TopNav>
 );
+const footer = (
+  <S.Footer>
+    <S.FooterColumns>
+      <div className="footer-brand"><p>일정과 파일을 한곳에서.</p></div>
+      <S.FooterColumn title="제품" links={[{ label: "기능", href: "/features" }, { label: "요금", href: "/pricing", props: { "aria-current": "page" } }]} />
+      <S.FooterColumn title="회사" level={3}><S.FooterLink href="/about">소개</S.FooterLink></S.FooterColumn>
+    </S.FooterColumns>
+    <S.FooterBottom><p>© 2026 스트라텀</p></S.FooterBottom>
+  </S.Footer>
+);
 Object.assign(cases, {
   Reveal: [<S.Reveal>나타나는 내용</S.Reveal>, <S.Reveal stagger as="ul" threshold={0.3}><li>일정</li><li>파일</li></S.Reveal>],
   useReveal: [<Hook use={() => S.useReveal()} />],
   TopNav: topNav, TopNavBrand: [topNavNamed], TopNavLinks: [topNavNamed], TopNavLink: [topNavNamed], TopNavGroup: [topNavNamed], TopNavActions: [topNavNamed],
+  Footer: [footer], FooterColumns: [footer], FooterColumn: [footer], FooterLink: [footer], FooterBottom: [footer],
 } satisfies Record<string, ReactElement[]>);

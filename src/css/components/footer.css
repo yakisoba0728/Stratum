@@ -1,0 +1,36 @@
+/* Footer: footer.footer > .footer-inner.container > .footer-columns (> .footer-brand + nav.footer-column (>
+   .footer-column-title + ul.footer-links > li > a.footer-link)) + .footer-bottom (> copyright + ul.footer-legal).
+   Columns wrap: each takes at least 120px, the brand blurb twice that; two to a row on a phone. Links are in the hint
+   colour and turn to the text colour, underlined, under the pointer. */
+.footer {
+  padding-block: clamp(40px, 24px + 3vw, 64px) 32px;
+  border-block-start: 1px solid var(--color-line);
+  font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-text-hint);
+}
+.footer-inner { display: grid; gap: clamp(32px, 16px + 3vw, 48px); }
+.footer-columns { display: flex; flex-wrap: wrap; gap: 32px; }
+.footer-columns > * { flex: 1 1 120px; min-width: 0; }
+.footer-columns > .footer-brand { flex: 2 1 240px; max-width: 360px; }
+.footer-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.footer-brand p { margin: 0; text-wrap: pretty; }
+.footer-column-title { margin: 0 0 12px; font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 600; color: var(--color-text); }
+.footer-links { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.footer-link, .footer-legal a {
+  border-radius: var(--radius-xs); color: var(--color-text-hint);
+  text-decoration-line: none; text-decoration-thickness: 1px; text-underline-offset: 3px;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.footer-link:hover, .footer-legal a:hover { color: var(--color-text); text-decoration-line: underline; }
+.footer-link[aria-current="page"] { color: var(--color-text); }
+.footer-bottom {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
+  padding-block-start: 24px; border-block-start: 1px solid var(--color-line);
+}
+.footer-bottom > p { margin: 0; }
+.footer-legal { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
+
+/* Forced colours (Windows High Contrast): the hairlines are forced to the text colour on their own and the links take the
+   system link colour; the hover underline is what marks the link under the pointer, so it stays. */
+@media (forced-colors: active) {
+  .footer-link:hover, .footer-legal a:hover { text-decoration-color: Highlight; }
+}
