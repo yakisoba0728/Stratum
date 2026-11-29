@@ -263,3 +263,18 @@ test("no axe violations @chromium", async ({ page }) => {
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
 });
 
+test("landing page (all blocks together): no axe violations, and the reveal leaves nothing hidden once scrolled through @chromium", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#landing");
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('[data-reveal="hidden"]').first()).toBeAttached();
+  // Scroll to the bottom in steps, as a reader would.
+  // (A frame or two at each step: the observer reports once per frame, and a block skipped between frames stays hidden
+  // until it is scrolled back to.)
+  for (let y = 0; y < 8000; y += 400) await page.evaluate((y) => new Promise((r) => { scrollTo(0, y); requestAnimationFrame(() => requestAnimationFrame(r)); }), y);
+  await expect(page.locator('[data-reveal="hidden"]')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  const r = await new AxeBuilder({ page }).include("main").analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+});
