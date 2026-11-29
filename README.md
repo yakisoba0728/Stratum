@@ -353,7 +353,7 @@ npm run size       # Button 하나만 import한 번들과 전체 번들 크기 �
 
 ## 알려진 한계
 
-- RTL 레이아웃, 가상 스크롤은 아직 없습니다. DataTable의 열 순서 바꾸기·펼치는 행도 아직 없습니다.
+- 가상 스크롤은 아직 없습니다(RTL은 `dir="rtl"`로 지원). DataTable의 열 순서 바꾸기·펼치는 행도 아직 없습니다.
 - 실제 터치 기기와 스크린리더 낭독은 직접 확인하지 않았습니다. 자동 테스트와 axe 검사만 했습니다.
 - WebKit·Firefox는 `overlay` 전환이 없어 React 컴포넌트(Dialog·Popover·Menu)가 퇴장을 대신 붙잡아 보여 줍니다. CSS만 쓰는 경우, `<form method="dialog">`로 닫는 경우, 그 밖의 팝오버 기반 부품(Select 목록 등)은 여전히 바로 사라집니다. 이 엔진에서 닫히는 Popover·Menu는 잠시 top layer 밖에 그려지고, 휴대폰 시트의 배경막은 그림자로 대신합니다.
 - CSS만 쓰는 `<details name>` Accordion은 Chromium에서만 높이가 움직입니다. WebKit·Firefox에서는 바로 열리고 닫힙니다.
