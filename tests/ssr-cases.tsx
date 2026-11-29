@@ -86,7 +86,7 @@ const NavigationHook = () =>(useSplitViewNavigation(rows, rows[0], () => {}), nu
 
 // One case per export; overlays are rendered both closed and open, sub-parts inside their parents.
 export const cases: Record<string, ReactElement[]> = {
-  Badge: [<Badge tone="success">완료</Badge>],
+  Badge: [<Badge tone="success">완료</Badge>, <Badge count max={99}>{120}</Badge>],
   Button: [<Button>저장</Button>, <Button loading>저장</Button>],
   IconButton: [<IconButton label="새로 고침" icon={<svg aria-hidden />} />],
   Dialog: [false, true].map((open) => (
@@ -125,9 +125,12 @@ export const cases: Record<string, ReactElement[]> = {
   Popover: [false, true].map((open) => (
     <Popover trigger={<Button>필터</Button>} title="필터" content="내용" footer={<Popover.Close><Button>닫기</Button></Popover.Close>} defaultOpen={open} />
   )),
-  Tooltip: [false, true].map((open) => (
-    <Tooltip content="새로 고침" shortcut="R" defaultOpen={open}><Button>새로 고침</Button></Tooltip>
-  )),
+  Tooltip: [
+    ...[false, true].map((open) => (
+      <Tooltip content="새로 고침" shortcut="R" defaultOpen={open}><Button>새로 고침</Button></Tooltip>
+    )),
+    <Tooltip content={<><b>3명</b>이 보고 있습니다</>} delay={200}><Button>공유</Button></Tooltip>,
+  ],
   Toaster: [<Toaster />],
   Tabs: [
     <Tabs defaultValue="a">
@@ -157,7 +160,7 @@ export const cases: Record<string, ReactElement[]> = {
   FormSection: [<FormSection title="프로필" description="공개 정보"><Input /></FormSection>],
   Input: [<Input prefix="₩" suffix="원" />],
   Textarea: [<Textarea limit={100} defaultValue="메모" />],
-  SearchInput: [<SearchInput shortcut defaultValue="회의" />],
+  SearchInput: [<SearchInput shortcut defaultValue="회의" />, <SearchInput readOnly defaultValue="고정" />],
   PasswordInput: [<PasswordInput />],
   NumberInput: [<NumberInput min={0} max={10} defaultValue={3} />],
   Select: [<Select aria-label="지역" placeholder="선택" options={[{ value: "seoul", label: "서울" }, { value: "busan", label: "부산" }]} />],
@@ -182,12 +185,16 @@ export const cases: Record<string, ReactElement[]> = {
       <PageHeader title="프로젝트" description="모든 프로젝트" breadcrumb={<Breadcrumb><Breadcrumb.Item href="/">홈</Breadcrumb.Item><Breadcrumb.Item current>프로젝트</Breadcrumb.Item></Breadcrumb>} actions={<Button>새로 만들기</Button>} />
       <PageTransition page="projects">내용</PageTransition>
     </AppShell>
-  )),
+  )).concat(
+    <AppShell embedded sidebar={<Nav aria-label="미리보기"><Nav.Search shortcut={false} /><Nav.List><Nav.Item label="홈" href="/" current /></Nav.List></Nav>}>
+      <PageHeader title="미리보기" level={2} />
+    </AppShell>,
+  ),
   Nav: [<Nav aria-label="메인"><Nav.List><Nav.Item label="팀원" href="/members" /></Nav.List></Nav>],
-  PageHeader: [<PageHeader title="결제" />],
+  PageHeader: [<PageHeader title="결제" />, <PageHeader title="알림 설정" level={2} description="새 댓글과 일정 변경을 받는 방법입니다." />],
   Breadcrumb: [<Breadcrumb><Breadcrumb.Item href="/">홈</Breadcrumb.Item></Breadcrumb>],
   PageTransition: [<PageTransition page={1}>내용</PageTransition>],
-  SplitView: [split(false), split(true)],
+  SplitView: [split(false), split(true), <SplitView sheet="never" defaultOpen><SplitViewList>목록</SplitViewList><SplitViewPane aria-label="상세">내용</SplitViewPane></SplitView>],
   SplitViewList: [split(true)],
   SplitViewPane: [split(true)],
   SplitViewPaneHeader: [split(true)],
@@ -199,11 +206,14 @@ export const cases: Record<string, ReactElement[]> = {
   useFieldContext: [<Field label="이름"><Hook use={useFieldContext} /></Field>],
   useFormDirty: [<Hook use={() => useFormDirty({ name: "" })} />],
   Combobox: [<Combobox aria-label="도시" options={[{ value: "seoul", label: "서울" }, { value: "busan", label: "부산" }]} defaultValue="seoul" />, <Combobox multiple aria-label="팀" options={[{ value: "a", label: "기획", group: "제품" }, { value: "b", label: "디자인", group: "제품" }]} defaultValue={["a"]} name="team" />],
-  CommandPalette: [false, true].map((open) => (
-    <CommandPalette open={open} onOpenChange={() => {}} items={[{ id: "new", label: "일정 추가", group: "만들기", shortcut: "Mod+N", onSelect: () => {} }]} />
-  )),
+  CommandPalette: [
+    ...[false, true].map((open) => (
+      <CommandPalette open={open} onOpenChange={() => {}} items={[{ id: "new", label: "일정 추가", group: "만들기", shortcut: "Mod+N", onSelect: () => {} }]} />
+    )),
+    <CommandPalette trigger={<Button>명령</Button>} items={[{ id: "new", label: "일정 추가" }]} />,
+  ],
   TagInput: [<TagInput aria-label="라벨" defaultValue={["디자인", "긴급"]} suggestions={["번역", "사진"]} />],
-  Calendar: [<Calendar aria-label="회의 날짜" defaultValue="2026-11-23" />, <Calendar mode="range" aria-label="기간" defaultValue={{ start: "2026-11-02", end: "2026-11-05" }} />],
+  Calendar: [<Calendar defaultValue="2026-11-23" />, <Calendar aria-label="회의 날짜" defaultValue="2026-11-23" />, <Calendar mode="range" aria-label="기간" defaultValue={{ start: "2026-11-02", end: "2026-11-05" }} />],
   DatePicker: [<Field label="마감일"><DatePicker defaultValue="2026-11-23" /></Field>],
   DateRangePicker: [<DateRangePicker startLabel="체크인" endLabel="체크아웃" />],
   Drawer: [false, true].map((open) => (
@@ -231,11 +241,11 @@ export const cases: Record<string, ReactElement[]> = {
   ],
   Avatar: [<Avatar name="김민수" />, <Avatar name="이서연" src="/a.png" size="lg" />],
   AvatarGroup: [<AvatarGroup max={2} aria-label="참여자"><Avatar name="가" /><Avatar name="나" /><Avatar name="다" /></AvatarGroup>],
-  Skeleton: [<Skeleton />, <Skeleton variant="circle" />],
-  Progress: [<Progress aria-label="업로드" value={40} />, <Progress aria-label="로딩" />],
+  Skeleton: [<Skeleton />, <Skeleton variant="circle" />, <Skeleton variant="circle" size="lg" />],
+  Progress: [<Progress aria-label="업로드" value={40} />, <Progress aria-label="로딩" />, <Progress variant="circle" size="sm" value={60} />],
   Spinner: [<Spinner />],
   Pagination: [<Pagination aria-label="페이지" count={20} defaultPage={5} />],
-  EmptyState: [<EmptyState title="아직 파일이 없습니다" description="파일을 올려 보세요." actions={<Button>업로드</Button>} />],
+  EmptyState: [<EmptyState title="아직 파일이 없습니다" description="파일을 올려 보세요." actions={<Button>업로드</Button>} />, <EmptyState level={3} title="일정이 없습니다" />],
   Slider: [<Slider aria-label="음량" defaultValue={40} />, <Slider aria-label="가격" defaultValue={[10, 60]} />],
   FileUpload: [<FileUpload aria-label="첨부" multiple hint="10MB까지" />],
   TabsList: [tabsNamed], TabsTab: [tabsNamed], TabsPanels: [tabsNamed], TabsPanel: [tabsNamed],
