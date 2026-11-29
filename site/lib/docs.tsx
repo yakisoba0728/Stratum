@@ -74,7 +74,7 @@ function ControlInput({ name, control, value, onChange }: { name: string; contro
 export function Section({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="grid min-w-0 gap-4">
+    <section aria-labelledby={id} className="site-section grid min-w-0 gap-4">
       <header className="grid gap-1">
         <h2 id={id} className="text-title font-semibold">{title}</h2>
         {description && <p className="text-text-hint">{description}</p>}
@@ -142,7 +142,7 @@ export function Example({ title, description, code, stage = "center", stageClass
   return (
     <article aria-labelledby={id} className="grid min-w-0 gap-3">
       <header className="grid gap-1">
-        <h3 id={id} className="font-semibold">{title}</h3>
+        <h3 id={id} className="text-md font-semibold">{title}</h3>
         {description && <p className="text-sm text-text-hint">{description}</p>}
       </header>
       <div className="site-example">
@@ -172,10 +172,12 @@ export interface PropRow {
 export function PropsTable({ title, rows, note }: { title: string; rows: PropRow[]; note?: ReactNode }) {
   const id = useId();
   return (
-    <div className="grid min-w-0 gap-2">
-      <h3 id={id} className="font-mono text-sm font-semibold">{title}</h3>
+    <div className="site-props-block grid min-w-0 gap-2">
+      <h3 id={id} className="site-props-title">{title}</h3>
       {note && <p className="text-sm text-text-hint">{note}</p>}
       <table className="site-props" aria-labelledby={id}>
+        {/* Fixed shares, so every table on a page lines its columns up. */}
+        <colgroup><col className="site-props-name" /><col className="site-props-type" /><col className="site-props-default" /><col /></colgroup>
         <thead>
           <tr><th scope="col">이름</th><th scope="col">타입</th><th scope="col">기본값</th><th scope="col">설명</th></tr>
         </thead>
