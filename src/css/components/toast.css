@@ -3,15 +3,24 @@
    heights and positions, never line breaks. Cards are bottom-anchored and placed with translate/scale by the React
    host; entering and leaving use `transform`, so the two compose. */
 /* A bar docked at the bottom (a SaveBar, an open SplitView pane footer) publishes its top edge, measured from the
-   viewport bottom, on :root; the stack then sits 12px above it instead of over its buttons. */
+   viewport bottom, on :root; the stack then sits 12px above it instead of over its buttons.
+   Placement, set on :root (or any ancestor of <body>), lengths with a unit:
+   --toaster-inset-inline-start / --toaster-inset-inline-end (default 0px): room kept free at each inline edge (a sidebar);
+     the stack is centred in what is left, and narrows to fit it. Logical, so in RTL the start is the right edge.
+   --toaster-offset (default 24px): the gap under the stack (the safe-area inset is added). */
 .toaster {
-  position: fixed; inset: auto auto max(calc(24px + env(safe-area-inset-bottom, 0px)), calc(var(--savebar-space, 0px) + 12px), calc(var(--splitview-footer-space, 0px) + 12px)) 50%;
+  --toaster-start: var(--toaster-inset-inline-start, 0px);
+  --toaster-end: var(--toaster-inset-inline-end, 0px);
+  position: fixed;
+  inset: auto auto max(calc(var(--toaster-offset, 24px) + env(safe-area-inset-bottom, 0px)), calc(var(--savebar-space, 0px) + 12px), calc(var(--splitview-footer-space, 0px) + 12px)) calc(50% + (var(--toaster-start) - var(--toaster-end)) / 2);
   z-index: var(--z-toast);
-  width: min(var(--toast-w), 100vw - 32px); height: 0; margin: 0; padding: 0; border: 0;
+  width: min(var(--toast-w), 100vw - 32px - var(--toaster-start) - var(--toaster-end)); height: 0; margin: 0; padding: 0; border: 0;
   overflow: visible; background: none; color: inherit; translate: -50% 0;
   pointer-events: none;
   transition: height var(--dur-slow) var(--ease-emph), bottom var(--dur-slow) var(--ease-emph);
 }
+/* The centre is placed with `left` (the -50% translate centres the band on it), so RTL swaps which inset moves it. */
+.toaster:dir(rtl) { left: calc(50% + (var(--toaster-end) - var(--toaster-start)) / 2); }
 .toaster[data-expanded] { pointer-events: auto; }
 /* The live regions messages are written into for screen readers; never seen. */
 .toaster-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

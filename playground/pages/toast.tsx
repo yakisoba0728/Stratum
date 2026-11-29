@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../../src/react/button";
 import { Toaster, toast } from "../../src/react/toast";
 import { registerModal } from "../../src/react/internal/layers";
@@ -75,7 +75,30 @@ export default function ToastPage() {
           <Button data-testid="close-modal" onClick={() => dialog.current!.close()}>닫기</Button>
         </div>
       </dialog>
+      <SidebarRoom />
       <Toaster />
     </div>
+  );
+}
+
+/** --toaster-inset-inline-start on :root: the stack is centred in the room beside a 240px sidebar (and narrows to it). */
+function SidebarRoom() {
+  const [room, setRoom] = useState(false);
+  useEffect(() => {
+    if (!room) return;
+    const root = document.documentElement.style;
+    root.setProperty("--toaster-inset-inline-start", "240px");
+    return () => void root.removeProperty("--toaster-inset-inline-start");
+  }, [room]);
+  return (
+    <section className="grid gap-2" aria-labelledby="toast-room-h">
+      <h2 id="toast-room-h" className="text-title font-semibold">사이드바 옆에 띄우기</h2>
+      <p className="text-sm text-text-hint">
+        <code>:root</code>에 <code>--toaster-inset-inline-start</code>(또는 <code>-end</code>)를 주면 그만큼 비운 자리의 가운데에 쌓입니다. <code>--toaster-offset</code>은 아래 간격입니다.
+      </p>
+      <Button variant="secondary" className="justify-self-start" aria-pressed={room} data-testid="toast-room" onClick={() => setRoom((r) => !r)}>
+        {room ? "240px 비움 끄기" : "왼쪽 240px 비우기"}
+      </Button>
+    </section>
   );
 }

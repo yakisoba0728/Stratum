@@ -444,3 +444,36 @@ for (const how of ["media", "attr"] as const) {
     await expectSlowSpin(page, ".toast-spin", () => press(page, "promise"));
   });
 }
+
+test("--toaster-inset-inline-start/-end centre the stack in the room beside a sidebar (mirrored in RTL); --toaster-offset lifts it @chromium", async ({ page }) => {
+  const place = () => page.evaluate(() => {
+    const r = document.querySelector(".toaster")!.getBoundingClientRect();
+    return { mid: r.left + r.width / 2, left: r.left, right: r.right, bottom: r.bottom, vw: document.documentElement.clientWidth, vh: innerHeight };
+  });
+  const near = (got: number, want: number) => expect(Math.abs(got - want), `${got} ≈ ${want}`).toBeLessThanOrEqual(1);
+  const set = (vars: Record<string, string>) => page.evaluate((v) => { for (const [k, x] of Object.entries(v)) document.documentElement.style.setProperty(k, x); }, vars);
+  await set({ "--toaster-inset-inline-start": "240px" });
+  await press(page, "saved");
+  await expect(live(page)).toHaveCount(1);
+  let p = await place();
+  near(p.mid, (p.vw + 240) / 2);
+  near(p.bottom, p.vh - 24);
+  // Both edges: centred between them. A larger offset raises the stack.
+  await set({ "--toaster-inset-inline-end": "100px", "--toaster-offset": "64px" });
+  p = await place();
+  near(p.mid, (240 + p.vw - 100) / 2);
+  near(p.bottom, p.vh - 64);
+  // Narrow: the band shrinks to the room left, never under the sidebar.
+  await page.setViewportSize({ width: 560, height: 800 });
+  p = await place();
+  expect(p.left).toBeGreaterThanOrEqual(240 - 1);
+  expect(p.right).toBeLessThanOrEqual(p.vw - 100 + 1);
+  // RTL: the start inset is the right edge.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/?dir=rtl#toast");
+  await set({ "--toaster-inset-inline-start": "240px" });
+  await press(page, "saved");
+  await expect(live(page)).toHaveCount(1);
+  p = await place();
+  near(p.mid, (p.vw - 240) / 2);
+});
