@@ -120,6 +120,18 @@ test("separator: horizontal spans its container, vertical the height of its row;
   await expect(v).toHaveAttribute("aria-orientation", "vertical");
 });
 
+test("separator inside a paragraph: still in the <p>, vertical stands in the line, horizontal breaks it", async ({ page }) => {
+  const p = page.getByTestId("sep-paragraph");
+  // A <div> would have closed the paragraph in the parser; a <span> stays inside it.
+  expect(await p.evaluate((el) => [...el.querySelectorAll(".separator")].every((s) => s.tagName === "SPAN" && s.parentElement === el))).toBe(true);
+  const pb = await box(p), v = await box(page.getByTestId("sep-inline-v")), h = await box(page.getByTestId("sep-inline-h"));
+  expect(v.width).toBe(1);
+  expect(v.height).toBeGreaterThanOrEqual(12);
+  expect(v.y).toBeLessThan(h.y); // on the first line
+  expect(h.height).toBe(1);
+  expect(h.width).toBeCloseTo(pb.width, 0);
+});
+
 test("kbd: Mod reads Ctrl off Apple platforms; one cap per key, styled like CommandPalette's", async ({ page }) => {
   const k = page.getByTestId("kbd-mod-k");
   await expect(k.locator("kbd")).toHaveText(["Ctrl", "K"]);

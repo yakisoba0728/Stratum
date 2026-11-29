@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { Separator } from "./index.js";
 
@@ -11,6 +11,19 @@ describe("Separator", () => {
     expect(s).toHaveAttribute("data-orientation", "horizontal");
     expect(s).not.toHaveAttribute("aria-orientation");
     expect(screen.queryByRole("separator")).toBeNull();
+  });
+
+  it("is a <span>, so it can sit in a paragraph without breaking the HTML (no hydration warning)", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      render(<p data-testid="p">요금제<Separator orientation="vertical" data-testid="v" />연간 결제<Separator data-testid="h" /></p>);
+      expect(screen.getByTestId("v").tagName).toBe("SPAN");
+      expect(screen.getByTestId("h").tagName).toBe("SPAN");
+      expect(screen.getByTestId("p")).toContainElement(screen.getByTestId("h"));
+      expect(errors).not.toHaveBeenCalled(); // React warns about a <div> in a <p>
+    } finally {
+      errors.mockRestore();
+    }
   });
 
   it("is a separator with its orientation when not decorative", () => {

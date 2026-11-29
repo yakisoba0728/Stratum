@@ -1,8 +1,10 @@
 /* Separator: a 1px hairline in --color-line. Horizontal fills its line; vertical stretches to the height of its flex
-   row (1em at least). No margin of its own: spacing comes from the parent's gap or the utilities. */
+   row (1em at least), or stands 1em tall in a line of text. A <span>, so it is valid inside phrasing content (a <p>);
+   the display makes it a block (horizontal) or an inline block (vertical). No margin of its own: spacing comes from
+   the parent's gap or the utilities. */
 .separator { flex: none; border: 0; background: var(--color-line); }
-.separator[data-orientation="horizontal"] { height: 1px; align-self: stretch; }
-.separator[data-orientation="vertical"] { width: 1px; min-height: 1em; align-self: stretch; }
+.separator[data-orientation="horizontal"] { display: block; height: 1px; align-self: stretch; }
+.separator[data-orientation="vertical"] { display: inline-block; width: 1px; min-height: 1em; align-self: stretch; vertical-align: middle; }
 
 /* Forced colours: the line is a translucent fill, forced to Canvas on Canvas; it takes the text colour. */
 @media (forced-colors: active) {

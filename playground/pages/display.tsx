@@ -205,6 +205,15 @@ export default function DisplayPage() {
           <button type="button" className="link" data-testid="link-button">영수증 다시 보내기</button>로 받을 수 있습니다.
         </p>
       </section>
+
+      <section className="grid gap-4" aria-labelledby="sep-inline-h">
+        <h2 id="sep-inline-h" className="text-title font-semibold">문단 안의 Separator</h2>
+        <p className="text-sm" data-testid="sep-paragraph">
+          Team 요금제 <Separator orientation="vertical" className="mx-2" data-testid="sep-inline-v" /> 좌석 24개 <Separator orientation="vertical" className="mx-2" /> 연간 결제
+          <Separator className="my-2" data-testid="sep-inline-h" />
+          다음 결제일은 12월 1일입니다.
+        </p>
+      </section>
     </div>
   );
 }
