@@ -93,12 +93,12 @@ OS의 "동작 줄이기"(`prefers-reduced-motion: reduce`)에서는 이동·확�
 | 클래스 | 내용 |
 | --- | --- |
 | `.container`(`-sm\|md\|lg\|full`) | 가운데 정렬, 최대 폭(기본 1200px, 720·960·1440px, 또는 `--container-w`)과 좌우 여백 16·24·32px(640·1024px부터) |
-| `.section`(`-sm\|lg`), `.section-header`(`-start`) > `.section-title` + `.section-description` | 띠 사이 세로 간격(화면에 따라 56→96px), 띠 머리(가운데 또는 시작 쪽) |
+| `.section`(`-sm\|lg`), `.section-header`(`-start`) > `.section-title` + `.section-description` | 띠 사이 세로 간격(화면에 따라 56→96px), 띠 머리(가운데 또는 시작 쪽). `.section`은 inline-size 컨테이너(이름 `section`, 아래 "좁은 틀 안에서") |
 | `.eyebrow`(`-pill`) | 제목 위 작은 강조색 라벨(라틴 문자는 대문자) |
 | `.hero`(`.hero-split`) > `.hero-content`(> `.eyebrow` + `.hero-title` + `.hero-lead` + `.hero-actions`) + `.hero-media` | 가운데 정렬 히어로, 또는 1024px부터 글·미디어 나란히. 폰에서는 버튼이 한 줄씩 꽉 참 |
 | `.feature-grid`(`-2\|3\|4`) > `.feature`(`.feature-card`) > `.icon-tile`(`-sm\|lg\|solid`) + `.feature-title` + `.feature-description` | 기능 격자(맞는 만큼 또는 고정 열 수), 안의 svg 크기를 맞추는 아이콘 타일 |
-| `.bento`(`-3`) > `.bento-cell`(`.bento-wide\|tall\|lg`, `.bento-cell-accent`) | 크기가 다른 카드 격자(1·2·4열), 자리가 있을 때만 두 칸 차지 |
-| `.cta-band`(`-split\|accent`) > `.cta-band-content` + `.cta-band-actions` | 마무리 행동 유도 띠. `accent`는 강조색으로 채우고 버튼을 반전 |
+| `.bento`(`-3`) > `.bento-cell`(`.bento-wide\|tall\|lg`, `.bento-cell-accent`, `.bento-cell-top`) | 크기가 다른 카드 격자(1·2·4열), 자리가 있을 때만 두 칸 차지. `.bento-cell-media`는 칸 아래에 붙고, `.bento-cell-top` 칸에서는 글 바로 아래 |
+| `.cta-band`(`-split\|accent`) > `.cta-band-content` + `.cta-band-actions` | 마무리 행동 유도 띠. `accent`는 강조색으로 채우고 버튼을 반전(다크 테마에서는 눈부시지 않게 짙은 강조색 혼합 + 글자색, 대비 7:1 이상) |
 | `ul.logo-cloud` > `li` | 고객·협력사 로고 줄(28px, 힌트 색, 이미지는 흑백) |
 | `.media`(`-contain\|elevated`) + `aspect-video\|square\|4/3` | 둥근 틀에 꽉 차는 이미지·동영상·iframe, 가장자리 선 |
 | `.table`(`-zebra\|hover\|compact`), `.table-num`, `.table-wrap` | 정적 표(비교표, props 표). 넓으면 `.table-wrap`(가로 스크롤, `tabindex="0"`·`role="region"`·이름) |
@@ -129,7 +129,11 @@ OS의 "동작 줄이기"(`prefers-reduced-motion: reduce`)에서는 이동·확�
 </PricingTable>
 ```
 
-- `TopNav.Links`는 `TopNav`의 직접 자식이어야 합니다(좁은 화면의 서랍에 같은 링크를 다시 그립니다). 접히는 너비는 `collapse="sm|md|lg"`(기본 md, 768px). `TopNav.Group`의 항목은 메뉴 항목(버튼)이라 `onNavigate`(기본 `location.assign`)로 이동합니다.
+- `TopNav.Links`는 `TopNav`의 직접 자식이어야 합니다(좁은 화면의 서랍에 같은 링크를 다시 그립니다). 접히는 너비는 `collapse="sm|md|lg"`(기본 md, 768px)이고 기준은 화면 폭입니다. 틀·미리보기 안의 막대는 `collapseOn="container"`로 막대 자신의 폭을 따르게 합니다(`data-collapse-on="container"`, 막대가 inline-size 컨테이너가 됨). `TopNav.Group`의 항목은 메뉴 항목(버튼)이라 `onNavigate`(기본 `location.assign`)로 이동합니다.
+- TopNav 배경은 `--topnav-bg`(기본 `--color-bg`)입니다. 흰 랜딩 페이지에 맞추려면 막대나 그 조상에 `--topnav-bg: var(--color-surface)`를 둡니다. 스크롤되면 같은 색의 80%로 비칩니다.
+- `data-scrolled`는 페이지와 가장 가까운 스크롤 조상(overflow-y auto·scroll) 둘 다 따릅니다. 막대가 스크롤 영역 밖에 있으면(막대 아래의 본문 칸만 스크롤) `scrollTarget`에 그 요소나 ref를 줍니다.
+- **좁은 틀 안에서(컨테이너 쿼리):** 블록의 열 수(`.hero-split`, `.feature-grid-2|3|4`, `.bento`, `.cta-band-split`, 폰의 세로 버튼)는 화면 폭 미디어 쿼리에 더해 가장 가까운 쿼리 컨테이너의 폭으로도 줄어듭니다. `.section`이 처음부터 컨테이너이고, 문서 미리보기·옆 칸처럼 다른 틀은 `container-type: inline-size`를 주면 됩니다. 줄어들기만 하므로 컨테이너가 없으면 예전과 같고, 기준은 화면 기준에서 `.container`의 좌우 여백을 뺀 값(960·720·592px)이라 전체 폭 `.section.container` 안에서는 같은 화면 폭에서 바뀝니다. `.logo-cloud`는 원래 자기 폭으로 줄바꿈합니다.
+  - 주의: inline-size 컨테이너는 내용으로 폭을 정하지 않으므로, 내용 폭에 맞추는 부모(inline-block, float, 너비 없는 absolute, flex 가로 줄의 항목, 항목을 가운데 정렬하는 grid) 안의 `.section`은 여백만 남고 납작해집니다. 그런 곳에서는 `width: 100%` 등으로 폭을 줍니다. 이름 없는 `@container` 쿼리를 쓰는 앱 CSS도 이제 `.section`을 가장 가까운 컨테이너로 볼 수 있습니다.
 - `.container`와 `.table`은 Tailwind에도 같은 이름이 있습니다(함께 쓰면 겹칩니다).
 
 ### Tailwind와 함께 써야 한다면
@@ -184,13 +188,13 @@ export function Example() {
 | Menu | `Menu`(+`Item`·`Label`·`Separator`·`RadioGroup`·`RadioItem`) | 버튼마다 popover, 미끄러지는 강조, 한글 초성 찾기 |
 | Popover | `Popover` | 비모달 패널, 폰에서는 아래 시트 |
 | Tooltip | `Tooltip` | 지연(`delay`, 기본 500ms)·워밍업·미끄러짐, 키보드 포커스 시 바로 표시, 글자 또는 ReactNode `content`(앵커의 설명은 그 글자), 모달 안에서는 말풍선도 모달 안 |
-| Toast | `toast()`, `toast.promise()`, `Toaster` | 톤 neutral(기본)·success·info·warning·danger·loading, 카드마다 따로 세는 시간, 마우스를 올리면 펼침·멈춤, 숨은 탭에서도 멈춤, 모달 위에 표시, 라이브 영역 읽기(위험은 assertive), Alt+T로 최근 알림에 포커스(`hotkey`). 톤 없는 `handle.update()`는 톤을 유지하되 loading은 neutral로 |
+| Toast | `toast()`, `toast.promise()`, `Toaster` | 톤 neutral(기본)·success·info·warning·danger·loading, 카드마다 따로 세는 시간, 마우스를 올리면 펼침·멈춤, 숨은 탭에서도 멈춤, 모달 위에 표시, 라이브 영역 읽기(위험은 assertive), Alt+T로 최근 알림에 포커스(`hotkey`). 톤 없는 `handle.update()`는 톤을 유지하되 loading은 neutral로. 위치는 `:root`의 CSS 변수로: `--toaster-inset-inline-start`·`--toaster-inset-inline-end`(사이드바만큼 비운 자리의 가운데에 쌓이고 그 폭에 맞게 좁아짐, RTL에서는 시작이 오른쪽), `--toaster-offset`(아래 간격, 기본 24px). 단위 있는 길이로 줍니다 |
 | Tabs | `Tabs`(+`List`·`Tab`·`Panels`·`Panel`), `SegmentedControl` | 감속 밑줄, 방향 전환, 높이 따라가기, 세로 탭(`orientation="vertical"`: ↑/↓, 표시선이 세로로), 수동 활성화(`activation="manual"`: 화살표는 포커스만, Enter/Space로 선택), 넘친 줄의 스크롤 버튼(`List scrollButtons`, 포인터 전용), 링크 탭(`List links` + `Tab href`, 라우터는 `renderLink`: tablist가 아닌 `<nav>`의 링크, 현재 페이지 `aria-current="page"`) |
 | Selection | `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `Switch` | 네이티브 input 스타일링, 모두 선택 3상태 |
 | Table | `DataTable`(+`ColumnsMenu`), `DataTableColumnsMenu`, `SelectionBar`, `Badge` | 정렬(FLIP), 서버 정렬(`manualSort`), 열 표시(`columnVisibility` + "열 표시" 메뉴), 열 크기 조절(끌기·키보드, 끝날 때 한 번 `onColumnSizeChange`), 범위 선택, 고정 열, 로딩·빈 상태, 개수 배지 `max`("99+") (아래 "표") |
 | Form | `Field`, `Form`, `FormValidationContext`, `Input`, `Textarea`, `SearchInput`, `PasswordInput`, `NumberInput`, `Select`, `Fieldset`, `FormSection`, `SaveBar`, `useFormDirty` | 네이티브 제약 검사, Field `validate`, 서버 오류 `validationErrors`(아래 "폼 검증"), 저장 바(⌘S·나가기 확인은 고정 막대만 기본, `docked={false}`면 켜야 함), 섹션 폭으로 쌓이는 FormSection, `.form-row`(아래), Field 밖의 SearchInput은 이름 "검색" |
 | Shell | `AppShell`, `Nav`(+`Brand`·`Search`·`List`·`Section`·`Item`·`Footer`·`RailToggle`), `PageHeader`, `Breadcrumb`, `PageTransition` | 레일 접기(⌘\\ / Ctrl+\\, `shortcut={false}`로 끔), 폰 서랍, 라우터와 무관, Nav.Search ⌘K(`shortcut={false}`로 끔: CommandPalette와 함께 쓸 때), PageHeader `level`, 페이지 안에 넣기(`embedded`, `--shell-height`) |
-| SplitView | `SplitView`(+`List`·`Pane`·`PaneHeader`·`PaneBody`·`PaneFooter`·`Status`), `useSplitViewNavigation` | 크기 조절(끝날 때 한 번 `onSizeCommit`), 미저장 확인, J/K 이동(`shortcuts={false}`로 끔), 폰에서는 전체 화면 시트(틀 안에서는 `sheet="never"`로 늘 나란히) |
+| SplitView | `SplitView`(+`List`·`Pane`·`PaneHeader`·`PaneBody`·`PaneFooter`·`Status`), `useSplitViewNavigation` | 크기 조절(끝날 때 한 번 `onSizeCommit`), 미저장 확인, J/K 이동(`shortcuts={false}`로 끔), 폰에서는 전체 화면 시트(틀 안에서는 `sheet="never"`로 늘 나란히). 목록은 320px을 지키되 800px보다 좁은 틀에서는 40%만 지키고 상세가 나머지 60%까지 받음(`minSize`도 그 안으로 양보) |
 | Combobox | `Combobox` | 입력하며 걸러 고르는 단일 선택, 한글 초성·조합 중 매칭, 비동기 로딩·빈 결과, 자유 입력(`allowCustom`) |
 | CommandPalette | `CommandPalette`, 타입 `CommandFilter`·`CommandSearchContext` | ⌘K/Ctrl+K 모달(`trigger` 버튼도), 그룹·플랫폼별 단축키·최근 항목(하위 페이지의 항목도), 검색 필터, 실행하면 닫힘. 하위 페이지(`children`: 입력 앞에 경로 칩과 뒤로 버튼, 빈 입력에서 Backspace·Esc로 뒤로), 사용자 점수 함수(`filter`, `false`면 받은 순서 그대로), 제어형 검색어(`search`·`onSearchChange`), 불러오는 줄(`loading`·`loadingLabel`), 비동기 결과(`onSearch(검색어, { page, signal })`: 입력이 멈춘 뒤 `searchDelay`, 새 검색이 이전 것을 취소, 결과는 맞는 항목 뒤에) |
 | TagInput | `TagInput` | Enter/쉼표/붙여넣기로 추가, Backspace로 삭제, 칩 키보드 이동, 중복 방지, 제안 목록 |
@@ -202,7 +206,7 @@ export function Example() {
 | Avatar | `Avatar`, `AvatarGroup` | 이미지 실패 시 이니셜, sm·md·lg·xl, 겹침과 +N |
 | Skeleton | `Skeleton` | text·rect·circle, Avatar 크기 `size`(sm·md·lg·xl), 화면 전체가 맞춰 반짝임, 동작 줄이기에서 정지 |
 | Progress | `Progress`, `Spinner` | 선형·원형(Spinner와 같은 `size`), 확정·불확정, progressbar aria |
-| Pagination | `Pagination`, `pageItems` | 말줄임, 칸 수 고정, 폰에서 "3 / 18", 링크 모드(`getHref`: `onPageChange`를 함께 주면 그냥 클릭은 앱이 옮기고 Ctrl/⌘·가운데 클릭만 새 탭) |
+| Pagination | `Pagination`, `pageItems` | 말줄임, 칸 수 고정, 폰에서 "3 / 18", 링크 모드(`getHref`: `onPageChange`를 함께 주면 그냥 클릭은 앱이 옮기고 Ctrl/⌘·가운데 클릭만 새 탭). `renderItem`에는 늘 `href`가 옴: 끝의 비활성 화살표도 지금 페이지 주소 + `aria-disabled="true"`이고 클릭(가운데 클릭 포함)은 막힘. 그래서 `({ href, ...props }) => <Link to={href} {...props} />`처럼 `href`가 꼭 필요한 라우터 Link도 그대로 씀 |
 | EmptyState | `EmptyState` | 아이콘·제목·설명·동작 슬롯, 제목을 제목 요소로(`level`) |
 | Slider | `Slider` | 네이티브 range 기반, 단일·범위, 트랙 클릭 시 미끄러짐, 값 말풍선, 눈금, 폼 제출 |
 | FileUpload | `FileUpload`, `acceptsFile`, `formatBytes` | 드롭존(클릭·키보드·드래그), 형식·크기·개수 검증, 파일 목록(진행률·오류·재시도 슬롯) |
@@ -213,7 +217,7 @@ export function Example() {
 | Link | CSS `.link` | 본문 속 링크: 강조색, 밑줄 간격, 포인터 위 진해짐, 키보드 포커스 링 (`<a>`·`<button>` 모두) |
 | OtpInput | `OtpInput`, `cleanOtp` | 인증 코드 칸(네이티브 input 하나: 붙여넣기·문자 자동 완성 `one-time-code`·IME·폼 제출), 숫자·영숫자, 전각 숫자 정리, 가리기, Field 연동 |
 | RelativeTime | `RelativeTime`, `formatRelative`, `formatAbsolute` | `<time>`에 "방금·3분 전·어제", 제목에 전체 날짜, 기준 넘으면 날짜로, 타이머 하나로 갱신, 하이드레이션 안전(`now`), `formatRelative`는 서버에서도 |
-| TopNav | `TopNav`(+`Brand`·`Links`·`Link`·`Group`·`Actions`) | 사이트 위쪽 막대: 위에 붙음(`--z-sticky`), 스크롤되면 반투명 흐림(`data-scrolled`), 현재 링크 `aria-current`, 좁은 화면에서 메뉴 버튼 + Drawer(같은 링크), 묶은 링크는 Menu, 라우터 링크(`renderLink`) |
+| TopNav | `TopNav`(+`Brand`·`Links`·`Link`·`Group`·`Actions`) | 사이트 위쪽 막대: 위에 붙음(`--z-sticky`), 배경 `--topnav-bg`, 스크롤되면 반투명 흐림(`data-scrolled`: 페이지와 가장 가까운 스크롤 조상, 또는 `scrollTarget`), 현재 링크 `aria-current`, 좁은 화면에서 메뉴 버튼 + Drawer(같은 링크, 기준은 화면 폭 또는 `collapseOn="container"`면 막대 폭), 묶은 링크는 Menu, 라우터 링크(`renderLink`) |
 | Footer | `Footer`(+`Columns`·`Column`·`Link`·`Bottom`) | `<footer>`, 제목으로 이름 붙은 nav 열, 브랜드 소개(`.footer-brand`), 아래 줄(저작권·약관) |
 | PricingTable | `PricingTable`(+`Plan`), `PricingPlan` | 요금제 카드 목록, 포함·제외 기능, 추천 배지, 월간·연간 전환(`billing`·`onBillingChange`), 카드 사이 가격·버튼 줄 맞춤 |
 | Testimonial | `Testimonial` | 고객 후기 `figure`(인용·사진·이름·역할), 여러 개는 CSS `.testimonial-grid` |
@@ -225,7 +229,7 @@ export function Example() {
 | AnimatedNumber | `AnimatedNumber` | `Intl.NumberFormat`(`locale`·`format`), 자리마다 굴러감(`roll`) 또는 세어 올라감(`count`), 보조 기술과 복사에는 최종값만, 서버 렌더는 최종값(하이드레이션 일치), 동작 줄이기에서는 바로 바뀜 |
 | Listbox | `Listbox` | 늘 펼쳐진 선택 목록(APG listbox), Tab 정거장 하나와 roving focus, 하나(화살표를 따라 선택)·여러 개(`selectionMode="multiple"`: Space 켜고 끄기, Shift+화살표로 넓히기, Ctrl/⌘+A), 한글 초성 찾기, Select와 같은 옵션(그룹·설명·아이콘·비활성), 가로(`orientation`), Field 연동, 폼 제출(`name`)·초기화, 옮기기 목록의 바탕 |
 | Meter | `Meter`, `meterTone` | `role="meter"` + `aria-valuetext`, `low`·`high`·`optimum`(HTML `<meter>` 규칙)으로 success·warning·danger, 막대·원형(Progress와 같은 모양), 이름·값 글자, `meterTone`은 서버에서도 |
-| Clipboard | `CopyButton`, `CodeBlock`, `copyText`, CSS `.code` | 클립보드 API(안 되면 copy 명령), 아이콘이 체크로 바뀌었다 돌아옴, 결과·실패를 polite 라이브 영역으로(이름은 그대로), 아이콘만·글자 모양. 코드 블록은 제목·언어·모서리 복사·줄 번호(복사·선택 안 됨)·줄바꿈·`maxHeight`, 의존성 없는 색칠(tsx·ts·js·css·sh·json·html, 색은 블록의 `--code-*` 변수), 넘치면 이름 있는 포커스 영역. 본문 속 코드는 `.code` |
+| Clipboard | `CopyButton`, `CodeBlock`, `copyText`, CSS `.code` | 클립보드 API(안 되면 copy 명령), 아이콘이 체크로 바뀌었다 돌아옴, 결과·실패를 polite 라이브 영역으로(이름은 그대로), 아이콘만·글자 모양. 코드 블록은 제목·언어·모서리 복사·줄 번호(복사·선택 안 됨)·줄바꿈·`maxHeight`, 의존성 없는 색칠(tsx·ts·js·css·sh·json·html, 색은 블록의 `--code-*` 변수: 기본은 키워드·태그 강조색, 문자열 초록, 숫자 주황, 주석·속성 힌트색, 이름은 글자색. 빨강은 오류용으로 남김. 두 테마 모두 블록 배경 대비 4.5:1 이상), 넘치면 이름 있는 포커스 영역. 본문 속 코드는 `.code` |
 | Toggle | `Toggle`, `ToggleGroup`(+`Item`) | 눌린 상태가 남는 버튼(`aria-pressed`), 아이콘만·글자, md·sm·xs. 묶음은 하나(눌린 배경이 미끄러짐, `deselectable`)·여러 개, Tab 정거장 하나에 화살표(RTL 반대)·Home/End, 세로, 비활성 항목, `name`이면 폼 제출·reset |
 | Toolbar | `Toolbar`(+`Group`·`Separator`) | APG 도구 모음: Tab 정거장 하나, 화살표·Home/End로 버튼·토글·ToggleGroup 항목·메뉴 트리거를 오감(마지막 위치 기억), 입력란은 캐럿이 끝에 닿아야 넘어가고 select는 화살표를 그대로 씀, 기본 이름 "도구 모음", 세로 |
 
