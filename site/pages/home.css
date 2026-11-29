@@ -4,8 +4,7 @@
    draws the same colour (it paints --color-bg by default). */
 .site-home { --site-page: light-dark(var(--color-surface), var(--color-bg)); min-height: 100dvh; background: var(--site-page); }
 :root:has(.site-home) body { background: light-dark(var(--color-surface), var(--color-bg)); }
-.site-home .topnav { background: var(--site-page); }
-.site-home .topnav-blur[data-scrolled] { background: color-mix(in srgb, var(--site-page), transparent 20%); }
+.site-home { --topnav-bg: var(--site-page); }
 .site-home :is(section[id]) { scroll-margin-top: var(--header); }
 
 /* A tinted band between plain ones, for rhythm: a breath of the text colour over the page. */
