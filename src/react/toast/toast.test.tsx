@@ -130,6 +130,37 @@ describe("toast clocks", () => {
     expect(tones()).toEqual(["warning", "neutral"]);
   });
 
+  it("update without a tone turns a loading toast neutral, and its clock starts", () => {
+    const t = toast("내보내는 중…", { tone: "loading" });
+    expect(getItems()[0]!.tone).toBe("loading");
+    expect(remaining(getItems()[0]!)).toBeUndefined();
+    t.update("내보냈습니다.");
+    expect(getItems()[0]!.tone).toBe("neutral");
+    expect(remaining(getItems()[0]!)).toBe(5000);
+    vi.advanceTimersByTime(5000);
+    expect(live()).toEqual([]);
+  });
+
+  it("pause reasons hold together: the tab coming back doesn't resume a hovered stack, and no toasts clears only the hover", () => {
+    toast("파일을 옮겼습니다.");
+    setPaused(true, "hidden");
+    setPaused(true);
+    setPaused(false, "hidden");
+    expect(isPaused()).toBe(true);
+    vi.advanceTimersByTime(10000);
+    expect(live()).toEqual(["파일을 옮겼습니다."]);
+    setPaused(false);
+    expect(isPaused()).toBe(false);
+    vi.advanceTimersByTime(5000);
+    expect(live()).toEqual([]);
+    setPaused(true, "hidden");
+    setPaused(true);
+    toast.dismiss();
+    expect(isPaused()).toBe(true); // still hidden
+    setPaused(false, "hidden");
+    expect(isPaused()).toBe(false);
+  });
+
   it("promise: a loading toast dismissed early still shows its result, and the returned handle controls it", async () => {
     let done!: (v: number) => void;
     const t = toast.promise(new Promise<number>((r) => (done = r)), { loading: "백업하는 중…", success: "백업했습니다.", error: "실패" });
@@ -311,5 +342,74 @@ describe("Toaster", () => {
     const [first, second] = screen.getAllByRole("button", { name: "닫기", hidden: true });
     fireEvent.click(first, { detail: 1 });
     expect(second).not.toHaveFocus();
+  });
+
+  it("a press released off the card leaves nothing behind: a later hover doesn't drag it", () => {
+    render(<Toaster />);
+    act(() => void toast("저장했습니다."));
+    const card = document.querySelector<HTMLElement>(".toast")!;
+    const before = card.style.translate;
+    for (let i = 0; i < 3; i++) {
+      fireEvent.pointerDown(card, { button: 0, buttons: 1, clientX: 100, clientY: 100 });
+      fireEvent.pointerMove(document.body, { clientX: 100, clientY: 160, buttons: 1 });
+      fireEvent.pointerUp(document.body, { clientX: 100, clientY: 160 });
+    }
+    fireEvent.pointerMove(card, { clientX: 140, clientY: 100, buttons: 0 });
+    expect(card.style.translate).toBe(before);
+    expect(card).not.toHaveAttribute("data-dragging");
+    // A press whose release was lost entirely ends at the first move without a button.
+    fireEvent.pointerDown(card, { button: 0, buttons: 1, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(card, { clientX: 150, clientY: 100, buttons: 0 });
+    fireEvent.pointerMove(card, { clientX: 160, clientY: 100, buttons: 1 });
+    expect(card.style.translate).toBe(before);
+  });
+
+  it("a sideways drag still follows the pointer and a far one dismisses", () => {
+    render(<Toaster />);
+    act(() => void toast("저장했습니다."));
+    const card = document.querySelector<HTMLElement>(".toast")!;
+    fireEvent.pointerDown(card, { button: 0, buttons: 1, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(card, { clientX: 140, clientY: 100, buttons: 1 });
+    expect(card).toHaveAttribute("data-dragging");
+    expect(card.style.translate).toMatch(/^40px/);
+    fireEvent.pointerMove(card, { clientX: 220, clientY: 100, buttons: 1 });
+    act(() => void fireEvent.pointerUp(card, { clientX: 220, clientY: 100 }));
+    expect(live()).toEqual([]);
+  });
+
+  it("unmounting while hovered lets go of the pause, so the next Toaster's toasts still run out", () => {
+    const { unmount } = render(<Toaster />);
+    act(() => void toast("파일을 옮겼습니다."));
+    fireEvent.pointerEnter(document.querySelector(".toast")!);
+    expect(isPaused()).toBe(true);
+    unmount();
+    expect(isPaused()).toBe(false);
+    render(<Toaster />);
+    act(() => void vi.advanceTimersByTime(20000));
+    expect(live()).toEqual([]);
+  });
+
+  it("a hidden tab holds every clock; coming back resumes from where each was", () => {
+    let state: DocumentVisibilityState = "visible";
+    const spy = vi.spyOn(document, "visibilityState", "get").mockImplementation(() => state);
+    try {
+      render(<Toaster />);
+      act(() => void toast("실행 취소할 수 있습니다.", { action: { label: "실행 취소", onClick: () => {} } }));
+      act(() => void vi.advanceTimersByTime(3000));
+      state = "hidden";
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
+      expect(isPaused()).toBe(true);
+      act(() => void vi.advanceTimersByTime(60000));
+      expect(live()).toEqual(["실행 취소할 수 있습니다."]);
+      state = "visible";
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
+      expect(isPaused()).toBe(false);
+      act(() => void vi.advanceTimersByTime(4999));
+      expect(live()).toEqual(["실행 취소할 수 있습니다."]);
+      act(() => void vi.advanceTimersByTime(1));
+      expect(live()).toEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

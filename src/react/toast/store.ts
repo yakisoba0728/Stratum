@@ -17,7 +17,8 @@ export interface ToastAction {
   onClick: () => void;
 }
 export interface ToastOptions {
-  /** Default "neutral" for a new toast; an update without one keeps the toast's current tone. */
+  /** Default "neutral" for a new toast; an update without one keeps the toast's current tone, except that a `loading`
+   *  toast becomes `neutral` (a result, with its clock running, instead of a spinner that never stops). */
   tone?: ToastTone;
   /** A button on the card (실행 취소, 다시 시도…). Clicking it runs `onClick` and closes the toast. */
   action?: ToastAction;
@@ -28,7 +29,7 @@ export interface ToastHandle {
   /** The toast this handle controls. An update after it has gone shows a new toast, and the handle moves to it. */
   id: number;
   /** Changes the toast in place (a loading toast turning into its result); its clock starts over. Without a `tone` it
-   *  keeps the one it has (a toast already gone comes back as a new, neutral one). */
+   *  keeps the one it has, but a loading one turns neutral (a toast already gone comes back as a new, neutral one). */
   update: (message: ReactNode, options?: ToastOptions) => void;
   dismiss: () => void;
 }
@@ -56,6 +57,8 @@ const BEAT_MS = 28;
 
 let items: ToastItem[] = [];
 let paused = false;
+/** Why the clocks are paused: "pointer" (over the stack, or focus in it) and "hidden" (the tab is in the background). */
+const reasons = new Set<string>();
 let seq = 0;
 const listeners = new Set<() => void>();
 const emit = () => {
@@ -111,16 +114,26 @@ function remove(id: number) {
   if (items.length !== before) emit();
 }
 function settle() {
-  // Nothing left to hover: the next toast starts with its clock running.
-  if (!live().length) paused = false;
+  // Nothing left to hover: the next toast starts with its clock running (a hidden tab still holds it).
+  if (!live().length) {
+    reasons.delete("pointer");
+    paused = reasons.size > 0;
+  }
   emit();
 }
 
-/** Pauses every clock (pointer over the stack, focus inside it); resuming continues from the time each had left. */
-export function setPaused(on: boolean) {
-  if (paused === on) return;
-  paused = on;
-  for (const it of live()) if (it.left !== undefined) on ? stop(it) : tick(it);
+/**
+ * Pauses every clock while any reason holds: "pointer" (the default: pointer over the stack, focus inside it) or
+ * "hidden" (the tab is in the background, so a toast never runs out unseen). Resuming continues from the time each had
+ * left.
+ */
+export function setPaused(on: boolean, reason: "pointer" | "hidden" = "pointer") {
+  if (on) reasons.add(reason);
+  else reasons.delete(reason);
+  const now = reasons.size > 0;
+  if (paused === now) return;
+  paused = now;
+  for (const it of live()) if (it.left !== undefined) now ? stop(it) : tick(it);
   emit();
 }
 
@@ -152,7 +165,9 @@ function update(id: number, message: ReactNode, options: ToastOptions = {}): num
   const it = find(id);
   // Already gone (dismissed while loading): the result still deserves to be seen.
   if (!it) return add(message, options);
-  Object.assign(it, { message, tone: options.tone ?? it.tone, action: options.action, duration: options.duration, rev: it.rev + 1 });
+  // No tone: the same one, except that an update is the result of a loading toast, so it stops spinning (and its clock runs).
+  const tone = options.tone ?? (it.tone === "loading" ? "neutral" : it.tone);
+  Object.assign(it, { message, tone, action: options.action, duration: options.duration, rev: it.rev + 1 });
   start(it);
   emit();
   return id;

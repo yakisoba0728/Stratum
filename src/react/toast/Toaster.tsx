@@ -92,6 +92,19 @@ export function Toaster({ label = "알림", closeLabel = "닫기", hotkey = "Alt
     setExpanded(on && liveCount > 1);
   };
 
+  // A tab in the background holds every clock, so a toast (an undo) never runs out unseen. Unmounting lets go of both
+  // holds: a Toaster removed while hovered would otherwise leave the clocks paused for the next one.
+  useEffect(() => {
+    const sync = () => setPaused(document.visibilityState === "hidden", "hidden");
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      setPaused(false, "hidden");
+      setPaused(false);
+    };
+  }, []);
+
   // Stack: the newest at rest, up to two older cards peeking above it at its height; fanned out, every card at its
   // own height. Placement is imperative (measured heights), like the prototype; React renders content only.
   useLayoutEffect(() => {
@@ -243,6 +256,8 @@ export function Toaster({ label = "알림", closeLabel = "닫기", hotkey = "Alt
     const s = slot.current.get(it.id)!;
     let dx = 0, dragging = false;
     const move = (m: PointerEvent) => {
+      // The button came up somewhere this card never heard of: the press is over.
+      if (m.buttons === 0) return up();
       if (!dragging) {
         const ax = Math.abs(m.clientX - x0), ay = Math.abs(m.clientY - y0);
         if (ax < SLOP && ay < SLOP) return;
@@ -257,10 +272,12 @@ export function Toaster({ label = "알림", closeLabel = "닫기", hotkey = "Alt
       el.style.translate = `${dx}px ${s.y}px`;
       el.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / 260));
     };
+    // Move is heard on the card (captured once dragging); the release anywhere, so a press that leaves the card before it
+    // counts as a drag still ends, and its listeners never stay behind to drag the card on a later hover.
     const stop = () => {
       el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", up);
+      removeEventListener("pointerup", up, true);
+      removeEventListener("pointercancel", up, true);
     };
     const up = () => {
       stop();
@@ -281,8 +298,8 @@ export function Toaster({ label = "알림", closeLabel = "닫기", hotkey = "Alt
       }
     };
     el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
+    addEventListener("pointerup", up, true);
+    addEventListener("pointercancel", up, true);
   }
 
   // A keyboard dismissal (Enter/Space on a card's button: a click with no pointer detail) would drop focus with the
