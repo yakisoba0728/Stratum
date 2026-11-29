@@ -12,7 +12,7 @@
   box-shadow: 0 1px 1px var(--color-shadow-near);
   transition: background var(--dur) var(--ease-out), color var(--dur), opacity var(--dur), box-shadow var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
 }
-.btn:has(> svg:first-child, > .btn-spinner:first-child) { padding-left: 16px; }
+.btn:has(> svg:first-child, > .btn-spinner:first-child) { padding-inline-start: 16px; }
 .btn > svg, .btn > .btn-spinner { width: var(--icon); height: var(--icon); flex: none; }
 .btn:not(:disabled, [aria-busy="true"]):hover { background: var(--color-accent-hover); }
 .btn:not(.btn-secondary, .btn-transparent, :disabled, [aria-busy="true"]):hover { box-shadow: 0 1px 2px var(--color-shadow-near), 0 4px 10px -4px color-mix(in srgb, var(--color-accent), transparent 55%); }
@@ -38,7 +38,7 @@
 .btn-danger:is(:active, [data-pressed]):not(:disabled, [aria-busy="true"]) { background: var(--color-danger-active); }
 
 .btn-sm { height: var(--control-sm); padding: 0 12px; gap: 6px; border-radius: var(--radius-sm); font-size: var(--text-sm); }
-.btn-sm:has(> svg:first-child, > .btn-spinner:first-child) { padding-left: 8px; }
+.btn-sm:has(> svg:first-child, > .btn-spinner:first-child) { padding-inline-start: 8px; }
 .btn-block { width: 100%; }
 
 /* Icon button: square, transparent, label goes to aria-label/title. sm (34px, default) for toolbars, xs (28px) inside

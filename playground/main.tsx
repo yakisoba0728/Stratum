@@ -21,9 +21,15 @@ function Ready({ id, children }: { id: string; children: ReactNode }) {
 
 const current = () => location.hash.slice(1) || pages[0]?.id;
 
+// Writing direction for the RTL demo: `?dir=rtl` (tests use it), or the control in the list. Set on <html> before the
+// first render, so components read it from the start.
+const startDir = new URLSearchParams(location.search).get("dir") === "rtl" ? "rtl" : "";
+if (startDir) document.documentElement.dir = startDir;
+
 function App() {
   const [id, setId] = useState(current);
   const [theme, setTheme] = useState<"" | "light" | "dark">("");
+  const [dir, setDir] = useState<"" | "rtl">(startDir);
   useEffect(() => {
     const on = () => setId(current());
     addEventListener("hashchange", on);
@@ -33,6 +39,15 @@ function App() {
     if (theme) document.documentElement.dataset.theme = theme;
     else delete document.documentElement.dataset.theme;
   }, [theme]);
+  useEffect(() => {
+    if (dir) document.documentElement.dir = dir;
+    else document.documentElement.removeAttribute("dir");
+    // Kept in the URL, so a reload stays in the same direction.
+    const url = new URL(location.href);
+    if (dir) url.searchParams.set("dir", dir);
+    else url.searchParams.delete("dir");
+    if (url.href !== location.href) history.replaceState(history.state, "", url);
+  }, [dir]);
   const page = pages.find((p) => p.id === id) ?? pages[0];
   return (
     <div className="pg-shell">
@@ -49,6 +64,13 @@ function App() {
             <option value="">시스템</option>
             <option value="light">라이트</option>
             <option value="dark">다크</option>
+          </select>
+        </label>
+        <label className="mt-2 flex items-center gap-2 px-2 text-sm text-text-hint">
+          방향
+          <select className="field-control control-sm" value={dir} onChange={(e) => setDir(e.target.value as typeof dir)} data-testid="pg-dir">
+            <option value="">LTR</option>
+            <option value="rtl">RTL</option>
           </select>
         </label>
       </nav>

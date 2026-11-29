@@ -28,7 +28,7 @@
 .popover { width: var(--popover-w, 300px); padding: 0; }
 .popover:focus-visible { outline: 0; }
 .popover[data-sizing] { overflow: hidden; }
-.popover-head { display: flex; align-items: center; gap: 8px; padding: 10px 8px 2px 16px; }
+.popover-head { display: flex; align-items: center; gap: 8px; padding: 10px 8px 2px; padding-inline-start: 16px; }
 .popover-title { flex: 1; min-width: 0; margin: 0; font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 600; }
 .popover-body { display: grid; padding: 4px 16px 12px; }
 .popover-body:first-child { padding-top: 12px; }

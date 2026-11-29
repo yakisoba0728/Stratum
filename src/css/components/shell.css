@@ -1,7 +1,9 @@
 /* Shell: an app frame (.shell) with a sidebar column (.shell-sidebar) that collapses to a rail and becomes an
    off-canvas drawer at ≤900px, a main area (.shell-main) with a phone top bar (.shell-bar), the navigation (.nav)
    and the page header (.page-header, .breadcrumb). One highlight (.nav-ind) and one hover shade (.nav-hov) glide
-   over the nav items; JS sets their edges from the item boxes. */
+   over the nav items; JS sets their edges from the item boxes.
+   Right to left: the sidebar is on the right (the grid follows the direction), its drawer slides in from the right, and
+   the arrows and the current item's accent edge mirror. */
 
 /* The highlight's two edges, animatable one after the other (like the tabs underline, on the other axis). */
 @property --nav-t { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -15,7 +17,7 @@
 }
 .shell[data-rail] { --nav-w: var(--rail); }
 .shell[data-still], .shell[data-still] * { transition: none !important; }
-.shell-sidebar { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--color-bg); border-right: 1px solid var(--color-line); }
+.shell-sidebar { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--color-bg); border-inline-end: 1px solid var(--color-line); }
 .shell-scrim { display: none; }
 /* The main area scrolls; the page header sticks to its top. Focus that lands under it is scrolled out by AppShell
    (not scroll-padding-top: that also scrolls the page whenever focus enters the sticky header itself). */
@@ -30,39 +32,41 @@
   display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; overflow: hidden;
 }
 .nav svg { width: var(--icon-sm); height: var(--icon-sm); flex: none; }
-/* Everything in the column keeps a fixed left inset: icons sit at x 24–40 (centre 32 = the rail's centre), so they never move. */
-.nav-top { display: flex; align-items: center; gap: 10px; height: var(--header); padding: 0 10px 0 20px; flex: none; }
+/* Everything in the column keeps a fixed start inset: icons sit at x 24–40 (centre 32 = the rail's centre), so they never move. */
+.nav-top { display: flex; align-items: center; gap: 10px; height: var(--header); padding: 0 10px; padding-inline-start: 20px; flex: none; }
 .nav-brand { display: flex; align-items: center; gap: 10px; min-width: 0; border-radius: var(--radius-sm); color: inherit; text-decoration: none; font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
 .nav-mark { display: grid; place-items: center; width: var(--icon-lg); height: var(--icon-lg); flex: none; border-radius: var(--radius-md); background: var(--color-accent); color: var(--color-accent-text); font-size: var(--text-sm); font-weight: 700; }
-.nav-top .nav-close { display: none; margin-left: auto; }
+.nav-top .nav-close { display: none; margin-inline-start: auto; }
 
 .nav-search { padding: 0 10px 8px; flex: none; }
-.nav-search-box { position: relative; display: flex; align-items: center; height: var(--control-sm); padding-left: 14px; border-radius: var(--radius-md); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); color: var(--color-text-hint); cursor: text; overflow: hidden; transition: box-shadow var(--dur) var(--ease-out); }
+.nav-search-box { position: relative; display: flex; align-items: center; height: var(--control-sm); padding-inline-start: 14px; border-radius: var(--radius-md); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); color: var(--color-text-hint); cursor: text; overflow: hidden; transition: box-shadow var(--dur) var(--ease-out); }
 .nav-search-box:hover { box-shadow: inset 0 0 0 1px var(--color-border-control); }
 .nav-search-box:focus-within { box-shadow: inset 0 0 0 1.5px var(--color-accent), 0 0 0 3px var(--color-focus-ring); }
-.nav-search-box input { flex: 1; min-width: 0; height: 100%; padding: 0 8px 0 10px; border: 0; background: none; outline: 0; color: var(--color-text); font: inherit; font-size: var(--text-sm); }
+.nav-search-box input { flex: 1; min-width: 0; height: 100%; padding: 0 8px; padding-inline-start: 10px; border: 0; background: none; outline: 0; color: var(--color-text); font: inherit; font-size: var(--text-sm); }
 .nav-search-box input::placeholder { color: var(--color-text-hint); }
 .nav-search-box input::-webkit-search-cancel-button { display: none; }
-.nav-search-box kbd { flex: none; margin-right: 7px; padding: 0 5px; border-radius: var(--radius-xs); background: var(--color-surface-2); color: var(--color-text-hint); font: 500 11px / 18px var(--font-mono); }
+.nav-search-box kbd { flex: none; margin-inline-end: 7px; padding: 0 5px; border-radius: var(--radius-xs); background: var(--color-surface-2); color: var(--color-text-hint); font: 500 11px / 18px var(--font-mono); }
 
 .nav-list { position: relative; flex: 1; min-height: 0; overflow: hidden auto; padding: 4px 10px 12px; scrollbar-width: thin; }
 .nav-section + .nav-section { margin-top: 12px; }
-.nav-section-head { position: relative; display: flex; align-items: center; width: 100%; height: 28px; padding: 0 8px 0 14px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-text-hint); font: inherit; font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 500; white-space: nowrap; cursor: pointer; transition: color var(--dur) var(--ease-out); }
+.nav-section-head { position: relative; display: flex; align-items: center; width: 100%; height: 28px; padding: 0 8px; padding-inline-start: 14px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-text-hint); font: inherit; font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 500; white-space: nowrap; cursor: pointer; transition: color var(--dur) var(--ease-out); }
 .nav-section-head:hover { color: var(--color-text); }
-.nav-section-head .nav-chev { margin-left: auto; }
+.nav-section-head .nav-chev { margin-inline-start: auto; }
 .nav-section-head:focus-visible, .nav-item:focus-visible { outline-offset: -2px; }
 /* In the rail a section label becomes a short centred hairline, in the same 28px row, so nothing below moves. */
-.nav-section-head::after { content: ""; position: absolute; left: 12px; width: 20px; top: 50%; height: 1px; background: var(--color-line); opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+.nav-section-head::after { content: ""; position: absolute; inset-inline-start: 12px; width: 20px; top: 50%; height: 1px; background: var(--color-line); opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
 .nav .nav-chev { width: 14px; height: 14px; }
+/* A closed group's chevron points toward the inline end. */
 [aria-expanded="false"] > .nav-chev { rotate: -90deg; }
+[aria-expanded="false"]:where(:dir(rtl)) > .nav-chev { rotate: 90deg; }
 
 /* A closed group is out of layout, reading order and tab order; WAAPI eases the height in between. */
 .nav-box { overflow: hidden; }
 .nav-box[data-closed] { height: 0; visibility: hidden; }
 .nav-item {
-  position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; width: 100%; height: var(--nav-item); padding: 0 8px 0 14px;
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; width: 100%; height: var(--nav-item); padding: 0 8px; padding-inline-start: 14px;
   border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text); font: inherit; font-size: var(--text-base);
-  white-space: nowrap; overflow: hidden; cursor: pointer; text-align: left; text-decoration: none;
+  white-space: nowrap; overflow: hidden; cursor: pointer; text-align: start; text-decoration: none;
   transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out);
 }
 .nav-item > svg { color: var(--color-text-hint); transition: color var(--dur) var(--ease-out); }
@@ -77,31 +81,35 @@
 .nav-item:is([aria-disabled="true"], :disabled):hover { background: transparent; }
 .nav-item[data-dim] { opacity: 0.35; }
 .nav-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.nav-badge { margin-left: auto; flex: none; padding: 0 6px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint); font: 400 var(--text-xs) / 18px var(--font-mono); font-variant-numeric: tabular-nums; }
+.nav-badge { margin-inline-start: auto; flex: none; padding: 0 6px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint); font: 400 var(--text-xs) / 18px var(--font-mono); font-variant-numeric: tabular-nums; }
 .nav-item[aria-current="page"] .nav-badge { background: color-mix(in srgb, var(--color-accent), transparent 84%); color: var(--nav-current-text); }
-.nav-item[data-parent] > .nav-chev { margin-left: auto; color: var(--color-text-hint); }
+.nav-item[data-parent] > .nav-chev { margin-inline-start: auto; color: var(--color-text-hint); }
 /* Nested items: denser, labels aligned with the parent's label, a guide under the parent's icon. */
 .nav-sub { position: relative; }
-.nav-sub::before { content: ""; position: absolute; left: 21px; top: 4px; bottom: 4px; width: 1px; background: var(--color-line); }
-.nav-sub .nav-item { height: var(--nav-sub-item); padding-left: 42px; font-size: var(--text-sm); }
+.nav-sub::before { content: ""; position: absolute; inset-inline-start: 21px; top: 4px; bottom: 4px; width: 1px; background: var(--color-line); }
+.nav-sub .nav-item { height: var(--nav-sub-item); padding-inline-start: 42px; font-size: var(--text-sm); }
 
 /* One highlight for the current item: it glides between items and decelerates into place (no overshoot).
    The edge on the side it moves toward leads; the other follows a beat later (--nav-dt / --nav-db). */
-.nav-ind, .nav-hov { position: absolute; z-index: 0; left: 10px; right: 10px; top: 0; border-radius: var(--radius-md); pointer-events: none; opacity: 0; }
+.nav-ind, .nav-hov { position: absolute; z-index: 0; inset-inline: 10px; top: 0; border-radius: var(--radius-md); pointer-events: none; opacity: 0; }
 .nav-ind {
   translate: 0 var(--nav-t); height: calc(var(--nav-b) - var(--nav-t)); background: var(--nav-current); box-shadow: inset 2px 0 0 var(--color-accent);
   transition: --nav-t var(--dur-slow) var(--ease-out) var(--nav-dt, 0ms), --nav-b var(--dur-slow) var(--ease-out) var(--nav-db, 0ms), opacity var(--dur) var(--ease-out);
 }
 .nav-hov { translate: 0 var(--nav-hy, 0); height: var(--nav-hh, 0); background: var(--color-hover); transition: translate var(--dur) var(--ease-out), height var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
 .nav-ind[data-on], .nav-hov[data-on] { opacity: 1; }
+/* The accent edge is on the inline start. */
+.nav-ind:where(:dir(rtl)) { box-shadow: inset -2px 0 0 var(--color-accent); }
 /* transition-property, not duration: the global reduced-motion rule forces durations with !important, and WebKit
    paints the first frame of even that. */
 .nav-ind[data-jump], .nav-hov[data-jump] { transition-property: opacity; }
 
 .nav-foot { display: grid; gap: 2px; padding: 8px 10px; border-top: 1px solid var(--color-line); flex: none; }
 .nav-foot .nav-item[aria-current="page"] { background: var(--nav-current); box-shadow: inset 2px 0 0 var(--color-accent); }
+.nav-foot .nav-item[aria-current="page"]:where(:dir(rtl)) { box-shadow: inset -2px 0 0 var(--color-accent); }
 .nav-avatar { display: grid; place-items: center; width: var(--icon-lg); height: var(--icon-lg); margin: 0 -4px; flex: none; border-radius: 50%; background: var(--color-surface-3); color: var(--color-text-hint); font-size: 11px; font-weight: 600; }
-/* The rail toggle's arrow turns over instead of swapping icons. */
+/* The rail toggle's arrow turns over instead of swapping icons. Right to left the whole icon mirrors (the panel is on the right). */
+.nav-rail-toggle:where(:dir(rtl)) > svg { scale: -1 1; }
 .nav-flip { transform-box: fill-box; transform-origin: center; transition: rotate var(--dur-slow) var(--ease-out); }
 .shell[data-rail] .nav-flip { rotate: 180deg; }
 
@@ -121,7 +129,8 @@
 .page-header-ghost { position: absolute; pointer-events: none; }
 .page-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-height: var(--control-sm); }
 .page-title { min-width: 0; margin: 0; font-size: var(--text-display); line-height: var(--text-display--line-height); font-weight: 700; letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform-origin: 0 100%; }
-.page-actions { display: flex; gap: 8px; margin-left: auto; flex: none; }
+.page-title:where(:dir(rtl)) { transform-origin: 100% 100%; }
+.page-actions { display: flex; gap: 8px; margin-inline-start: auto; flex: none; }
 .page-desc { margin: 0; color: var(--color-text-hint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .page-tabs { padding: 0 20px; }
 .page-tabs .tabs-list { box-shadow: none; }
@@ -132,28 +141,30 @@
   content: ""; width: 12px; height: 12px; flex: none; background: currentColor; opacity: 0.6;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
 }
+.breadcrumb li + li:where(:dir(rtl))::before { scale: -1 1; }
 .breadcrumb a { border-radius: var(--radius-xs); color: inherit; text-decoration: none; transition: color var(--dur) var(--ease-out); }
 .breadcrumb a:hover { color: var(--color-text); }
 .breadcrumb [aria-current] { color: var(--color-text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 
 .page-content { padding: 24px 32px 40px; }
 /* A docked SaveBar centres on the main area, so it never covers the sidebar's footer. */
-.shell-main .savebar[data-docked] { left: var(--nav-w); width: min(760px, calc(100vw - var(--nav-w) - 32px)); }
+.shell-main .savebar[data-docked] { inset-inline-start: var(--nav-w); width: min(760px, calc(100vw - var(--nav-w) - 32px)); }
 
 /* ---------- ≤ 900px: off-canvas drawer, a top bar, a large title that shrinks into it ---------- */
 @media (max-width: 900px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
   .shell-sidebar {
-    position: fixed; inset: 0 auto 0 0; z-index: var(--z-drawer); width: min(280px, 85vw); translate: -100% 0; touch-action: pan-y;
+    position: fixed; inset-block: 0; inset-inline: 0 auto; z-index: var(--z-drawer); width: min(280px, 85vw); translate: -100% 0; touch-action: pan-y;
     transition: translate var(--dur) var(--ease-in), box-shadow var(--dur) var(--ease-in);
   }
+  .shell-sidebar:where(:dir(rtl)) { translate: 100% 0; }
   .shell[data-open] .shell-sidebar { translate: 0 0; box-shadow: var(--shadow-2); transition: translate var(--dur-slow) var(--ease-emph), box-shadow var(--dur-slow) var(--ease-out); }
   .shell-scrim { display: block; position: fixed; inset: 0; z-index: var(--z-drawer-scrim); background: var(--color-backdrop); opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease-in); }
   .shell[data-open] .shell-scrim { opacity: 1; pointer-events: auto; transition: opacity var(--dur-slow) var(--ease-out); }
   .shell[data-dragging] :is(.shell-sidebar, .shell-scrim) { transition: none !important; }
   .nav-top .nav-close { display: inline-grid; }
   .nav-rail-toggle { display: none; }
-  .nav-top { padding-right: 8px; }
+  .nav-top { padding-inline-end: 8px; }
   .nav-item { height: 44px; }
   .nav-sub .nav-item { height: 40px; }
 
@@ -170,7 +181,7 @@
   .page-desc { white-space: normal; }
   .page-tabs { padding: 0 4px; box-shadow: inset 0 -1px 0 var(--color-line); }
   .page-content { padding: 16px 16px 96px; }
-  .shell-main .savebar[data-docked] { left: 0; width: min(760px, calc(100vw - 32px)); }
+  .shell-main .savebar[data-docked] { inset-inline-start: 0; width: min(760px, calc(100vw - 32px)); }
 }
 
 /* Reduced motion: the highlight and shade are placed at once (they still fade), the column and chevrons snap,
@@ -210,8 +221,8 @@
 @media (forced-colors: active) {
   .nav-search-box { outline: 1px solid CanvasText; outline-offset: -1px; }
   .nav-search-box:focus-within { outline: 2px solid Highlight; outline-offset: 0; }
-  .nav-ind { border: 2px solid Highlight; border-left-width: 4px; }
-  .nav-foot .nav-item[aria-current="page"] { border: 2px solid Highlight; border-left-width: 4px; padding-left: 10px; padding-right: 6px; }
+  .nav-ind { border: 2px solid Highlight; border-inline-start-width: 4px; }
+  .nav-foot .nav-item[aria-current="page"] { border: 2px solid Highlight; border-inline-start-width: 4px; padding-inline-start: 10px; padding-inline-end: 6px; }
   .nav-item:is([aria-disabled="true"], :disabled), .nav-item:is([aria-disabled="true"], :disabled) > svg { color: GrayText; }
   .breadcrumb li + li::before { background-color: CanvasText; }
 }

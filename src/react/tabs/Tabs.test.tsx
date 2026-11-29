@@ -72,6 +72,18 @@ describe("Tabs", () => {
     expect(tab(/팀원/)).toHaveAttribute("tabindex", "0");
   });
 
+  it("mirrors ← and → in right-to-left text (→ goes back toward the start)", async () => {
+    render(<div dir="rtl"><Basic /></div>);
+    await userEvent.tab();
+    expect(tab("개요")).toHaveFocus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(tab("활동")).toHaveAttribute("aria-selected", "true");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(tab("개요")).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(tab(/팀원/)).toHaveAttribute("aria-selected", "true");
+  });
+
   it("follows the value prop when controlled", async () => {
     const onValueChange = vi.fn();
     const { rerender } = render(<Basic value="activity" onValueChange={onValueChange} />);

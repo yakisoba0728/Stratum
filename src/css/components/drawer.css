@@ -5,16 +5,17 @@
    Open: slides in from its edge on the emphasised curve (no fade, no growth: it is attached to the edge); the backdrop
    fades in (dialog.css). Close: slides out faster on ease-in, in --dur-fast (Dialog holds a closing panel for --dur).
    Markup: dialog > [.drawer-handle] + .drawer-header(.drawer-heading > title, description; close) + .drawer-body + .drawer-footer.
-   Reduced motion: a fade, no travel. */
+   start/end are the inline edges: in right-to-left text `start` is the right edge (placement, corners and the slide all
+   mirror). Reduced motion: a fade, no travel. */
 .dialog.drawer[data-side] {
   --drawer-size: var(--drawer-w);
   --drawer-gap: var(--drawer-edge);
   --drawer-radius: calc(var(--radius-lg) * 1.5);
   --drawer-from: 100% 0;
-  inset: 0 0 0 auto; margin: 0; padding: 0;
+  inset-block: 0; inset-inline: auto 0; margin: 0; padding: 0;
   width: min(var(--drawer-size), 100% - var(--drawer-gap)); max-width: none;
   height: auto; max-height: none;
-  border-radius: var(--drawer-radius) 0 0 var(--drawer-radius);
+  border-radius: 0; border-start-start-radius: var(--drawer-radius); border-end-start-radius: var(--drawer-radius);
   transform-origin: 100% 50%;
   /* The exit stays well inside --dur: Dialog stops holding a closing panel then (WebKit, Firefox), and ease-in moves most at the end. */
   transition: translate var(--dur-fast) var(--ease-in), opacity var(--dur-fast) var(--ease-in), display var(--dur) allow-discrete, overlay var(--dur) allow-discrete;
@@ -23,7 +24,13 @@
 .dialog.drawer[data-side][data-size="lg"] { --drawer-size: var(--modal-w-lg); }
 .dialog.drawer[data-side][data-size="full"] { --drawer-size: 100%; --drawer-gap: 0px; --drawer-radius: 0px; }
 
-.dialog.drawer[data-side="start"] { --drawer-from: -100% 0; inset: 0 auto 0 0; border-radius: 0 var(--drawer-radius) var(--drawer-radius) 0; transform-origin: 0 50%; }
+.dialog.drawer[data-side="start"] {
+  --drawer-from: -100% 0; inset-inline: 0 auto; transform-origin: 0 50%;
+  border-radius: 0; border-start-end-radius: var(--drawer-radius); border-end-end-radius: var(--drawer-radius);
+}
+/* Right to left: the end edge is the left, the start edge the right; the slide and the scale origin follow. */
+.dialog.drawer[data-side="end"]:where(:dir(rtl)) { --drawer-from: -100% 0; transform-origin: 0 50%; }
+.dialog.drawer[data-side="start"]:where(:dir(rtl)) { --drawer-from: 100% 0; transform-origin: 100% 50%; }
 .dialog.drawer:is([data-side="top"], [data-side="bottom"]) {
   width: auto; height: fit-content; max-height: min(var(--drawer-size), 100% - var(--drawer-gap));
 }
@@ -52,7 +59,7 @@
 .drawer-handle::before { content: ""; width: 36px; height: 4px; border-radius: 2px; background: var(--color-surface-3); }
 .dialog.drawer[data-side="bottom"] .drawer-header { touch-action: none; }
 
-.drawer-header { flex: none; display: flex; align-items: flex-start; gap: 8px; padding: 16px 12px 12px 24px; }
+.drawer-header { flex: none; display: flex; align-items: flex-start; gap: 8px; padding: 16px 12px 12px; padding-inline-start: 24px; }
 .drawer-heading { flex: 1; min-width: 0; display: grid; gap: 4px; padding-top: 4px; }
 .dialog.drawer .drawer-heading > .dialog-description { margin: 0; }
 .drawer-body {

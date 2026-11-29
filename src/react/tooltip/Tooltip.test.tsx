@@ -68,6 +68,20 @@ describe("Tooltip", () => {
     expect(outer).not.toHaveBeenCalled();
   });
 
+  it("placement start / end follows the anchor's writing direction", () => {
+    render(
+      <>
+        <Tooltip content="받은 편지함" placement="end"><button aria-label="받은 편지함">I</button></Tooltip>
+        <div dir="rtl"><Tooltip content="보낸 편지함" placement="end"><button aria-label="보낸 편지함">S</button></Tooltip></div>
+      </>,
+    );
+    for (const b of screen.getAllByRole("button")) b.getBoundingClientRect = () => ({ left: 500, right: 540, top: 100, bottom: 120, width: 40, height: 20, x: 500, y: 100, toJSON() {} });
+    act(() => screen.getByRole("button", { name: "받은 편지함" }).focus());
+    expect(bubble()?.dataset.side).toBe("right");
+    act(() => screen.getByRole("button", { name: "보낸 편지함" }).focus());
+    expect(bubble()?.dataset.side).toBe("left");
+  });
+
   it("a long touch press shows it and swallows the click", () => {
     const onClick = vi.fn();
     render(<Tooltip content="새로 고침"><button onClick={onClick}>R</button></Tooltip>);

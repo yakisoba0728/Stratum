@@ -10,7 +10,7 @@
 .tag-input-list { display: contents; }
 .tag {
   display: inline-flex; align-items: center; gap: 2px; min-width: 0; max-width: 100%;
-  height: var(--chip); padding: 0 2px 0 8px; border-radius: var(--radius-sm);
+  height: var(--chip); padding: 0 2px; padding-inline-start: 8px; border-radius: var(--radius-sm);
   background: var(--color-surface-2); color: var(--color-text);
   font-size: var(--text-sm); line-height: var(--text-sm--line-height); white-space: nowrap;
   transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring), background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);

@@ -136,7 +136,7 @@ function NavSearch({
   return (
     <div className="nav-search">
       {/* Rail tooltips only speak in the rail; elsewhere the label is on screen. */}
-      <Tooltip content={tooltip} shortcut={shortcut} placement="right" disabled={!shell?.rail}>
+      <Tooltip content={tooltip} shortcut={shortcut} placement="end" disabled={!shell?.rail}>
         <label className={cx("nav-search-box", className)} onPointerDown={(e) => { if (shell?.rail) { e.preventDefault(); reveal.current(); } }}>
           <Magnifier />
           <input
@@ -366,7 +366,7 @@ function NavItem({ label, icon, badge, href, onSelect, current, disabled, toolti
     else if (href) el = shell?.renderLink ? shell.renderLink({ ...props, href }) : <a href={href} {...props} />;
     else el = <button type="button" {...props} />;
   }
-  const item = tip ? <Tooltip content={tip} placement="right" disabled={!rail}>{el}</Tooltip> : el;
+  const item = tip ? <Tooltip content={tip} placement="end" disabled={!rail}>{el}</Tooltip> : el;
   if (!group) return item;
   return (
     <>
@@ -395,7 +395,7 @@ function NavRailToggle({ collapseLabel = "사이드바 접기", expandLabel = "�
   if (!shell) return null;
   const label = shell.rail ? expandLabel : collapseLabel;
   return (
-    <Tooltip content={label} shortcut={shell.shortcut ? shortcut : undefined} placement="right" disabled={!shell.rail}>
+    <Tooltip content={label} shortcut={shell.shortcut ? shortcut : undefined} placement="end" disabled={!shell.rail}>
       <button type="button" className={cx("nav-item nav-rail-toggle", className)} aria-expanded={!shell.rail} onClick={(e) => { onClick?.(e); shell.setRail(!shell.rail); }} {...rest}>
         <Panel />
         <span className="nav-label">{label}</span>

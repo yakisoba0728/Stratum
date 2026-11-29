@@ -33,7 +33,7 @@ textarea.field-control { height: auto; min-height: calc(var(--text-base--line-he
    The 6px spacing lives inside each row, so a closed row takes no room. */
 .field:has(> .field-reveal) { gap: 0; }
 .field:has(> .field-reveal) > .field-label { margin-bottom: 6px; }
-.field-aside { margin-left: auto; font: var(--text-xs) / var(--text-xs--line-height) var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 400; color: var(--color-text-hint); }
+.field-aside { margin-inline-start: auto; font: var(--text-xs) / var(--text-xs--line-height) var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 400; color: var(--color-text-hint); }
 .field-aside:empty { display: none; }
 .field-reveal { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-in); }
 .field-reveal > div { min-height: 0; overflow: hidden; }
@@ -57,10 +57,10 @@ textarea.field-control { height: auto; min-height: calc(var(--text-base--line-he
 .field-input { flex: 1; align-self: stretch; min-width: 0; width: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; outline: 0; }
 .field-input:focus-visible { outline: 0; }
 .field-affix { flex: none; color: var(--color-text-hint); font: var(--text-sm) / 1 var(--font-mono); white-space: nowrap; }
-.field-affix:first-child { margin-right: -4px; }
+.field-affix:first-child { margin-inline-end: -4px; }
 .field-box > svg { width: var(--icon-sm); height: var(--icon-sm); flex: none; color: var(--color-text-hint); }
 .field-box .icon-btn > svg { width: var(--icon-sm); height: var(--icon-sm); }
-.field-box > :is(.icon-btn, .field-trail, .field-steppers):last-child { margin-right: -6px; }
+.field-box > :is(.icon-btn, .field-trail, .field-steppers):last-child { margin-inline-end: -6px; }
 .field-box.control-sm { gap: 6px; }
 .field-box.control-sm .icon-btn-xs { width: 24px; height: 24px; }
 

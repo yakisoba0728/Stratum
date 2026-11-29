@@ -33,6 +33,20 @@ describe("TagInput", () => {
     expect(chips()).toHaveLength(3);
   });
 
+  it("right to left: → from the start walks into the chips, and the arrows are mirrored", async () => {
+    render(<div dir="rtl"><TagInput aria-label="받는 사람" defaultValue={["가", "나", "다"]} /></div>);
+    const input = screen.getByRole("textbox");
+    input.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(input).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("button", { name: "다 삭제" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("button", { name: "나 삭제" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(input).toHaveFocus();
+  });
+
   it("← from the start walks into the chips; arrows move, Backspace/Delete remove and keep focus nearby", async () => {
     render(<TagInput aria-label="받는 사람" defaultValue={["가", "나", "다", "라"]} />);
     const input = screen.getByRole("textbox");
