@@ -6,7 +6,7 @@
 - **Tailwind 같은 쓰임새, 의존성은 없습니다.** `flex items-center gap-2`, `p-4`, `text-text-hint`, `bg-surface-2`, `rounded-md`, `md:grid-cols-2` 같은 유틸리티 클래스를 Stratum이 직접 제공합니다. 값은 Stratum 토큰입니다.
 - **React 19 컴포넌트를 함께 제공합니다.** 접근성(역할·키보드·포커스)과 모션이 들어 있고, 모든 컴포넌트가 `prefers-reduced-motion`을 지킵니다.
 
-> 상태: 0.1.1. 공개 npm에 `@yakihyuk0728/stratum-ui`로 올라가 있습니다(Apache-2.0, `stratum-ui`는 npm이 기존 `stratumui`와 비슷하다며 거부).
+> 상태: 0.2.0. 공개 npm에 `@yakihyuk0728/stratum-ui`로 올라가 있습니다(Apache-2.0, `stratum-ui`는 npm이 기존 `stratumui`와 비슷하다며 거부).
 
 ## 설치와 사용
 
@@ -14,7 +14,7 @@
 npm install @yakihyuk0728/stratum-ui react react-dom
 ```
 
-새 버전은 `package.json`의 `version`을 올려 커밋하고 같은 이름의 태그(`v0.1.2`)를 push하면 `.github/workflows/release.yml`이 점검을 거쳐 npm에 올립니다(저장소 비밀값 `NPM_TOKEN` 필요).
+새 버전은 `package.json`의 `version`을 올려 커밋하고 같은 이름의 태그(`v0.2.1`)를 push하면 `.github/workflows/release.yml`이 점검을 거쳐 npm에 올립니다(저장소 비밀값 `NPM_TOKEN` 필요).
 
 ### CSS 불러오기
 

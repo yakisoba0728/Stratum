@@ -1,6 +1,6 @@
 # 변경 기록
 
-## 다음 버전 (미배포)
+## 0.2.0
 
 ### 새 컴포넌트
 - **Alert**(+`Title`·`Description`·`Actions`): neutral·info·success·warning·danger 톤과 톤별 아이콘(`icon={null}`로 숨김), 동작 슬롯, `onDismiss` 닫기 버튼(기본 "닫기"). 기본은 알림 역할 없는 블록이고 `live`일 때만 status/alert.
