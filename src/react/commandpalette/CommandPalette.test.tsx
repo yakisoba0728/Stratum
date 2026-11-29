@@ -27,6 +27,48 @@ const active = () => {
 const ctrlK = () => act(() => void document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", code: "KeyK", ctrlKey: true, bubbles: true, cancelable: true })));
 
 describe("CommandPalette", () => {
+  it("trigger: opens it without state, wired as a dialog opener with the shortcut; focus returns to it", async () => {
+    const onOpenChange = vi.fn();
+    render(<CommandPalette items={make(() => {})} onOpenChange={onOpenChange} trigger={<button type="button">명령</button>} />);
+    const button = screen.getByRole("button", { name: "명령" });
+    expect(button).toHaveAttribute("aria-haspopup", "dialog");
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).toHaveAttribute("aria-keyshortcuts", "Meta+K Control+K");
+    await userEvent.click(button);
+    const dialog = screen.getByRole("dialog", { name: "명령 팔레트" });
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(button).toHaveAttribute("aria-controls", dialog.id);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it("trigger as a render function; no aria-keyshortcuts with shortcut={false}, and an element's own one wins", async () => {
+    const { unmount } = render(
+      <CommandPalette items={make(() => {})} shortcut={false} trigger={(p) => <button type="button" {...p}>열기</button>} />,
+    );
+    const button = screen.getByRole("button", { name: "열기" });
+    expect(button).not.toHaveAttribute("aria-keyshortcuts");
+    await userEvent.click(button);
+    expect(screen.getByRole("dialog")).toHaveAttribute("open");
+    unmount();
+    render(<CommandPalette items={make(() => {})} trigger={<button type="button" aria-keyshortcuts="Control+P">팔레트</button>} />);
+    expect(screen.getByRole("button", { name: "팔레트" })).toHaveAttribute("aria-keyshortcuts", "Control+P");
+  });
+
+  it("a ⌘K another listener already handled doesn't toggle it", () => {
+    const first = (e: KeyboardEvent) => e.preventDefault();
+    document.addEventListener("keydown", first);
+    try {
+      render(<CommandPalette items={make(() => {})} />);
+      ctrlK();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    } finally {
+      document.removeEventListener("keydown", first);
+    }
+  });
+
   it("Ctrl+K toggles a named modal with the search focused and items in groups", () => {
     render(<CommandPalette items={make(() => {})} />);
     expect(screen.queryByRole("dialog")).toBeNull();

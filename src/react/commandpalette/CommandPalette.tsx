@@ -1,10 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { glide } from "../combobox/glide.js";
 import { matchQuery } from "../combobox/match.js";
 import { Dialog } from "../dialog/index.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { useIsMac } from "../internal/platform.js";
+import type { Trigger } from "../popover/place.js";
 
 export interface CommandItem {
   /** Unique; also what the recent list stores. */
@@ -29,8 +30,14 @@ export interface CommandPaletteProps extends Omit<ComponentProps<"dialog">, "ope
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** ⌘K / Ctrl+K anywhere toggles the palette. On by default (one palette per page). */
+  /** ⌘K / Ctrl+K anywhere toggles the palette. On by default (one palette per page). A ⌘K another listener already
+   * handled (`defaultPrevented`) is left alone. */
   shortcut?: boolean;
+  /** The button that opens it, as for Dialog: an element (it receives the trigger props and ref; its own onClick runs
+   * first and can preventDefault) or a render function that spreads them on its own element. It gets
+   * `aria-haspopup="dialog"`, `aria-expanded` and, while `shortcut` is on, `aria-keyshortcuts`; focus returns to it on
+   * close. Without `open`, the palette keeps its own state. */
+  trigger?: Trigger;
   /** Ids of recently run items, newest first; shown above the rest while the search is empty. */
   recent?: string[];
   defaultRecent?: string[];
@@ -72,7 +79,7 @@ interface Section { key: string; title?: string; items: CommandItem[] }
  * item and closes, Escape clears the search, then closes. Matching ignores case and takes lone Hangul consonants.
  */
 export function CommandPalette({
-  items, open: openProp, defaultOpen = false, onOpenChange, shortcut = true, recent: recentProp, defaultRecent = [], onRecentChange,
+  items, open: openProp, defaultOpen = false, onOpenChange, shortcut = true, trigger, recent: recentProp, defaultRecent = [], onRecentChange,
   recentLimit = 5, recentLabel = "최근", label = "명령 팔레트", placeholder = "명령 검색", emptyLabel = "일치하는 명령이 없습니다",
   statusLabel = (n) => (n ? `명령 ${n}개` : "결과 없음"), hints = HINTS, className, ...rest
 }: CommandPaletteProps) {
@@ -201,8 +208,16 @@ export function CommandPalette({
     </div>
   );
 
+  // The trigger says which keys open the palette too (an element's own aria-keyshortcuts wins).
+  const keysHint = shortcut ? "Meta+K Control+K" : undefined;
+  let opener = trigger;
+  if (trigger !== undefined && keysHint) {
+    if (typeof trigger === "function") opener = (p) => trigger({ "aria-keyshortcuts": keysHint, ...p });
+    else if (isValidElement<Record<string, unknown>>(trigger) && trigger.props["aria-keyshortcuts"] === undefined) opener = cloneElement(trigger, { "aria-keyshortcuts": keysHint });
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen} size="lg" className={cx("command-palette", className)} aria-label={label} {...rest}>
+    <Dialog open={open} onOpenChange={setOpen} trigger={opener} size="lg" className={cx("command-palette", className)} aria-label={label} {...rest}>
       <div className="command-palette-search">
         {SEARCH}
         <input
