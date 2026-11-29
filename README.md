@@ -221,6 +221,13 @@ export function Example() {
 | 랜딩 블록 | CSS | `.container`, `.section`, `.hero`, `.feature-grid`, `.bento`, `.cta-band`, `.logo-cloud`, `.media`, `.table`, 장식 배경 (위 "랜딩 페이지 블록") |
 
 하위 부품은 점 접근(`Tabs.List`)과 이름 있는 export(`TabsList`, `MenuItem`, `NavItem`, `AccordionItem`, `PopoverClose`, `BreadcrumbItem`, `ContextMenuItem` 등) 둘 다 됩니다. Next.js 서버 컴포넌트에서는 이름 있는 export를 쓰세요(점 접근은 클라이언트 경계를 넘지 못합니다). `"use client"`는 React를 쓰는 모듈에만 붙어서, `formatBytes`·`pageItems`·`toISODate`·`parseISODate`·`addDays`·`addMonths`·`reducedMotion` 같은 순수 함수는 서버에서도 부를 수 있습니다(`todayISO`는 서버의 시간대를 따르니 브라우저에서 부르세요).
+| Stepper | `Stepper`(`steps` 배열) | `<ol>` + `aria-current="step"`, 상태 완료·현재·예정·오류를 화면 밖 낱말로, 가로·세로, `onValueChange`면 지나온 단계가 버튼(`linear={false}`면 모두), 연결선이 차례로 차오름, 완료 체크가 그려짐, 폰에서 가로는 "단계 2/4 · 이름" + 막대 |
+| Tag | `Tag`, `TagGroup`(+`Item`) | TagInput과 같은 칩, Badge와 같은 톤, 지우기(×)·선택(토글 버튼) 칩. TagGroup은 grid 하나의 Tab 정거장: ←/→·↑/↓·Home/End, Space/Enter로 선택(none·single·multiple), Delete/Backspace로 지우고 다음 칩으로 포커스, 지운 칩은 흐려지고 나머지는 미끄러짐 |
+| Stat | `Stat`(+`Label`·`Value`·`Delta`·`Help`·`Chart`), CSS `.stat-grid` | `<dl>` 구조, 변화량은 화살표·톤에 "증가·감소" 낱말(`tone`으로 좋고 나쁨 지정), 스파크라인 자리, `.stat-grid`는 들어가는 만큼 열과 가는 선 |
+| AnimatedNumber | `AnimatedNumber` | `Intl.NumberFormat`(`locale`·`format`), 자리마다 굴러감(`roll`) 또는 세어 올라감(`count`), 보조 기술과 복사에는 최종값만, 서버 렌더는 최종값(하이드레이션 일치), 동작 줄이기에서는 바로 바뀜 |
+| Meter | `Meter`, `meterTone` | `role="meter"` + `aria-valuetext`, `low`·`high`·`optimum`(HTML `<meter>` 규칙)으로 success·warning·danger, 막대·원형(Progress와 같은 모양), 이름·값 글자, `meterTone`은 서버에서도 |
+
+하위 부품은 점 접근(`Tabs.List`)과 이름 있는 export(`TabsList`, `MenuItem`, `NavItem`, `AccordionItem`, `PopoverClose`, `BreadcrumbItem`, `ContextMenuItem`, `TagGroupItem`, `StatValue` 등) 둘 다 됩니다. Next.js 서버 컴포넌트에서는 이름 있는 export를 쓰세요(점 접근은 클라이언트 경계를 넘지 못합니다). `"use client"`는 React를 쓰는 모듈에만 붙어서, `formatBytes`·`pageItems`·`toISODate`·`parseISODate`·`meterTone`·`reducedMotion` 같은 순수 함수는 서버에서도 부를 수 있습니다.
 
 오버레이(Dialog·Drawer·Popover·Menu·ContextMenu·Tooltip·HoverCard·CommandPalette)와 입력 팝업(Select·Combobox·DatePicker·DateRangePicker)은 모두 `open`·`defaultOpen`·`onOpenChange`로 제어와 비제어를 함께 지원합니다. Dialog·Drawer·Popover·Menu·CommandPalette는 `trigger`(요소 또는 렌더 함수)를 받으면 상태 없이도 열립니다.
 

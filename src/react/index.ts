@@ -39,3 +39,8 @@ export * from "./footer/index.js";
 export * from "./pricing/index.js";
 export * from "./testimonial/index.js";
 export { reducedMotion, duration, easing } from "./internal/motion.js";
+export * from "./stepper/index.js";
+export * from "./tag/index.js";
+export * from "./stat/index.js";
+export * from "./animatednumber/index.js";
+export * from "./meter/index.js";

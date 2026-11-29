@@ -298,6 +298,46 @@ export const cases: Record<string, ReactElement[]> = {
     <S.RelativeTime date={Date.UTC(2026, 0, 2)} now={Date.UTC(2026, 10, 29)} threshold={7 * 864e5} format={{ dateStyle: "long" }} />,
     <S.RelativeTime date="날짜 아님" />,
   ],
+  // Stepper, Tag, Stat, AnimatedNumber, Meter (by S.*: added after the destructuring above).
+  Stepper: [
+    <S.Stepper steps={[{ title: "계정" }, { title: "팀 초대", description: "선택" }, { title: "결제 정보" }]} value={1} />,
+    <S.Stepper steps={[{ title: "주문" }, { title: "배송", status: "error" }, { title: "도착" }]} defaultValue={1} orientation="vertical" onValueChange={() => {}} linear={false} />,
+  ],
+  Tag: [<S.Tag>디자인</S.Tag>, <S.Tag tone="accent" onRemove={() => {}}>긴급</S.Tag>, <S.Tag defaultSelected size="sm">무료 배송</S.Tag>],
+  TagGroup: [
+    <S.TagGroup label="관심사" selectionMode="multiple" defaultValue={["b"]} onRemove={() => {}}>
+      <S.TagGroup.Item value="a">사진</S.TagGroup.Item>
+      <S.TagGroup.Item value="b" tone="success">여행</S.TagGroup.Item>
+      <S.TagGroup.Item value="c" disabled>음악</S.TagGroup.Item>
+    </S.TagGroup>,
+    <S.TagGroup label="빈 목록" />,
+  ],
+  TagGroupItem: [<S.TagGroup label="파일 형식"><S.TagGroupItem value="pdf">PDF</S.TagGroupItem></S.TagGroup>],
+  Stat: [
+    <S.Stat>
+      <S.Stat.Label>이번 달 매출</S.Stat.Label>
+      <S.Stat.Value><S.AnimatedNumber value={1250000} format={{ style: "currency", currency: "KRW" }} /></S.Stat.Value>
+      <S.Stat.Delta trend="up">12%</S.Stat.Delta>
+      <S.Stat.Help>지난달 대비</S.Stat.Help>
+      <S.Stat.Chart><svg aria-hidden /></S.Stat.Chart>
+    </S.Stat>,
+  ],
+  StatLabel: [<S.Stat><S.StatLabel>활성 사용자</S.StatLabel><S.StatValue>8,204</S.StatValue><S.StatDelta trend="down" tone="success">3%</S.StatDelta><S.StatHelp>지난주 대비</S.StatHelp><S.StatChart /></S.Stat>],
+  StatValue: [<dl><S.StatValue>42</S.StatValue></dl>],
+  StatDelta: [<dl><S.StatDelta trend="flat">0%</S.StatDelta></dl>],
+  StatHelp: [<dl><S.StatHelp>설명</S.StatHelp></dl>],
+  StatChart: [<dl><S.StatChart>차트</S.StatChart></dl>],
+  AnimatedNumber: [
+    <S.AnimatedNumber value={1234567} />,
+    <S.AnimatedNumber value={0.375} format={{ style: "percent", maximumFractionDigits: 1 }} />,
+    <S.AnimatedNumber value={98} animation="count" locale="en-US" format={{ style: "currency", currency: "USD" }} />,
+    <S.AnimatedNumber value={42} locale="ar-EG" />,
+  ],
+  Meter: [
+    <S.Meter value={18.4} max={50} label="저장 공간" low={30} high={45} optimum={0} valueText={(v) => `${v} GB / 50 GB`} />,
+    <S.Meter value={64} variant="circle" label="배터리" low={20} high={50} optimum={100} />,
+    <S.Meter value={0} aria-label="CPU" />,
+  ],
 };
 
 // Landing-page blocks (appended: by S.*). The top bar renders its drawer closed and open; Button with href renders a link.

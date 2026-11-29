@@ -1,0 +1,133 @@
+import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
+import { useControllable } from "../internal/controllable.js";
+import { cx } from "../internal/cx.js";
+
+export type StepperStatus = "complete" | "current" | "upcoming" | "error";
+
+export interface StepperStep {
+  title: ReactNode;
+  description?: ReactNode;
+  /**
+   * Overrides the status that follows from the stepper's value (before it: complete, at it: current, after it:
+   * upcoming). "error" marks a step that needs attention; the current step stays current (`aria-current`) either way.
+   */
+  status?: "complete" | "upcoming" | "error";
+  /** Never clickable. */
+  disabled?: boolean;
+  /** A stable key for the step (defaults to its index). */
+  id?: string;
+}
+
+export interface StepperProps extends Omit<ComponentProps<"div">, "children" | "defaultValue"> {
+  steps: StepperStep[];
+  /** Index of the current step. `steps.length` means every step is complete. */
+  value?: number;
+  defaultValue?: number;
+  /**
+   * Makes steps clickable (as buttons) and is called with the index of the one pressed. Without it the stepper only
+   * shows where the user is.
+   */
+  onValueChange?: (index: number) => void;
+  orientation?: "horizontal" | "vertical";
+  /**
+   * Linear (default): only steps already reached can be pressed (going back, or forward again to where the user had
+   * got to). Non-linear: any step that isn't disabled.
+   */
+  linear?: boolean;
+  /** Accessible name of the list of steps. */
+  label?: string;
+  /** Words read after each step's title: its status. "" reads nothing for that status. */
+  statusLabels?: Partial<Record<StepperStatus, string>>;
+  /** The compact phone summary's position text (a horizontal stepper narrower than 600px shows only that and a bar). */
+  summaryLabel?: (step: number, total: number) => string;
+}
+
+const STATUS_LABELS: Record<StepperStatus, string> = { complete: "완료", current: "현재 단계", upcoming: "", error: "오류" };
+const CHECK = <svg className="stepper-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" pathLength="1" /></svg>;
+const ALERT = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden><path d="M12 7v6M12 17h.01" /></svg>;
+
+/**
+ * Where the user is in a sequence of steps: an ordered list, the current step marked `aria-current="step"`, each step's
+ * status read out as a word after its title. The line between two steps fills as the first one completes (the lines
+ * fill one after another when several complete at once, and empty faster going back); a completed step's tick draws
+ * itself. With `onValueChange`, steps the user may go to are buttons. Horizontal steppers on a phone collapse to a line
+ * of text ("단계 2/4 · 결제 정보") over a bar.
+ */
+export function Stepper({
+  steps, value: valueProp, defaultValue = 0, onValueChange, orientation = "horizontal", linear = true, label = "진행 단계",
+  statusLabels, summaryLabel = (n, total) => `단계 ${n}/${total}`, className, ...rest
+}: StepperProps) {
+  const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
+  const total = steps.length;
+  const labels = { ...STATUS_LABELS, ...statusLabels };
+  // The furthest step reached: in linear mode the user may go back and then forward again up to it.
+  const [reached, setReached] = useState(value);
+  if (value > reached) setReached(value);
+  // The value the lines last showed: lines that change together fill (or empty) in order, starting from it.
+  const shown = useRef(value);
+  const from = shown.current;
+  useEffect(() => void (shown.current = value), [value]);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+
+  const statusOf = (i: number): StepperStatus => (i === value ? (steps[i]?.status === "error" ? "error" : "current") : steps[i]?.status ?? (i < value ? "complete" : "upcoming"));
+  const uid = useId();
+  const at = Math.min(value, total - 1);
+  const current = steps[at];
+
+  return (
+    <div className={cx("stepper", className)} data-orientation={orientation} data-ready={ready || undefined} {...rest}>
+      <ol className="stepper-list" aria-label={label}>
+        {steps.map((step, i) => {
+          const status = statusOf(i);
+          const isCurrent = i === value;
+          const pressable = !!onValueChange && !step.disabled && !isCurrent && (!linear || i <= reached || step.status === "complete");
+          const words = [isCurrent && labels.current, status !== "current" && labels[status]].filter(Boolean).join(", ");
+          const inner = (
+            <>
+              <span className="stepper-indicator" aria-hidden="true">
+                {status === "complete" ? CHECK : status === "error" ? ALERT : i + 1}
+              </span>
+              <span className="stepper-text">
+                <span className="stepper-title" id={`${uid}${i}t`}>
+                  {step.title}
+                  {words && <span className="stepper-status">, {words}</span>}
+                </span>
+                {step.description != null && <span className="stepper-description" id={`${uid}${i}d`}>{step.description}</span>}
+              </span>
+            </>
+          );
+          // The line after step i fills when step i is behind the current one.
+          const filled = i < value;
+          const changing = filled !== i < from;
+          // Forward: from the old value on. Back: from the last line that changes (a value past the end has no line).
+          const order = changing ? (value > from ? i - from : Math.min(from, total - 1) - 1 - i) : 0;
+          return (
+            <li key={step.id ?? i} className="stepper-item" data-status={status} aria-current={isCurrent ? "step" : undefined}>
+              {pressable ? (
+                // Named by the title and status; the description is a description, not part of the name.
+                <button type="button" className="stepper-step" aria-labelledby={`${uid}${i}t`} aria-describedby={step.description != null ? `${uid}${i}d` : undefined} onClick={() => setValue(i)}>{inner}</button>
+              ) : (
+                <div className="stepper-step" data-disabled={step.disabled || undefined}>{inner}</div>
+              )}
+              {i < total - 1 && <span className="stepper-connector" data-filled={filled || undefined} style={{ "--stepper-order": order } as CSSProperties} aria-hidden="true" />}
+            </li>
+          );
+        })}
+      </ol>
+      {total > 0 && (
+        <div className="stepper-summary" data-status={statusOf(at)}>
+          <p className="stepper-summary-text">
+            <span className="stepper-summary-count">{summaryLabel(at + 1, total)}</span>
+            {" · "}
+            <span className="stepper-summary-title">{current?.title}</span>
+            {statusOf(at) === "error" && labels.error && <span className="stepper-status">, {labels.error}</span>}
+          </p>
+          <div className="progress stepper-summary-bar" aria-hidden="true" style={{ "--progress": value >= total ? 1 : (at + 1) / total } as CSSProperties}>
+            <div className="progress-bar" />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,64 @@
+/* Tag and TagGroup: the public chip. The chip itself (.tag, .tag-label, .tag-remove: height, fill, type, the remove
+   button) is the one TagInput draws, defined in taginput.css; this file adds what the public chip needs on top:
+   - tones as Badge (.tag-accent|success|warning|danger: a soft wash, a hairline and text in the tone), .tag-sm, an icon;
+   - a chip without a remove button gets even padding;
+   - .tag-selectable (a toggle button, aria-pressed) and TagGroup rows (aria-selected): a tick and the accent colours
+     when on, so selection never rests on colour alone;
+   - .tag-group: a wrapping row of chips (a grid of one-cell rows), keyboard focus on the chip, disabled chips faded,
+     a removed chip fading out on a copy (.tag-ghosts, as TagInput) while the rest slide (the component runs the FLIP).
+   A tick pops in on a spring (a small pop). Reduced motion: no transitions. */
+.tag:not(:has(.tag-remove)) { padding-inline-end: 8px; }
+.tag-sm { height: calc(var(--chip) - 4px); font-size: var(--text-xs); line-height: var(--text-xs--line-height); }
+.tag-sm { padding-inline-start: 6px; }
+.tag-sm:not(:has(.tag-remove)) { padding-inline-end: 6px; }
+.tag-sm .tag-remove { width: 18px; height: 18px; }
+.tag-icon { display: inline-flex; flex: none; margin-inline-end: 4px; }
+.tag-icon > svg { width: 14px; height: 14px; }
+.tag-cell { display: inline-flex; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
+
+.tag:is(.tag-accent, .tag-success, .tag-warning, .tag-danger) {
+  background: color-mix(in srgb, var(--tag-tone), var(--color-surface) 88%);
+  color: var(--tag-tone);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tag-tone), transparent 76%);
+}
+.tag-accent { --tag-tone: var(--color-accent); }
+.tag-success { --tag-tone: var(--color-success); }
+.tag-warning { --tag-tone: var(--color-warning); }
+.tag-danger { --tag-tone: var(--color-danger); }
+/* Amber on its own wash is too light to read (as Badge). */
+.tag.tag-warning { color: color-mix(in srgb, var(--tag-tone), var(--color-text) 30%); }
+.tag:is(.tag-accent, .tag-success, .tag-warning, .tag-danger) .tag-remove { color: inherit; }
+
+.tag-check { flex: none; width: 14px; height: 14px; margin-inline-end: 4px; transition: scale var(--dur-slow) var(--ease-spring), opacity var(--dur) var(--ease-out); }
+/* Only under the pointer or keyboard focus, i.e. when the user turned it on: a page load doesn't pop every tick. */
+@starting-style { .tag:is(:hover, :active, :focus-visible) .tag-check { scale: 0.4; opacity: 0; } }
+
+/* Selectable: a toggle button (Tag) or a TagGroup row in a selection mode. */
+button.tag-selectable { border: 0; font-family: inherit; cursor: pointer; }
+:is(button.tag-selectable, .tag-group[data-selection] > .tag:not([aria-disabled="true"])) { cursor: pointer; }
+:is(button.tag-selectable:not(:disabled), .tag-group[data-selection] > .tag:not([aria-disabled="true"])):hover:not([aria-pressed="true"], [aria-selected="true"]) {
+  background: var(--color-surface-3);
+}
+.tag:is([aria-pressed="true"], [aria-selected="true"]) {
+  background: var(--color-accent-soft); color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent), transparent 60%);
+}
+.tag:is(:disabled, [aria-disabled="true"], [data-disabled]) { opacity: var(--disabled-opacity); cursor: default; }
+
+.tag-group { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.tag-group > .tag:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.tag-group-empty { font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-text-hint); }
+.tag-group-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.tag-group > .tag-ghosts { position: absolute; inset: 0; pointer-events: none; }
+.tag-group > .tag-ghosts > .tag { position: absolute; margin: 0; transition: none; }
+
+:root[data-motion="reduce"] :is(.tag-check, .tag-group > .tag) { transition: none; }
+
+/* Forced colours: the fills and tone hairlines are dropped, so every chip keeps the thin edge taginput.css gives it; a
+   pressed or selected chip turns Highlight (its tick shows too), keyboard focus is a Highlight outline. */
+@media (forced-colors: active) {
+  .tag:is([aria-pressed="true"], [aria-selected="true"]) { background: Highlight; color: HighlightText; outline-color: Highlight; forced-color-adjust: none; }
+  .tag:is([aria-pressed="true"], [aria-selected="true"]) .tag-remove { color: HighlightText; }
+  .tag-group > .tag:focus-visible { outline: 2px solid Highlight; outline-offset: 1px; }
+  .tag:is(:disabled, [aria-disabled="true"], [data-disabled]) { color: GrayText; outline-color: GrayText; }
+}

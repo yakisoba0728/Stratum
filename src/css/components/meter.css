@@ -1,0 +1,57 @@
+/* Meter: .meter (data-tone, data-empty at the minimum, --meter 0–1) > .meter-header (.meter-label + .meter-value) + .meter-track[role=meter] >
+   .meter-bar; or .meter.meter-circle > .meter-ring[role=meter] (svg ring + .meter-value in the middle) + .meter-label.
+   The look follows Progress (the same track, height and ring stroke); the colour comes from the thresholds: success,
+   warning, danger, or the accent colour when there are none. The fill eases to each new value and the colour follows
+   it; right to left, the bar fills from the right. Reduced motion: no transition. */
+.meter {
+  --meter-tone: var(--color-accent);
+  --meter-track: color-mix(in srgb, var(--color-text), transparent 88%);
+  display: grid; gap: 6px; min-width: 0;
+}
+.meter[data-tone="success"] { --meter-tone: var(--color-success); }
+.meter[data-tone="warning"] { --meter-tone: var(--color-warning); }
+.meter[data-tone="danger"] { --meter-tone: var(--color-danger); }
+.meter-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.meter-label { min-width: 0; font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-text); }
+.meter-value {
+  flex: none; font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500;
+  font-variant-numeric: tabular-nums; color: var(--color-text-hint);
+}
+.meter-track {
+  position: relative; display: block; width: 100%; height: 6px; overflow: hidden;
+  border-radius: 999px; background: var(--meter-track);
+}
+.meter-bar {
+  height: 100%; border-radius: inherit; background: var(--meter-tone);
+  translate: calc((var(--meter, 0) - 1) * 100%) 0;
+  transition: translate var(--dur-slow) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+.meter:where(:dir(rtl)) .meter-bar { translate: calc((1 - var(--meter, 0)) * 100%) 0; }
+
+.meter-circle { display: inline-grid; justify-items: center; gap: 6px; }
+.meter-ring {
+  position: relative; display: grid; place-items: center;
+  width: var(--meter-size, 56px); height: var(--meter-size, 56px);
+}
+.meter-ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; fill: none; stroke-width: 3; }
+.meter-ring:where(:dir(rtl)) > svg { scale: 1 -1; }
+.meter-ring-track { stroke: var(--meter-track); }
+.meter-ring-bar {
+  stroke: var(--meter-tone); stroke-linecap: round; stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 * (1 - var(--meter, 0)));
+  transition: stroke-dashoffset var(--dur-slow) var(--ease-out), stroke var(--dur) var(--ease-out);
+}
+/* A round cap would show a dot at 0: no stroke at all there. */
+.meter[data-empty] .meter-ring-bar { stroke-linecap: butt; }
+.meter-ring > .meter-value { position: relative; font-size: var(--text-xs); line-height: 1; color: var(--color-text); }
+
+:root[data-motion="reduce"] :is(.meter-bar, .meter-ring-bar) { transition: none; }
+
+/* Forced colours (Windows High Contrast): the track's fill becomes Canvas, so it gets an edge and the value is
+   Highlight (the tone is lost there, but the value text still says it); the ring's track is a thin CanvasText line. */
+@media (forced-colors: active) {
+  .meter-track { background-color: Canvas; outline: 1px solid CanvasText; }
+  .meter-bar { background-color: Highlight; }
+  .meter-ring-track { stroke: CanvasText; stroke-width: 1; }
+  .meter-ring-bar { stroke: Highlight; }
+}

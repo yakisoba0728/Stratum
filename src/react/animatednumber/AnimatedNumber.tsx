@@ -1,0 +1,106 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from "react";
+import { cx } from "../internal/cx.js";
+import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
+
+export interface AnimatedNumberProps extends Omit<ComponentProps<"span">, "children"> {
+  value: number;
+  /** Locale for `Intl.NumberFormat`. Fixed by default (not the browser's), so the server and the browser write the same text. */
+  locale?: string;
+  /** `Intl.NumberFormat` options: currency, percent, units, compact, fraction digits… */
+  format?: Intl.NumberFormatOptions;
+  /**
+   * roll (default): each digit rolls on its own wheel to the new one (a CSS transition per digit).
+   * count: the whole number counts from the old value to the new one, formatted at every step.
+   */
+  animation?: "roll" | "count";
+}
+
+type Char = { kind: "digit"; digit: number; text: string } | { kind: "static"; text: string };
+
+/** The formatted text cut into characters: digits (in the format's own numbering system) and everything else. */
+function chars(fmt: Intl.NumberFormat, digits: string[], value: number): Char[] {
+  const out: Char[] = [];
+  for (const part of fmt.formatToParts(value))
+    for (const ch of part.value) {
+      const d = part.type === "integer" || part.type === "fraction" ? digits.indexOf(ch) : -1;
+      out.push(d >= 0 ? { kind: "digit", digit: d, text: ch } : { kind: "static", text: ch });
+    }
+  return out;
+}
+
+/**
+ * A number that animates to each new value. The text is `Intl.NumberFormat` output (locale and options as props). The
+ * moving digits are hidden from assistive technology and from copying; a visually hidden copy holds the final value, so
+ * a screen reader (and a text selection) only ever gets the number it lands on. The server renders the final value
+ * (no animation on the first render), so hydration matches. Reduced motion changes it at once.
+ */
+export function AnimatedNumber({ value, locale = "ko-KR", format, animation = "roll", className, ...rest }: AnimatedNumberProps) {
+  const key = JSON.stringify(format ?? {});
+  const fmt = useMemo(() => new Intl.NumberFormat(locale, format), [locale, key]);
+  // The ten digits as this format writes them (Arabic-Indic, Devanagari… as well as 0–9).
+  const digits = useMemo(() => {
+    const plain = new Intl.NumberFormat(locale, { numberingSystem: fmt.resolvedOptions().numberingSystem, useGrouping: false });
+    return Array.from({ length: 10 }, (_, i) => plain.format(i));
+  }, [locale, fmt]);
+  const text = fmt.format(value);
+  // A digit added after the first render rolls in from 0 (@starting-style); on the first render nothing moves.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+
+  // Count: the shown text runs from the old value to the new one on a WAAPI animation of a registered property (its
+  // progress takes the token's curve, and tests can pause and seek it); a frame loop writes the number for each moment.
+  const counter = useRef<HTMLSpanElement>(null);
+  const shown = useRef(value);
+  useLayoutEffect(() => {
+    const el = counter.current;
+    const from = shown.current;
+    if (animation !== "count" || !el || from === value || !Number.isFinite(from) || !Number.isFinite(value) || reducedMotion() || typeof el.animate !== "function") {
+      shown.current = value;
+      if (el) el.textContent = text;
+      return;
+    }
+    const a = animateOnce(el, "count", [{ "--animated-number-t": 0 } as Keyframe, { "--animated-number-t": 1 } as Keyframe], {
+      duration: duration("--dur-slow") * 3,
+      easing: easing("--ease-out"),
+    });
+    let frame = 0;
+    const tick = () => {
+      if (!a || a.playState === "finished" || a.playState === "idle") {
+        shown.current = value;
+        el.textContent = text;
+        return;
+      }
+      const t = parseFloat(getComputedStyle(el).getPropertyValue("--animated-number-t")) || 0;
+      shown.current = from + (value - from) * t;
+      el.textContent = fmt.format(shown.current);
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(frame);
+  }, [value, text, animation, fmt]);
+
+  const list = animation === "roll" ? chars(fmt, digits, value) : [];
+  return (
+    <span className={cx("animated-number", className)} data-animation={animation} data-ready={ready || undefined} {...rest}>
+      <span className="animated-number-text">{text}</span>
+      {animation === "count" ? (
+        <span ref={counter} className="animated-number-visual" aria-hidden="true">{text}</span>
+      ) : (
+        <span className="animated-number-visual" aria-hidden="true">
+          {list.map((c, i) => {
+            // Keyed from the end, so the ones stay the ones when the number grows a digit.
+            const at = list.length - i;
+            return c.kind === "digit" ? (
+              <span key={`d${at}`} className="animated-number-digit" style={{ "--digit": c.digit, "--place": at } as CSSProperties}>
+                <span className="animated-number-sizer">{c.text}</span>
+                <span className="animated-number-wheel">{digits.map((d, j) => <span key={j}>{d}</span>)}</span>
+              </span>
+            ) : (
+              <span key={`s${at}`} className="animated-number-static">{c.text}</span>
+            );
+          })}
+        </span>
+      )}
+    </span>
+  );
+}
