@@ -219,4 +219,22 @@ describe("Menu ref, id and open state", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveFocus();
   });
+
+  it("side, align and arrow reach the panel; the arrow is not a row", async () => {
+    render(
+      <Menu trigger={<button>정렬</button>} side="top" align="center" arrow>
+        <Menu.Item>이름순</Menu.Item>
+        <Menu.Item>날짜순</Menu.Item>
+      </Menu>,
+    );
+    const trigger = screen.getByRole("button", { name: "정렬" });
+    trigger.getBoundingClientRect = () => ({ left: 300, right: 360, top: 500, bottom: 532, width: 60, height: 32, x: 300, y: 500, toJSON() {} });
+    await userEvent.click(trigger);
+    const menu = screen.getByRole("menu");
+    expect([menu.dataset.side, menu.dataset.align]).toEqual(["top", "center"]);
+    expect(menu.querySelector(":scope > .popover-arrow")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getAllByRole("menuitem")).toHaveLength(2);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "날짜순" })).toHaveFocus();
+  });
 });

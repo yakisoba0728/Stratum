@@ -4,11 +4,11 @@ import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { Tooltip } from "../tooltip/Tooltip.js";
 import { useMergedRefs } from "../internal/refs.js";
-import { renderTrigger, useAnchored, type Align, type OpenProps, type Trigger } from "./place.js";
+import { renderTrigger, useAnchored, type OpenProps, type PlacementProps, type Trigger } from "./place.js";
 
 const PopoverContext = createContext("");
 
-export interface PopoverProps extends Omit<ComponentProps<"div">, "title" | "content" | "children">, OpenProps {
+export interface PopoverProps extends Omit<ComponentProps<"div">, "title" | "content" | "children">, OpenProps, PlacementProps {
   /** The button that opens the panel: an element (it receives the popover props and ref) or a render function. */
   trigger: Trigger;
   /** The panel's body. Mark the control that should take focus on open with `data-autofocus`; otherwise the panel itself does. */
@@ -18,8 +18,10 @@ export interface PopoverProps extends Omit<ComponentProps<"div">, "title" | "con
   title?: ReactNode;
   /** A row of actions under the body. `Popover.Close` around a button makes it close the panel. */
   footer?: ReactNode;
-  /** Which edge of the trigger the panel lines up with. */
-  align?: Align;
+  /** Which side of the trigger it opens on (default "bottom"); it flips when that side lacks room. */
+  side?: PlacementProps["side"];
+  /** Which edge of the trigger the panel lines up with (default "end"), or its centre. */
+  align?: PlacementProps["align"];
   /** Accessible name of the title row's close button. */
   closeLabel?: string;
 }
@@ -35,10 +37,10 @@ const X = () => (
  * A non-modal panel anchored to its trigger (`popover="auto"`, role="dialog"). Focus moves in on open and back to the
  * trigger on close; a click outside or Escape closes it. When its content grows or shrinks, the height eases.
  */
-export function Popover({ trigger, content, title, footer, align = "end", closeLabel = "닫기", open, defaultOpen, onOpenChange, id: idProp, ref, className, ...rest }: PopoverProps) {
+export function Popover({ trigger, content, title, footer, side = "bottom", align = "end", sideOffset, alignOffset, arrow = false, closeLabel = "닫기", open, defaultOpen, onOpenChange, id: idProp, ref, className, ...rest }: PopoverProps) {
   const titleId = useId();
   const contentRef = useRef<HTMLDivElement>(null);
-  const { id, panelRef, triggerRef, openRef, triggerProps } = useAnchored(align, (now, panel) => {
+  const { id, panelRef, triggerRef, openRef, triggerProps } = useAnchored({ side, align, sideOffset, alignOffset, arrow }, (now, panel) => {
     if (now && !panel.contains(document.activeElement)) (panel.querySelector<HTMLElement>("[data-autofocus]") ?? panel).focus({ preventScroll: true });
   }, { id: idProp, open, defaultOpen, onOpenChange });
 
@@ -96,10 +98,11 @@ export function Popover({ trigger, content, title, footer, align = "end", closeL
         tabIndex={-1}
         aria-labelledby={title ? titleId : undefined}
         className={cx("popover", className)}
+        data-arrow={arrow ? "" : undefined}
         {...rest}
       >
         <PopoverContext value={id}>
-          <div ref={contentRef}>
+          <div ref={contentRef} className="popover-content">
             {title && (
               <div className="popover-head">
                 <h2 id={titleId} className="popover-title">{title}</h2>
@@ -112,6 +115,7 @@ export function Popover({ trigger, content, title, footer, align = "end", closeL
             {footer && <div className="popover-foot">{footer}</div>}
           </div>
         </PopoverContext>
+        {arrow && <span className="popover-arrow" aria-hidden />}
       </div>
     </>
   );

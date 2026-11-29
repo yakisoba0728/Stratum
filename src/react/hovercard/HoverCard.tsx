@@ -4,16 +4,18 @@ import { cx } from "../internal/cx.js";
 import { useControllable } from "../internal/controllable.js";
 import { focusIsQuiet, returnFocus } from "../internal/focus.js";
 import { useMergedRefs } from "../internal/refs.js";
-import { place, type Align, type OpenProps } from "../popover/place.js";
+import { place, type OpenProps, type PlacementProps } from "../popover/place.js";
 import { focusables } from "../shell/AppShell.js";
 
-export interface HoverCardProps extends Omit<ComponentProps<"div">, "content" | "children">, OpenProps {
+export interface HoverCardProps extends Omit<ComponentProps<"div">, "content" | "children">, OpenProps, PlacementProps {
   /** One element that takes a ref (a link, a button). It keeps its own handlers. */
   children: ReactElement;
   /** The card's content: a preview of what the trigger points to. It may hold links and buttons. */
   content: ReactNode;
-  /** Which edge of the trigger the card lines up with. */
-  align?: Align;
+  /** Which side of the trigger it shows on (default "bottom"); it flips when that side lacks room. */
+  side?: PlacementProps["side"];
+  /** Which edge of the trigger the card lines up with (default "start"), or its centre. */
+  align?: PlacementProps["align"];
   /** How long the pointer (or keyboard focus) rests on the trigger before the card shows, in ms. */
   openDelay?: number;
   /** How long the card stays after the pointer leaves, so it can cross the gap into the card, in ms. */
@@ -38,7 +40,7 @@ type Handlers = {
  * as before). The trigger points at the card with `aria-details`. Touch never opens it (a tap is the link's). Escape hides
  * it without closing a dialog around it, and brings focus back to the trigger if it was in the card.
  */
-export function HoverCard({ children, content, align = "start", openDelay = 500, closeDelay = 300, open: openProp, defaultOpen = false, onOpenChange, className, ref, onPointerEnter, onPointerLeave, onFocus, onBlur, ...rest }: HoverCardProps) {
+export function HoverCard({ children, content, side = "bottom", align = "start", sideOffset, alignOffset, arrow = false, openDelay = 500, closeDelay = 300, open: openProp, defaultOpen = false, onOpenChange, className, ref, onPointerEnter, onPointerLeave, onFocus, onBlur, ...rest }: HoverCardProps) {
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
   const trigger = useRef<HTMLElement | null>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -53,6 +55,9 @@ export function HoverCard({ children, content, align = "start", openDelay = 500,
   useLayoutEffect(() => setHost(trigger.current?.closest<HTMLElement>("dialog, [popover], main") ?? document.body), []);
   const latest = useRef({ open, setOpen });
   latest.current = { open, setOpen };
+  // Read when it places; a change shows on the next open (or the next scroll or resize while open).
+  const where = useRef<PlacementProps>({});
+  where.current = { side, align, sideOffset, alignOffset, arrow };
 
   const later = (want: boolean, ms: number) => {
     clearTimeout(timer.current);
@@ -88,7 +93,7 @@ export function HoverCard({ children, content, align = "start", openDelay = 500,
     const showing = el.matches(":popover-open");
     if (open && !showing) {
       el.showPopover();
-      place(el, t, align, true);
+      place(el, t, where.current, true);
     } else if (!open && showing) {
       // Focus in a card that goes would fall to the body (WebKit and Firefox drop it at once): it goes back to the trigger.
       if (el.contains(document.activeElement)) returnFocus(t);
@@ -120,7 +125,7 @@ export function HoverCard({ children, content, align = "start", openDelay = 500,
       latest.current.setOpen(false);
     };
     const follow = (e: Event) => {
-      if (el && t && !(e.target instanceof Node && el.contains(e.target))) place(el, t, align, true);
+      if (el && t && !(e.target instanceof Node && el.contains(e.target))) place(el, t, where.current, true);
     };
     document.addEventListener("keydown", key, true);
     addEventListener("scroll", follow, { capture: true, passive: true });
@@ -158,9 +163,11 @@ export function HoverCard({ children, content, align = "start", openDelay = 500,
             onPointerLeave={both(onPointerLeave, leave)}
             onFocus={both(onFocus, focusIn)}
             onBlur={both(onBlur, focusOut)}
+            data-arrow={arrow ? "" : undefined}
             {...rest}
           >
-            {content}
+            {/* With an arrow the card lets it stand out, and an inner box scrolls instead (hovercard.css). */}
+            {arrow ? <><div className="hovercard-content">{content}</div><span className="popover-arrow" aria-hidden /></> : content}
           </div>,
           host,
         )}

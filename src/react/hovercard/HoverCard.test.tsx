@@ -165,4 +165,16 @@ describe("HoverCard", () => {
     hover(screen.getByRole("button", { name: "파일" }), "pointerOver");
     expect(onPointerEnter).toHaveBeenCalled();
   });
+
+  it("side and arrow: the card goes beside its trigger, its content in a box of its own beside the arrow", () => {
+    render(<Profile side="start" align="end" arrow />);
+    screen.getByRole("link", { name: "@haneul" }).getBoundingClientRect = () => ({ left: 600, right: 660, top: 200, bottom: 220, width: 60, height: 20, x: 600, y: 200, toJSON() {} });
+    hover(screen.getByRole("link", { name: "@haneul" }), "pointerOver");
+    wait(600);
+    expect(shown()).toBe(true);
+    expect([card().dataset.side, card().dataset.align]).toEqual(["left", "end"]);
+    expect(card()).toHaveAttribute("data-arrow");
+    expect([...card().children].map((c) => c.className)).toEqual(["hovercard-content", "popover-arrow"]);
+    expect(card().querySelector(".hovercard-content")).toHaveTextContent("김하늘");
+  });
 });

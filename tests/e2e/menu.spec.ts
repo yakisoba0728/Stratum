@@ -142,7 +142,7 @@ test("a menu near the bottom edge opens upward from its bottom corner", async ({
   const t = (await trigger.boundingBox())!;
   const m = (await menu.boundingBox())!;
   expect(m.y + m.height).toBeLessThanOrEqual(t.y + 1);
-  expect(await menu.getAttribute("data-side")).toBe("above");
+  expect(await menu.getAttribute("data-side")).toBe("top");
   expect(await menu.evaluate((el) => el.style.transformOrigin)).toMatch(/^right bottom( 0px)?$/);
   const vh = page.viewportSize()!.height;
   expect(await menu.evaluate((el) => parseFloat(el.style.maxHeight))).toBeLessThanOrEqual(vh);

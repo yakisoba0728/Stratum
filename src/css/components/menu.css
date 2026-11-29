@@ -80,3 +80,10 @@
   .menu-item:disabled { color: GrayText; opacity: 1; }
   .menu-sep { background: CanvasText; }
 }
+
+/* With an arrow (popover.css) the panel stops clipping so the arrow can stand out, and the rows scroll inside it
+   instead, within the room place.ts found less the panel's padding. The phone sheet scrolls as before. */
+.menu[data-arrow] > .menu-inner { max-height: calc(var(--available-height) - 8px); overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width: 520px) {
+  .menu[data-arrow] > .menu-inner { max-height: none; overflow: visible; }
+}

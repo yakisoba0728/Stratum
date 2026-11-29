@@ -121,15 +121,20 @@ export const cases: Record<string, ReactElement[]> = {
       </Menu.RadioGroup>
       <Menu.Item tone="danger">삭제</Menu.Item>
     </Menu>
-  )),
+  )).concat([
+    <Menu trigger={<Button>정렬</Button>} side="end" align="center" sideOffset={8} alignOffset={4} arrow defaultOpen><Menu.Item>이름순</Menu.Item></Menu>,
+  ]),
   Popover: [false, true].map((open) => (
     <Popover trigger={<Button>필터</Button>} title="필터" content="내용" footer={<Popover.Close><Button>닫기</Button></Popover.Close>} defaultOpen={open} />
-  )),
+  )).concat([
+    <Popover trigger={<Button>속성</Button>} side="start" align="center" sideOffset={8} alignOffset={4} arrow defaultOpen content="너비와 여백" />,
+  ]),
   Tooltip: [
     ...[false, true].map((open) => (
       <Tooltip content="새로 고침" shortcut="R" defaultOpen={open}><Button>새로 고침</Button></Tooltip>
     )),
     <Tooltip content={<><b>3명</b>이 보고 있습니다</>} delay={200}><Button>공유</Button></Tooltip>,
+    <Tooltip content="보관함" side="end" align="start" sideOffset={4} alignOffset={2} arrow={false} defaultOpen><Button>보관</Button></Tooltip>,
   ],
   Toaster: [<Toaster />],
   Tabs: [
@@ -232,7 +237,9 @@ export const cases: Record<string, ReactElement[]> = {
   ContextMenu: [false, true].map((open) => (
     <ContextMenu label="파일 메뉴" trigger={<div>영역</div>} defaultOpen={open}><ContextMenu.Label>파일</ContextMenu.Label><ContextMenu.Item onSelect={() => {}}>열기</ContextMenu.Item><ContextMenu.Separator /></ContextMenu>
   )),
-  HoverCard: [false, true].map((open) => <HoverCard content="김하늘 · 디자이너" defaultOpen={open}><a href="/u/1">@김하늘</a></HoverCard>),
+  HoverCard: [false, true].map((open) => <HoverCard content="김하늘 · 디자이너" defaultOpen={open}><a href="/u/1">@김하늘</a></HoverCard>).concat([
+    <HoverCard content="김하늘 · 디자이너" side="top" align="center" arrow defaultOpen><a href="/u/1">@김하늘</a></HoverCard>,
+  ]),
   Accordion: [<Accordion defaultValue={["a"]}><Accordion.Item value="a"><Accordion.Trigger>질문</Accordion.Trigger><Accordion.Content>답</Accordion.Content></Accordion.Item></Accordion>],
   Disclosure: [
     <Disclosure><Disclosure.Trigger>고급 옵션</Disclosure.Trigger><Disclosure.Content>내용</Disclosure.Content></Disclosure>,

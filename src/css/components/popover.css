@@ -12,13 +12,16 @@
   font: var(--text-base) / var(--text-base--line-height) var(--font-sans); font-weight: 400; text-align: start; white-space: normal; letter-spacing: normal;
   transition: opacity var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete;
 }
-:is(.menu, .popover)[data-side="above"] { --shift: var(--rise); }
+:is(.menu, .popover)[data-side="top"] { --shift: var(--rise); }
+/* Beside the trigger (`side` start/end or left/right) it slides in sideways from the trigger instead of rising. */
+:is(.menu, .popover):is([data-side="left"], [data-side="right"]) { --shift: 0px; --shift-x: calc(-1 * var(--rise)); }
+:is(.menu, .popover)[data-side="left"] { --shift-x: var(--rise); }
 :is(.menu, .popover):popover-open {
   transition-duration: var(--dur), var(--dur-slow), var(--dur-slow), var(--dur), var(--dur);
   transition-timing-function: var(--ease-out), var(--ease-spring), var(--ease-spring), linear, linear;
 }
-:is(.menu, .popover):not(:popover-open) { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); }
-@starting-style { :is(.menu, .popover):popover-open:not([data-turn]) { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); } }
+:is(.menu, .popover):not(:popover-open) { opacity: 0; translate: var(--shift-x, 0px) var(--shift); scale: var(--scale-from); }
+@starting-style { :is(.menu, .popover):popover-open:not([data-turn]) { opacity: 0; translate: var(--shift-x, 0px) var(--shift); scale: var(--scale-from); } }
 :is(.menu, .popover)::backdrop { background: transparent; }
 /* Leaving where the engine drops it from the top layer at once (WebKit, Firefox): the component holds it for the exit
    (place.ts), above the page and letting clicks through, as the top layer would. */
@@ -39,6 +42,35 @@
   transition: opacity var(--dur) var(--ease-out) calc(var(--stagger) / 2 * min(var(--i, 0), 6)), background var(--dur), color var(--dur);
 }
 @starting-style { .popover:popover-open:not([data-turn]) :is(.popover-head, .popover-body > *, .popover-foot) { opacity: 0; } }
+
+/* Arrow (`arrow`, also on Menu and HoverCard): it points at the trigger's centre (place.ts sets its left or top),
+   clamped clear of the rounded corners. So it can stand out, the panel stops clipping and its first child scrolls
+   instead, within the room place.ts found (--available-height). The two outer edges carry the panel's ring (the line
+   in --shadow-2); the fill covers the ring where the arrow joins the panel. */
+:is(.menu, .popover)[data-arrow] { overflow: visible; }
+.popover[data-arrow] > .popover-content { max-height: var(--available-height); overflow-y: auto; overscroll-behavior: contain; border-radius: inherit; }
+.popover[data-arrow][data-sizing] { overflow: clip; overflow-clip-margin: 6px; }
+.popover-arrow { position: absolute; width: 12px; height: 6px; margin-left: -6px; background: var(--color-line); pointer-events: none; }
+.popover-arrow::before { content: ""; position: absolute; inset: 0; background: var(--color-surface-raised); }
+[data-side="bottom"] > .popover-arrow { bottom: 100%; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+[data-side="bottom"] > .popover-arrow::before { clip-path: polygon(50% 1.5px, calc(100% - 1.5px) 100%, 1.5px 100%); }
+[data-side="top"] > .popover-arrow { top: 100%; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+[data-side="top"] > .popover-arrow::before { clip-path: polygon(1.5px 0, calc(100% - 1.5px) 0, 50% calc(100% - 1.5px)); }
+:is([data-side="left"], [data-side="right"]) > .popover-arrow { width: 6px; height: 12px; margin: -6px 0 0; }
+[data-side="right"] > .popover-arrow { right: 100%; clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+[data-side="right"] > .popover-arrow::before { clip-path: polygon(100% 1.5px, 100% calc(100% - 1.5px), 1.5px 50%); }
+[data-side="left"] > .popover-arrow { left: 100%; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+[data-side="left"] > .popover-arrow::before { clip-path: polygon(0 1.5px, calc(100% - 1.5px) 50%, 0 calc(100% - 1.5px)); }
+/* The phone sheet has no trigger beside it: no arrow, and the sheet scrolls as before. */
+@media (max-width: 520px) {
+  :is(.menu, .popover) > .popover-arrow { display: none; }
+  :is(.menu, .popover)[data-arrow] { overflow-y: auto; }
+  .popover[data-arrow] > .popover-content { max-height: none; overflow: visible; }
+}
+@media (forced-colors: active) {
+  .popover-arrow { background: CanvasText; }
+  .popover-arrow::before { background: Canvas; }
+}
 
 /* Phone: a bottom sheet over a backdrop, sliding on the emphasised curve. */
 @media (max-width: 520px) {

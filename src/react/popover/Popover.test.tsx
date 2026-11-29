@@ -127,4 +127,26 @@ describe("Popover", () => {
     act(() => screen.getByRole("dialog").hidePopover());
     expect(screen.getByRole("status")).toHaveTextContent("false");
   });
+
+  it("side, align and arrow: placed beside its trigger, the arrow at the trigger's centre, the placement in data attributes", async () => {
+    render(<Popover side="end" align="center" arrow trigger={<button>속성</button>} content={<p>너비와 여백</p>} />);
+    const trigger = screen.getByRole("button", { name: "속성" });
+    trigger.getBoundingClientRect = () => ({ left: 100, right: 140, top: 200, bottom: 232, width: 40, height: 32, x: 100, y: 200, toJSON() {} });
+    const panel = document.getElementById(trigger.getAttribute("popovertarget")!)!;
+    const tip = panel.querySelector<HTMLElement>(":scope > .popover-arrow")!;
+    expect(panel).toHaveAttribute("data-arrow");
+    expect(tip).toHaveAttribute("aria-hidden", "true");
+    await userEvent.click(trigger);
+    expect(panel.dataset.side).toBe("right");
+    expect(panel.dataset.align).toBe("center");
+    expect(parseFloat(panel.style.left)).toBeGreaterThan(140);
+    expect(tip.style.top).not.toBe("");
+  });
+
+  it("without arrow, no arrow and no data-arrow", () => {
+    render(<Popover trigger={<button>보기</button>} content={<p>목록</p>} />);
+    const panel = document.getElementById(screen.getByRole("button").getAttribute("popovertarget")!)!;
+    expect(panel).not.toHaveAttribute("data-arrow");
+    expect(panel.querySelector(".popover-arrow")).toBeNull();
+  });
 });

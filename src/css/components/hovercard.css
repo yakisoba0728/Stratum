@@ -12,13 +12,21 @@
   font: var(--text-base) / var(--text-base--line-height) var(--font-sans); font-weight: 400; text-align: start; white-space: normal; letter-spacing: normal;
   transition: opacity var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete;
 }
-.hovercard[data-side="above"] { --shift: var(--rise); }
+.hovercard[data-side="top"] { --shift: var(--rise); }
+/* Beside the trigger (`side` start/end or left/right) it slides in sideways from the trigger instead of rising. */
+.hovercard:is([data-side="left"], [data-side="right"]) { --shift: 0px; --shift-x: calc(-1 * var(--rise)); }
+.hovercard[data-side="left"] { --shift-x: var(--rise); }
 .hovercard:popover-open {
   transition-duration: var(--dur), var(--dur-slow), var(--dur-slow), var(--dur), var(--dur);
   transition-timing-function: var(--ease-out), var(--ease-spring), var(--ease-spring), linear, linear;
 }
-.hovercard:not(:popover-open) { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); }
-@starting-style { .hovercard:popover-open { opacity: 0; translate: 0 var(--shift); scale: var(--scale-from); } }
+.hovercard:not(:popover-open) { opacity: 0; translate: var(--shift-x, 0px) var(--shift); scale: var(--scale-from); }
+@starting-style { .hovercard:popover-open { opacity: 0; translate: var(--shift-x, 0px) var(--shift); scale: var(--scale-from); } }
+
+/* With an arrow (.popover-arrow, drawn by popover.css) the card stops clipping so the arrow can stand out, and an inner
+   box takes the padding and scrolls instead, within the room place.ts found. */
+.hovercard[data-arrow] { overflow: visible; padding: 0; }
+.hovercard[data-arrow] > .hovercard-content { max-height: var(--available-height); padding: 16px; overflow-y: auto; overscroll-behavior: contain; border-radius: inherit; }
 
 /* Reduced motion: a quick fade, no travel or growth. */
 @media (prefers-reduced-motion: reduce) {

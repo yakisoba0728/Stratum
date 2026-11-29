@@ -331,4 +331,21 @@ describe("Tooltip", () => {
     expect(shown()).toBe(false);
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
+
+  it("side wins over the older placement; align, data-align and arrow={false}", () => {
+    render(
+      <>
+        <Tooltip content="받은 편지함" placement="top" side="bottom" align="start"><button aria-label="받은 편지함">I</button></Tooltip>
+        <Tooltip content="보관함" side="end" arrow={false}><button aria-label="보관함">A</button></Tooltip>
+      </>,
+    );
+    for (const b of screen.getAllByRole("button")) b.getBoundingClientRect = () => ({ left: 500, right: 540, top: 100, bottom: 120, width: 40, height: 20, x: 500, y: 100, toJSON() {} });
+    act(() => screen.getByRole("button", { name: "받은 편지함" }).focus());
+    const arrow = bubble()!.querySelector<HTMLElement>(".tooltip-arrow")!;
+    expect([bubble()?.dataset.side, bubble()?.dataset.align, bubble()?.style.left, bubble()?.style.top]).toEqual(["bottom", "start", "500px", "128px"]);
+    expect(arrow.hidden).toBe(false);
+    act(() => screen.getByRole("button", { name: "보관함" }).focus());
+    expect([bubble()?.dataset.side, bubble()?.dataset.align, bubble()?.style.left]).toEqual(["right", "center", "548px"]);
+    expect(arrow.hidden).toBe(true);
+  });
 });

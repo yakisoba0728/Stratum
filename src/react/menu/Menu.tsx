@@ -5,7 +5,7 @@ import { duration, reducedMotion, replayClass } from "../internal/motion.js";
 import { returnFocus } from "../internal/focus.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useControllable } from "../internal/controllable.js";
-import { holdExit, placeBeside, renderTrigger, useAnchored, type Align, type OpenProps, type Trigger } from "../popover/place.js";
+import { holdExit, placeBeside, renderTrigger, useAnchored, type OpenProps, type PlacementProps, type Trigger } from "../popover/place.js";
 
 type Select = (item: HTMLElement, onSelect?: () => void) => void;
 /** The whole menu, from its root: a pick closes all of it (submenus too); a toggle that keeps it open only blinks. */
@@ -203,11 +203,13 @@ function useRows(panelRef: RefObject<HTMLDivElement | null>, id: string): Rows {
   return { innerRef, hlRef, items, current, openSub, navigate, reset, pointerMove, pointerLeave };
 }
 
-export interface MenuProps extends Omit<ComponentProps<"div">, "children">, OpenProps {
+export interface MenuProps extends Omit<ComponentProps<"div">, "children">, OpenProps, PlacementProps {
   /** The button that opens the menu: an element (it receives the popover props and ref) or a render function. */
   trigger: Trigger;
-  /** Which edge of the trigger the menu lines up with. */
-  align?: Align;
+  /** Which side of the trigger it opens on (default "bottom"); it flips when that side lacks room. */
+  side?: PlacementProps["side"];
+  /** Which edge of the trigger the menu lines up with (default "start"), or its centre. */
+  align?: PlacementProps["align"];
   children: ReactNode;
 }
 
@@ -216,11 +218,11 @@ export interface MenuProps extends Omit<ComponentProps<"div">, "children">, Open
  * browser. One highlight glides between rows; a pick blinks it, then the menu closes and focus returns to the trigger.
  * Submenus (`Menu.Sub`) are popovers nested inside it, so the browser's popover stack closes them with it.
  */
-export function Menu({ trigger, align = "start", children, open, defaultOpen, onOpenChange, id: idProp, ref, className, onKeyDown, ...rest }: MenuProps) {
+export function Menu({ trigger, side = "bottom", align = "start", sideOffset, alignOffset, arrow = false, children, open, defaultOpen, onOpenChange, id: idProp, ref, className, onKeyDown, ...rest }: MenuProps) {
   const via = useRef<"first" | "last" | null>(null);
   const picking = useRef(0);
 
-  const { id, panelRef, triggerRef, openRef, triggerProps } = useAnchored(align, (now, panel) => {
+  const { id, panelRef, triggerRef, openRef, triggerProps } = useAnchored({ side, align, sideOffset, alignOffset, arrow }, (now, panel) => {
     rows.reset();
     if (!now) return rows.current(null);
     if (!panel.contains(document.activeElement)) moveIn();
@@ -312,6 +314,7 @@ export function Menu({ trigger, align = "start", children, open, defaultOpen, on
         role="menu"
         className={cx("menu", className)}
         onKeyDown={keyDown}
+        data-arrow={arrow ? "" : undefined}
         {...rest}
       >
         <div ref={rows.innerRef} className="menu-inner" onPointerMove={rows.pointerMove} onPointerLeave={rows.pointerLeave}>
@@ -320,6 +323,7 @@ export function Menu({ trigger, align = "start", children, open, defaultOpen, on
             <PanelContext value={rows}>{children}</PanelContext>
           </MenuContext>
         </div>
+        {arrow && <span className="popover-arrow" aria-hidden />}
       </div>
     </>
   );

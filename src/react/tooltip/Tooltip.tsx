@@ -5,13 +5,14 @@ import { isRtl } from "../internal/direction.js";
 import { focusIsQuiet } from "../internal/focus.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
-import type { OpenProps } from "../popover/place.js";
+import { ARROW, layout, type Align, type OpenProps, type PlacementProps, type Side } from "../popover/place.js";
 
-/** A side of the anchor. `start`/`end` follow the anchor's writing direction (`end` is right in LTR, left in RTL). */
-export type Placement = "top" | "bottom" | "left" | "right" | "start" | "end";
-type Side = "top" | "bottom" | "left" | "right";
+/** A side of the anchor (the same as `Side`). `start`/`end` follow the anchor's writing direction (`end` is right in LTR,
+ *  left in RTL). */
+export type Placement = Side;
 type Config = {
-  content: ReactNode; shortcut?: string; placement: Placement; disabled?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void;
+  content: ReactNode; shortcut?: string; disabled?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void;
+  side: Side; align: Align; sideOffset?: number; alignOffset?: number; arrow: boolean;
   /** Hover delay in ms. */
   delay?: number;
   /** Where React renders non-text content; moved into the bubble while it is this anchor's. */
@@ -21,7 +22,7 @@ const isText = (c: ReactNode): c is string | number => typeof c === "string" || 
 
 // One shared bubble for every Tooltip. It waits DELAY on first hover; once one has shown, a neighbouring anchor shows
 // at once and the bubble glides there (warm-up) until WARM ms after it last hid. GRACE keeps it up across a gap.
-const DELAY = 500, GRACE = 100, WARM = 600, LONG_PRESS = 450, TOUCH_HOLD = 1500, GAP = 8, EDGE = 8;
+const DELAY = 500, GRACE = 100, WARM = 600, LONG_PRESS = 450, TOUCH_HOLD = 1500, GAP = 8;
 const configs = new WeakMap<HTMLElement, { current: Config }>();
 let tip: HTMLElement | null = null;
 let tipText: HTMLElement, tipKbd: HTMLElement, tipArrow: HTMLElement;
@@ -112,36 +113,27 @@ function hostOf(t: HTMLElement): HTMLElement {
   }
 }
 
-/** Puts the bubble on its preferred side, flips when that side lacks room, keeps it inside the viewport, and points the arrow at the anchor's centre. */
-function placeTip(t: HTMLElement, placement: Placement) {
+/**
+ * Puts the bubble on its preferred side, flips when that side lacks room, keeps it inside the viewport, and points the
+ * arrow at the anchor's centre: the same maths as the panels (`layout()` in place.ts). Without `sideOffset` the bubble
+ * sits GAP px from the anchor, the arrow inside that gap.
+ */
+function placeTip(t: HTMLElement, c: Config) {
   const el = tip!;
-  const want: Side = placement === "start" || placement === "end" ? ((placement === "end") !== isRtl(t) ? "right" : "left") : placement;
-  const a = t.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
-  const room = { top: a.top - EDGE, bottom: innerHeight - a.bottom - EDGE, left: a.left - EDGE, right: innerWidth - a.right - EDGE };
-  const flip = { top: "bottom", bottom: "top", left: "right", right: "left" } as const;
-  const need = (s: Side) => (s === "top" || s === "bottom" ? h : w) + GAP;
-  const other = flip[want];
-  const side = room[want] >= need(want) ? want : room[other] >= need(other) ? other : room[want] >= room[other] ? want : other;
-  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi));
-  let x: number, y: number;
-  if (side === "top" || side === "bottom") {
-    x = clamp(a.left + a.width / 2 - w / 2, EDGE, innerWidth - w - EDGE);
-    y = side === "top" ? a.top - GAP - h : a.bottom + GAP;
-    const ax = clamp(a.left + a.width / 2 - x, 12, w - 12);
-    tipArrow.style.left = `${ax}px`;
-    tipArrow.style.top = "";
-    el.style.transformOrigin = `${ax}px ${side === "top" ? "100%" : "0"}`;
-  } else {
-    x = side === "left" ? a.left - GAP - w : a.right + GAP;
-    y = clamp(a.top + a.height / 2 - h / 2, EDGE, innerHeight - h - EDGE);
-    const ay = clamp(a.top + a.height / 2 - y, 10, h - 10);
-    tipArrow.style.top = `${ay}px`;
-    tipArrow.style.left = "";
-    el.style.transformOrigin = `${side === "left" ? "100%" : "0"} ${ay}px`;
-  }
-  el.dataset.side = side;
-  el.style.left = `${x}px`;
-  el.style.top = `${y}px`;
+  tipArrow.hidden = !c.arrow;
+  const l = layout(t.getBoundingClientRect(), { w: el.offsetWidth, h: el.offsetHeight }, {
+    side: c.side, align: c.align, alignOffset: c.alignOffset, arrow: c.arrow, rtl: isRtl(t),
+    sideOffset: c.sideOffset ?? (c.arrow ? GAP - ARROW : GAP),
+    arrowPad: (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) + ARROW,
+  });
+  const across = l.side === "top" || l.side === "bottom";
+  tipArrow.style.left = across ? `${l.arrow}px` : "";
+  tipArrow.style.top = across ? "" : `${l.arrow}px`;
+  el.style.transformOrigin = l.origin;
+  el.dataset.side = l.side;
+  el.dataset.align = c.align;
+  el.style.left = `${l.x}px`;
+  el.style.top = `${l.y}px`;
 }
 
 function fill(t: HTMLElement, c: Config) {
@@ -181,7 +173,7 @@ function show(t: HTMLElement, key = false) {
   shown = true;
   tipFor = t;
   const before = el.dataset.side;
-  placeTip(t, c.placement);
+  placeTip(t, c);
   if (before !== el.dataset.side) el.removeAttribute("data-glide");
   if (was !== t) {
     report(was, false);
@@ -279,7 +271,7 @@ function attach(t: HTMLElement): () => void {
   };
 }
 
-export interface TooltipProps extends Omit<HTMLAttributes<HTMLElement>, "content" | "children">, OpenProps {
+export interface TooltipProps extends Omit<HTMLAttributes<HTMLElement>, "content" | "children">, OpenProps, PlacementProps {
   /**
    * What the bubble shows: usually a short text. Other content (a line with a `<b>`, two lines) is rendered by React into
    * the bubble; the anchor's accessible description is then its text, so keep it readable as plain text (no icons
@@ -290,8 +282,16 @@ export interface TooltipProps extends Omit<HTMLAttributes<HTMLElement>, "content
   delay?: number;
   /** A shortcut hint shown beside the text ("⌘K"). */
   shortcut?: string;
-  /** Preferred side; it flips when that side lacks room. `start`/`end` mirror in right-to-left text. */
+  /** Preferred side (default "top"); it flips when that side lacks room. `start`/`end` mirror in right-to-left text. */
+  side?: Side;
+  /** The older name of `side`, still read when `side` isn't given. */
   placement?: Placement;
+  /** Which edge of the anchor the bubble lines up with (default "center"). */
+  align?: Align;
+  /** Gap between the anchor and the arrow's tip, in px (default 2, so the bubble is 8px away; 8 without the arrow). */
+  sideOffset?: number;
+  /** The arrow pointing at the anchor's centre (default true). */
+  arrow?: boolean;
   /**
    * One element that takes a ref (a button, a link). Other props given to Tooltip are passed on to it, joined with its
    * own: handlers both run (the child's first), `className` and `style` combine, anything else given here wins.
@@ -308,7 +308,7 @@ export interface TooltipProps extends Omit<HTMLAttributes<HTMLElement>, "content
  * There is one bubble, so one tooltip shows at a time: a controlled `open` tooltip gives way (reporting false) when
  * another one shows.
  */
-export function Tooltip({ content, delay, shortcut, placement = "top", disabled, open, defaultOpen, onOpenChange, children, ref, ...rest }: TooltipProps) {
+export function Tooltip({ content, delay, shortcut, side: sideProp, placement = "top", align = "center", sideOffset, alignOffset, arrow = true, disabled, open, defaultOpen, onOpenChange, children, ref, ...rest }: TooltipProps) {
   const anchor = useRef<HTMLElement | null>(null);
   const bound = useRef<{ el: HTMLElement; off: () => void } | null>(null);
   // Non-text content renders through a portal into a detached holder; fill() moves it into the bubble. Browser only.
@@ -324,8 +324,9 @@ export function Tooltip({ content, delay, shortcut, placement = "top", disabled,
       setHolder(null);
     };
   }, [rich]);
-  const config = useRef<Config>({ content, shortcut, placement });
-  config.current = { content, shortcut, placement, disabled, open, onOpenChange, delay, holder: rich ? holder : null };
+  const side = sideProp ?? placement;
+  const config = useRef<Config>({ content, shortcut, side, align, arrow });
+  config.current = { content, shortcut, side, align, sideOffset, alignOffset, arrow, disabled, open, onOpenChange, delay, holder: rich ? holder : null };
 
   // Listeners follow the child's element: a new element (the child swapped, or re-rendered as another tag) is
   // attached and the old one let go. The merged ref below changes when the child's own ref does (often an inline
@@ -364,9 +365,9 @@ export function Tooltip({ content, delay, shortcut, placement = "top", disabled,
     const t = anchor.current;
     if (t && tipFor === t && shown) {
       fill(t, config.current);
-      placeTip(t, placement);
+      placeTip(t, config.current);
     }
-  }, [content, shortcut, placement, holder]);
+  }, [content, shortcut, side, align, sideOffset, alignOffset, arrow, holder]);
 
   const child = Children.only(children) as ReactElement<Record<string, unknown>>;
   // Props given to Tooltip join the child's own instead of replacing them: both handlers run (the child's first),

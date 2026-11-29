@@ -18,7 +18,7 @@
   font: var(--text-base) / var(--text-base--line-height) var(--font-sans); text-align: start;
   transition: opacity var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete;
 }
-.combobox-list[data-side="above"] { --shift: var(--rise); }
+.combobox-list[data-side="top"] { --shift: var(--rise); }
 .combobox-list:popover-open {
   transition-duration: var(--dur), var(--dur-slow), var(--dur-slow), var(--dur), var(--dur);
   transition-timing-function: var(--ease-out), var(--ease-spring), var(--ease-spring), linear, linear;
