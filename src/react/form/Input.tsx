@@ -192,8 +192,10 @@ export function SearchInput({ size = "md", shortcut, clearLabel = "검색어 지
   // A form reset puts the text back to its default; the clear button follows.
   useFormReset(input, () => input.current && setOwn(input.current.value !== ""));
 
+  // Read-only or disabled text is not the user's to clear: no clear button, and Escape only leaves.
+  const locked = !!(rest.readOnly || field.disabled);
   const clear = () => {
-    if (!input.current) return;
+    if (!input.current || input.current.readOnly || input.current.disabled) return;
     setNativeValue(input.current, "");
     onClear?.();
   };
@@ -234,7 +236,7 @@ export function SearchInput({ size = "md", shortcut, clearLabel = "검색어 지
           onKeyDown?.(e);
           // Escape during an IME composition cancels the composition; it must not clear the field too.
           if (e.defaultPrevented || e.key !== "Escape" || e.nativeEvent.isComposing || e.keyCode === 229) return;
-          if (e.currentTarget.value) {
+          if (e.currentTarget.value && !e.currentTarget.readOnly) {
             e.preventDefault();
             clear();
           } else e.currentTarget.blur();
@@ -251,7 +253,8 @@ export function SearchInput({ size = "md", shortcut, clearLabel = "검색어 지
           label={clearLabel}
           icon={CLEAR}
           tabIndex={-1}
-          aria-hidden={!filled || undefined}
+          aria-hidden={!filled || locked || undefined}
+          disabled={locked}
           onMouseDown={keepFocus}
           onClick={() => {
             clear();
@@ -473,7 +476,8 @@ export function NumberInput({
           } else if ((e.key === "Home" && min != null) || (e.key === "End" && max != null)) {
             e.preventDefault();
             const target = e.key === "Home" ? min! : max!;
-            if (input.current && input.current.value !== String(target)) {
+            // Like ↑/↓ (stepBy): a read-only or disabled value stays.
+            if (input.current && !input.current.readOnly && !field.disabled && input.current.value !== String(target)) {
               setNativeValue(input.current, String(target));
               tick(e.key === "Home" ? -1 : 1);
             }

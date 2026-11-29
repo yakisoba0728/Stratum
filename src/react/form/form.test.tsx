@@ -568,6 +568,41 @@ describe("SaveBar", () => {
   });
 });
 
+describe("read-only and disabled values stay", () => {
+  it("SearchInput readOnly: Escape only leaves, the clear button is disabled and hidden", () => {
+    const onChange = vi.fn(), onClear = vi.fn();
+    render(<SearchInput aria-label="검색" readOnly defaultValue="고정 검색어" onChange={onChange} onClear={onClear} />);
+    const el = screen.getByRole("searchbox") as HTMLInputElement;
+    el.focus();
+    expect(fireEvent.keyDown(el, { key: "Escape" })).toBe(true);
+    expect(el).not.toHaveFocus();
+    const btn = document.querySelector<HTMLButtonElement>(".field-clear")!;
+    expect(btn.disabled).toBe(true);
+    expect(btn).toHaveAttribute("aria-hidden", "true");
+    fireEvent.click(btn);
+    expect({ value: el.value, change: onChange.mock.calls.length, clear: onClear.mock.calls.length }).toEqual({ value: "고정 검색어", change: 0, clear: 0 });
+  });
+
+  it("SearchInput disabled through its Field: the clear button can't empty it", () => {
+    const onChange = vi.fn(), onClear = vi.fn();
+    render(<Field label="검색" disabled><SearchInput defaultValue="abc" onClear={onClear} onChange={onChange} /></Field>);
+    const el = screen.getByRole("searchbox") as HTMLInputElement;
+    fireEvent.click(document.querySelector(".field-clear")!);
+    expect({ disabled: el.disabled, value: el.value, clear: onClear.mock.calls.length, change: onChange.mock.calls.length }).toEqual({ disabled: true, value: "abc", clear: 0, change: 0 });
+  });
+
+  it("NumberInput readOnly: Home/End don't jump to min/max", () => {
+    const onValueChange = vi.fn();
+    render(<NumberInput aria-label="수량" readOnly defaultValue={5} min={0} max={10} onValueChange={onValueChange} />);
+    const el = screen.getByRole("spinbutton") as HTMLInputElement;
+    el.focus();
+    fireEvent.keyDown(el, { key: "End" });
+    fireEvent.keyDown(el, { key: "Home" });
+    fireEvent.keyDown(el, { key: "ArrowUp" });
+    expect({ value: el.value, calls: onValueChange.mock.calls }).toEqual({ value: "5", calls: [] });
+  });
+});
+
 describe("NumberInput decimal separator", () => {
   it("a fractional step takes a comma as the decimal point; a whole step marks 1,5 invalid instead of reading 15", () => {
     const onValueChange = vi.fn();

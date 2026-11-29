@@ -20,7 +20,7 @@ textarea.field-textarea { min-height: 0; resize: none; overflow-y: hidden;
 .field-search:is(:focus-within, [data-filled]) kbd { opacity: 0; }
 .field-clear { opacity: 0; scale: 0.6; pointer-events: none;
   transition: opacity var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), background var(--dur), color var(--dur); }
-.field-search[data-filled] .field-clear { opacity: 1; scale: 1; pointer-events: auto;
+.field-search[data-filled] .field-clear:not(:disabled) { opacity: 1; scale: 1; pointer-events: auto;
   transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring), background var(--dur), color var(--dur); }
 :root[data-motion="reduce"] .field-clear { scale: 1; }
 
