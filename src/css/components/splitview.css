@@ -5,7 +5,7 @@
    / out to the inline end (the right edge; the left in RTL) without squeezing its content. Open: ease-emph, slow; close: ease-in, faster.
    The slot keeps its layout through the exit (only width and visibility change), and is inert while closed.
    The edge is a resize handle (role=separator): a hairline that thickens to accent with a grip on hover, focus or drag.
-   ≤900px: a full-screen sheet that slides in from the inline end (keep transformed or `contain`ed ancestors off the root,
+   ≤900px (unless data-sheet="never"): a full-screen sheet that slides in from the inline end (keep transformed or `contain`ed ancestors off the root,
    they would trap the fixed sheet). Reduced motion: no width or slide travel, everything changes at once.
    Markup: .splitview > .splitview-list + .splitview-scrim + .splitview-slot > (.splitview-handle, .splitview-clip >
    .splitview-pane > .splitview-header, .splitview-body, .splitview-footer). */
@@ -99,31 +99,32 @@
 
 /* Phone: the pane is a full-screen sheet attached to the inline end (right; left in RTL); back closes it, a swipe toward that edge too. It layers above
    the page (and an app shell's top bar) but under an app shell's drawer and its backdrop, which can open over it. */
+/* `sheet="never"` (data-sheet) keeps the side-by-side layout at any width: a SplitView inside a small frame or panel. */
 @media (max-width: 900px) {
-  .splitview-scrim {
+  :where(.splitview:not([data-sheet="never"])) .splitview-scrim {
     display: block; position: fixed; inset: 0; z-index: calc(var(--z-sheet, 26) - 1); background: var(--color-backdrop);
     opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--dur) var(--ease-in), visibility 0s var(--dur);
   }
-  .splitview[data-state="open"] .splitview-scrim { opacity: 1; visibility: visible; transition: opacity var(--dur-slow) var(--ease-out), visibility 0s; }
-  .splitview-slot {
+  .splitview:where(:not([data-sheet="never"]))[data-state="open"] .splitview-scrim { opacity: 1; visibility: visible; transition: opacity var(--dur-slow) var(--ease-out), visibility 0s; }
+  :where(.splitview:not([data-sheet="never"])) .splitview-slot {
     position: fixed; inset: 0; z-index: var(--z-sheet, 26); width: auto; translate: 100% 0;
     box-shadow: -1px 0 0 var(--color-line), -12px 0 32px -8px var(--color-shadow-far);
     transition: translate var(--dur) var(--ease-in), visibility 0s var(--dur);
   }
-  .splitview:where(:dir(rtl)) .splitview-slot { translate: -100% 0; box-shadow: 1px 0 0 var(--color-line), 12px 0 32px -8px var(--color-shadow-far); }
-  .splitview[data-state="open"] .splitview-slot { width: auto; translate: 0 0; transition: translate var(--dur-slow) var(--ease-emph), visibility 0s; }
-  .splitview[data-swiping] :is(.splitview-slot, .splitview-scrim) { transition: none; }
-  .splitview[data-swiping] .splitview-pane { user-select: none; }
-  .splitview[data-settling] .splitview-slot { transition: translate var(--dur) var(--ease-out), visibility 0s var(--dur); }
-  .splitview[data-settling] .splitview-scrim { transition: opacity var(--dur) var(--ease-out), visibility 0s var(--dur); }
+  .splitview:where(:not([data-sheet="never"])):where(:dir(rtl)) .splitview-slot { translate: -100% 0; box-shadow: 1px 0 0 var(--color-line), 12px 0 32px -8px var(--color-shadow-far); }
+  .splitview:where(:not([data-sheet="never"]))[data-state="open"] .splitview-slot { width: auto; translate: 0 0; transition: translate var(--dur-slow) var(--ease-emph), visibility 0s; }
+  .splitview:where(:not([data-sheet="never"]))[data-swiping] :is(.splitview-slot, .splitview-scrim) { transition: none; }
+  .splitview:where(:not([data-sheet="never"]))[data-swiping] .splitview-pane { user-select: none; }
+  .splitview:where(:not([data-sheet="never"]))[data-settling] .splitview-slot { transition: translate var(--dur) var(--ease-out), visibility 0s var(--dur); }
+  .splitview:where(:not([data-sheet="never"]))[data-settling] .splitview-scrim { transition: opacity var(--dur) var(--ease-out), visibility 0s var(--dur); }
   /* Vertical scrolling stays with the browser; horizontal moves are the swipe. */
-  .splitview-pane { inset: 0; width: auto; padding-bottom: env(safe-area-inset-bottom, 0px); touch-action: pan-y; }
-  .splitview-body { padding: 16px 16px 28px; touch-action: pan-y; }
-  .splitview-handle { display: none; }
-  .splitview-header { padding-inline-start: 8px; }
-  .splitview-back { display: inline-grid; }
-  .splitview-close, .splitview-sep, .splitview-subtitle { display: none; }
-  .splitview-ask-text { flex-basis: 100%; }
+  :where(.splitview:not([data-sheet="never"])) .splitview-pane { inset: 0; width: auto; padding-bottom: env(safe-area-inset-bottom, 0px); touch-action: pan-y; }
+  :where(.splitview:not([data-sheet="never"])) .splitview-body { padding: 16px 16px 28px; touch-action: pan-y; }
+  :where(.splitview:not([data-sheet="never"])) .splitview-handle { display: none; }
+  :where(.splitview:not([data-sheet="never"])) .splitview-header { padding-inline-start: 8px; }
+  :where(.splitview:not([data-sheet="never"])) .splitview-back { display: inline-grid; }
+  :where(.splitview:not([data-sheet="never"])) :is(.splitview-close, .splitview-sep, .splitview-subtitle) { display: none; }
+  :where(.splitview:not([data-sheet="never"])) .splitview-ask-text { flex-basis: 100%; }
 }
 
 /* Reduced motion: base.css makes every change instant under the media query; the test switch needs the same here.

@@ -453,3 +453,27 @@ test("Escape with a Select's listbox open in the pane closes only the listbox; t
   await expect.poll(() => state(page, TEAM)).toBe("closed");
   await expect(row(page, 0, TEAM)).toBeFocused();
 });
+
+test('sheet="never": inside a small frame on a narrow screen the pane opens beside the list, not as a full-screen sheet', async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 800 });
+  const FRAMED = "[data-testid=framed]";
+  await page.locator(FRAMED).getByRole("button", { name: "시안_v3.fig" }).click();
+  await expect(page.locator(FRAMED)).toHaveAttribute("data-state", "open");
+  await settled(page);
+  const box = (await page.getByTestId("framed-box").boundingBox())!;
+  const slot = await page.locator(`${FRAMED} .splitview-slot`).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { pos: getComputedStyle(el).position, left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+  });
+  expect(slot.pos).not.toBe("fixed");
+  expect(slot.right).toBeCloseTo(box.x + box.width, 0);
+  expect(slot.left).toBeGreaterThan(box.x + 100);
+  expect(slot.bottom).toBeLessThanOrEqual(box.y + box.height + 1);
+  await expect(page.locator(`${FRAMED} .splitview-pane`)).not.toHaveAttribute("aria-modal");
+  await expect(page.locator(`${FRAMED} .splitview-list`)).not.toHaveAttribute("inert");
+  await expect(page.locator(`${FRAMED} .splitview-scrim`)).toBeHidden();
+  await expect(page.locator(`${FRAMED} .splitview-handle`)).toBeVisible();
+  // The page's own SplitView still turns into a sheet at this width.
+  await row(page, 0).click();
+  await expect.poll(() => page.locator(`${INBOX} .splitview-slot`).evaluate((el) => getComputedStyle(el).position)).toBe("fixed");
+});

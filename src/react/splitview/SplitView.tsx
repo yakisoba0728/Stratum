@@ -198,22 +198,28 @@ export interface SplitViewProps extends ComponentProps<"div"> {
   /** The result of useSplitViewNavigation. */
   navigation?: NavLink;
   labels?: Partial<SplitViewLabels>;
+  /**
+   * "auto" (default): at ≤900px viewport width the pane is a full-screen sheet, for a SplitView that is the page.
+   * "never": always side by side, for a SplitView inside a frame, a panel or a dialog, where the viewport says nothing
+   * about its room (the pane is still kept to a width that leaves the list 320px).
+   */
+  sheet?: "auto" | "never";
 }
 
 /**
  * List–detail layout. Compose with SplitView.List and SplitView.Pane (PaneHeader, PaneBody, PaneFooter). The pane opens
  * from the inline end (the right edge; the left in right-to-left text) while the list narrows with it; the edge between
- * them resizes. At ≤900px the pane is a full-screen sheet that slides in from that edge and closes with the back button
+ * them resizes. At ≤900px (unless `sheet="never"`) the pane is a full-screen sheet that slides in from that edge and closes with the back button
  * or a swipe toward it. Focus moves into the pane on open and returns to the list's current item (`aria-current`), else
  * the opener, on close.
  */
 function SplitViewRoot({
   open: openProp, defaultOpen = false, onOpenChange, size, defaultSize, minSize = 380, maxSize, onSizeChange, onSizeCommit, shortcuts = true,
-  dirty = false, onRequestClose, onDiscard, navigation, labels: labelsProp, className, style, children, ref, ...rest
+  dirty = false, onRequestClose, onDiscard, navigation, labels: labelsProp, sheet = "auto", className, style, children, ref, ...rest
 }: SplitViewProps) {
   const id = useId();
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
-  const narrow = useNarrow();
+  const narrow = useNarrow() && sheet !== "never";
   const refs = {
     root: useRef<HTMLElement | null>(null), list: useRef<HTMLElement | null>(null), slot: useRef<HTMLElement | null>(null),
     scrim: useRef<HTMLElement | null>(null), pane: useRef<HTMLElement | null>(null), footer: useRef<HTMLElement | null>(null),
@@ -409,6 +415,7 @@ function SplitViewRoot({
       ref={rootRef}
       className={cx("splitview", className)}
       data-state={open ? "open" : "closed"}
+      data-sheet={sheet === "never" ? "never" : undefined}
       style={{ ...style, "--splitview-w": `${width}px` } as CSSProperties}
       {...rest}
     >

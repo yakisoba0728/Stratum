@@ -290,6 +290,39 @@ export default function SplitViewPage() {
         subtitle={(m) => m.email}
         meta={(m) => [["팀", m.team], ["합류일", m.joined], ["참여 프로젝트", `${m.projects}개`]]}
       />
+
+      <Framed />
     </div>
+  );
+}
+
+const FILES = ["2026 회계 보고서.pdf", "시안_v3.fig", "회의록_1121.md"];
+
+/** A SplitView inside a small frame (a panel of a bigger page): sheet="never" keeps it side by side at any width. */
+function Framed() {
+  const [file, setFile] = useState<string | null>(null);
+  return (
+    <section className="grid gap-3" aria-labelledby="framed-h">
+      <h2 id="framed-h" className="text-title font-semibold">틀 안의 SplitView (sheet="never")</h2>
+      <div className="overflow-hidden rounded-lg bg-surface ring" style={{ height: 240, maxWidth: 620 }} data-testid="framed-box">
+        <SplitView sheet="never" open={file !== null} onOpenChange={(o) => !o && setFile(null)} defaultSize={260} minSize={200} shortcuts={false} data-testid="framed">
+          <SplitView.List>
+            {FILES.map((f) => (
+              <button key={f} type="button" className="pg-splitview-row relative flex w-full items-center px-4 text-left" aria-current={f === file || undefined} onClick={() => setFile(f)}>
+                {f}
+              </button>
+            ))}
+          </SplitView.List>
+          <SplitView.Pane>
+            {file && (
+              <>
+                <SplitView.PaneHeader title={file} />
+                <SplitView.PaneBody><p className="text-sm text-text-hint">공유 파일 · 마지막 수정 어제</p></SplitView.PaneBody>
+              </>
+            )}
+          </SplitView.Pane>
+        </SplitView>
+      </div>
+    </section>
   );
 }

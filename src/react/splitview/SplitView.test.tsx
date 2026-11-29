@@ -304,6 +304,30 @@ describe("SplitView refs, ids and handlers", () => {
     expect(screen.getByRole("button", { name: "열기" })).toHaveFocus();
   });
 
+  it('sheet="never" stays side by side at a phone width: no modal sheet, the list stays usable', () => {
+    const mm = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("max-width"), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    try {
+      const ui = (sheet?: "auto" | "never") => (
+        <SplitView open sheet={sheet} data-testid="sv">
+          <SplitView.List data-testid="list"><button>항목</button></SplitView.List>
+          <SplitView.Pane aria-label="상세"><p>내용</p></SplitView.Pane>
+        </SplitView>
+      );
+      const { rerender } = render(ui());
+      expect(screen.getByRole("dialog", { name: "상세" })).toHaveAttribute("aria-modal", "true");
+      expect(screen.getByTestId("list")).toHaveAttribute("inert");
+      expect(screen.getByTestId("sv")).not.toHaveAttribute("data-sheet");
+      rerender(ui("never"));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByRole("region", { name: "상세" })).not.toHaveAttribute("aria-modal");
+      expect(screen.getByTestId("list")).not.toHaveAttribute("inert");
+      expect(screen.getByTestId("sv")).toHaveAttribute("data-sheet", "never");
+    } finally {
+      window.matchMedia = mm;
+    }
+  });
+
   it("a user role and aria-labelledby on the pane are kept outside the phone sheet", () => {
     render(
       <SplitView open>
