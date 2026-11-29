@@ -301,7 +301,25 @@ export const cases: Record<string, ReactElement[]> = {
 };
 
 // Landing-page blocks (appended: by S.*). The top bar renders its drawer closed and open; Button with href renders a link.
+const topNav = [false, true].map((open) => (
+  <S.TopNav defaultOpen={open} menuFooter={<Button href="/signup">무료로 시작</Button>}>
+    <S.TopNav.Brand href="/" mark="S">스트라텀</S.TopNav.Brand>
+    <S.TopNav.Links>
+      <S.TopNav.Link href="/features" current>기능</S.TopNav.Link>
+      <S.TopNav.Group label="자료"><S.TopNav.Link href="/docs">문서</S.TopNav.Link><S.TopNav.Link href="/blog">블로그</S.TopNav.Link></S.TopNav.Group>
+    </S.TopNav.Links>
+    <S.TopNav.Actions><Button href="/login" variant="transparent">로그인</Button><IconButton href="/help" label="도움말" icon={<svg aria-hidden />} /></S.TopNav.Actions>
+  </S.TopNav>
+));
+const topNavNamed = (
+  <S.TopNav blur={false} sticky={false} collapse="lg" size="lg">
+    <S.TopNavBrand>앱</S.TopNavBrand>
+    <S.TopNavLinks><S.TopNavLink href="/pricing">요금</S.TopNavLink><S.TopNavGroup label="회사"><S.TopNavLink href="/about">소개</S.TopNavLink></S.TopNavGroup></S.TopNavLinks>
+    <S.TopNavActions><Button href="/app" disabled>열기</Button><Button href="/app" loading>여는 중</Button></S.TopNavActions>
+  </S.TopNav>
+);
 Object.assign(cases, {
   Reveal: [<S.Reveal>나타나는 내용</S.Reveal>, <S.Reveal stagger as="ul" threshold={0.3}><li>일정</li><li>파일</li></S.Reveal>],
   useReveal: [<Hook use={() => S.useReveal()} />],
+  TopNav: topNav, TopNavBrand: [topNavNamed], TopNavLinks: [topNavNamed], TopNavLink: [topNavNamed], TopNavGroup: [topNavNamed], TopNavActions: [topNavNamed],
 } satisfies Record<string, ReactElement[]>);

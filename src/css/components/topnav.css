@@ -1,0 +1,101 @@
+/* TopNav: a site's top bar. header.topnav[data-collapse] > .topnav-inner.container >
+   .topnav-brand (> .topnav-mark + .topnav-name) + nav.topnav-nav > ul.topnav-links > li > a.topnav-link
+   (a group: button.topnav-link.topnav-group-btn opening a .menu) + .topnav-actions + .topnav-menu-btn (+ the drawer).
+   Sticky at the top (--z-sticky) on the page background. Once the page scrolls under it ([data-scrolled]) it gains a
+   hairline, and .topnav-blur turns it translucent with the page blurred behind (opaque where backdrop-filter is missing).
+   The current link is in the text colour with an accent bar on the bar's bottom edge.
+   Below the collapse width (data-collapse sm 640px, md 768px, lg 1024px) the links hide and the menu button shows; it
+   opens a Drawer (drawer.css) with .topnav-drawer-list > li > a.topnav-drawer-link (a group: .topnav-drawer-group >
+   .topnav-drawer-group-label + ul.topnav-drawer-sublist). */
+.topnav {
+  position: sticky; top: 0; z-index: var(--z-sticky);
+  border-block-end: 1px solid transparent; background: var(--color-bg);
+  transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+}
+.topnav-static { position: relative; }
+.topnav[data-scrolled] { border-block-end-color: var(--color-line); }
+.topnav-blur[data-scrolled] {
+  background: color-mix(in srgb, var(--color-bg), transparent 20%);
+  -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .topnav-blur[data-scrolled] { background: var(--color-bg); }
+}
+.topnav-inner { display: flex; align-items: center; gap: 24px; height: var(--header); }
+
+.topnav-brand {
+  display: inline-flex; align-items: center; gap: 10px; flex: none; min-width: 0;
+  border-radius: var(--radius-md); color: var(--color-text); text-decoration: none;
+  font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 700; letter-spacing: -0.01em;
+}
+.topnav-mark {
+  display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; overflow: hidden;
+  border-radius: var(--radius-md); background: var(--color-accent); color: var(--color-accent-text);
+  font-size: var(--text-sm); line-height: 1;
+}
+.topnav-mark > svg { width: var(--icon); height: var(--icon); }
+.topnav-mark > img { width: 100%; height: 100%; object-fit: cover; }
+.topnav-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.topnav-nav { min-width: 0; }
+.topnav-links { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.topnav-item { display: flex; }
+.topnav-link {
+  position: relative; display: inline-flex; align-items: center; gap: 4px;
+  height: var(--control-sm); padding: 0 12px; border: 0; border-radius: var(--radius-md);
+  background: transparent; color: var(--color-text-hint); font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+.topnav-link:hover, .topnav-group-btn[aria-expanded="true"] { background: var(--color-hover); color: var(--color-text); }
+.topnav-link:is([aria-current="page"], [data-current]) { color: var(--color-text); }
+/* The current page: a short accent bar on the bar's bottom edge, under the link's text. */
+.topnav-link:is([aria-current="page"], [data-current])::after {
+  content: ""; position: absolute; inset-inline: 12px; bottom: calc((var(--control-sm) - var(--header)) / 2);
+  height: 2px; border-radius: 1px; background: var(--color-accent);
+}
+.topnav-group-btn { padding-inline-end: 8px; }
+.topnav-group-btn > .menu-chevron { color: var(--color-text-hint); }
+
+.topnav-actions { display: flex; align-items: center; gap: 8px; flex: none; margin-inline-start: auto; }
+.topnav-menu-btn { display: none; margin-inline-start: auto; }
+.topnav-actions ~ .topnav-menu-btn { margin-inline-start: -16px; }
+
+/* Folded: the links leave the bar for the drawer, the menu button shows. */
+@media (max-width: 639.98px) {
+  .topnav[data-collapse="sm"] .topnav-nav { display: none; }
+  .topnav[data-collapse="sm"] .topnav-menu-btn { display: inline-grid; }
+}
+@media (max-width: 767.98px) {
+  .topnav[data-collapse="md"] .topnav-nav { display: none; }
+  .topnav[data-collapse="md"] .topnav-menu-btn { display: inline-grid; }
+}
+@media (max-width: 1023.98px) {
+  .topnav[data-collapse="lg"] .topnav-nav { display: none; }
+  .topnav[data-collapse="lg"] .topnav-menu-btn { display: inline-grid; }
+}
+
+/* The drawer's links: full-width rows, 44px tall (a comfortable touch target), the current one on the accent tint. */
+.topnav-drawer .drawer-body { padding-inline: 12px; }
+.topnav-drawer-list, .topnav-drawer-sublist { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.topnav-drawer-link {
+  display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--radius-md);
+  color: var(--color-text); font-weight: 500; text-decoration: none;
+  transition: background-color var(--dur) var(--ease-out);
+}
+.topnav-drawer-link:hover { background: var(--color-hover); }
+.topnav-drawer-link[aria-current="page"] { background: var(--color-accent-soft); }
+.topnav-drawer-link:focus-visible { outline-offset: -2px; }
+.topnav-drawer-group { display: grid; gap: 2px; margin-block-start: 12px; }
+.topnav-drawer-group-label { padding: 4px 12px; font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 600; color: var(--color-text-hint); }
+.topnav-drawer-footer > :only-child { flex: 1; }
+
+/* Forced colours (Windows High Contrast): the hairline under a scrolled bar is the text colour, the blur is dropped (the
+   background is forced opaque anyway), the current link's bar is drawn in the highlight colour, and the current drawer
+   row (a tint) gets an edge. */
+@media (forced-colors: active) {
+  .topnav[data-scrolled] { border-block-end-color: CanvasText; }
+  .topnav-blur[data-scrolled] { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .topnav-link:is([aria-current="page"], [data-current])::after { background: Highlight; }
+  .topnav-drawer-link[aria-current="page"] { border: 1px solid Highlight; }
+  .topnav-mark { border: 1px solid CanvasText; }
+}
