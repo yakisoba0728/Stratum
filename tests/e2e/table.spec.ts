@@ -143,10 +143,12 @@ test("deleting folds the rows away; undo brings them back in order", async ({ pa
   const folding = out.filter((f) => f.some((r) => r.leaving));
   expect(folding[0].filter((r) => r.leaving).map((r) => r.name)).toEqual(original.slice(1, 3));
   // Mid-fold: both leavers part-way down to zero, and the row after them between its old and new place (pulled up, not jumped).
+  // (The leavers stay while the fold is held still: the table's fallback for a fold that never ends waits for a paused one.)
+  const seen = JSON.stringify(out.map((f) => [f.filter((r) => r.leaving).map((r) => Math.round(r.h)), Math.round(f.find((r) => r.name === original[3])?.top ?? -1)]));
   expect(folding.some((f) => {
     const l = f.filter((r) => r.leaving), next = f.find((r) => r.name === original[3])!;
     return l.length === 2 && l.every((r) => r.h > 0.5 && r.h < 47.5) && next.top > 48 + 1 && next.top < 48 * 3 - 1;
-  })).toBe(true);
+  }), seen).toBe(true);
   expect(await names(page)).toEqual(original.filter((_, i) => i !== 1 && i !== 2));
   const undo = page.getByTestId("members-undo");
   await expect(undo).toHaveAttribute("data-open", "");

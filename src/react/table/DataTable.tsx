@@ -307,7 +307,14 @@ export function DataTable<T>({
             ? play(el, "fade", [{ opacity: s.op }, { opacity: 0 }], { duration: d, easing: out, fill: "forwards" })
             : play(el, "fold", [{ height: `${s.h}px`, opacity: s.op }, { opacity: 0, offset: 0.55 }, { height: "0px", opacity: 0 }], { duration: d, easing: out, fill: "forwards" });
           const done = () => leaveTok.current.get(el) === tok && finish(it.id);
-          const late = setTimeout(done, d + 120); // a hidden tab may never finish the animation
+          // A hidden tab may never finish the animation: drop the row anyway once it should have ended. A paused one
+          // (devtools, a test holding the motion still to read it) isn't stuck, so it is waited for.
+          let late = 0;
+          const fallback = () => {
+            if (a.playState === "paused" && el.isConnected) late = window.setTimeout(fallback, d + 120);
+            else done();
+          };
+          late = window.setTimeout(fallback, d + 120);
           a.finished.then(() => (clearTimeout(late), done()), () => clearTimeout(late));
           continue;
         }
