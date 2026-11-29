@@ -299,3 +299,9 @@ export const cases: Record<string, ReactElement[]> = {
     <S.RelativeTime date="날짜 아님" />,
   ],
 };
+
+// Landing-page blocks (appended: by S.*). The top bar renders its drawer closed and open; Button with href renders a link.
+Object.assign(cases, {
+  Reveal: [<S.Reveal>나타나는 내용</S.Reveal>, <S.Reveal stagger as="ul" threshold={0.3}><li>일정</li><li>파일</li></S.Reveal>],
+  useReveal: [<Hook use={() => S.useReveal()} />],
+} satisfies Record<string, ReactElement[]>);

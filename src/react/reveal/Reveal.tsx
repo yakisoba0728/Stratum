@@ -1,0 +1,71 @@
+import { useCallback, type ComponentProps, type ElementType } from "react";
+import { cx } from "../internal/cx.js";
+import { reducedMotion } from "../internal/motion.js";
+import { useMergedRefs } from "../internal/refs.js";
+
+export interface RevealOptions {
+  /** How much of the element must be in view before it plays, 0–1. Default 0.15. */
+  threshold?: number;
+  /** The IntersectionObserver root margin: by default it plays a little before the bottom edge ("0px 0px -8% 0px"). */
+  rootMargin?: string;
+}
+
+/**
+ * Arms one element: if it starts below the fold it is marked `data-reveal="hidden"` (the CSS hides it), and when it
+ * scrolls into view it becomes `data-reveal="shown"` (the CSS plays the entrance), then, once the entrance has finished,
+ * plain again. What is already on screen (or above it) when this runs is left alone, so nothing flashes on load; under
+ * reduced motion, without IntersectionObserver, or on the server nothing is hidden. Returns the undo.
+ */
+export function armReveal(el: Element, { threshold = 0.15, rootMargin = "0px 0px -8% 0px" }: RevealOptions = {}): () => void {
+  if (typeof IntersectionObserver !== "function" || reducedMotion() || el.getBoundingClientRect().top < window.innerHeight) return () => {};
+  el.setAttribute("data-reveal", "hidden");
+  let raf = 0;
+  const io = new IntersectionObserver((entries) => {
+    const e = entries.at(-1);
+    if (!e?.isIntersecting) return;
+    // Enough of it is in view: the share asked for, or (for something taller than the screen) that much of the screen.
+    const view = e.rootBounds?.height ?? window.innerHeight;
+    if (e.intersectionRatio < threshold && e.intersectionRect.height < view * threshold) return;
+    io.disconnect();
+    el.setAttribute("data-reveal", "shown");
+    // The entrance overrides the element's (and a group's children's) own `animation`, and would play again if it were
+    // hidden and shown (display: none and back): drop the mark once it has run.
+    raf = requestAnimationFrame(() => {
+      const running = el.getAnimations?.({ subtree: true }).filter((a) => (a as CSSAnimation).animationName === "st-reveal-up") ?? [];
+      Promise.all(running.map((a) => a.finished)).then(
+        () => { if (el.getAttribute("data-reveal") === "shown") el.removeAttribute("data-reveal"); },
+        () => {},
+      );
+    });
+  }, { threshold: [0, threshold], rootMargin });
+  io.observe(el);
+  return () => {
+    io.disconnect();
+    cancelAnimationFrame(raf);
+    if (el.getAttribute("data-reveal") === "hidden") el.removeAttribute("data-reveal");
+  };
+}
+
+/**
+ * Reveal-on-scroll for any element: put the returned ref on it, with the `reveal` class (one block) or `reveal-group`
+ * (each direct child in turn, staggered by `--reveal-stagger`). Progressive: the content is visible until this runs, and
+ * only what starts below the fold is hidden and then played in.
+ */
+export function useReveal<T extends Element = HTMLElement>({ threshold, rootMargin }: RevealOptions = {}) {
+  return useCallback((el: T | null) => (el ? armReveal(el, { threshold, rootMargin }) : undefined), [threshold, rootMargin]);
+}
+
+export interface RevealProps extends ComponentProps<"div">, RevealOptions {
+  /** Play each direct child in turn (`reveal-group`, staggered by `--reveal-stagger`) instead of the block as one. */
+  stagger?: boolean;
+  /** The element to render. Default "div". */
+  as?: "div" | "section" | "article" | "header" | "footer" | "ul" | "ol" | "li" | "figure";
+}
+
+/** A block that rises and fades in the first time it scrolls into view (see useReveal). */
+export function Reveal({ stagger, as = "div", threshold, rootMargin, className, ref, ...rest }: RevealProps) {
+  const reveal = useReveal<HTMLDivElement>({ threshold, rootMargin });
+  const merged = useMergedRefs(ref, reveal);
+  const El = as as ElementType;
+  return <El ref={merged} className={cx(stagger ? "reveal-group" : "reveal", className)} {...rest} />;
+}
