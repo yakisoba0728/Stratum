@@ -298,6 +298,49 @@ describe("Nav.Search", () => {
     render(<Nav><Nav.Search defaultValue="홈" /><Nav.List><Nav.Item href="/h" label="홈" /><Nav.Item href="/b" label="결제" /></Nav.List></Nav>);
     expect(link("결제")).toHaveAttribute("data-dim");
   });
+
+  it("⌘K / Ctrl+K focuses it (by the K key on a Hangul layout too) and says so in aria-keyshortcuts", () => {
+    render(<Nav><Nav.Search /><Nav.List><Nav.Item href="/h" label="홈" /></Nav.List></Nav>);
+    const box = screen.getByRole("searchbox");
+    expect(box).toHaveAttribute("aria-keyshortcuts", "Meta+K Control+K");
+    expect(fireEvent.keyDown(document.body, { key: "k", metaKey: true })).toBe(false);
+    expect(box).toHaveFocus();
+    box.blur();
+    expect(fireEvent.keyDown(document.body, { key: "ㅏ", code: "KeyK", ctrlKey: true })).toBe(false);
+    expect(box).toHaveFocus();
+    box.blur();
+    // With Shift or Alt it is another shortcut.
+    expect(fireEvent.keyDown(document.body, { key: "K", ctrlKey: true, shiftKey: true })).toBe(true);
+    expect(box).not.toHaveFocus();
+  });
+
+  it("shortcut={false}: no key, no hint, nothing in aria-keyshortcuts", () => {
+    render(<Nav><Nav.Search shortcut={false} /><Nav.List><Nav.Item href="/h" label="홈" /></Nav.List></Nav>);
+    const box = screen.getByRole("searchbox");
+    expect(box).not.toHaveAttribute("aria-keyshortcuts");
+    expect(document.querySelector(".nav-search kbd")).toBeNull();
+    expect(fireEvent.keyDown(document.body, { key: "k", ctrlKey: true })).toBe(true); // not prevented
+    expect(box).not.toHaveFocus();
+  });
+
+  it("leaves a ⌘K an earlier listener already handled (a CommandPalette) alone", () => {
+    const palette = (e: KeyboardEvent) => { if (e.key === "k" && e.ctrlKey) e.preventDefault(); };
+    document.addEventListener("keydown", palette);
+    try {
+      render(<Nav><Nav.Search /><Nav.List><Nav.Item href="/h" label="홈" /></Nav.List></Nav>);
+      fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+      expect(screen.getByRole("searchbox")).not.toHaveFocus();
+    } finally {
+      document.removeEventListener("keydown", palette);
+    }
+  });
+
+  it("a custom hint string keeps the key on", () => {
+    render(<Nav><Nav.Search shortcut="/" /><Nav.List><Nav.Item href="/h" label="홈" /></Nav.List></Nav>);
+    expect(document.querySelector(".nav-search kbd")).toHaveTextContent("/");
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+  });
 });
 
 describe("shortcut hints", () => {

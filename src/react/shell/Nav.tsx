@@ -96,13 +96,17 @@ export interface NavSearchProps extends Omit<ComponentProps<"input">, "value" | 
   onValueChange?: (value: string) => void;
   /** Accessible name of the field. */
   label?: string;
-  /** The shortcut hint shown in the field. Default "⌘K" on Apple platforms, else "Ctrl K"; ⌘K / Ctrl+K always works. */
-  shortcut?: string;
+  /**
+   * ⌘K / Ctrl+K focuses the field (opening the drawer or the rail first); this is the hint shown in it. Default "⌘K" on
+   * Apple platforms, else "Ctrl K". `false` turns the key and the hint off, e.g. when a CommandPalette owns ⌘K.
+   * The key also stands back when an earlier listener already handled it (`defaultPrevented`).
+   */
+  shortcut?: string | false;
   /** The rail tooltip. */
   tooltip?: string;
 }
 
-/** Filters the items as you type (non-matches dim); Enter opens the first match, ↓ moves into the list. ⌘K focuses it. */
+/** Filters the items as you type (non-matches dim); Enter opens the first match, ↓ moves into the list. ⌘K focuses it (`shortcut={false}` turns that off). */
 function NavSearch({
   value, defaultValue = "", onValueChange, label = "메뉴 검색", placeholder = "검색 또는 이동", shortcut: shortcutProp, tooltip = "검색", className, onKeyDown, onFocus, ref, ...rest
 }: NavSearchProps) {
@@ -111,7 +115,8 @@ function NavSearch({
   const input = useRef<HTMLInputElement>(null);
   const inputRef = useMergedRefs(input, ref);
   const mac = useIsMac();
-  const shortcut = shortcutProp ?? (mac ? "⌘K" : "Ctrl K");
+  const shortcut = shortcutProp === false ? null : (shortcutProp ?? (mac ? "⌘K" : "Ctrl K"));
+  const keyOn = shortcutProp !== false;
   // The items read the query from the Nav, so the field's value (controlled or not) is mirrored there.
   const [query, setQuery] = useControllable(value, defaultValue, onValueChange);
   const { setQuery: share } = nav;
@@ -125,24 +130,31 @@ function NavSearch({
     input.current?.select();
   };
   useEffect(() => {
+    if (!keyOn) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); reveal.current(); }
+      // K by the letter it types; by the physical key only when that isn't a Latin letter (a Hangul layout reports "ㅏ"),
+      // as CommandPalette reads it. Already handled (a palette that registered first) is left alone.
+      const k = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === "k" : e.code === "KeyK";
+      if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || !k) return;
+      e.preventDefault();
+      reveal.current();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [keyOn]);
   const first = () => [...(nav.list.current?.querySelectorAll<HTMLElement>('.nav-item:not([data-parent], [data-dim], [aria-disabled="true"], :disabled)') ?? [])]
     .find((el) => !el.closest(".nav-box[data-closed]"));
   return (
     <div className="nav-search">
       {/* Rail tooltips only speak in the rail; elsewhere the label is on screen. */}
-      <Tooltip content={tooltip} shortcut={shortcut} placement="end" disabled={!shell?.rail}>
+      <Tooltip content={tooltip} shortcut={shortcut ?? undefined} placement="end" disabled={!shell?.rail}>
         <label className={cx("nav-search-box", className)} onPointerDown={(e) => { if (shell?.rail) { e.preventDefault(); reveal.current(); } }}>
           <Magnifier />
           <input
             aria-label={label}
             placeholder={placeholder}
             autoComplete="off"
+            aria-keyshortcuts={keyOn ? "Meta+K Control+K" : undefined}
             {...rest}
             ref={inputRef}
             type="search"
@@ -159,7 +171,7 @@ function NavSearch({
               else if (e.key === "Escape" && query) { e.preventDefault(); e.stopPropagation(); setQuery(""); }
             }}
           />
-          <kbd aria-hidden>{shortcut}</kbd>
+          {shortcut && <kbd aria-hidden>{shortcut}</kbd>}
         </label>
       </Tooltip>
     </div>
