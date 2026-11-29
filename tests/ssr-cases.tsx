@@ -176,7 +176,10 @@ export const cases: Record<string, ReactElement[]> = {
   SearchInput: [<SearchInput shortcut defaultValue="회의" />, <SearchInput readOnly defaultValue="고정" />],
   PasswordInput: [<PasswordInput />],
   NumberInput: [<NumberInput min={0} max={10} defaultValue={3} />],
-  Select: [<Select aria-label="지역" placeholder="선택" options={[{ value: "seoul", label: "서울" }, { value: "busan", label: "부산" }]} />],
+  Select: [
+    <Select aria-label="지역" placeholder="선택" options={[{ value: "seoul", label: "서울" }, { value: "busan", label: "부산" }]} />,
+    <Select aria-label="지역" fitContent matchTriggerWidth={false} defaultValue="tokyo" options={[{ value: "seoul", label: "서울", group: "국내", description: "기본" }, { value: "tokyo", label: "도쿄", group: "해외", icon: <svg aria-hidden /> }]} />,
+  ],
   SaveBar: [<SaveBar count={2} onSave={() => {}} onRevert={() => {}} />, <SaveBar count={0} onSave={() => {}} onRevert={() => {}} docked warnOnUnload />],
   AppShell: [false, true].map((open) => (
     <AppShell
@@ -386,6 +389,13 @@ export const cases: Record<string, ReactElement[]> = {
   ],
   ToolbarGroup: [<S.Toolbar><S.ToolbarGroup><Button>복제</Button></S.ToolbarGroup><S.ToolbarSeparator /></S.Toolbar>],
   ToolbarSeparator: [<S.ToolbarSeparator />],
+  // Listbox (by S.*: added after the destructuring above).
+  Listbox: [
+    <S.Listbox label="담당자" options={[{ value: "a", label: "김하늘", description: "디자이너" }, { value: "b", label: "이준", disabled: true }]} defaultValue={["a"]} />,
+    <Field label="받는 팀원"><S.Listbox selectionMode="multiple" name="to" options={[{ value: "a", label: "기획", group: "제품" }, { value: "b", label: "디자인", group: "제품" }, { value: "c", label: "전체" }]} defaultValue={["a", "c"]} /></Field>,
+    <S.Listbox label="크기" orientation="horizontal" disabled options={[{ value: "s", label: "작게" }, { value: "m", label: "보통" }]} />,
+    <S.Listbox label="빈 목록" options={[]} />,
+  ],
 };
 
 // Landing-page blocks (appended: by S.*). The top bar renders its drawer closed and open; Button with href renders a link.

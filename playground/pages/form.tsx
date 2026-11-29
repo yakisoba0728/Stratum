@@ -183,6 +183,7 @@ export default function FormPage() {
       </section>
 
       <ServerValidation />
+      <SelectExtras />
     </div>
   );
 }
@@ -339,5 +340,62 @@ function ControlledOpen() {
         </output>
       </div>
     </Panel>
+  );
+}
+
+const Svg = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
+);
+const GLOBE = <Svg d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />;
+const BOLT = <Svg d="M13 2 3 14h9l-1 8 10-12h-9z" />;
+const PIN = <Svg d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />;
+
+const regions = [
+  { value: "auto", label: "가장 가까운 곳", icon: BOLT, description: "접속한 위치로 고릅니다" },
+  { value: "seoul", label: "서울", group: "아시아", icon: PIN, description: "ap-northeast-2" },
+  { value: "tokyo", label: "도쿄", group: "아시아", icon: PIN, description: "ap-northeast-1" },
+  { value: "singapore", label: "싱가포르", group: "아시아", icon: PIN, description: "점검 중", disabled: true },
+  { value: "frankfurt", label: "프랑크푸르트", group: "유럽", icon: GLOBE, description: "eu-central-1" },
+  { value: "virginia", label: "버지니아", group: "북미", icon: GLOBE, description: "us-east-1" },
+  { value: "oregon", label: "오리건", group: "북미", icon: GLOBE, description: "us-west-2" },
+];
+const zones = [
+  ["아시아", ["서울", "도쿄", "상하이", "홍콩", "싱가포르", "방콕", "뭄바이", "두바이"]],
+  ["유럽", ["런던", "파리", "베를린", "마드리드", "로마", "스톡홀름", "이스탄불"]],
+  ["아메리카", ["뉴욕", "시카고", "덴버", "로스앤젤레스", "토론토", "멕시코시티", "상파울루"]],
+  ["오세아니아", ["시드니", "오클랜드"]],
+].flatMap(([group, cities]) => (cities as string[]).map((c) => ({ value: c, label: c, group: group as string })));
+const sorts = [
+  { value: "recent", label: "최근 수정순" },
+  { value: "name", label: "이름순" },
+  { value: "size", label: "크기순" },
+  { value: "owner", label: "만든 사람순" },
+];
+
+/** Select's groups, descriptions and icons; a trigger sized to its widest option; a list as wide as its content. */
+function SelectExtras() {
+  const [region, setRegion] = useState("seoul");
+  const [sort, setSort] = useState("recent");
+  return (
+    <section className="grid gap-3" aria-labelledby="select-x-h">
+      <h2 id="select-x-h" className="text-title font-semibold">Select: 그룹 · 설명 · 아이콘 · 폭</h2>
+      <p className="text-sm text-text-hint">그룹 머리글은 목록을 스크롤해도 위에 붙어 있고, 화살표와 글자 찾기는 보이는 순서를 따릅니다. 설명은 이름 뒤에 읽힙니다.</p>
+      <div className="grid gap-5 rounded-lg bg-surface p-5 ring" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
+        <Field label="데이터 위치" description="새 프로젝트의 파일을 둘 지역입니다.">
+          <Select options={regions} value={region} onValueChange={setRegion} data-testid="region" />
+        </Field>
+        <Field label="시간대 (긴 목록)">
+          <Select options={zones} defaultValue="서울" data-testid="zone" />
+        </Field>
+        <div className="grid gap-2">
+          <span className="text-sm text-text-hint">내용에 맞춘 폭</span>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span id="sort-l">정렬</span>
+            <Select aria-labelledby="sort-l" size="sm" fitContent matchTriggerWidth={false} options={sorts} value={sort} onValueChange={setSort} data-testid="sort" />
+            <span className="font-mono text-xs text-text-hint" data-testid="sort-log">{sort}</span>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

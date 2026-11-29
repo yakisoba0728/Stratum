@@ -57,6 +57,32 @@ textarea.field-textarea { min-height: 0; resize: none; overflow-y: hidden;
 .select-option > svg { width: var(--icon); height: var(--icon); flex: none; color: var(--color-accent); opacity: 0; }
 .select-option[aria-selected="true"] > svg { opacity: 1; }
 @media (max-width: 520px) { .select-option { min-height: var(--row); padding: 0 16px; } }
+/* Select icons, descriptions and groups (a heading that stays in view over its scrolling options, a hairline between
+   groups, as in Combobox); `fitContent` sizes the trigger to its widest option by stacking every label, unseen, in one
+   grid cell with the shown value. */
+.select-value > svg { width: var(--icon-sm); height: var(--icon-sm); margin-inline-end: 8px; vertical-align: -3px; color: var(--color-text-hint); }
+.select-option-icon { display: flex; flex: none; color: var(--color-text-hint); transition: color var(--dur); }
+.select-option-icon > svg { width: var(--icon); height: var(--icon); }
+.select-option:is([data-active], [aria-selected="true"]) .select-option-icon { color: var(--color-text); }
+.select-option-label[data-described] { display: grid; }
+.select-option:has(> [data-described]) { padding-block: 6px; }
+.select-option-description { color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 400; }
+.select-group { display: grid; }
+:is(.select-option, .select-group) + .select-group { margin-block-start: 4px; padding-block-start: 4px; border-block-start: 1px solid var(--color-line); }
+.select-group-label {
+  position: sticky; top: 0; z-index: 1; padding-block: 6px 4px; padding-inline: 12px;
+  background: var(--color-surface-raised); color: var(--color-text-hint);
+  font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; cursor: default; user-select: none;
+}
+.field-control.select.select-fit { display: inline-flex; width: auto; max-width: 100%; }
+.select-fit-box { display: grid; flex: 1; min-width: 0; }
+.select-fit-box > * { grid-area: 1 / 1; }
+.select-fit-size { height: 0; visibility: hidden; white-space: nowrap; }
+.select-fit-size > svg { width: var(--icon-sm); height: var(--icon-sm); margin-inline-end: 8px; }
+@media (forced-colors: active) {
+  .select-option[data-active] :is(.select-option-icon, .select-option-description) { color: HighlightText; }
+  .select-group-label { background: Canvas; color: GrayText; }
+}
 
 /* ---- Layout: a section has its title and hint at the start, fields at the end; stacks when narrow ---- */
 /* Narrow means the section's own width, not the viewport's (inside an AppShell or a dialog the content is narrower than

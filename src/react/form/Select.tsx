@@ -5,6 +5,7 @@ import { useControllable, useOpenState } from "../internal/controllable.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import { matchesTypeahead } from "../internal/typeahead.js";
+import { sectionsOf } from "../listbox/sections.js";
 import { useFieldContext, useFieldControl } from "./Field.js";
 
 export interface SelectOption {
@@ -13,6 +14,13 @@ export interface SelectOption {
   /** What typeahead matches; defaults to the label when it is a string. */
   textValue?: string;
   disabled?: boolean;
+  /** The heading it is listed under (as on Combobox): options of one group are listed together, groups in the order
+   * they first appear, ungrouped options first. */
+  group?: string;
+  /** A second, quieter line under the label (in the list only; the trigger shows the label). */
+  description?: ReactNode;
+  /** A leading icon (an <svg>), in the list and on the trigger while chosen. */
+  icon?: ReactNode;
 }
 
 export interface SelectProps extends Omit<ComponentProps<"button">, "value" | "defaultValue" | "onChange" | "children" | "type" | "name" | "form"> {
@@ -35,6 +43,11 @@ export interface SelectProps extends Omit<ComponentProps<"button">, "value" | "d
   /** Called when the user (or the browser: light dismiss, Escape) opens or closes the list, a choice included; not for
    * changes made through `open`. */
   onOpenChange?: (open: boolean) => void;
+  /** The list is at least as wide as the trigger (default). false: it takes its content's width, which may be narrower.
+   * Either way the panel gets the trigger's width as `--anchor-width`. */
+  matchTriggerWidth?: boolean;
+  /** The trigger is as wide as its widest option (like a native select), not the full width of its field. */
+  fitContent?: boolean;
 }
 
 const CHECK = (
@@ -54,7 +67,7 @@ const textOf = (o: SelectOption) => o.textValue ?? (typeof o.label === "string" 
  */
 export function Select({
   options, value: valueProp, defaultValue = "", onValueChange, name, form, required, requiredMessage = "항목을 선택하세요.", placeholder = "선택하세요",
-  size = "md", open: openProp, defaultOpen = false, onOpenChange, className, onKeyDown, onKeyUp, onPointerDown, ref, ...rest
+  size = "md", open: openProp, defaultOpen = false, onOpenChange, matchTriggerWidth = true, fitContent, className, onKeyDown, onKeyUp, onPointerDown, ref, ...rest
 }: SelectProps) {
   const ctx = useFieldContext();
   const field = useFieldControl({ ...rest, required });
@@ -84,7 +97,11 @@ export function Select({
   const buttonId = field.id ?? triggerProps.id;
   const valueId = `${uid}v`;
   const optionId = (i: number) => `${listId}-${i}`;
-  const enabled = options.filter((o) => !o.disabled);
+  // Listed order (groups gathered): the keys, typeahead and ids follow it.
+  const { ordered, sections } = sectionsOf(options);
+  const enabled = ordered.filter((o) => !o.disabled);
+  const fit = useRef({ match: matchTriggerWidth });
+  fit.current.match = matchTriggerWidth;
 
   // Registered before useAnchored's own listener (that one is added in an effect), so `place` measures the final width.
   useLayoutEffect(() => {
@@ -93,7 +110,9 @@ export function Select({
     const before = (e: Event) => {
       typed.current.text = ""; // a new open (or close) starts a new typeahead
       if ((e as Event & { newState?: string }).newState !== "open" || !triggerRef.current) return;
-      panel.style.minWidth = `${triggerRef.current.offsetWidth}px`;
+      const w = `${triggerRef.current.offsetWidth}px`;
+      panel.style.setProperty("--anchor-width", w);
+      panel.style.minWidth = fit.current.match ? w : "";
       // WebKit doesn't focus a clicked button; the keys work on the trigger, so it must have focus.
       triggerRef.current.focus({ preventScroll: true });
       setActive(valueRef.current || null);
@@ -103,7 +122,7 @@ export function Select({
   }, [panelRef, triggerRef]);
 
   useLayoutEffect(() => {
-    const i = options.findIndex((o) => o.value === active);
+    const i = ordered.findIndex((o) => o.value === active);
     if (i >= 0) document.getElementById(optionId(i))?.scrollIntoView?.({ block: "nearest" });
   }, [active]);
 
@@ -173,8 +192,39 @@ export function Select({
   };
 
   const chosen = options.find((o) => o.value === value);
-  const activeIndex = options.findIndex((o) => o.value === active);
+  const activeIndex = ordered.findIndex((o) => o.value === active);
   const setTrigger = useMergedRefs(triggerProps.ref, ref);
+  const valueSpan = (
+    <span key={value} id={valueId} className="select-value" data-placeholder={chosen ? undefined : ""} data-swap={swapTo.current === value && value ? "" : undefined}>
+      {chosen ? <>{chosen.icon}{chosen.label}</> : placeholder}
+    </span>
+  );
+  const option = (o: SelectOption, i: number) => (
+    <div
+      key={o.value}
+      id={optionId(i)}
+      role="option"
+      aria-selected={o.value === value}
+      aria-disabled={o.disabled || undefined}
+      // The description is read after the name, not as part of it.
+      aria-labelledby={o.description != null ? `${optionId(i)}-l` : undefined}
+      aria-describedby={o.description != null ? `${optionId(i)}-d` : undefined}
+      data-value={o.value}
+      data-active={o.value === active ? "" : undefined}
+      className="select-option"
+    >
+      {o.icon != null && <span className="select-option-icon">{o.icon}</span>}
+      {o.description != null ? (
+        <span className="select-option-label" data-described="">
+          <span id={`${optionId(i)}-l`}>{o.label}</span>
+          <span id={`${optionId(i)}-d`} className="select-option-description">{o.description}</span>
+        </span>
+      ) : (
+        <span className="select-option-label">{o.label}</span>
+      )}
+      {CHECK}
+    </div>
+  );
   return (
     <>
       <button
@@ -185,7 +235,7 @@ export function Select({
         aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
         aria-labelledby={rest["aria-labelledby"] ?? (ctx?.labelId ? `${ctx.labelId} ${valueId}` : undefined)}
         aria-required={field.required || undefined}
-        className={cx("field-control select", size === "sm" && "control-sm", className)}
+        className={cx("field-control select", size === "sm" && "control-sm", fitContent && "select-fit", className)}
         onKeyDown={keyDown}
         onPointerDown={(e) => { onPointerDown?.(e); setKbd(false); }}
         // Space activates a button on keyup; the keydown above already handled it.
@@ -197,9 +247,15 @@ export function Select({
         aria-invalid={field["aria-invalid"]}
         disabled={field.disabled}
       >
-        <span key={value} id={valueId} className="select-value" data-placeholder={chosen ? undefined : ""} data-swap={swapTo.current === value && value ? "" : undefined}>
-          {chosen ? chosen.label : placeholder}
-        </span>
+        {fitContent ? (
+          // Every label stacked in one grid cell, unseen: the trigger keeps the widest one's width whatever is chosen.
+          <span className="select-fit-box">
+            {valueSpan}
+            {[{ value: "", label: placeholder, icon: undefined }, ...options].map((o) => (
+              <span key={`fit:${o.value}`} className="select-fit-size" aria-hidden>{o.icon}{o.label}</span>
+            ))}
+          </span>
+        ) : valueSpan}
         {CHEVRON}
       </button>
       <input
@@ -233,21 +289,17 @@ export function Select({
           if (el && el.getAttribute("aria-disabled") !== "true") choose(el.dataset.value ?? null);
         }}
       >
-        {options.map((o, i) => (
-          <div
-            key={o.value}
-            id={optionId(i)}
-            role="option"
-            aria-selected={o.value === value}
-            aria-disabled={o.disabled || undefined}
-            data-value={o.value}
-            data-active={o.value === active ? "" : undefined}
-            className="select-option"
-          >
-            <span className="select-option-label">{o.label}</span>
-            {CHECK}
-          </div>
-        ))}
+        {sections.map((sec, k) => {
+          const items = sec.items.map(({ option: o, index }) => option(o, index));
+          if (sec.group == null) return items;
+          // A heading names its group and stays in view while the group's options scroll under it.
+          return (
+            <div key={`g:${sec.group}`} role="group" aria-labelledby={`${listId}-g${k}`} className="select-group">
+              <div id={`${listId}-g${k}`} role="presentation" className="select-group-label">{sec.group}</div>
+              {items}
+            </div>
+          );
+        })}
       </div>
     </>
   );

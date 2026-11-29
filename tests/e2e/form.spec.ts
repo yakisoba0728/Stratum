@@ -608,4 +608,84 @@ test("no axe violations: the server form at rest and with its errors showing @ch
   await expect(page.getByTestId("invite-status")).toHaveText("1번째 답: 고칠 칸이 3개 있습니다.");
   await settled(page);
   await check();
+test("Select groups: headings name the groups, the keys walk the listed order past a disabled option, a description reads after the name", async ({ page }) => {
+  const trigger = page.getByTestId("region");
+  const list = listbox(page, "region");
+  await trigger.scrollIntoViewIfNeeded();
+  await trigger.click();
+  await expect.poll(() => isOpen(page, "region")).toBe(true);
+  await expect(list.getByRole("group")).toHaveCount(3);
+  await expect(list.locator(".select-group-label")).toHaveText(["아시아", "유럽", "북미"]);
+  const seoul = list.locator('[role=option][data-value="seoul"]');
+  await expect(seoul).toHaveAttribute("aria-selected", "true");
+  expect(await seoul.evaluate((el) => document.getElementById(el.getAttribute("aria-describedby")!)?.textContent)).toBe("ap-northeast-2");
+  // ↓ from 서울: 도쿄, then past 싱가포르 (disabled) into the next group.
+  const active = () => list.locator("[role=option][data-active]").getAttribute("data-value");
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(active).toBe("tokyo");
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(active).toBe("frankfurt");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => isOpen(page, "region")).toBe(false);
+  await expect(trigger.locator(".select-value")).toHaveText("프랑크푸르트");
+  await expect(trigger.locator(".select-value > svg")).toHaveCount(1);
+  // The group's hairline and its icon: an icon sits before the label, the check at the end.
+  await trigger.click();
+  const row = list.locator('[role=option][data-value="frankfurt"]');
+  const [icon, label, check] = await Promise.all([".select-option-icon", ".select-option-label", ":scope > svg"].map((s) => row.locator(s).boundingBox()));
+  expect(icon!.x).toBeLessThan(label!.x);
+  expect(check!.x).toBeGreaterThan(label!.x + label!.width - 1);
+  await page.keyboard.press("Escape");
+});
+
+test("Select long grouped list: the current group's heading stays at the top while its options scroll under it", async ({ page }) => {
+  const trigger = page.getByTestId("zone");
+  const list = listbox(page, "zone");
+  await trigger.scrollIntoViewIfNeeded();
+  await trigger.click();
+  await expect.poll(() => isOpen(page, "zone")).toBe(true);
+  await settled(page);
+  expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight + 40)).toBe(true);
+  // Scroll into the middle of 유럽: its heading is pinned to the list's top edge, over the options.
+  await list.evaluate((el) => {
+    const g = [...el.querySelectorAll<HTMLElement>(".select-group")][1];
+    el.scrollTop = g.offsetTop + 60;
+  });
+  const pinned = await list.evaluate((el) => {
+    const top = el.getBoundingClientRect().top;
+    const h = [...el.querySelectorAll<HTMLElement>(".select-group-label")][1];
+    const r = h.getBoundingClientRect();
+    const under = document.elementFromPoint(r.left + 20, r.top + r.height / 2);
+    return { gap: Math.round(r.top - top), text: h.textContent, onTop: under === h || h.contains(under) };
+  });
+  expect(pinned).toEqual({ gap: 0, text: "유럽", onTop: true });
+  // The keys keep the active option in view under the heading.
+  await page.keyboard.press("End");
+  await expect.poll(() => list.locator("[role=option][data-active]").getAttribute("data-value")).toBe("오클랜드");
+  await expect(list.locator("[role=option][data-active]")).toBeInViewport();
+  await page.keyboard.press("Escape");
+});
+
+test("Select fitContent: the trigger is as wide as its widest option whatever is chosen; the list keeps its own width", async ({ page }) => {
+  const trigger = page.getByTestId("sort");
+  await trigger.scrollIntoViewIfNeeded();
+  const w0 = (await trigger.boundingBox())!.width;
+  const row = (await trigger.locator("xpath=..").boundingBox())!;
+  expect(w0).toBeLessThan(row.width - 60); // not the full width of its row
+  // Wide enough for the longest label without cutting it.
+  expect(await trigger.locator(".select-value").evaluate((el) => el.scrollWidth <= el.clientWidth + 0.5)).toBe(true);
+  await trigger.click();
+  await expect.poll(() => isOpen(page, "sort")).toBe(true);
+  const list = listbox(page, "sort");
+  const [min, anchor] = await list.evaluate((el) => [el.style.minWidth, el.style.getPropertyValue("--anchor-width")]);
+  expect(min).toBe("");
+  expect(Math.abs(parseFloat(anchor) - w0)).toBeLessThanOrEqual(1);
+  await list.getByRole("option", { name: "이름순" }).click();
+  await expect(page.getByTestId("sort-log")).toHaveText("name");
+  expect((await trigger.boundingBox())!.width).toBeCloseTo(w0, 0);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("sort-log")).toHaveText("owner");
+  expect((await trigger.boundingBox())!.width).toBeCloseTo(w0, 0);
 });

@@ -1,0 +1,53 @@
+/* Listbox: a framed list of options that stays on the page (a Select's list without the button). Options look like the
+   Select's: a tick at the end once chosen, an optional icon and description, groups under headings that stay in view
+   while their options scroll. Hover tints; the focused option wears the accent ring (inside it, so the list's edge
+   never clips it). Horizontal lays the options in a row that scrolls sideways. Set a max-height to make it scroll. */
+.listbox {
+  display: grid; align-content: start; gap: 1px; min-width: 0; padding: 4px; overflow: auto; overscroll-behavior: contain;
+  border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background: var(--color-surface);
+}
+.listbox[data-orientation="horizontal"] { display: flex; gap: 4px; overflow-y: hidden; }
+.listbox[aria-disabled="true"] { background: var(--color-surface-1); }
+
+.listbox-option {
+  display: flex; align-items: center; gap: 10px; min-height: var(--control-md); padding-block: 6px; padding-inline: 12px;
+  border-radius: var(--radius-sm); cursor: pointer; outline: 0;
+  transition: background var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+.listbox[data-orientation="horizontal"] .listbox-option { flex: none; }
+.listbox-option:hover:not([aria-disabled="true"]) { background: var(--color-hover); }
+.listbox-option:focus-visible { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.listbox-option[aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; }
+.listbox-option-icon { display: flex; flex: none; color: var(--color-text-hint); transition: color var(--dur); }
+.listbox-option-icon > svg { width: var(--icon); height: var(--icon); }
+.listbox-option[aria-selected="true"] .listbox-option-icon { color: var(--color-accent); }
+.listbox-option-text { display: grid; flex: 1; min-width: 0; }
+.listbox-option[aria-selected="true"] .listbox-option-text > :first-child { font-weight: 500; }
+.listbox-option-description { color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+/* The tick springs in when its row becomes chosen; a transition, so nothing replays on re-render. */
+.listbox-option > svg {
+  width: var(--icon); height: var(--icon); flex: none; color: var(--color-accent); opacity: 0; scale: 0.6;
+  transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
+}
+.listbox-option[aria-selected="true"] > svg { opacity: 1; scale: 1; }
+
+.listbox-group { display: grid; gap: 1px; }
+:is(.listbox-option, .listbox-group) + .listbox-group { margin-block-start: 4px; padding-block-start: 4px; border-block-start: 1px solid var(--color-line); }
+.listbox-group-label {
+  position: sticky; top: 0; z-index: 1; padding-block: 6px 4px; padding-inline: 12px;
+  background: var(--color-surface); color: var(--color-text-hint);
+  font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; cursor: default; user-select: none;
+}
+.listbox-empty { padding: 16px 12px; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); text-align: center; }
+@media (max-width: 520px) { .listbox-option { min-height: var(--row); padding-inline: 16px; } }
+:root[data-motion="reduce"] .listbox-option > svg { scale: none; }
+@media (prefers-reduced-motion: reduce) { .listbox-option > svg { scale: none; } }
+
+/* Forced colours: the hover tint and the ring are lost, so the focused option gets an outline and a chosen one the
+   system highlight; disabled options are GrayText. */
+@media (forced-colors: active) {
+  .listbox-option:focus-visible { outline: 2px solid CanvasText; outline-offset: -2px; }
+  .listbox-option[aria-selected="true"] { background: Highlight; color: HighlightText; }
+  .listbox-option[aria-selected="true"] :is(svg, .listbox-option-icon, .listbox-option-description) { color: HighlightText; }
+  .listbox-option[aria-disabled="true"] { color: GrayText; opacity: 1; }
+}

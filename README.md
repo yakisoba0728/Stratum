@@ -223,6 +223,7 @@ export function Example() {
 | Tag | `Tag`, `TagGroup`(+`Item`) | TagInput과 같은 칩, Badge와 같은 톤, 지우기(×)·선택(토글 버튼) 칩. TagGroup은 grid 하나의 Tab 정거장: ←/→·↑/↓·Home/End, Space/Enter로 선택(none·single·multiple), Delete/Backspace로 지우고 다음 칩으로 포커스, 지운 칩은 흐려지고 나머지는 미끄러짐 |
 | Stat | `Stat`(+`Label`·`Value`·`Delta`·`Help`·`Chart`), CSS `.stat-grid` | `<dl>` 구조, 변화량은 화살표·톤에 "증가·감소" 낱말(`tone`으로 좋고 나쁨 지정), 스파크라인 자리, `.stat-grid`는 들어가는 만큼 열과 가는 선 |
 | AnimatedNumber | `AnimatedNumber` | `Intl.NumberFormat`(`locale`·`format`), 자리마다 굴러감(`roll`) 또는 세어 올라감(`count`), 보조 기술과 복사에는 최종값만, 서버 렌더는 최종값(하이드레이션 일치), 동작 줄이기에서는 바로 바뀜 |
+| Listbox | `Listbox` | 늘 펼쳐진 선택 목록(APG listbox), Tab 정거장 하나와 roving focus, 하나(화살표를 따라 선택)·여러 개(`selectionMode="multiple"`: Space 켜고 끄기, Shift+화살표로 넓히기, Ctrl/⌘+A), 한글 초성 찾기, Select와 같은 옵션(그룹·설명·아이콘·비활성), 가로(`orientation`), Field 연동, 폼 제출(`name`)·초기화, 옮기기 목록의 바탕 |
 | Meter | `Meter`, `meterTone` | `role="meter"` + `aria-valuetext`, `low`·`high`·`optimum`(HTML `<meter>` 규칙)으로 success·warning·danger, 막대·원형(Progress와 같은 모양), 이름·값 글자, `meterTone`은 서버에서도 |
 | Clipboard | `CopyButton`, `CodeBlock`, `copyText`, CSS `.code` | 클립보드 API(안 되면 copy 명령), 아이콘이 체크로 바뀌었다 돌아옴, 결과·실패를 polite 라이브 영역으로(이름은 그대로), 아이콘만·글자 모양. 코드 블록은 제목·언어·모서리 복사·줄 번호(복사·선택 안 됨)·줄바꿈·`maxHeight`, 의존성 없는 색칠(tsx·ts·js·css·sh·json·html, 색은 블록의 `--code-*` 변수), 넘치면 이름 있는 포커스 영역. 본문 속 코드는 `.code` |
 | Toggle | `Toggle`, `ToggleGroup`(+`Item`) | 눌린 상태가 남는 버튼(`aria-pressed`), 아이콘만·글자, md·sm·xs. 묶음은 하나(눌린 배경이 미끄러짐, `deselectable`)·여러 개, Tab 정거장 하나에 화살표(RTL 반대)·Home/End, 세로, 비활성 항목, `name`이면 폼 제출·reset |
