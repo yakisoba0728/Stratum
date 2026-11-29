@@ -179,6 +179,23 @@ describe("ToggleGroup single", () => {
     expect(screen.getByRole("button", { name: "왼쪽" })).toHaveFocus();
   });
 
+  it("RTL from the group's own dir prop", async () => {
+    render(
+      <ToggleGroup type="single" aria-label="정렬" dir="rtl" defaultValue="center">
+        <ToggleGroup.Item value="left">왼쪽</ToggleGroup.Item>
+        <ToggleGroup.Item value="center">가운데</ToggleGroup.Item>
+        <ToggleGroup.Item value="right">오른쪽</ToggleGroup.Item>
+      </ToggleGroup>,
+    );
+    expect(screen.getByRole("group")).toHaveAttribute("dir", "rtl");
+    // From the middle, so wrapping can't pass for mirroring: ← goes on to the next item (the end), → back to the first.
+    screen.getByRole("button", { name: "가운데" }).focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("button", { name: "오른쪽" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    expect(screen.getByRole("button", { name: "왼쪽" })).toHaveFocus();
+  });
+
   it("the group draws the pressed background once mounted (data-thumb), and hides it with nothing pressed", async () => {
     render(<Align defaultValue="left" />);
     const group = screen.getByRole("group");

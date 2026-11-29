@@ -21,8 +21,8 @@ interface GroupContextValue {
 }
 const GroupContext = createContext<GroupContextValue | null>(null);
 
-interface Common extends Omit<ComponentProps<"div">, "defaultValue" | "onChange" | "dir"> {
-  /** Arrow keys follow it: ←/→ (mirrored in RTL) when horizontal (default), ↑/↓ when vertical. */
+interface Common extends Omit<ComponentProps<"div">, "defaultValue" | "onChange"> {
+  /** Arrow keys follow it: ←/→ (mirrored in RTL: a `dir` on the group itself or above it) when horizontal (default), ↑/↓ when vertical. */
   orientation?: "horizontal" | "vertical";
   /** Every item's size (default sm, 34px). */
   size?: ToggleSize;
