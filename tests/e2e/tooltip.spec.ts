@@ -18,7 +18,7 @@ const centre = async (page: Page, testId: string) => {
 /** Starts keyboard travel from the nav's last control. Focusing it scrolls the nav, and the browser fires that `scroll`
  *  at the next frame; the bubble hides on any scroll, so a Tab that lands first would see its bubble put away. */
 async function focusNav(page: Page) {
-  await page.getByTestId("pg-theme").focus();
+  await page.getByTestId("pg-dir").focus();
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
 }
 async function hover(page: Page, testId: string) {

@@ -316,6 +316,8 @@ test("payments: row click and Enter open a row; amounts align right", async ({ p
 });
 
 test("no axe violations: page, open selection bar, empty state, badge page @chromium", async ({ page }) => {
+  // Five axe passes over a page that now also holds the 48-row cell-navigation demo: past the default 60 s on CI.
+  test.slow();
   const check = async () => {
     const r = await new AxeBuilder({ page }).include("main").analyze();
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
