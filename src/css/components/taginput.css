@@ -35,3 +35,10 @@
   .tag { height: calc(var(--chip) + 4px); }
   .tag-remove { width: 24px; height: 24px; }
 }
+
+/* Forced colours (Windows High Contrast): the chip's fill would become Canvas, so each chip gets a thin edge, and the
+   keyboard ring (a box-shadow, which is dropped) becomes an outline. */
+@media (forced-colors: active) {
+  .tag { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .tag:has(> .tag-remove:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
+}

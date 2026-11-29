@@ -136,3 +136,14 @@
   from { scale: 1.25; box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-warning), transparent 40%); }
   60% { scale: 1; box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-warning), transparent 100%); }
 }
+
+/* Forced colours (Windows High Contrast): backgrounds become Canvas and shadows go. The edge between list and pane is a
+   CanvasText line (Highlight with the grip on hover, focus or drag), the handle takes a real focus outline, and the
+   save dot and the changed-field mark are CanvasText. */
+@media (forced-colors: active) {
+  .splitview-handle::after { background-color: CanvasText; }
+  .splitview-handle:is(:hover, :focus-visible)::after, .splitview[data-resizing] .splitview-handle::after { background-color: Highlight; }
+  .splitview-grip { background-color: Highlight; }
+  .splitview-handle:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+  .splitview-sep, .splitview-status-dot, .splitview-pane .field-label::after { background-color: CanvasText; }
+}

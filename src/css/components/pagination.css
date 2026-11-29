@@ -23,3 +23,10 @@ a.pagination-item { text-decoration: none; -webkit-tap-highlight-color: transpar
   .pagination-page, .pagination-ellipsis { display: none; }
   .pagination-status { display: block; }
 }
+
+/* Forced colours (Windows High Contrast): the current page's tint would become Canvas, so it is Highlight instead;
+   disabled ends are GrayText. */
+@media (forced-colors: active) {
+  .pagination-item[aria-current="page"] { background-color: Highlight; color: HighlightText; }
+  .pagination-item[aria-disabled="true"] { color: GrayText; }
+}

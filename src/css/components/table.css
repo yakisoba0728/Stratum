@@ -163,3 +163,18 @@
 @media (pointer: coarse) {
   .data-table[data-density="compact"] { --data-table-row: var(--row); }
 }
+
+/* Forced colours (Windows High Contrast): tints become Canvas and shadows go. The hairlines (box-shadows) become borders
+   (the pinned column's edge too, in place of its shadow), the card and the selection bar get an edge, selected rows are
+   Highlight / HighlightText, the current row's edge is a wider Highlight bar (HighlightText on a selected row), and
+   loading bones are GrayText. */
+@media (forced-colors: active) {
+  .data-table-card { outline: 1px solid CanvasText; }
+  .data-table-cell { border-bottom: 1px solid CanvasText; }
+  .data-table-edge { border-right: 1px solid CanvasText; }
+  .data-table-row[aria-selected="true"] > .data-table-cell { background: Highlight; color: HighlightText; }
+  .data-table-row[aria-current="true"] > .data-table-cell:first-child::before { width: 4px; background-color: Highlight; }
+  .data-table-row[aria-current="true"][aria-selected="true"] > .data-table-cell:first-child::before { background-color: HighlightText; }
+  .data-table-bone { background: GrayText; }
+  .selection-bar { border-top: 1px solid CanvasText; }
+}

@@ -99,3 +99,35 @@
 :root[data-motion="reduce"] :is(.check, .radio, .switch, .choice-group) *,
 :root[data-motion="reduce"] :is(.check, .radio, .switch, .choice-group) *::before,
 :root[data-motion="reduce"] :is(.check, .radio, .switch, .choice-group) *::after { transition-duration: 0s !important; transition-delay: 0ms !important; animation-duration: 0.01ms !important; }
+
+/* Forced colours (Windows High Contrast): backgrounds become Canvas and shadows go, so every state is drawn in system
+   colours: Highlight for checked / on, CanvasText for the switch's edge and knob, GrayText when disabled. The resting
+   transparent focus outline would be forced visible (a permanent ring), so it is off until keyboard focus. The switch
+   gets a real edge; its knob moves in by that 1px so it still travels edge to edge. */
+@media (forced-colors: active) {
+  .check-box, .radio-ring, .switch-track { outline-style: none; }
+  .choice-input:focus-visible + :is(.check-box, .radio-ring, .switch-track) { outline: 2px solid Highlight; }
+
+  .choice-input:is(:checked, :indeterminate) + .check-box,
+  .check:hover > .choice-input:not(:disabled):is(:checked, :indeterminate) + .check-box { border-color: Highlight; background-color: Highlight; }
+  .check-box > svg { stroke: HighlightText; }
+
+  .choice-input:checked + .radio-ring { border-color: Highlight; }
+  .radio-ring::after { background-color: Highlight; }
+
+  .switch { --pad: 1px; --travel: calc(var(--w) - var(--k) - 2 * var(--pad) - 2px); }
+  .switch-track { border: 1px solid CanvasText; background-color: Canvas; }
+  .switch-knob { background-color: CanvasText; }
+  .choice-input:checked + .switch-track,
+  .switch:hover > .choice-input:not(:disabled):checked + .switch-track { border-color: Highlight; background-color: Highlight; }
+  .choice-input:checked + .switch-track > .switch-knob { background-color: HighlightText; }
+
+  :is(.check, .radio, .switch):has(> .choice-input:disabled) { color: GrayText; }
+  .choice-input:disabled + :is(.check-box, .radio-ring, .switch-track) { border-color: GrayText; }
+  .choice-input:disabled:is(:checked, :indeterminate) + .check-box,
+  .choice-input:disabled:checked + .switch-track { background-color: GrayText; }
+  .choice-input:disabled + .check-box > svg { stroke: Canvas; }
+  .choice-input:disabled:checked + .radio-ring::after,
+  .choice-input:disabled + .switch-track > .switch-knob { background-color: GrayText; }
+  .choice-input:disabled:checked + .switch-track > .switch-knob { background-color: Canvas; }
+}
