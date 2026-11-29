@@ -146,7 +146,7 @@ describe("TopNav", () => {
       </TopNav>,
     );
     const trigger = screen.getByRole("button", { name: "제품" });
-    expect(trigger).toHaveAttribute("data-current");
+    expect(trigger).toHaveAttribute("data-current", "");
     await userEvent.click(trigger);
     expect(screen.getByRole("menuitem", { name: "파일" })).toHaveAttribute("aria-current", "page");
   });

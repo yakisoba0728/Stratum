@@ -240,7 +240,7 @@ function TopNavGroup({ label, children, align = "start", className }: TopNavGrou
       <Menu
         align={align}
         className="topnav-menu"
-        trigger={<button type="button" className="topnav-link topnav-group-btn" data-current={here || undefined}>{label}<MenuChevron /></button>}
+        trigger={<button type="button" className="topnav-link topnav-group-btn" data-current={here ? "" : undefined}>{label}<MenuChevron /></button>}
       >
         {items.map((i) => (
           <MenuItem key={i.key ?? i.props.href} aria-current={i.props.current ? "page" : undefined} onSelect={() => ctx.navigate(i.props.href)}>

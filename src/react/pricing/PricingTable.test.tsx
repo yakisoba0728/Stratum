@@ -47,7 +47,7 @@ describe("PricingTable", () => {
       </PricingTable>,
     );
     const [team, biz, pro] = screen.getAllByRole("listitem");
-    expect(team).toHaveAttribute("data-highlighted");
+    expect(team).toHaveAttribute("data-highlighted", "");
     expect(team!.querySelector(".plan-badge")).toHaveTextContent("추천");
     expect(team!.querySelector(".plan-badge")).toHaveClass("badge", "badge-accent");
     expect(biz).not.toHaveAttribute("data-highlighted");

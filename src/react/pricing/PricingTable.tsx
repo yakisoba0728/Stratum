@@ -129,7 +129,7 @@ function Plan({
   }, [billing, price]);
 
   return (
-    <li className={cx("plan", className)} data-highlighted={highlighted || undefined} {...rest}>
+    <li className={cx("plan", className)} data-highlighted={highlighted ? "" : undefined} {...rest}>
       <div className="plan-header">
         <H className="plan-name">{name}</H>
         {shownBadge !== null && shownBadge !== false && <Badge tone="accent" className="plan-badge">{shownBadge}</Badge>}
