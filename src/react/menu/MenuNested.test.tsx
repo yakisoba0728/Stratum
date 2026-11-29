@@ -268,6 +268,25 @@ describe("Menu.Sub", () => {
     expect(isOpen(rootMenu())).toBe(false);
   });
 
+  it("a submenu inside one that flipped to the inline start keeps going that way, not back over the menu", async () => {
+    render(<Share />);
+    await openRoot();
+    key("ArrowDown");
+    key("ArrowRight");
+    // 공유 opened to the left of the menu, with room to its right only over the menu itself.
+    const share = subMenu();
+    share.dataset.side = "left";
+    share.getBoundingClientRect = () => ({ x: 600, y: 50, left: 600, top: 50, width: 200, height: 150, right: 800, bottom: 200, toJSON() {} }) as DOMRect;
+    key("End");
+    key("ArrowRight");
+    expect(subMenu("팀에 보내기").dataset.side).toBe("left");
+    key("ArrowLeft");
+    // Where the menu itself went right, its submenu's submenu goes right too.
+    share.dataset.side = "right";
+    key("ArrowRight");
+    expect(subMenu("팀에 보내기").dataset.side).toBe("right");
+  });
+
   it("a mouse click opens it with focus left on its row; a tap or a screen reader's click goes in", async () => {
     render(<Share />);
     await openRoot();
@@ -457,6 +476,15 @@ describe("placeBeside", () => {
     p = panel(200, 150);
     expect(placeBeside(p, row(700, 700, 200), true, box(696, 600, 208, 160))).toBe("start");
     expect([p.style.left, p.style.top, p.dataset.side, p.style.transformOrigin]).toEqual(["496px", "610px", "left", "right top"]);
+  });
+
+  it('prefer "start" tries the inline start first, and still flips where that has no room', () => {
+    let p = panel(200, 150);
+    expect(placeBeside(p, row(500, 100, 200), true, box(496, 50, 208, 300), "start")).toBe("start");
+    expect([p.style.left, p.dataset.side]).toEqual(["296px", "left"]);
+    p = panel(200, 150);
+    expect(placeBeside(p, row(60, 100, 200), true, box(56, 50, 208, 300), "start")).toBe("end");
+    expect([p.style.left, p.dataset.side]).toEqual(["264px", "right"]);
   });
 
   it("RTL: inline end is the left, and it flips to the right", () => {

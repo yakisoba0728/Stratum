@@ -365,7 +365,8 @@ test("a submenu opens beside its row from the keyboard; ArrowLeft and Escape clo
   expect(await isOpen(page, "view-menu")).toBe(true);
   await expect(row).toHaveAttribute("aria-expanded", "true");
   await expect.poll(() => active(page)).toBe("링크 복사");
-  await expect(page.locator("[data-testid=share-sub] .menu-hl")).toHaveAttribute("data-kbd", "");
+  // The submenu's own highlight (the one in its submenu, 팀에 보내기, is another).
+  await expect(page.locator("[data-testid=share-sub] > .menu-inner > .menu-hl")).toHaveAttribute("data-kbd", "");
   // Beside the menu toward the inline end (right), its first row level with the row that opened it.
   await settled(page);
   const menu = await box(page, "view-menu"), sub = await box(page, "share-sub"), r = (await row.boundingBox())!;
@@ -422,6 +423,7 @@ test("hover opens a submenu after a short rest, and a diagonal into it across an
   await page.mouse.move(r.x + 40, r.y + r.height / 2);
   await expect.poll(() => isOpen(page, "share-sub")).toBe(true);
   await settled(page);
+  expect(await page.getByTestId("share-sub").getAttribute("data-side")).toBe("right");
   // From the row down and right to the submenu's third row, crossing 묶어 보기 below it.
   const team = (await page.getByTestId("team-trigger").boundingBox())!;
   const group = (await page.getByTestId("group-trigger").boundingBox())!;
@@ -432,6 +434,10 @@ test("hover opens a submenu after a short rest, and a diagonal into it across an
   await expect(page.getByTestId("share-trigger")).toHaveAttribute("data-current", "");
   // Resting there opens the next level; going back to a plain row of the menu closes them.
   await expect.poll(() => isOpen(page, "team-sub")).toBe(true);
+  await settled(page);
+  // It goes on the same way, never back over the menu (whose rows the pointer is about to return to).
+  const menu = await box(page, "view-menu"), deeper = await box(page, "team-sub");
+  expect(deeper.x >= menu.x + menu.width - 2 || deeper.x + deeper.width <= menu.x + 2).toBe(true);
   const plain = (await page.getByRole("menuitem", { name: "새 창에서 열기" }).boundingBox())!;
   await page.mouse.move(r.x + 40, r.y + r.height / 2);
   await page.mouse.move(plain.x + 20, plain.y + plain.height / 2);
@@ -493,11 +499,15 @@ test("a submenu slides in sideways from its row while it fades in", async ({ pag
   });
   await stretch(page);
   await page.keyboard.press("ArrowRight");
+  // Opened to the right of the menu (it has room there), so it comes in from the left, from its row's side.
+  expect(await page.getByTestId("share-sub").getAttribute("data-side")).toBe("right");
   const s = await scrub(page, sel, 12, read);
   await release(page);
   expect(s.some((f) => f.x < -0.5 && f.o > 0.02 && f.o < 0.98), JSON.stringify(s)).toBe(true);
+  expect(s[0].x, JSON.stringify(s)).toBeLessThan(-1);
+  // Sideways only; it lands on the spring, so a slight overshoot past 0 is allowed, never a swing back the other way.
   for (const f of s) expect(Math.abs(f.y), JSON.stringify(s)).toBeLessThan(0.5);
-  for (let i = 1; i < s.length; i++) expect(s[i].x, JSON.stringify(s)).toBeGreaterThanOrEqual(s[i - 1].x - 0.01);
+  for (const f of s) expect(f.x, JSON.stringify(s)).toBeLessThan(1);
   await settled(page);
   expect(await read()).toEqual({ x: 0, y: 0, o: 1 });
 });
@@ -535,7 +545,7 @@ test("on a phone a submenu is a sheet over the menu with a back row", async ({ p
   const sub = await box(page, "share-sub");
   expect(Math.round(sub.width)).toBe(390);
   expect(Math.round(sub.y + sub.height)).toBe(760);
-  const back = page.locator("[data-testid=share-sub] .menu-back");
+  const back = page.locator("[data-testid=share-sub] > .menu-inner > .menu-back"); // not the one in 팀에 보내기's sheet
   await expect(back).toHaveText("뒤로");
   expect((await back.boundingBox())!.y).toBeLessThan((await page.getByRole("menuitem", { name: "링크 복사" }).boundingBox())!.y);
   await back.click();

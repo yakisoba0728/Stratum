@@ -586,7 +586,11 @@ function MenuSubContent({ backLabel = "뒤로", className, children, onKeyDown, 
     if (!panel) return;
     const place = (open: boolean) => {
       const t = triggerRef.current;
-      if (t) placeBeside(panel, t, open, t.closest(".menu") ?? t);
+      const menu = t?.closest<HTMLElement>(".menu");
+      if (!t || !menu) return;
+      // Inside a submenu that flipped to the inline start, keep going that way rather than back over the menu before it.
+      const flipped = menu.matches(".menu-sub") && !!menu.dataset.side && (menu.dataset.side === "left") !== rtl(t);
+      placeBeside(panel, t, open, menu, flipped ? "start" : "end");
     };
     const before = (e: Event & { newState?: string }) => {
       const now = e.newState === "open";

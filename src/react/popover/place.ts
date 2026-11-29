@@ -227,15 +227,18 @@ export type InlineSide = "end" | "start";
  * `direction`) when it fits or has more room, else on the inline-start side. Sideways it sits just outside `frame` (the
  * menu the row is in); its first row is level with the row, and it is kept inside the viewport. It grows from its top
  * corner nearest the row. Returns the side chosen; `data-side` is set to the physical side ("right" | "left").
+ * `prefer` "start" tries the inline-start side first (a submenu of a submenu that already flipped keeps going that
+ * way instead of turning back over its grandparent).
  */
-export function placeBeside(panel: HTMLElement, row: Element, open = false, frame: Element = row): InlineSide {
+export function placeBeside(panel: HTMLElement, row: Element, open = false, frame: Element = row, prefer: InlineSide = "end"): InlineSide {
   const a = row.getBoundingClientRect(), f = frame.getBoundingClientRect();
   const st = panel.style;
   const { w, h } = measure(panel, open);
   const rtl = getComputedStyle(row).direction === "rtl";
   const room = { right: innerWidth - f.right - EDGE, left: f.left - EDGE };
   const end = rtl ? room.left : room.right, start = rtl ? room.right : room.left;
-  const side: InlineSide = end >= w || end >= start ? "end" : "start";
+  const [first, other] = prefer === "end" ? [end, start] : [start, end];
+  const side: InlineSide = first >= w || first >= other ? prefer : prefer === "end" ? "start" : "end";
   const right = (side === "end") !== rtl;
   st.left = `${Math.max(EDGE, Math.min(right ? f.right : f.left - w, innerWidth - w - EDGE))}px`;
   st.right = "";

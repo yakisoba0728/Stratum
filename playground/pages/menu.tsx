@@ -135,7 +135,8 @@ export default function MenuPage() {
 
       <section className="grid gap-3 rounded-lg bg-surface p-5 ring" aria-labelledby="nested-h">
         <div className="flex items-center gap-2">
-          <h2 id="nested-h" className="flex-1 text-sm font-medium text-text-hint">체크 항목과 하위 메뉴</h2>
+          {/* 보기 sits at the left, so its submenus have room toward the inline end; 더 보기 at the right edge shows the flip. */}
+          <h2 id="nested-h" className="text-sm font-medium text-text-hint">체크 항목과 하위 메뉴</h2>
           <Menu data-testid="view-menu" trigger={<Button variant="secondary" size="sm" data-testid="view">보기<Menu.Chevron /></Button>}>
             <Menu.Label>표시</Menu.Label>
             <Menu.CheckboxItem checked={sidebar} onCheckedChange={setSidebar}>사이드바</Menu.CheckboxItem>
@@ -166,6 +167,7 @@ export default function MenuPage() {
             <Menu.Separator />
             <Menu.Item onSelect={() => setLog("새 창에서 열기")}>새 창에서 열기</Menu.Item>
           </Menu>
+          <span className="flex-1" />
           <Menu
             align="end"
             data-testid="edge-menu"
