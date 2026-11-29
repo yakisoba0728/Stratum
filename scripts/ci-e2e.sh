@@ -4,15 +4,26 @@
 # index, so the shared checkout, its index and other people's uncommitted work are untouched), dispatches the CI
 # workflow there with only those specs, waits, and prints the result. Exit status is the run's.
 #
-#   scripts/ci-e2e.sh [--all] <name> <changed file or dir>... -- <spec>...
+#   scripts/ci-e2e.sh [--all] [--full <spec>]... <name> <changed file or dir>... -- <spec>...
 #   scripts/ci-e2e.sh slider src/react/slider src/css/components/slider.css tests/e2e/slider.spec.ts -- tests/e2e/slider.spec.ts
+#   scripts/ci-e2e.sh --full tests/e2e/menu.spec.ts wave -- (whole suite; menu.spec in full on every engine)
 #
 # With no specs after `--`, the whole suite runs. Chromium runs every test; WebKit and Firefox only those tagged @cross,
-# unless --all. The branch is force-pushed on every call and can be deleted after.
+# except the --full specs (new or reworked behaviour: every test in every engine), or everything with --all (slow: twice
+# the jobs the runner fleet takes at once; keep it for releases). The branch is force-pushed on every call and can be
+# deleted after.
 set -eu
 
 all=false
-[ "${1:-}" = "--all" ] && { all=true; shift; }
+full=""
+while :; do
+  case "${1:-}" in
+    --all) all=true; shift ;;
+    --full) [ $# -ge 2 ] || { echo "--full: spec 경로 필요" >&2; exit 2; }; full="$full $2"; shift 2 ;;
+    *) break ;;
+  esac
+done
+full=${full# }
 [ $# -ge 1 ] || { echo "usage: $0 [--all] <name> <file>... -- <spec>..." >&2; exit 2; }
 name=$1; shift
 case "$name" in *[!a-z0-9-]*|"") echo "name: lowercase letters, digits and - only" >&2; exit 2;; esac
@@ -30,8 +41,8 @@ tree=$(GIT_INDEX_FILE=$idx git write-tree)
 commit=$(git commit-tree "$tree" -p HEAD -m "ci-e2e: $name")
 branch="ci/$name"
 git push -q -f origin "$commit:refs/heads/$branch"
-out=$(gh workflow run CI --ref "$branch" -f specs="$specs" -f all_engines="$all" 2>&1) || { echo "$out" >&2; exit 1; }
-echo "ci-e2e: $branch @ ${commit%"${commit#???????}"} — specs: ${specs:-전체}"
+out=$(gh workflow run CI --ref "$branch" -f specs="$specs" -f all_engines="$all" -f full_specs="$full" 2>&1) || { echo "$out" >&2; exit 1; }
+echo "ci-e2e: $branch @ ${commit%"${commit#???????}"} — specs: ${specs:-전체}${full:+, 모든 엔진: $full}"
 
 # gh prints the new run's URL; older versions don't, so fall back to matching the run by commit.
 id=$(printf '%s' "$out" | sed -n 's|.*/actions/runs/\([0-9]*\).*|\1|p' | head -1)

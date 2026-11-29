@@ -11,6 +11,17 @@ const ci = !!process.env.CI;
 // Default: only @cross. All engines: everything except @chromium (axe, and motion read mid-flight: software-painted
 // WebKit/Firefox in CI draw too few frames for those; engine-specific motion is what the @cross tests are for).
 const cross = all ? { grepInvert: /@chromium/ } : { grep: /@cross/ };
+// PW_FULL_SPECS (the workflow's full_specs): these spec files run every test in WebKit and Firefox too (minus @chromium),
+// through the extra "<engine>-full" projects, while the rest stays @cross only. One run then covers new work on every
+// engine without the whole all_engines suite.
+const fullSpecs = (process.env.PW_FULL_SPECS ?? "").split(/\s+/).filter(Boolean).map((p) => `**/${p.split("/").pop()}`);
+const engine = (name: "webkit" | "firefox", device: string) =>
+  fullSpecs.length && !all
+    ? [
+        { name, use: { ...devices[device] }, ...cross, testIgnore: fullSpecs },
+        { name: `${name}-full`, use: { ...devices[device] }, grepInvert: /@chromium/, testMatch: fullSpecs },
+      ]
+    : [{ name, use: { ...devices[device] }, ...cross }];
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
@@ -30,7 +41,7 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] }, ...cross },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] }, ...cross },
+    ...engine("webkit", "Desktop Safari"),
+    ...engine("firefox", "Desktop Firefox"),
   ],
 });

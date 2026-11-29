@@ -19,6 +19,10 @@ on:
         description: "WebKit·Firefox에서도 모든 시험 (아니면 @cross만)"
         type: boolean
         default: false
+      full_specs:
+        description: "WebKit·Firefox에서도 모든 시험을 돌릴 spec 파일(공백 구분). 나머지는 @cross만"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -75,6 +79,14 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('package-lock.json') }}
+      # The system libraries (WebKit's ~330 packages) are most of this step: dpkg skips its fsyncs in the throwaway
+      # container and leaves out docs, man pages and the man-db trigger.
+      - name: apt 설치 빠르게
+        run: |
+          s=; [ "$(id -u)" = 0 ] || s=sudo
+          echo force-unsafe-io | $s tee /etc/dpkg/dpkg.cfg.d/unsafe-io >/dev/null
+          printf 'path-exclude=/usr/share/doc/*\npath-exclude=/usr/share/man/*\npath-exclude=/usr/share/info/*\n' | $s tee /etc/dpkg/dpkg.cfg.d/excludes >/dev/null
+          $s rm -f /var/lib/man-db/auto-update
       - run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
       - name: 러너 사양
         run: |
@@ -88,10 +100,13 @@ jobs:
           SPECS: ${{ inputs.specs }}
           # Every test in every engine only when asked (all_engines); otherwise WebKit/Firefox run @cross only.
           PW_ALL_ENGINES: ${{ inputs.all_engines && '1' || '0' }}
+          PW_FULL_SPECS: ${{ inputs.full_specs }}
         run: |
-          case "$SPECS" in *[!a-zA-Z0-9_./\ -]*) echo "specs: 허용하지 않는 문자" >&2; exit 2;; esac
-          # shellcheck disable=SC2086 # word splitting on purpose: one argument per spec path
-          npx --no-install playwright test --project="$BROWSER" --shard="$SHARD" --pass-with-no-tests $SPECS
+          case "$SPECS $PW_FULL_SPECS" in *[!a-zA-Z0-9_./\ -]*) echo "specs: 허용하지 않는 문자" >&2; exit 2;; esac
+          projects="--project=$BROWSER"
+          [ -n "$PW_FULL_SPECS" ] && [ "$BROWSER" != chromium ] && [ "$PW_ALL_ENGINES" != 1 ] && projects="$projects --project=$BROWSER-full"
+          # shellcheck disable=SC2086 # word splitting on purpose: one argument per spec path / project
+          npx --no-install playwright test $projects --shard="$SHARD" --pass-with-no-tests $SPECS
       - if: failure()
         uses: actions/upload-artifact@v7.0.2
         with:
