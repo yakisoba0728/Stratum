@@ -27,7 +27,8 @@ export interface ContextMenuProps extends Omit<MenuProps, "trigger" | "align"> {
 /**
  * A context menu: the same menu as Menu (rows, keyboard, typeahead, highlight), opened at the pointer by a right-click
  * or a touch long press, or under the focused element by Shift+F10 / the ContextMenu key. It flips above or to the left
- * of the point near the screen's edges; on a phone it is a bottom sheet. Focus returns to where it was.
+ * of the point near the screen's edges (in RTL it opens to the left and flips right); on a phone it is a bottom sheet.
+ * Focus returns to where it was. Checkbox items and submenus are Menu's (`ContextMenu.CheckboxItem`, `ContextMenu.Sub`).
  */
 export function ContextMenu({ trigger, label = "바로 가기 메뉴", children, onContextMenu, ref, ...rest }: ContextMenuProps) {
   const panel = useRef<HTMLDivElement>(null);
@@ -47,16 +48,22 @@ export function ContextMenu({ trigger, label = "바로 가기 메뉴", children,
     if (!was) from.current = document.activeElement;
     a.style.left = `${x}px`;
     a.style.top = `${y}px`;
+    a.style.width = "0px";
     const at = target ?? a;
     aim.current(at);
     if (was) place(p, at, "start", true);
     else p.showPopover(); // Menu places it on beforetoggle and moves focus in on toggle
-    // Near the right edge it opens to the left of the point (place() itself only clamps sideways).
-    const w = p.offsetWidth;
-    if (!target && x + w > innerWidth - EDGE && x - w >= EDGE) {
-      a.style.left = `${x - w}px`;
+    // From a point it opens toward the inline end (right; left in RTL), and the other way where that has no room
+    // (place() itself only clamps sideways). The anchor then spans the panel's own width, so it lands there whichever
+    // edge place() lines up with.
+    if (!target) {
+      const w = p.offsetWidth;
+      const fitsRight = x + w <= innerWidth - EDGE, fitsLeft = x - w >= EDGE;
+      const toLeft = getComputedStyle(a).direction === "rtl" ? fitsLeft || !fitsRight : !fitsRight && fitsLeft;
+      a.style.left = `${toLeft ? x - w : x}px`;
+      a.style.width = `${w}px`;
       place(p, a, "start", true);
-      p.style.transformOrigin = p.style.transformOrigin.replace("left", "right");
+      p.style.transformOrigin = p.style.transformOrigin.replace(/^(left|right)/, toLeft ? "right" : "left");
     }
     // A button still held (a right-click on macOS, a long press) would light-dismiss the new menu on release: the
     // release goes to the menu instead.
@@ -182,5 +189,9 @@ export function ContextMenu({ trigger, label = "바로 가기 메뉴", children,
 ContextMenu.Item = Menu.Item;
 ContextMenu.RadioGroup = Menu.RadioGroup;
 ContextMenu.RadioItem = Menu.RadioItem;
+ContextMenu.CheckboxItem = Menu.CheckboxItem;
+ContextMenu.Sub = Menu.Sub;
+ContextMenu.SubTrigger = Menu.SubTrigger;
+ContextMenu.SubContent = Menu.SubContent;
 ContextMenu.Label = Menu.Label;
 ContextMenu.Separator = Menu.Separator;

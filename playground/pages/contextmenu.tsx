@@ -30,6 +30,8 @@ export default function ContextMenuPage() {
   const [log, setLog] = useState("");
   const [current, setCurrent] = useState(0);
   const [view, setView] = useState<keyof typeof views>("list");
+  const [remind, setRemind] = useState(true);
+  const [pinned, setPinned] = useState(false);
 
   return (
     <div className="grid gap-8">
@@ -105,6 +107,50 @@ export default function ContextMenuPage() {
       </ContextMenu>
 
       <p className="font-mono text-sm text-text-hint" style={{ minHeight: 18 }} aria-live="polite" data-testid="log">{log}</p>
+
+      {/* One short row: the board above must stay near the bottom of a scrolled-down page (its edge-flip test). */}
+      <div className="flex flex-wrap gap-3">
+        <ContextMenu
+          data-testid="event-menu"
+          label="일정 메뉴"
+          trigger={
+            <div className="pg-contextmenu-tile flex flex-1 items-center gap-3 rounded-lg bg-surface px-4 ring" tabIndex={0} role="region" aria-label="팀 회의 일정" data-testid="event">
+              <span className="min-w-0 flex-1 truncate">주간 팀 회의 · 목요일 오후 2시</span>
+              <span className="text-sm text-text-hint">{[remind && "알림", pinned && "고정"].filter(Boolean).join(" · ") || "체크 항목·하위 메뉴"}</span>
+            </div>
+          }
+        >
+          <ContextMenu.CheckboxItem checked={remind} onCheckedChange={setRemind}>10분 전 알림</ContextMenu.CheckboxItem>
+          <ContextMenu.CheckboxItem checked={pinned} onCheckedChange={setPinned}>맨 위에 고정</ContextMenu.CheckboxItem>
+          <ContextMenu.Separator />
+          <ContextMenu.Sub>
+            <ContextMenu.SubTrigger icon={<Icon name="share" />} data-testid="event-share">공유</ContextMenu.SubTrigger>
+            <ContextMenu.SubContent data-testid="event-share-sub">
+              {["링크 복사", "캘린더 초대 보내기", "메신저로 보내기"].map((t) => <ContextMenu.Item key={t} onSelect={() => setLog(`일정 공유 → ${t}`)}>{t}</ContextMenu.Item>)}
+            </ContextMenu.SubContent>
+          </ContextMenu.Sub>
+          <ContextMenu.Item icon={<Icon name="trash" />} tone="danger" onSelect={() => setLog("일정 삭제")}>삭제</ContextMenu.Item>
+        </ContextMenu>
+        <div dir="rtl" className="flex flex-1">
+          <ContextMenu
+            data-testid="rtl-ctx-menu"
+            label="RTL 메뉴"
+            trigger={
+              <div className="pg-contextmenu-tile flex flex-1 items-center rounded-lg bg-surface px-4 text-sm text-text-hint ring" tabIndex={0} role="region" aria-label="오른쪽에서 왼쪽 영역" data-testid="rtl-area">
+                dir="rtl": 메뉴가 누른 곳의 왼쪽으로, 하위 메뉴도 왼쪽으로 열립니다
+              </div>
+            }
+          >
+            <ContextMenu.Item onSelect={() => setLog("RTL → 열기")}>열기</ContextMenu.Item>
+            <ContextMenu.Sub>
+              <ContextMenu.SubTrigger data-testid="rtl-ctx-trigger">보내기</ContextMenu.SubTrigger>
+              <ContextMenu.SubContent data-testid="rtl-ctx-sub">
+                {["메일", "메신저"].map((t) => <ContextMenu.Item key={t} onSelect={() => setLog(`RTL 보내기 → ${t}`)}>{t}</ContextMenu.Item>)}
+              </ContextMenu.SubContent>
+            </ContextMenu.Sub>
+          </ContextMenu>
+        </div>
+      </div>
     </div>
   );
 }

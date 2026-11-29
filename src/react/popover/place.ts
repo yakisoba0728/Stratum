@@ -213,3 +213,36 @@ export function useAnchored(align: Align, onToggle?: (open: boolean, panel: HTML
   };
   return { id, triggerId, panelRef, triggerRef, openRef, open, triggerProps };
 }
+
+// Submenus (Menu.SubContent). Added at the end, apart from place()/useAnchored above: the exit hold under a name of its
+// own, and a placement beside a row instead of below a button.
+export { hold as holdExit };
+
+export type InlineSide = "end" | "start";
+
+/**
+ * Places a fixed panel beside a row: on the row's inline-end side (right, or left in RTL, read from the row's computed
+ * `direction`) when it fits or has more room, else on the inline-start side. Sideways it sits just outside `frame` (the
+ * menu the row is in); its first row is level with the row, and it is kept inside the viewport. It grows from its top
+ * corner nearest the row. Returns the side chosen; `data-side` is set to the physical side ("right" | "left").
+ */
+export function placeBeside(panel: HTMLElement, row: Element, open = false, frame: Element = row): InlineSide {
+  const a = row.getBoundingClientRect(), f = frame.getBoundingClientRect();
+  const st = panel.style;
+  const { w, h } = measure(panel, open);
+  const rtl = getComputedStyle(row).direction === "rtl";
+  const room = { right: innerWidth - f.right - EDGE, left: f.left - EDGE };
+  const end = rtl ? room.left : room.right, start = rtl ? room.right : room.left;
+  const side: InlineSide = end >= w || end >= start ? "end" : "start";
+  const right = (side === "end") !== rtl;
+  st.left = `${Math.max(EDGE, Math.min(right ? f.right : f.left - w, innerWidth - w - EDGE))}px`;
+  st.right = "";
+  const pad = parseFloat(getComputedStyle(panel).paddingTop) || 0;
+  const tall = Math.min(h, innerHeight - 2 * EDGE);
+  st.top = `${Math.max(EDGE, Math.min(a.top - pad, innerHeight - EDGE - tall))}px`;
+  st.bottom = "";
+  st.maxHeight = `${innerHeight - 2 * EDGE}px`;
+  st.transformOrigin = `${right ? "left" : "right"} top`;
+  panel.dataset.side = right ? "right" : "left";
+  return side;
+}

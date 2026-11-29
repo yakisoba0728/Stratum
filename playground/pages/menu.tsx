@@ -33,6 +33,7 @@ const rows = [
 ];
 const sorts = { recent: "최근 수정순", oldest: "오래된 순", name: "이름순", size: "크기순" } as const;
 const languages = { ko: "한국어", en: "English", ja: "日本語" } as const;
+const groups = { none: "묶지 않음", date: "날짜별", owner: "담당자별" } as const;
 
 export default function MenuPage() {
   const [sort, setSort] = useState<keyof typeof sorts>("recent");
@@ -40,6 +41,9 @@ export default function MenuPage() {
   const [log, setLog] = useState("");
 
   const [mounted, setMounted] = useState(false);
+  const [sidebar, setSidebar] = useState(true);
+  const [preview, setPreview] = useState(false);
+  const [group, setGroup] = useState<keyof typeof groups>("none");
 
   return (
     <div className="grid gap-8" style={{ paddingBottom: 96 }}>
@@ -127,6 +131,73 @@ export default function MenuPage() {
             <Menu.Item>알림 설정</Menu.Item>
           </Menu>
         )}
+      </section>
+
+      <section className="grid gap-3 rounded-lg bg-surface p-5 ring" aria-labelledby="nested-h">
+        <div className="flex items-center gap-2">
+          <h2 id="nested-h" className="flex-1 text-sm font-medium text-text-hint">체크 항목과 하위 메뉴</h2>
+          <Menu data-testid="view-menu" trigger={<Button variant="secondary" size="sm" data-testid="view">보기<Menu.Chevron /></Button>}>
+            <Menu.Label>표시</Menu.Label>
+            <Menu.CheckboxItem checked={sidebar} onCheckedChange={setSidebar}>사이드바</Menu.CheckboxItem>
+            <Menu.CheckboxItem checked={preview} onCheckedChange={setPreview}>미리 보기</Menu.CheckboxItem>
+            <Menu.CheckboxItem defaultChecked closeOnSelect onCheckedChange={(v) => setLog(`알림 배지 → ${v ? "켬" : "끔"}`)}>알림 배지</Menu.CheckboxItem>
+            <Menu.Separator />
+            <Menu.Sub>
+              <Menu.SubTrigger icon={<Icon name="share" />} data-testid="share-trigger">공유</Menu.SubTrigger>
+              <Menu.SubContent data-testid="share-sub">
+                <Menu.Item icon={<Icon name="copy" />} onSelect={() => setLog("공유 → 링크 복사")}>링크 복사</Menu.Item>
+                <Menu.Item onSelect={() => setLog("공유 → 메일")}>메일로 보내기</Menu.Item>
+                <Menu.Sub>
+                  <Menu.SubTrigger data-testid="team-trigger">팀에 보내기</Menu.SubTrigger>
+                  <Menu.SubContent data-testid="team-sub">
+                    {["디자인 팀", "결제 팀", "고객 지원 팀"].map((t) => <Menu.Item key={t} onSelect={() => setLog(`공유 → ${t}`)}>{t}</Menu.Item>)}
+                  </Menu.SubContent>
+                </Menu.Sub>
+              </Menu.SubContent>
+            </Menu.Sub>
+            <Menu.Sub>
+              <Menu.SubTrigger icon={<Icon name="sort" />} data-testid="group-trigger">묶어 보기</Menu.SubTrigger>
+              <Menu.SubContent data-testid="group-sub">
+                <Menu.RadioGroup aria-label="묶어 보기" value={group} onValueChange={(v) => setGroup(v as keyof typeof groups)}>
+                  {Object.entries(groups).map(([k, v]) => <Menu.RadioItem key={k} value={k}>{v}</Menu.RadioItem>)}
+                </Menu.RadioGroup>
+              </Menu.SubContent>
+            </Menu.Sub>
+            <Menu.Separator />
+            <Menu.Item onSelect={() => setLog("새 창에서 열기")}>새 창에서 열기</Menu.Item>
+          </Menu>
+          <Menu
+            align="end"
+            data-testid="edge-menu"
+            trigger={<IconButton label="파일 더 보기" icon={<Icon name="more" />} data-testid="edge" />}
+          >
+            <Menu.Item icon={<Icon name="pencil" />} onSelect={() => setLog("이름 바꾸기")}>이름 바꾸기</Menu.Item>
+            <Menu.Sub>
+              <Menu.SubTrigger icon={<Icon name="archive" />} data-testid="edge-trigger">이동</Menu.SubTrigger>
+              <Menu.SubContent data-testid="edge-sub">
+                {["보관함", "3분기 프로젝트", "개인 폴더"].map((t) => <Menu.Item key={t} onSelect={() => setLog(`이동 → ${t}`)}>{t}</Menu.Item>)}
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu>
+        </div>
+        <p className="text-sm text-text-hint" data-testid="view-state">
+          사이드바 {sidebar ? "켬" : "끔"} · 미리 보기 {preview ? "켬" : "끔"} · {groups[group]}
+        </p>
+        <p className="text-sm text-text-hint">하위 메뉴는 행 옆(글 방향의 끝 쪽)에 열리고, 자리가 없으면 반대쪽으로 열립니다. 오른쪽 화살표·Enter·Space로 열고 왼쪽 화살표·Esc로 닫습니다. 휴대폰에서는 메뉴 위에 새 시트로 열리고 맨 위의 ‘뒤로’ 행으로 돌아갑니다.</p>
+        {/* The trigger comes first: in RTL that is the right end, with the room for the submenu to its left. */}
+        <div dir="rtl" className="flex items-center gap-2" data-testid="rtl-row">
+          <Menu data-testid="rtl-menu" trigger={<Button variant="secondary" size="sm" data-testid="rtl">언어와 지역<Menu.Chevron /></Button>}>
+            <Menu.CheckboxItem defaultChecked>자동 번역</Menu.CheckboxItem>
+            <Menu.Sub>
+              <Menu.SubTrigger icon={<Icon name="globe" />} data-testid="rtl-trigger">표시 언어</Menu.SubTrigger>
+              <Menu.SubContent data-testid="rtl-sub">
+                {Object.values(languages).map((l) => <Menu.Item key={l} onSelect={() => setLog(`표시 언어 → ${l}`)}>{l}</Menu.Item>)}
+              </Menu.SubContent>
+            </Menu.Sub>
+            <Menu.Item onSelect={() => setLog("시간대")}>시간대</Menu.Item>
+          </Menu>
+          <span className="flex-1 text-sm text-text-hint">오른쪽에서 왼쪽으로 쓰는 화면(dir="rtl"): 하위 메뉴가 왼쪽으로 열리고 화살표도 거꾸로입니다.</span>
+        </div>
       </section>
     </div>
   );

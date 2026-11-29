@@ -312,3 +312,243 @@ test("reduced motion: the highlight is on the next row in the first frame after 
   expect(await y()).not.toBe(before);
   expect(first).toBe(await y());
 });
+
+// Checkbox items and submenus (the demos at the end of the page).
+const active = (page: Page) => page.evaluate(() => document.activeElement?.textContent?.trim());
+const box = async (page: Page, testId: string) => (await page.getByTestId(testId).boundingBox())!;
+/** Opens 보기 from the keyboard and moves to its 공유 row (rows: 사이드바, 미리 보기, 알림 배지, 공유, 묶어 보기, 새 창에서 열기). */
+async function toShare(page: Page) {
+  await page.getByTestId("view").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => isOpen(page, "view-menu")).toBe(true);
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(() => active(page)).toBe("공유");
+}
+
+test("checkbox items toggle from a click or Enter and the menu stays open; closeOnSelect closes it", async ({ page }) => {
+  const trigger = page.getByTestId("view");
+  await trigger.click();
+  await expect.poll(() => isOpen(page, "view-menu")).toBe(true);
+  const sidebar = page.getByRole("menuitemcheckbox", { name: "사이드바" });
+  await expect(sidebar).toHaveAttribute("aria-checked", "true");
+  await settled(page);
+  await sidebar.click();
+  await expect(sidebar).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByTestId("view-state")).toContainText("사이드바 끔");
+  await settled(page);
+  expect(await isOpen(page, "view-menu")).toBe(true);
+  await expect(sidebar).toBeFocused();
+  // Enter on the next row checks it; its tick comes in and the menu stays.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  const preview = page.getByRole("menuitemcheckbox", { name: "미리 보기" });
+  await expect(preview).toHaveAttribute("aria-checked", "true");
+  await settled(page);
+  expect(await preview.locator(".menu-check").evaluate((el) => +getComputedStyle(el).opacity)).toBe(1);
+  expect(await sidebar.locator(".menu-check").evaluate((el) => +getComputedStyle(el).opacity)).toBe(0);
+  expect(await isOpen(page, "view-menu")).toBe(true);
+  await page.getByRole("menuitemcheckbox", { name: "알림 배지" }).click();
+  await expect(page.getByTestId("log")).toHaveText("알림 배지 → 끔");
+  await expect.poll(() => isOpen(page, "view-menu")).toBe(false);
+  await expect(trigger).toBeFocused();
+});
+
+test("a submenu opens beside its row from the keyboard; ArrowLeft and Escape close it back to its row @cross", async ({ page }) => {
+  await toShare(page);
+  const row = page.getByTestId("share-trigger");
+  await expect(row).toHaveAttribute("aria-haspopup", "menu");
+  await expect(row).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => isOpen(page, "share-sub")).toBe(true);
+  expect(await isOpen(page, "view-menu")).toBe(true);
+  await expect(row).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(() => active(page)).toBe("링크 복사");
+  await expect(page.locator("[data-testid=share-sub] .menu-hl")).toHaveAttribute("data-kbd", "");
+  // Beside the menu toward the inline end (right), its first row level with the row that opened it.
+  await settled(page);
+  const menu = await box(page, "view-menu"), sub = await box(page, "share-sub"), r = (await row.boundingBox())!;
+  expect(sub.x).toBeGreaterThanOrEqual(menu.x + menu.width - 2);
+  expect(Math.abs((await page.getByRole("menuitem", { name: "링크 복사" }).boundingBox())!.y - r.y)).toBeLessThan(3);
+  expect(await page.getByTestId("share-sub").getAttribute("data-side")).toBe("right");
+  // Its keys stay in it: the arrows wrap inside the submenu.
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(() => active(page)).toBe("팀에 보내기");
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(() => isOpen(page, "share-sub")).toBe(false);
+  expect(await isOpen(page, "view-menu")).toBe(true);
+  await expect(row).toBeFocused();
+  // Enter opens it too; Escape closes only the submenu, then the menu.
+  await page.keyboard.press("Enter");
+  await expect.poll(() => isOpen(page, "share-sub")).toBe(true);
+  await expect.poll(() => active(page)).toBe("링크 복사");
+  await page.keyboard.press("Escape");
+  await expect.poll(() => isOpen(page, "share-sub")).toBe(false);
+  expect(await isOpen(page, "view-menu")).toBe(true);
+  await expect(row).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => isOpen(page, "view-menu")).toBe(false);
+  await expect(page.getByTestId("view")).toBeFocused();
+});
+
+test("Escape in the menu closes a submenu the pointer opened along with it; a click outside closes the whole tree @cross", async ({ page }) => {
+  await page.getByTestId("view").click();
+  await settled(page);
+  const r = (await page.getByTestId("share-trigger").boundingBox())!;
+  await page.mouse.move(r.x + 30, r.y + r.height / 2);
+  await expect.poll(() => isOpen(page, "share-sub")).toBe(true);
+  await expect(page.getByTestId("share-trigger")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => isOpen(page, "view-menu")).toBe(false);
+  expect(await isOpen(page, "share-sub")).toBe(false);
+  await expect(page.getByTestId("view")).toBeFocused();
+  // Two levels open, then a click on the page (the side nav's padding).
+  await toShare(page);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => isOpen(page, "team-sub")).toBe(true);
+  await page.mouse.click(5, 5);
+  await expect.poll(() => isOpen(page, "view-menu")).toBe(false);
+  expect(await isOpen(page, "share-sub")).toBe(false);
+  expect(await isOpen(page, "team-sub")).toBe(false);
+});
+
+test("hover opens a submenu after a short rest, and a diagonal into it across another row keeps it open", async ({ page }) => {
+  await page.getByTestId("view").click();
+  await settled(page);
+  const r = (await page.getByTestId("share-trigger").boundingBox())!;
+  await page.mouse.move(r.x + 40, r.y + r.height / 2);
+  await expect.poll(() => isOpen(page, "share-sub")).toBe(true);
+  await settled(page);
+  // From the row down and right to the submenu's third row, crossing 묶어 보기 below it.
+  const team = (await page.getByTestId("team-trigger").boundingBox())!;
+  const group = (await page.getByTestId("group-trigger").boundingBox())!;
+  expect(team.y).toBeGreaterThan(group.y); // the path really crosses that row
+  await page.mouse.move(team.x + 30, team.y + team.height / 2, { steps: 12 });
+  expect(await isOpen(page, "share-sub")).toBe(true);
+  await expect(page.getByTestId("team-trigger")).toBeFocused();
+  await expect(page.getByTestId("share-trigger")).toHaveAttribute("data-current", "");
+  // Resting there opens the next level; going back to a plain row of the menu closes them.
+  await expect.poll(() => isOpen(page, "team-sub")).toBe(true);
+  const plain = (await page.getByRole("menuitem", { name: "새 창에서 열기" }).boundingBox())!;
+  await page.mouse.move(r.x + 40, r.y + r.height / 2);
+  await page.mouse.move(plain.x + 20, plain.y + plain.height / 2);
+  await expect.poll(() => isOpen(page, "share-sub")).toBe(false);
+  expect(await isOpen(page, "team-sub")).toBe(false);
+  expect(await isOpen(page, "view-menu")).toBe(true);
+});
+
+test("a pick two levels down closes everything, returns focus to the trigger and runs onSelect", async ({ page }) => {
+  await page.getByTestId("view").click();
+  await settled(page);
+  await page.getByTestId("share-trigger").click();
+  await expect.poll(() => isOpen(page, "share-sub")).toBe(true);
+  // A mouse click opens it without pulling focus in; clicking again keeps it open.
+  await expect(page.getByTestId("share-trigger")).toBeFocused();
+  await page.getByTestId("share-trigger").click();
+  expect(await isOpen(page, "share-sub")).toBe(true);
+  await page.getByTestId("team-trigger").click();
+  await expect.poll(() => isOpen(page, "team-sub")).toBe(true);
+  await settled(page);
+  await page.getByRole("menuitem", { name: "결제 팀" }).click();
+  await expect(page.getByTestId("log")).toHaveText("공유 → 결제 팀");
+  await expect.poll(() => isOpen(page, "view-menu")).toBe(false);
+  expect(await isOpen(page, "share-sub")).toBe(false);
+  expect(await isOpen(page, "team-sub")).toBe(false);
+  await expect(page.getByTestId("view")).toBeFocused();
+});
+
+test("radio items in a submenu", async ({ page }) => {
+  await page.getByTestId("view").click();
+  await page.getByTestId("group-trigger").click();
+  await expect.poll(() => isOpen(page, "group-sub")).toBe(true);
+  await settled(page);
+  await page.getByRole("menuitemradio", { name: "담당자별" }).click();
+  await expect(page.getByTestId("view-state")).toContainText("담당자별");
+  await expect.poll(() => isOpen(page, "view-menu")).toBe(false);
+});
+
+test("a submenu with no room at the inline end opens at the inline start", async ({ page }) => {
+  await page.getByTestId("edge").click();
+  await settled(page);
+  await page.getByTestId("edge-trigger").click();
+  await expect.poll(() => isOpen(page, "edge-sub")).toBe(true);
+  await settled(page);
+  const menu = await box(page, "edge-menu"), sub = await box(page, "edge-sub");
+  expect(sub.x + sub.width).toBeLessThanOrEqual(menu.x + 2);
+  expect(sub.x).toBeGreaterThanOrEqual(0);
+  expect(await page.getByTestId("edge-sub").getAttribute("data-side")).toBe("left");
+  expect(await page.getByTestId("edge-sub").evaluate((el) => el.style.transformOrigin)).toMatch(/^right top/);
+});
+
+test("a submenu slides in sideways from its row while it fades in", async ({ page }) => {
+  await toShare(page);
+  await settled(page);
+  const sel = "[data-testid=share-sub]";
+  const read = () => page.locator(sel).evaluate((el) => {
+    const [x = "0", y = "0"] = getComputedStyle(el).translate.split(" ");
+    return { x: parseFloat(x) || 0, y: parseFloat(y) || 0, o: +getComputedStyle(el).opacity };
+  });
+  await stretch(page);
+  await page.keyboard.press("ArrowRight");
+  const s = await scrub(page, sel, 12, read);
+  await release(page);
+  expect(s.some((f) => f.x < -0.5 && f.o > 0.02 && f.o < 0.98), JSON.stringify(s)).toBe(true);
+  for (const f of s) expect(Math.abs(f.y), JSON.stringify(s)).toBeLessThan(0.5);
+  for (let i = 1; i < s.length; i++) expect(s[i].x, JSON.stringify(s)).toBeGreaterThanOrEqual(s[i - 1].x - 0.01);
+  await settled(page);
+  expect(await read()).toEqual({ x: 0, y: 0, o: 1 });
+});
+
+test("RTL: the submenu opens to the left, its arrow points left, and ArrowLeft/ArrowRight are mirrored", async ({ page }) => {
+  await page.getByTestId("rtl").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => isOpen(page, "rtl-menu")).toBe(true);
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByTestId("rtl-trigger")).toBeFocused();
+  expect(await page.locator("[data-testid=rtl-trigger] .menu-subarrow").evaluate((el) => getComputedStyle(el).scale)).toBe("-1 1");
+  await page.keyboard.press("ArrowRight"); // outward in RTL: nothing to close at the menu's own level
+  expect(await isOpen(page, "rtl-sub")).toBe(false);
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(() => isOpen(page, "rtl-sub")).toBe(true);
+  await expect.poll(() => active(page)).toBe("한국어");
+  await settled(page);
+  const menu = await box(page, "rtl-menu"), sub = await box(page, "rtl-sub");
+  expect(sub.x + sub.width).toBeLessThanOrEqual(menu.x + 2);
+  expect(await page.getByTestId("rtl-sub").getAttribute("data-side")).toBe("left");
+  await page.keyboard.press("ArrowLeft"); // inward: no deeper submenu here, it stays
+  expect(await isOpen(page, "rtl-sub")).toBe(true);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => isOpen(page, "rtl-sub")).toBe(false);
+  await expect(page.getByTestId("rtl-trigger")).toBeFocused();
+});
+
+test("on a phone a submenu is a sheet over the menu with a back row", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.getByTestId("view").click();
+  await settled(page);
+  await page.getByTestId("share-trigger").click();
+  await expect.poll(() => isOpen(page, "share-sub")).toBe(true);
+  await settled(page);
+  const sub = await box(page, "share-sub");
+  expect(Math.round(sub.width)).toBe(390);
+  expect(Math.round(sub.y + sub.height)).toBe(760);
+  const back = page.locator("[data-testid=share-sub] .menu-back");
+  await expect(back).toHaveText("뒤로");
+  expect((await back.boundingBox())!.y).toBeLessThan((await page.getByRole("menuitem", { name: "링크 복사" }).boundingBox())!.y);
+  await back.click();
+  await expect.poll(() => isOpen(page, "share-sub")).toBe(false);
+  expect(await isOpen(page, "view-menu")).toBe(true);
+  await expect(page.getByTestId("share-trigger")).toBeFocused();
+});
+
+test("no axe violations with a submenu open @chromium", async ({ page }) => {
+  await toShare(page);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => isOpen(page, "share-sub")).toBe(true);
+  await settled(page);
+  const r = await new AxeBuilder({ page }).analyze();
+  expect(r.violations.map((v) => v.id)).toEqual([]);
+});

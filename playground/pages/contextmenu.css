@@ -4,3 +4,5 @@
 @media (hover: hover) {
   .pg-contextmenu-file:hover { background-color: var(--color-hover); }
 }
+/* New-demo tiles: one 48px row, so the page grows little. */
+.pg-contextmenu-tile { height: 48px; min-width: 280px; outline-offset: -2px; }

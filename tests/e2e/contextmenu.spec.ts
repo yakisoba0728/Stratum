@@ -180,3 +180,74 @@ test("no axe violations, closed and open @chromium", async ({ page }) => {
   await settled(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+// Checkbox items and submenus in a context menu, and RTL (the row at the end of the page).
+const at = async (page: Page, testId: string) => {
+  await page.getByTestId(testId).scrollIntoViewIfNeeded();
+  return (await page.getByTestId(testId).boundingBox())!;
+};
+
+test("checkbox items keep it open; a submenu opens beside its row on hover; a pick in it closes everything", async ({ page }) => {
+  const area = await at(page, "event");
+  await page.mouse.click(area.x + 60, area.y + 20, { button: "right" });
+  await expect.poll(() => isOpen(page, "event-menu")).toBe(true);
+  await settled(page);
+  const pin = page.getByRole("menuitemcheckbox", { name: "맨 위에 고정" });
+  await expect(pin).toHaveAttribute("aria-checked", "false");
+  await pin.click();
+  await expect(pin).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("event")).toContainText("고정");
+  await settled(page);
+  expect(await isOpen(page, "event-menu")).toBe(true);
+  const r = (await page.getByTestId("event-share").boundingBox())!;
+  await page.mouse.move(r.x + 30, r.y + r.height / 2);
+  await expect.poll(() => isOpen(page, "event-share-sub")).toBe(true);
+  await settled(page);
+  const menu = (await page.getByTestId("event-menu").boundingBox())!, sub = (await page.getByTestId("event-share-sub").boundingBox())!;
+  expect(sub.x).toBeGreaterThanOrEqual(menu.x + menu.width - 2);
+  await page.getByRole("menuitem", { name: "캘린더 초대 보내기" }).click();
+  await expect(page.getByTestId("log")).toHaveText("일정 공유 → 캘린더 초대 보내기");
+  await expect.poll(() => isOpen(page, "event-menu")).toBe(false);
+  expect(await isOpen(page, "event-share-sub")).toBe(false);
+});
+
+test("from the keyboard: ArrowRight into the submenu, Escape back to its row, Escape again back to the area @cross", async ({ page }) => {
+  await at(page, "event");
+  await page.getByTestId("event").focus();
+  await page.keyboard.press("Shift+F10");
+  await expect.poll(() => isOpen(page, "event-menu")).toBe(true);
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByTestId("event-share")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => isOpen(page, "event-share-sub")).toBe(true);
+  await expect(page.getByRole("menuitem", { name: "링크 복사" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => isOpen(page, "event-share-sub")).toBe(false);
+  expect(await isOpen(page, "event-menu")).toBe(true);
+  await expect(page.getByTestId("event-share")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => isOpen(page, "event-menu")).toBe(false);
+  await expect(page.getByTestId("event")).toBeFocused();
+});
+
+test("RTL: it opens to the left of the pointer, and its submenu to the left of its row", async ({ page }) => {
+  const area = await at(page, "rtl-area");
+  const x = area.x + area.width / 2, y = area.y + 20;
+  await page.mouse.click(x, y, { button: "right" });
+  await expect.poll(() => isOpen(page, "rtl-ctx-menu")).toBe(true);
+  await settled(page);
+  const m = (await page.getByTestId("rtl-ctx-menu").boundingBox())!;
+  expect(Math.abs(m.x + m.width - x)).toBeLessThanOrEqual(1); // its right edge at the pointer
+  expect(await page.getByTestId("rtl-ctx-menu").evaluate((el) => el.style.transformOrigin)).toMatch(/^right /);
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByTestId("rtl-ctx-trigger")).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(() => isOpen(page, "rtl-ctx-sub")).toBe(true);
+  await settled(page);
+  const s = (await page.getByTestId("rtl-ctx-sub").boundingBox())!;
+  expect(s.x + s.width).toBeLessThanOrEqual(m.x + 2);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => isOpen(page, "rtl-ctx-sub")).toBe(false);
+  await expect(page.getByTestId("rtl-ctx-trigger")).toBeFocused();
+});

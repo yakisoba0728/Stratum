@@ -63,7 +63,26 @@ const contextMenuNamed = (
     <ContextMenuRadioGroup defaultValue="grid"><ContextMenuRadioItem value="grid">격자</ContextMenuRadioItem></ContextMenuRadioGroup>
   </ContextMenu>
 );
-const NavigationHook = () => (useSplitViewNavigation(rows, rows[0], () => {}), null);
+const menuNested = [false, true].map((open) => (
+  <Menu trigger={<Button>보기</Button>} defaultOpen={open}>
+    <S.MenuCheckboxItem defaultChecked>사이드바</S.MenuCheckboxItem>
+    <S.MenuCheckboxItem checked={false} onCheckedChange={() => {}}>미니맵</S.MenuCheckboxItem>
+    <S.MenuSub>
+      <S.MenuSubTrigger>공유</S.MenuSubTrigger>
+      <S.MenuSubContent><MenuItem>링크 복사</MenuItem><MenuItem>메일로 보내기</MenuItem></S.MenuSubContent>
+    </S.MenuSub>
+  </Menu>
+));
+const contextMenuNested = (
+  <ContextMenu trigger={<div>파일</div>} defaultOpen>
+    <S.ContextMenuCheckboxItem defaultChecked>고정</S.ContextMenuCheckboxItem>
+    <S.ContextMenuSub>
+      <S.ContextMenuSubTrigger>이동</S.ContextMenuSubTrigger>
+      <S.ContextMenuSubContent backLabel="돌아가기"><ContextMenuItem>보관함</ContextMenuItem></S.ContextMenuSubContent>
+    </S.ContextMenuSub>
+  </ContextMenu>
+);
+const NavigationHook = () =>(useSplitViewNavigation(rows, rows[0], () => {}), null);
 
 // One case per export; overlays are rendered both closed and open, sub-parts inside their parents.
 export const cases: Record<string, ReactElement[]> = {
@@ -232,6 +251,9 @@ export const cases: Record<string, ReactElement[]> = {
   DisclosureTrigger: [disclosureNamed], DisclosureContent: [disclosureNamed],
   ContextMenuItem: [contextMenuNamed], ContextMenuRadioGroup: [contextMenuNamed], ContextMenuRadioItem: [contextMenuNamed],
   ContextMenuLabel: [contextMenuNamed], ContextMenuSeparator: [contextMenuNamed],
+  // Menu checkbox items and submenus (by S.*: added after the destructuring above).
+  MenuCheckboxItem: menuNested, MenuSub: menuNested, MenuSubTrigger: menuNested, MenuSubContent: menuNested,
+  ContextMenuCheckboxItem: [contextMenuNested], ContextMenuSub: [contextMenuNested], ContextMenuSubTrigger: [contextMenuNested], ContextMenuSubContent: [contextMenuNested],
   // Display components (by S.*: they were added after the destructuring above).
   Alert: [
     <S.Alert tone="warning" title="결제 수단이 곧 만료됩니다" action={<Button size="sm">카드 변경</Button>} onDismiss={() => {}}>다음 달 3일까지 바꿔 주세요.</S.Alert>,
