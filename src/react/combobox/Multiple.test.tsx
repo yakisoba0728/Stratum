@@ -254,6 +254,24 @@ describe("Combobox multiple", () => {
     expect(new FormData(form).getAll("city")).toEqual(["부산"]);
   });
 
+  it("tied to a form outside it by `form`: the reset reaches it, and required blocks that form", async () => {
+    render(
+      <>
+        <form id="f2" data-testid="f2" />
+        <Combobox multiple aria-label="도시" options={cities} name="city" form="f2" defaultValue={["부산"]} />
+        <form id="f3" data-testid="f3" />
+        <Combobox multiple aria-label="담당 지역" options={cities} form="f3" required />
+      </>,
+    );
+    const form = screen.getByTestId<HTMLFormElement>("f2");
+    await userEvent.click(screen.getByRole("combobox", { name: "도시" }));
+    await userEvent.click(screen.getByRole("option", { name: "서울" }));
+    expect(new FormData(form).getAll("city")).toEqual(["부산", "서울"]);
+    act(() => form.reset());
+    await waitFor(() => expect(new FormData(form).getAll("city")).toEqual(["부산"]));
+    expect(screen.getByTestId<HTMLFormElement>("f3").checkValidity()).toBe(false);
+  });
+
   it("required asks for a value, not for text; each change is an `input` on the form", async () => {
     const onInput = vi.fn();
     render(

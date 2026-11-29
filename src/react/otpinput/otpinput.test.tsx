@@ -239,6 +239,35 @@ describe("OtpInput", () => {
     expect(input).toHaveValue("12");
   });
 
+  it("a native form reset puts back defaultValue, and a code typed again completes again", async () => {
+    const complete = vi.fn();
+    const { container } = render(<form><OtpInput aria-label="코드" length={4} onComplete={complete} /></form>);
+    const form = container.querySelector("form")!;
+    const input = screen.getByRole("textbox", { name: "코드" });
+    await userEvent.type(input, "1234");
+    expect(complete).toHaveBeenCalledTimes(1);
+    act(() => form.reset());
+    await act(() => new Promise((r) => setTimeout(r)));
+    expect(input).toHaveValue("");
+    expect(container.querySelectorAll(".otp-slot[data-filled]")).toHaveLength(0);
+    await userEvent.type(input, "1234");
+    expect(complete).toHaveBeenCalledTimes(2);
+  });
+
+  it("a native reset reaches a controlled one through onValueChange", async () => {
+    function Controlled() {
+      const [code, setCode] = useState("12");
+      return <form data-testid="f"><OtpInput aria-label="코드" name="code" length={4} defaultValue="12" value={code} onValueChange={setCode} /></form>;
+    }
+    render(<Controlled />);
+    const input = screen.getByRole("textbox", { name: "코드" });
+    await userEvent.type(input, "34", { initialSelectionStart: 2, initialSelectionEnd: 2 });
+    expect(input).toHaveValue("1234");
+    act(() => screen.getByTestId<HTMLFormElement>("f").reset());
+    await act(() => new Promise((r) => setTimeout(r)));
+    expect(input).toHaveValue("12");
+  });
+
   it("cleanOtp keeps ASCII digits (and letters for alphanumeric)", () => {
     expect(cleanOtp("１２３-４５６")).toBe("123456");
     expect(cleanOtp("A1 b2", "alphanumeric")).toBe("A1b2");

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { useMergedRefs } from "../internal/refs.js";
+import { useFormReset } from "../internal/reset.js";
 import { shake, useFieldContext, useFieldControl } from "../form/Field.js";
 import { cleanOtp, type OtpInputType } from "./clean.js";
 
@@ -124,6 +125,14 @@ export function OtpInput({
   /** The full code onComplete last saw; cleared once the value is incomplete again (typed or set from outside). */
   const completed = useRef<string | null>(null);
   if (shown.length < length) completed.current = null;
+
+  // A native form reset puts back the code it mounted with (onValueChange says so when controlled).
+  const [initial] = useState(defaultValue);
+  useFormReset(input, () => {
+    setDraft(null);
+    completed.current = null;
+    if (value !== initial) setOwn(initial);
+  });
 
   // After a change React writes the cleaned value back, which can throw the caret to the end: put it where it belongs.
   // A value set from outside (cleared after a wrong code) moves the drawn caret along with the input's.

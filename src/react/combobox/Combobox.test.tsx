@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { installPopoverShim } from "../popover/test-popover.js";
@@ -210,6 +210,44 @@ describe("Combobox", () => {
     await userEvent.keyboard("{Escape}");
     expect(input).toHaveValue("");
     expect(onInput).toHaveBeenCalledTimes(1);
+  });
+
+  it("a native form reset puts back defaultValue and its text", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <form data-testid="f">
+        <Combobox aria-label="도시" options={cities} name="city" defaultValue="서울" onValueChange={onValueChange} />
+      </form>,
+    );
+    const form = screen.getByTestId<HTMLFormElement>("f");
+    const input = screen.getByRole("combobox", { name: "도시" });
+    await userEvent.click(input);
+    await userEvent.click(screen.getByRole("option", { name: "부산" }));
+    expect(new FormData(form).get("city")).toBe("부산");
+    act(() => form.reset());
+    await waitFor(() => expect(new FormData(form).get("city")).toBe("서울"));
+    expect(input).toHaveValue("서울");
+    expect(onValueChange).toHaveBeenLastCalledWith("서울");
+    // Typed text that was never picked goes too.
+    await userEvent.type(input, "{Backspace}{Backspace}세");
+    act(() => form.reset());
+    await waitFor(() => expect(input).toHaveValue("서울"));
+  });
+
+  it("a native reset reaches a controlled one through onValueChange, and one tied by `form` from outside", async () => {
+    function Controlled() {
+      const [v, setV] = useState<string | null>("부산");
+      return <Combobox aria-label="도시" options={cities} name="city" form="f2" value={v} onValueChange={setV} />;
+    }
+    render(<><form id="f2" data-testid="f2" /><Controlled /></>);
+    const form = screen.getByTestId<HTMLFormElement>("f2");
+    await userEvent.click(screen.getByRole("combobox", { name: "도시" }));
+    await userEvent.click(screen.getByRole("option", { name: "제주" }));
+    expect(new FormData(form).get("city")).toBe("제주");
+    act(() => form.reset());
+    // A controlled one has no defaultValue: back to empty, as it mounted (`defaultValue` is null).
+    await waitFor(() => expect(new FormData(form).get("city")).toBe(""));
+    expect(screen.getByRole("combobox", { name: "도시" })).toHaveValue("");
   });
 });
 

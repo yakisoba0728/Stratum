@@ -4,6 +4,7 @@ import { useFieldContext, useFieldControl } from "../form/Field.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { useMergedRefs } from "../internal/refs.js";
+import { useFormReset } from "../internal/reset.js";
 import { optionText, useListbox, type ComboboxOption } from "./listbox.js";
 import { MultiCombobox } from "./MultiCombobox.js";
 import { CHEVRON, defaultFilter, defaultStatus } from "./parts.js";
@@ -76,7 +77,7 @@ export type ComboboxProps = ComboboxSingleProps | ComboboxMultipleProps;
  * A text box that filters a list as you type and picks one value (WAI-ARIA APG combobox, list autocomplete). Focus
  * stays in the input; ↓/↑ open and move, Home/End jump once in the list, Enter picks, Escape closes (then clears),
  * Alt+↓ opens. Lone Hangul consonants match by initial. Options with a `group` are listed under its heading. `name`
- * submits the value through a hidden input. `readOnly` shows the value but neither opens the list nor clears it.
+ * submits the value through a hidden input; a native form reset puts back `defaultValue` and its text. `readOnly` shows the value but neither opens the list nor clears it.
  * `open`/`defaultOpen`/`onOpenChange` control the list; an open from the parent focuses the input (as the chevron
  * does), never the list.
  *
@@ -101,7 +102,9 @@ function SingleCombobox({
   const announce = useRef(false);
   const readOnly = !!rest.readOnly;
   const blocked = !!field.disabled || readOnly;
-  const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
+  // What a native form reset goes back to: the value it mounted with.
+  const [initial] = useState(defaultValue);
+  const [value, setValue] = useControllable(valueProp, initial, onValueChange);
   // Labels of chosen options, so the text survives options that change under it (async search).
   const known = useRef(new Map<string, string>());
   const labelOf = (v: string | null) => {
@@ -141,6 +144,8 @@ function SingleCombobox({
     if (v !== value) setValue(v);
     if (label !== text) setText(label);
   };
+  // A native form reset puts back the first value and its text (onValueChange and onInputChange say so when controlled).
+  useFormReset(input, () => commit(initial, defaultInputValue ?? labelOf(initial)));
   const lb = useListbox({
     options: shown,
     selected: (v) => v === value,
@@ -196,6 +201,8 @@ function SingleCombobox({
           {...rest}
           {...lb.inputProps}
           {...field}
+          // In the form the value goes to (a `form` attribute too), for its reset; it has no name.
+          form={form}
           ref={inputRef}
           value={text}
           onChange={(e) => {

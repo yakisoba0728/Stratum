@@ -256,6 +256,8 @@ export function MultiCombobox({
           {...rest}
           {...lb.inputProps}
           {...field}
+          // In the form the values go to (a `form` attribute too), for its reset and the `required` check; it has no name.
+          form={form}
           required={undefined}
           aria-required={field.required || undefined}
           ref={inputRef}

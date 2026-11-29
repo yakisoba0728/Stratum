@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { installPopoverShim } from "../popover/test-popover.js";
@@ -188,5 +188,39 @@ describe("TagInput", () => {
   it("without max or validate no extra rows are drawn", () => {
     const { container } = render(<TagInput aria-label="t" />);
     expect(container.querySelector(".field-reveal")).toBeNull();
+  });
+
+  it("a native form reset puts back defaultValue and clears the text", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <form data-testid="f">
+        <TagInput aria-label="태그" name="tag" defaultValue={["긴급"]} onValueChange={onValueChange} />
+      </form>,
+    );
+    const form = screen.getByTestId<HTMLFormElement>("f");
+    const input = screen.getByRole("textbox", { name: "태그" });
+    await userEvent.type(input, "문서{Enter}다음");
+    expect(new FormData(form).getAll("tag")).toEqual(["긴급", "문서"]);
+    act(() => form.reset());
+    await waitFor(() => expect(chips()).toEqual(["긴급"]));
+    expect(onValueChange).toHaveBeenLastCalledWith(["긴급"]);
+    expect(input).toHaveValue("");
+    expect(new FormData(form).getAll("tag")).toEqual(["긴급"]);
+  });
+
+  it("a native reset reaches one tied to a form outside it by `form`, controlled too, and required blocks that form", async () => {
+    function Controlled() {
+      const [tags, setTags] = useState<string[]>([]);
+      return <TagInput aria-label="태그" name="tag" form="f2" required value={tags} onValueChange={setTags} />;
+    }
+    render(<><form id="f2" data-testid="f2" /><Controlled /></>);
+    const form = screen.getByTestId<HTMLFormElement>("f2");
+    expect(form.checkValidity()).toBe(false);
+    await userEvent.type(screen.getByRole("textbox", { name: "태그" }), "결제{Enter}");
+    expect(new FormData(form).getAll("tag")).toEqual(["결제"]);
+    expect(form.checkValidity()).toBe(true);
+    act(() => form.reset());
+    await waitFor(() => expect(chips()).toEqual([]));
+    expect(new FormData(form).getAll("tag")).toEqual([]);
   });
 });

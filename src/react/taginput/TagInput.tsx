@@ -7,6 +7,7 @@ import { cx } from "../internal/cx.js";
 import { inlineStep } from "../internal/direction.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
+import { useFormReset } from "../internal/reset.js";
 
 export interface TagInputProps extends Omit<ComponentProps<"input">, "value" | "defaultValue" | "onChange" | "size" | "type" | "children" | "prefix" | "required"> {
   value?: string[];
@@ -61,7 +62,9 @@ export function TagInput({
   const field = useFieldControl({ ...rest, required });
   // Read-only shows the tags but changes none (the browser already blocks typing).
   const readOnly = !!rest.readOnly;
-  const [tags, setTags] = useControllable(valueProp, defaultValue, onValueChange);
+  // What a native form reset goes back to: the tags it mounted with.
+  const [initial] = useState(defaultValue);
+  const [tags, setTags] = useControllable(valueProp, initial, onValueChange);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const full = max != null && tags.length >= max;
@@ -163,6 +166,13 @@ export function TagInput({
       changed.current = false;
       input.current?.dispatchEvent(new Event("input", { bubbles: true }));
     }
+  });
+
+  // A native form reset puts back the first tags (onValueChange says so when controlled) and clears the text and the error.
+  useFormReset(input, () => {
+    if (tags.length !== initial.length || tags.some((t, i) => t !== initial[i])) update(initial);
+    setText("");
+    setError("");
   });
 
   const shown = suggestions && text.trim() ? suggestions.filter((s) => !tags.some((t) => same(t, s)) && matchQuery(s, text)).map((s) => ({ value: s, label: s })) : [];
@@ -271,6 +281,8 @@ export function TagInput({
           {...rest}
           {...(suggestions ? lb.inputProps : {})}
           {...field}
+          // In the form the tags go to (a `form` attribute too), for its reset and the `required` check; it has no name.
+          form={form}
           required={undefined}
           aria-required={field.required || undefined}
           ref={inputRef}
