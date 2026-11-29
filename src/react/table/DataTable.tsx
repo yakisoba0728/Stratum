@@ -4,7 +4,7 @@ import { reducedMotion } from "../internal/motion.js";
 import { useDocumentLang } from "../internal/platform.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { canAnimate, focusHere, ms, OUT, play } from "./play.js";
-import { CELL, isRtl, pageSize, reveal, stopOf, widgetsOf, WIDGETS } from "./grid.js";
+import { aside, CELL, isRtl, pageSize, reveal, stopOf, widgetsOf, WIDGETS } from "./grid.js";
 import { drop, merge, type Item } from "./rows.js";
 
 export type RowId = string | number;
@@ -507,13 +507,17 @@ export function DataTable<T>({
     if (!at) return;
     const proxy = t !== cell && stopOf(cell) === t;
     if (t !== cell && !proxy) {
+      const ws = widgetsOf(cell), i = ws.findIndex((w) => w.contains(t));
+      // Not in one of the cell's widgets (a menu or a list a widget opened, which sits in the cell): its keys are its own,
+      // Escape and Tab included (a cancelled Escape wouldn't close the popover). A widget whose popup is open lets the
+      // browser's Escape close that first.
+      if (i < 0 || (e.key === "Escape" && t.getAttribute("aria-expanded") === "true")) return;
       // Inside the cell's widgets: Escape or F2 goes back to the cell, Tab cycles through them; the rest is theirs.
       if (e.key === "Escape" || e.key === "F2") {
         e.preventDefault();
         e.stopPropagation();
         cell.focus();
       } else if (e.key === "Tab") {
-        const ws = widgetsOf(cell), i = ws.findIndex((w) => w.contains(t));
         e.preventDefault();
         ws[(i + (e.shiftKey ? -1 : 1) + ws.length) % ws.length]?.focus();
       }
@@ -561,7 +565,8 @@ export function DataTable<T>({
   useLayoutEffect(() => {
     const g = grid.current;
     if (!nav || !g) return;
-    for (const w of g.querySelectorAll<HTMLElement>(WIDGETS)) if (w !== stop.current && w.getAttribute("tabindex") !== "-1") w.tabIndex = -1;
+    for (const w of g.querySelectorAll<HTMLElement>(WIDGETS))
+      if (w !== stop.current && w.getAttribute("tabindex") !== "-1" && !aside(w, w.closest(CELL)!)) w.tabIndex = -1;
     const doc = g.ownerDocument, focused = doc.activeElement;
     const inside = focused && g.contains(focused) ? focused.closest<HTMLElement>(CELL) : null, at = inside && whereIs(inside);
     if (at) note(at.ri, at.ci);

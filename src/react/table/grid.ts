@@ -15,8 +15,18 @@ const SIMPLE_ROLE = /^(button|link|checkbox|radio|switch|menuitemcheckbox|menuit
  */
 export function widgetsOf(cell: Element): HTMLElement[] {
   return [...cell.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (el) => !el.closest(".data-table-sort, .data-table-check, [inert]") && !(el as HTMLButtonElement).disabled,
+    (el) => !el.closest(".data-table-sort, .data-table-check, [inert]") && !(el as HTMLButtonElement).disabled && !aside(el, cell),
   );
+}
+
+/**
+ * Inside the cell but not one of its widgets: a popup a widget opens beside itself (a Menu's or a Select's list on a
+ * popover, open or not), or something hidden (a Select's aria-hidden form input). Its keys are its own, and it doesn't
+ * make a cell with one button hold "more than one widget".
+ */
+export function aside(el: Element, cell: Element) {
+  const out = el.closest("[popover], [hidden], [aria-hidden=true]");
+  return !!out && out !== cell && cell.contains(out);
 }
 
 /** A widget that doesn't use arrow keys or typing (a button, a link, a checkbox): arrow keys can still move between cells from it. */

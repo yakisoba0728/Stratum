@@ -1,11 +1,14 @@
 // DataTable with keyboardNavigation="cell": the APG data grid keyboard model.
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ComponentProps } from "react";
 import { renderToString } from "react-dom/server";
 import { DataTable, type Column, type RowId, type SortState } from "./DataTable.js";
 import { SelectionBar } from "./SelectionBar.js";
+import { Menu } from "../menu/Menu.js";
+import { Select } from "../form/Select.js";
+import { installPopoverShim } from "../popover/test-popover.js";
 
 type Task = { id: string; title: string; hours: number };
 const TASKS: Task[] = [
@@ -325,5 +328,65 @@ describe("DataTable keyboardNavigation=\"cell\"", () => {
     expect(within(cell(1, 3)).getByRole("link")).not.toHaveAttribute("tabindex");
     expect(screen.getByRole("grid").closest(".data-table")).not.toHaveAttribute("data-navigation");
     expect(screen.getByRole("grid").closest(".data-table")).not.toHaveAttribute("tabindex");
+  });
+});
+
+describe("DataTable keyboardNavigation=\"cell\" with popup widgets in cells", () => {
+  beforeAll(installPopoverShim);
+  const withMenu: Column<Task>[] = [
+    { key: "title", header: "할 일" },
+    { key: "more", header: "동작", cell: (t) => (
+      <Menu trigger={<button type="button" aria-label={`${t.title} 동작`}>⋯</button>}>
+        <Menu.Item>편집</Menu.Item>
+        <Menu.Item>보관</Menu.Item>
+      </Menu>
+    ) },
+  ];
+  const withSelect: Column<Task>[] = [
+    { key: "title", header: "할 일" },
+    { key: "state", header: "상태", cell: () => (
+      <Select aria-label="상태" options={[{ value: "todo", label: "할 일" }, { value: "done", label: "완료" }]} defaultValue="todo" />
+    ) },
+  ];
+
+  it("a cell whose only widget is a Menu trigger lends it focus: the menu's rows aren't the cell's widgets", async () => {
+    render(<Grid columns={withMenu} />);
+    const trigger = within(cell(1, 1)).getByRole("button", { name: "디자인 검토 동작" });
+    act(() => cell(1, 1).focus()); // as a click beside the trigger would
+    expect(focused()).toBe(trigger);
+    await press("{ArrowLeft}{ArrowDown}{ArrowRight}"); // (↑/↓ on a menu button open its menu)
+    expect(focused()).toBe(within(cell(2, 1)).getByRole("button", { name: "결제 오류 확인 동작" }));
+    expect(stops()).toEqual([focused()]);
+    expect(within(cell(1, 1)).getAllByRole("menuitem", { hidden: true })[0]).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("leaves the keys of an open Menu in a cell to it: Escape isn't cancelled (the browser closes the menu), nor Tab", () => {
+    render(<Grid columns={withMenu} />);
+    const trigger = within(cell(1, 1)).getByRole("button", { name: "디자인 검토 동작" });
+    act(() => trigger.click());
+    const item = within(cell(1, 1)).getAllByRole("menuitem")[0];
+    act(() => item.focus());
+    expect(fireEvent.keyDown(item, { key: "Escape" })).toBe(true);
+    expect(focused()).toBe(item);
+    expect(fireEvent.keyDown(item, { key: "Tab" })).toBe(true);
+    expect(stops()).toEqual([trigger]);
+  });
+
+  it("a Select in a cell: its hidden form input isn't a widget, and Escape on it open isn't cancelled", async () => {
+    render(<Grid columns={withSelect} />);
+    act(() => cell(1, 1).focus());
+    expect(focused()).toBe(cell(1, 1)); // a combobox isn't a simple widget: the cell takes focus
+    await press("{Enter}");
+    const button = within(cell(1, 1)).getByRole("combobox", { name: "상태" });
+    expect(focused()).toBe(button);
+    await userEvent.tab(); // the only widget: Tab stays on it, never on the aria-hidden input
+    expect(focused()).toBe(button);
+    await press("{ArrowDown}"); // opens the list
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(fireEvent.keyDown(button, { key: "Escape" })).toBe(true);
+    expect(focused()).toBe(button);
+    act(() => within(cell(1, 1)).getByRole("listbox", { hidden: true }).hidePopover());
+    await press("{Escape}"); // closed: Escape goes back to the cell as before
+    expect(focused()).toBe(cell(1, 1));
   });
 });

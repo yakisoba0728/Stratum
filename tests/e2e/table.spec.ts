@@ -575,3 +575,42 @@ test("no axe violations in cell navigation: focused cell, a cell's widgets, sele
   await settled(page);
   await check();
 });
+
+// ---- A row-action Menu in a cell (the 공유 항목 demo) -------------------------------------------------------------------
+const SHARES = "[data-testid=shares-table]";
+const menuOpen = (page: Page, id: string) => page.locator(`[data-testid=share-menu-${id}]`).evaluate((el) => el.matches(":popover-open"));
+
+test("cell navigation with a row Menu: its button is the cell's stop; Escape closes the open menu back to it @cross", async ({ page }) => {
+  await page.getByTestId("shares").scrollIntoViewIfNeeded();
+  await page.locator(`${SHARES} [role=grid] [tabindex='0']`).focus(); // the grid's one Tab stop: the first row's first cell
+  await page.keyboard.press("End");
+  // The menu's rows sit in the cell but aren't its widgets: the cell's one button takes focus straight away.
+  const trigger = page.locator("[data-testid=share-more-s1]");
+  await expect(trigger).toBeFocused();
+  expect(await page.locator(`${SHARES} [role=grid] [tabindex='0']`).count()).toBe(1);
+
+  await page.keyboard.press("Enter");
+  await expect.poll(() => menuOpen(page, "s1")).toBe(true);
+  const items = page.locator("[data-testid=share-menu-s1] [role=menuitem]");
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press("ArrowDown"); // the menu's keys, not the grid's
+  await expect(items.nth(1)).toBeFocused();
+  // Escape is the menu's: the browser closes it (the grid doesn't cancel the key) and focus goes back to the button.
+  await page.keyboard.press("Escape");
+  await expect.poll(() => menuOpen(page, "s1")).toBe(false);
+  await expect(trigger).toBeFocused();
+
+  // Picking a row closes the menu back to the button too; the arrows then move on between cells.
+  await page.keyboard.press("Enter");
+  await expect.poll(() => menuOpen(page, "s1")).toBe(true);
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("shares-status")).toHaveText("‘3분기 예산안’ 링크를 복사했습니다.");
+  await expect.poll(() => menuOpen(page, "s1")).toBe(false);
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  expect(await page.evaluate(() => {
+    const cell = document.activeElement!, row = cell.parentElement!;
+    return { col: [...row.children].indexOf(cell), title: row.children[0].textContent };
+  })).toEqual({ col: 2, title: "3분기 예산안" });
+});

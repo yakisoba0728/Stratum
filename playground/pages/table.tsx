@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "../../src/react";
+import { Button, IconButton } from "../../src/react";
 import { DataTable, SelectionBar, type Column, type RowId } from "../../src/react/table";
+import { Menu } from "../../src/react/menu";
 import { Badge } from "../../src/react/badge";
 import "./table.css";
 
@@ -244,6 +245,7 @@ export default function TablePage() {
       <Payments />
       <Files />
       <Todos />
+      <Shares />
     </div>
   );
 }
@@ -329,6 +331,54 @@ function Todos() {
       <SelectionBar count={picked.length} label="선택한 할 일" onClear={() => setSelected(new Set())} data-testid="grid-selbar">
         <Button size="sm" variant="danger" onClick={() => archive(picked)} data-testid="grid-archive">보관</Button>
       </SelectionBar>
+    </section>
+  );
+}
+
+// ---- 공유 항목 (셀 탐색 + 행 메뉴) -------------------------------------------------------------------------------------
+type Shared = { id: string; name: string; kind: string; owner: string };
+const SHARED: Shared[] = [
+  { id: "s1", name: "3분기 예산안", kind: "문서", owner: NAMES[2] },
+  { id: "s2", name: "주간 회의", kind: "일정", owner: NAMES[5] },
+  { id: "s3", name: "11월 정산", kind: "결제", owner: NAMES[8] },
+  { id: "s4", name: "브랜드 가이드.zip", kind: "파일", owner: NAMES[11] },
+];
+const MORE = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+    <path d="M12 12h.01" /><path d="M19 12h.01" /><path d="M5 12h.01" />
+  </svg>
+);
+
+/**
+ * A row-action Menu in a cell of a cell-navigation grid: the cell's only widget is the menu button, so it takes focus
+ * (the menu's rows, inside the cell, don't count); the open menu keeps its own keys, Escape closing it back to the button.
+ */
+function Shares() {
+  const [said, setSaid] = useState("");
+  const columns: Column<Shared>[] = [
+    { key: "name", header: "이름", width: "minmax(180px, 1fr)", cell: (s) => <span className="font-medium">{s.name}</span> },
+    { key: "kind", header: "종류", width: 96 },
+    { key: "owner", header: "공유한 사람", width: 120 },
+    {
+      key: "more", header: "동작", width: 72, align: "center",
+      cell: (s) => (
+        <Menu align="end" data-testid={`share-menu-${s.id}`} trigger={<IconButton label={`${s.name} 동작`} icon={MORE} data-testid={`share-more-${s.id}`} />}>
+          <Menu.Item onSelect={() => setSaid(`‘${s.name}’ 링크를 복사했습니다.`)}>링크 복사</Menu.Item>
+          <Menu.Item onSelect={() => setSaid(`‘${s.name}’ 이름을 바꿉니다.`)}>이름 바꾸기</Menu.Item>
+          <Menu.Item tone="danger" onSelect={() => setSaid(`‘${s.name}’ 공유를 멈췄습니다.`)}>공유 중지</Menu.Item>
+        </Menu>
+      ),
+    },
+  ];
+  return (
+    <section className="data-table-card" aria-labelledby="shares-h" data-testid="shares">
+      <div className="data-table-toolbar">
+        <h2 id="shares-h" className="pg-table-grow text-base font-semibold">공유 항목 (셀 탐색 + 행 메뉴)</h2>
+      </div>
+      <DataTable aria-labelledby="shares-h" keyboardNavigation="cell" columns={columns} rows={SHARED} getRowId={(s) => s.id} data-testid="shares-table" />
+      <div className="data-table-footer">
+        <span className="truncate" role="status" data-testid="shares-status">{said || "동작 칸의 ⋯ 버튼에 바로 포커스가 갑니다. Enter로 메뉴를 열고 Esc로 닫습니다."}</span>
+      </div>
     </section>
   );
 }
