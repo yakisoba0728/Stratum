@@ -335,10 +335,15 @@ const pricing = [
   </S.PricingTable>,
   <S.PricingTable><S.PricingPlan name="기업" price="문의" period={null} badge="맞춤" level={2} /></S.PricingTable>,
 ];
+const testimonials = [
+  <S.Testimonial quote="회의 일정이 한 번에 정리됐어요." author="김하나" role="디자인 리드, 어느 회사" avatar="/a.png" cite="https://example.com" />,
+  <S.Testimonial quote={<><p>첫 문단</p><p>둘째 문단</p></>} author={<b>이도윤</b>} avatar={<img src="/b.png" alt="" />} variant="plain" size="lg" />,
+];
 Object.assign(cases, {
   Reveal: [<S.Reveal>나타나는 내용</S.Reveal>, <S.Reveal stagger as="ul" threshold={0.3}><li>일정</li><li>파일</li></S.Reveal>],
   useReveal: [<Hook use={() => S.useReveal()} />],
   TopNav: topNav, TopNavBrand: [topNavNamed], TopNavLinks: [topNavNamed], TopNavLink: [topNavNamed], TopNavGroup: [topNavNamed], TopNavActions: [topNavNamed],
   Footer: [footer], FooterColumns: [footer], FooterColumn: [footer], FooterLink: [footer], FooterBottom: [footer],
   PricingTable: pricing, PricingPlan: pricing,
+  Testimonial: testimonials,
 } satisfies Record<string, ReactElement[]>);
