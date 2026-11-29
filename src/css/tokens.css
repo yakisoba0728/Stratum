@@ -51,6 +51,15 @@
   --text-title--line-height: 26px;
   --text-display: 24px;
   --text-display--line-height: 32px;
+  --text-hero: clamp(40px, 24px + 4vw, 64px);
+  --text-hero--line-height: 1.08;
+  --text-hero--tracking: -0.025em;
+  --text-headline: clamp(28px, 20px + 2vw, 40px);
+  --text-headline--line-height: 1.2;
+  --text-headline--tracking: -0.02em;
+  --text-lead: clamp(18px, 16px + 0.5vw, 20px);
+  --text-lead--line-height: 1.6;
+  --text-lead--tracking: 0em;
   --radius-xs: 3px;
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -99,6 +108,11 @@
   --drawer-edge: 48px;
   --sheet-h-sm: 240px;
   --hovercard-w: 320px;
+  --container-sm: 720px;
+  --container-md: 960px;
+  --container: 1200px;
+  --container-lg: 1440px;
+  --reveal-stagger: 64ms;
   --z-raised: 1;
   --z-raised-over: 2;
   --z-sticky: 3;
@@ -119,6 +133,7 @@
       --scale-from: 1;
       --press: 1;
       --stagger: 0ms;
+      --reveal-stagger: 0ms;
   }
 }
 :root[data-motion="reduce"] {
@@ -128,4 +143,5 @@
   --scale-from: 1;
   --press: 1;
   --stagger: 0ms;
+  --reveal-stagger: 0ms;
 }

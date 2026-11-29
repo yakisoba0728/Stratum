@@ -67,6 +67,13 @@ const fonts = {
 };
 // size / line height. 12 is for marks that are not read as text; informative text is 13 or larger.
 const text = { xs: [12, 18], sm: [13, 18], base: [14, 22], title: [18, 26], display: [24, 32] };
+// Fluid sizes for landing pages: [size, line height, letter spacing]. The hero title grows with the viewport from 40px
+// (at 400px wide) to 64px (at 1000px); a section heading from 28px to 40px; the lead paragraph from 18px to 20px.
+const fluid = {
+  hero: ["clamp(40px, 24px + 4vw, 64px)", "1.08", "-0.025em"],
+  headline: ["clamp(28px, 20px + 2vw, 40px)", "1.2", "-0.02em"],
+  lead: ["clamp(18px, 16px + 0.5vw, 20px)", "1.6", "0em"],
+};
 const radius = { xs: 3, sm: 4, md: 6, lg: 8 };
 const ease = {
   out: "cubic-bezier(0.22, 1, 0.36, 1)",
@@ -88,10 +95,11 @@ const plain = {
   nav: "240px", "nav-item": "38px", rail: "64px", header: "64px", "pane-header": "56px",
   "modal-w": "480px", "modal-w-lg": "560px", "menu-w": "220px", "toast-w": "420px", "peek-w": "540px",
   "drawer-w-sm": "320px", "drawer-w": "400px", "drawer-edge": "48px", "sheet-h-sm": "240px", "hovercard-w": "320px",
+  "container-sm": "720px", "container-md": "960px", container: "1200px", "container-lg": "1440px", "reveal-stagger": "64ms",
   "z-raised": "1", "z-raised-over": "2", "z-sticky": "3", "z-sticky-over": "4", "z-pane": "20", "z-sheet": "26", "z-drawer-scrim": "29", "z-drawer": "30", "z-toast": "100",
 };
 // Reduced motion: nothing travels or scales.
-const still = { rise: "0px", drop: "0px", slide: "0px", "scale-from": "1", press: "1", stagger: "0ms" };
+const still = { rise: "0px", drop: "0px", slide: "0px", "scale-from": "1", press: "1", stagger: "0ms", "reveal-stagger": "0ms" };
 
 // ---------- CSS emission ----------
 const lit = (v) => (Array.isArray(v) ? (v[0] === v[1] ? v[0] : `light-dark(${v[0]}, ${v[1]})`) : v);
@@ -106,7 +114,8 @@ const colorCss = (v) => {
 const decls = {
   colors: Object.entries(colors).map(([k, v]) => `--color-${k}: ${colorCss(v)};`),
   fonts: Object.entries(fonts).map(([k, v]) => `--font-${k}: ${v};`),
-  text: Object.entries(text).flatMap(([k, [s, l]]) => [`--text-${k}: ${s}px;`, `--text-${k}--line-height: ${l}px;`]),
+  text: Object.entries(text).flatMap(([k, [s, l]]) => [`--text-${k}: ${s}px;`, `--text-${k}--line-height: ${l}px;`])
+    .concat(Object.entries(fluid).flatMap(([k, [s, l, t]]) => [`--text-${k}: ${s};`, `--text-${k}--line-height: ${l};`, `--text-${k}--tracking: ${t};`])),
   radius: Object.entries(radius).map(([k, v]) => `--radius-${k}: ${v}px;`),
   ease: Object.entries(ease).map(([k, v]) => `--ease-${k}: ${v};`),
   shadow: Object.entries(shadow).map(([k, v]) => `--shadow-${k}: ${v};`),
@@ -160,13 +169,16 @@ add("h-full", "height: 100%"); add("h-auto", "height: auto"); add("h-dvh", "heig
 add("min-w-0", "min-width: 0"); add("min-h-0", "min-height: 0"); add("max-w-full", "max-width: 100%");
 // Fixed sizes on the 4px grid (16–64px): icons, avatars, control and row heights.
 for (const [k, pr] of Object.entries({ h: "height", w: "width", "min-h": "min-height", "min-w": "min-width" })) for (const n of [4, 5, 6, 8, 10, 11, 12, 14, 15, 16]) add(`${k}-${n}`, `${pr}: ${sp(n)}`);
-for (const [k, v] of Object.entries({ xs: 320, sm: 384, md: 448, lg: 512, xl: 576, "2xl": 672, "3xl": 768, "4xl": 896, "5xl": 1024 })) add(`max-w-${k}`, `max-width: ${v}px`);
+for (const [k, v] of Object.entries({ xs: 320, sm: 384, md: 448, lg: 512, xl: 576, "2xl": 672, "3xl": 768, "4xl": 896, "5xl": 1024, "6xl": 1152, "7xl": 1280 })) add(`max-w-${k}`, `max-width: ${v}px`);
 add("max-w-prose", "max-width: 65ch");
+for (const [k, v] of Object.entries({ auto: "auto", square: "1 / 1", video: "16 / 9", "4/3": "4 / 3", "3/2": "3 / 2" })) add(`aspect-${k}`, `aspect-ratio: ${v}`);
 for (const n of [4, 5, 6, 8, 10, 12]) add(`size-${n}`, `width: ${sp(n)}; height: ${sp(n)}`);
 for (const d of ["static", "relative", "absolute", "fixed", "sticky"]) add(d, `position: ${d}`);
 add("inset-0", "inset: 0"); for (const k of ["top", "right", "bottom", "left"]) add(`${k}-0`, `${k}: 0`);
 for (const d of ["auto", "hidden", "visible", "clip"]) { add(`overflow-${d}`, `overflow: ${d}`); add(`overflow-x-${d}`, `overflow-x: ${d}`); add(`overflow-y-${d}`, `overflow-y: ${d}`); }
 for (const k of Object.keys(text)) add(`text-${k}`, `font-size: var(--text-${k}); line-height: var(--text-${k}--line-height)`);
+for (const k of Object.keys(fluid)) add(`text-${k}`, `font-size: var(--text-${k}); line-height: var(--text-${k}--line-height); letter-spacing: var(--text-${k}--tracking)`);
+add("text-balance", "text-wrap: balance"); add("text-pretty", "text-wrap: pretty");
 for (const k of Object.keys(fonts)) add(`font-${k}`, `font-family: var(--font-${k})`);
 for (const [k, v] of Object.entries({ normal: 400, medium: 500, semibold: 600, bold: 700 })) add(`font-${k}`, `font-weight: ${v}`);
 add("tabular-nums", "font-variant-numeric: tabular-nums"); add("uppercase", "text-transform: uppercase");
@@ -196,14 +208,14 @@ add("sr-only", "position: absolute; width: 1px; height: 1px; padding: 0; margin:
 const rule = (sel, d) => `${sel} { ${d}; }\n`;
 // Later wins at equal specificity, so the narrower query must come last on each side: min-* narrowest first, max-*
 // widest first (below 640px both max-md and max-sm match, and max-sm must win). Checked below.
-const media = { sm: "(min-width: 640px)", md: "(min-width: 768px)", lg: "(min-width: 1024px)", "max-md": "(max-width: 767.98px)", "max-sm": "(max-width: 639.98px)" };
+const media = { sm: "(min-width: 640px)", md: "(min-width: 768px)", lg: "(min-width: 1024px)", xl: "(min-width: 1280px)", "max-md": "(max-width: 767.98px)", "max-sm": "(max-width: 639.98px)" };
 const utilitiesCss = banner +
   Object.entries(u).filter(([, d]) => d).map(([k, d]) => rule(`.${esc(k)}`, d)).join("") +
   rule(".divide-y > * + *", `border-top: ${line}`) +
   Object.entries(media).map(([bp, q]) => `@media ${q} {\n${Object.entries(layout).map(([k, d]) => "  " + rule(`.${esc(`${bp}:${k}`)}`, d)).join("")}}\n`).join("");
 // Self-check: every colour token has its three utilities, and responsive classes are escaped.
 for (const k of Object.keys(colors)) if (!utilitiesCss.includes(`.bg-${k} {`)) throw new Error(`missing .bg-${k}`);
-if (!utilitiesCss.includes(".sm\\:grid-cols-2 {") || !utilitiesCss.includes(".p-2\\.5 {")) throw new Error("utility escaping broke");
+if (!utilitiesCss.includes(".sm\\:grid-cols-2 {") || !utilitiesCss.includes(".xl\\:grid-cols-6 {") || !utilitiesCss.includes(".p-2\\.5 {")) throw new Error("utility escaping broke");
 // Breakpoint order: each min-width wider than the one before it, then each max-width narrower than the one before it.
 {
   const qs = [...utilitiesCss.matchAll(/@media \((min|max)-width: ([\d.]+)px\)/g)].map(([, side, px]) => ({ side, px: Number(px) }));
@@ -215,7 +227,7 @@ if (!utilitiesCss.includes(".sm\\:grid-cols-2 {") || !utilitiesCss.includes(".p-
 const at = (c) => utilitiesCss.indexOf(`\n.${c} {`);
 for (const s of ["border", "border-t", "border-r", "border-b", "border-l", "border-0"]) for (const c of ["border-accent", "border-dashed"])
   if (!(at(s) >= 0 && at(s) < at(c))) throw new Error(`.${s} must come before .${c}`);
-for (const c of ["list-none", "h-11", "w-15", "min-h-16", "min-w-4", "place-items-center", "justify-self-end", "justify-items-center", "content-start", "underline", "text-ellipsis", "overscroll-contain", "leading-7", "tracking-wider", "max-w-5xl"])
+for (const c of ["list-none", "h-11", "w-15", "min-h-16", "min-w-4", "place-items-center", "justify-self-end", "justify-items-center", "content-start", "underline", "text-ellipsis", "overscroll-contain", "leading-7", "tracking-wider", "max-w-5xl", "max-w-7xl", "aspect-video", "aspect-4\\/3", "text-hero", "text-lead", "text-balance"])
   if (at(c) < 0) throw new Error(`missing .${c}`);
 
 // ---------- hex resolution (for Pencil) ----------

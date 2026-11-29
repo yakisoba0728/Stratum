@@ -67,7 +67,7 @@ export default function UtilitiesPage() {
 
       <section className="grid gap-3" aria-labelledby="util-responsive">
         <h2 id="util-responsive" className="text-title font-semibold">반응형 접두사</h2>
-        <p>레이아웃 계열(표에서 "반응형" 열이 있는 클래스)에만 있습니다. <code className="font-mono">sm: md: lg:</code>는 그 너비 이상, <code className="font-mono">max-sm: max-md:</code>는 그 너비 미만에서 적용됩니다.</p>
+        <p>레이아웃 계열(표에서 "반응형" 열이 있는 클래스)에만 있습니다. <code className="font-mono">sm: md: lg: xl:</code>는 그 너비 이상, <code className="font-mono">max-sm: max-md:</code>는 그 너비 미만에서 적용됩니다.</p>
         <div className="overflow-x-auto rounded-lg ring" tabIndex={0} role="region" aria-label="반응형 접두사 표">
           <table className="pg-utilities-table w-full text-sm" data-testid="media">
             <thead><tr><th scope="col">접두사</th><th scope="col">미디어 쿼리</th></tr></thead>
