@@ -45,16 +45,27 @@ export interface SaveBarProps extends Omit<ComponentProps<"div">, "children"> {
   onDiscard?: () => void;
   /** The form's id when the bar is rendered outside it; otherwise the enclosing form. */
   form?: string;
-  /** ⌘S / Ctrl+S saves (and never opens the browser's save dialog while the bar is mounted). */
+  /** ⌘S / Ctrl+S saves (and never opens the browser's save dialog while the bar is mounted). Default: on for a docked
+   * bar, off for an inline one (`docked={false}`, often one of several on a page). */
   shortcut?: boolean;
-  /** Fixed at the bottom of the viewport. */
+  /** Fixed at the bottom of the viewport. Default true. */
   docked?: boolean;
-  /** Asks before the page unloads while there are unsaved changes. */
+  /** Asks before the page unloads while there are unsaved changes. Default: on for a docked bar, off for an inline one. */
   warnOnUnload?: boolean;
   messages?: Partial<SaveBarMessages>;
 }
 
 type State = "hidden" | "dirty" | "saving" | "saved" | "error";
+
+/** The space each shown docked bar takes at the viewport bottom; --savebar-space on :root is the largest. */
+const spaces = new Map<object, number>();
+function fileSpace(key: object, px: number | null) {
+  if (px === null) spaces.delete(key);
+  else spaces.set(key, px);
+  const root = document.documentElement.style;
+  if (spaces.size) root.setProperty("--savebar-space", `${Math.max(...spaces.values())}px`);
+  else root.removeProperty("--savebar-space");
+}
 const SAVED_FOR = 1400;
 const SHAKE = [0, -5, 5, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` }));
 
@@ -92,8 +103,11 @@ function Roll({ value }: { value: number }) {
  * save keeps the bar in the danger tone with 다시 시도. A blocked leave (`guard`) says so in place and shakes.
  */
 export function SaveBar({
-  count, onSave, onRevert, guard = 0, onDiscard, form: formId, shortcut = true, docked = true, warnOnUnload = true, messages, className, onFocus, ref, ...rest
+  count, onSave, onRevert, guard = 0, onDiscard, form: formId, shortcut: shortcutProp, docked = true, warnOnUnload: warnProp, messages, className, onFocus, ref, ...rest
 }: SaveBarProps) {
+  // The page-wide keys and the unload prompt belong to the page's one docked bar; an inline bar opts in.
+  const shortcut = shortcutProp ?? docked;
+  const warnOnUnload = warnProp ?? docked;
   const m = { ...MESSAGES, ...messages };
   const mac = useIsMac();
   const bar = useRef<HTMLDivElement>(null);
@@ -215,15 +229,14 @@ export function SaveBar({
   }, [warnOnUnload, count]);
 
   // Toasts rise above a docked bar: toast.css reads its top edge (layout, not the slide) as --savebar-space on :root.
-  // It is cleared once the bar has slid away, so the toasts never drop onto it on the way out.
-  // shortcut: one docked SaveBar at a time; a second one would overwrite (and clear) the first's value.
+  // Every shown docked bar files its own height and the root takes the tallest, so two bars never overwrite (or clear)
+  // each other. A bar's entry goes once it has slid away, so the toasts never drop onto it on the way out.
   const clearSpace = useRef(0);
   useLayoutEffect(() => {
     const el = bar.current;
     if (!docked || !shown || !el) return;
-    const root = document.documentElement.style;
     clearTimeout(clearSpace.current);
-    const set = () => root.setProperty("--savebar-space", `${el.offsetHeight + (parseFloat(getComputedStyle(el).bottom) || 0)}px`);
+    const set = () => fileSpace(bar, el.offsetHeight + (parseFloat(getComputedStyle(el).bottom) || 0));
     set();
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(set) : null;
     ro?.observe(el);
@@ -231,9 +244,14 @@ export function SaveBar({
     return () => {
       ro?.disconnect();
       removeEventListener("resize", set);
-      clearSpace.current = window.setTimeout(() => root.removeProperty("--savebar-space"), reducedMotion() ? 0 : duration("--dur"));
+      clearSpace.current = window.setTimeout(() => fileSpace(bar, null), reducedMotion() ? 0 : duration("--dur"));
     };
   }, [docked, shown]);
+  useEffect(() => () => {
+    // Unmounted while it slid away: drop its entry now rather than leave the timer to a gone bar.
+    clearTimeout(clearSpace.current);
+    fileSpace(bar, null);
+  }, []);
 
   // Hand focus back before the bar goes inert, so it never falls to <body>.
   useLayoutEffect(() => {

@@ -426,6 +426,68 @@ describe("SaveBar", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it("an inline bar (docked={false}) leaves ⌘S and unload alone unless it opts in", () => {
+    const onSave = vi.fn();
+    const unload = () => {
+      const e = new Event("beforeunload", { cancelable: true });
+      dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const { rerender } = render(<form><SaveBar count={2} onSave={onSave} onRevert={() => {}} docked={false} /></form>);
+    expect(fireEvent.keyDown(document.body, { key: "s", ctrlKey: true })).toBe(true); // the browser's
+    expect(onSave).not.toHaveBeenCalled();
+    expect(unload()).toBe(false);
+    expect(screen.getByRole("button", { name: /저장/ })).not.toHaveAttribute("aria-keyshortcuts");
+    expect(screen.getByRole("region", { name: "저장" }).querySelector("kbd")).toBeNull();
+    rerender(<form><SaveBar count={2} onSave={onSave} onRevert={() => {}} docked={false} shortcut warnOnUnload /></form>);
+    expect(fireEvent.keyDown(document.body, { key: "s", ctrlKey: true })).toBe(false);
+    expect(unload()).toBe(true);
+  });
+
+  it("a docked bar claims ⌘S and asks before unload by default", () => {
+    render(<form><SaveBar count={1} onSave={() => {}} onRevert={() => {}} /></form>);
+    expect(fireEvent.keyDown(document.body, { key: "s", ctrlKey: true })).toBe(false);
+    const e = new Event("beforeunload", { cancelable: true });
+    dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(true);
+  });
+
+  it("two docked bars share --savebar-space: the taller one counts, and one going doesn't clear the other's", () => {
+    document.documentElement.dataset.motion = "reduce";
+    vi.useFakeTimers();
+    try {
+      const space = () => document.documentElement.style.getPropertyValue("--savebar-space");
+      const heights = new Map<string, number>([["a", 56], ["b", 80]]);
+      const spy = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+        return heights.get(this.dataset.testid ?? "") ?? 0;
+      });
+      const Bars = ({ a, b }: { a: number; b: number }) => (
+        <>
+          <SaveBar data-testid="a" count={a} onSave={() => {}} onRevert={() => {}} shortcut={false} warnOnUnload={false} />
+          <SaveBar data-testid="b" count={b} onSave={() => {}} onRevert={() => {}} shortcut={false} warnOnUnload={false} />
+        </>
+      );
+      const { rerender, unmount } = render(<Bars a={1} b={0} />);
+      expect(space()).toBe("56px");
+      rerender(<Bars a={1} b={3} />);
+      expect(space()).toBe("80px");
+      rerender(<Bars a={1} b={0} />);
+      act(() => void vi.runAllTimers());
+      expect(space()).toBe("56px"); // b slid away; a still holds its space
+      rerender(<Bars a={0} b={0} />);
+      act(() => void vi.runAllTimers());
+      expect(space()).toBe("");
+      rerender(<Bars a={2} b={0} />);
+      expect(space()).toBe("56px");
+      unmount();
+      expect(space()).toBe("");
+      spy.mockRestore();
+    } finally {
+      vi.useRealTimers();
+      delete document.documentElement.dataset.motion;
+    }
+  });
+
   it("an invalid form doesn't save; a failed save keeps the bar in the error tone", async () => {
     const onSave = vi.fn(async () => { throw new Error("503"); });
     render(<Settings onSave={onSave} />);
@@ -495,7 +557,7 @@ describe("shortcut hints hydrate", () => {
   afterEach(() => platform(""));
 
   it("server HTML says Ctrl; a Mac client hydrates it without a mismatch and then shows ⌘", async () => {
-    const ui = <form><SearchInput aria-label="검색" shortcut /><SaveBar count={1} onSave={() => {}} onRevert={() => {}} docked={false} warnOnUnload={false} /></form>;
+    const ui = <form><SearchInput aria-label="검색" shortcut /><SaveBar count={1} onSave={() => {}} onRevert={() => {}} docked={false} shortcut /></form>;
     platform("Win32");
     const html = renderToString(ui);
     expect(html).toContain("Ctrl K");
