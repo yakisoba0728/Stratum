@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Button } from "../../src/react/button";
 import { TopNav } from "../../src/react/topnav";
 
@@ -16,6 +16,7 @@ export default function TopNavPage() {
   // The demo links all point at this page; the one last followed is the current one.
   const [page, setPage] = useState("기능");
   const [went, setWent] = useState("");
+  const [frameWide, setFrameWide] = useState(false);
   const link = (name: string) => (
     <TopNav.Link href="#topnav" current={page === name} onClick={() => setPage(name)}>{name}</TopNav.Link>
   );
@@ -73,6 +74,36 @@ export default function TopNavPage() {
             <TopNav.Link href="#topnav">토큰</TopNav.Link>
           </TopNav.Links>
         </TopNav>
+      </section>
+
+      <section className="grid gap-3" aria-labelledby="tn-frame">
+        <h2 id="tn-frame" className="text-title font-semibold">틀 안의 막대: 막대 폭으로 접힘, 틀 스크롤을 따름, --topnav-bg</h2>
+        <p className="text-sm text-text-hint">
+          collapseOn="container"면 화면이 아니라 막대 자신의 폭으로 접힙니다. 스크롤되는 조상(여기서는 틀)을 따라 data-scrolled가 붙고,
+          배경은 틀에 둔 --topnav-bg(흰 면)입니다.
+        </p>
+        <div
+          data-testid="topnav-frame"
+          className="overflow-y-auto rounded-lg border bg-surface"
+          style={{ width: frameWide ? 900 : 480, maxWidth: "100%", height: 280, "--topnav-bg": "var(--color-surface)" } as CSSProperties}
+        >
+          <TopNav label="틀 메뉴" collapseOn="container" menuTitle="틀 메뉴" menuLabel="틀 메뉴 열기" data-testid="topnav-framed">
+            <TopNav.Brand href="#topnav" mark={<Mark />}>스트라텀</TopNav.Brand>
+            <TopNav.Links>
+              <TopNav.Link href="#topnav" current>기능</TopNav.Link>
+              <TopNav.Link href="#topnav">요금</TopNav.Link>
+              <TopNav.Link href="#topnav">고객 사례</TopNav.Link>
+            </TopNav.Links>
+          </TopNav>
+          <div className="grid gap-4 p-6">
+            {sections.map((s) => (
+              <p key={s} className="text-text-hint">{s}: 틀을 스크롤하면 막대가 틀 위쪽에 붙은 채 흐려집니다. 일정, 파일, 결제, 알림을 한곳에서 관리하세요.</p>
+            ))}
+          </div>
+        </div>
+        <Button variant="secondary" className="justify-self-start" data-testid="topnav-frame-toggle" onClick={() => setFrameWide((w) => !w)}>
+          {frameWide ? "틀 좁히기 (480px)" : "틀 넓히기 (900px)"}
+        </Button>
       </section>
     </div>
   );

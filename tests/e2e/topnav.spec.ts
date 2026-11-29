@@ -174,3 +174,41 @@ test("forced colours: the scrolled bar's hairline and the current link's bar sta
   await expect(bar(page)).toHaveAttribute("data-scrolled", "");
   expect(await css(bar(page), "backdrop-filter")).toMatch(/^(none|)$/);
 });
+
+test("in a frame: collapseOn=container folds by the bar's width, the frame's scroll blurs it, --topnav-bg paints it", async ({ page }) => {
+  await go(page);
+  const frame = page.getByTestId("topnav-frame");
+  const framed = page.getByTestId("topnav-framed");
+  await frame.scrollIntoViewIfNeeded();
+  // A 1280px window, a 480px bar: folded, as the md fold says for 480px.
+  await expect(framed).toHaveAttribute("data-collapse-on", "container");
+  await expect(framed.locator(".topnav-nav")).toBeHidden();
+  await expect(framed.locator(".topnav-menu-btn")).toBeVisible();
+  // The page's bar at the same window width is not.
+  await expect(bar(page).locator(".topnav-nav")).toBeVisible();
+  // --topnav-bg on the frame (the white surface), not the page background.
+  const surface = await frame.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await css(framed, "background-color")).toBe(surface);
+  // The frame scrolls: the bar stays at its top and turns translucent; back at the top it is plain again.
+  await expect(framed).not.toHaveAttribute("data-scrolled");
+  await frame.evaluate((el) => new Promise((r) => { el.scrollTop = 200; requestAnimationFrame(() => requestAnimationFrame(r)); }));
+  await expect(framed).toHaveAttribute("data-scrolled", "");
+  expect(Math.abs((await box(framed)).y - (await box(frame)).y)).toBeLessThanOrEqual(1.5);
+  await settled(page);
+  expect(await css(framed, "background-color")).toMatch(/0\.8\)$/);
+  await frame.evaluate((el) => new Promise((r) => { el.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(r)); }));
+  await expect(framed).not.toHaveAttribute("data-scrolled");
+  // Its drawer opens from the bar's button; widening the frame past the fold closes it and the links come back.
+  await framed.locator(".topnav-menu-btn").click();
+  const drawer = page.locator("dialog.topnav-drawer[open]");
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole("navigation", { name: "틀 메뉴" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await framed.locator(".topnav-menu-btn").click();
+  await expect(drawer).toBeVisible();
+  await page.evaluate(() => { (document.querySelector('[data-testid="topnav-frame"]') as HTMLElement).style.width = "900px"; });
+  await expect(drawer).toBeHidden();
+  await expect(framed.locator(".topnav-nav")).toBeVisible();
+  await expect(framed.locator(".topnav-menu-btn")).toBeHidden();
+});

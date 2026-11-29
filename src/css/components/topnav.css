@@ -1,25 +1,30 @@
 /* TopNav: a site's top bar. header.topnav[data-collapse] > .topnav-inner.container >
    .topnav-brand (> .topnav-mark + .topnav-name) + nav.topnav-nav > ul.topnav-links > li > a.topnav-link
    (a group: button.topnav-link.topnav-group-btn opening a .menu) + .topnav-actions + .topnav-menu-btn (+ the drawer).
-   Sticky at the top (--z-sticky) on the page background. Once the page scrolls under it ([data-scrolled]) it gains a
-   hairline, and .topnav-blur turns it translucent with the page blurred behind (opaque where backdrop-filter is missing).
-   The current link is in the text colour with an accent bar on the bar's bottom edge.
+   Sticky at the top (--z-sticky) on --topnav-bg (default the page background, --color-bg; set it on the bar or any
+   ancestor, e.g. var(--color-surface) to match a white landing page). Once the page scrolls under it ([data-scrolled])
+   it gains a hairline, and .topnav-blur turns it translucent (the same colour at 80%) with the page blurred behind
+   (opaque where backdrop-filter is missing). The current link is in the text colour with an accent bar on the bar's
+   bottom edge.
    Below the collapse width (data-collapse sm 640px, md 768px, lg 1024px) the links hide and the menu button shows; it
    opens a Drawer (drawer.css) with .topnav-drawer-list > li > a.topnav-drawer-link (a group: .topnav-drawer-group >
-   .topnav-drawer-group-label + ul.topnav-drawer-sublist). */
+   .topnav-drawer-group-label + ul.topnav-drawer-sublist). The width is the viewport's (a media query), right for a bar
+   across the page. data-collapse-on="container" measures the bar itself instead (an inline-size container), for a bar
+   inside a frame or a preview; the bar then needs a definite width (a block in normal flow is fine; in a shrink-to-fit
+   parent, an inline-block, a flex row or a float, an inline-size container collapses to nothing). */
 .topnav {
   position: sticky; top: 0; z-index: var(--z-sticky);
-  border-block-end: 1px solid transparent; background: var(--color-bg);
+  border-block-end: 1px solid transparent; background: var(--topnav-bg, var(--color-bg));
   transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
 }
 .topnav-static { position: relative; }
 .topnav[data-scrolled] { border-block-end-color: var(--color-line); }
 .topnav-blur[data-scrolled] {
-  background: color-mix(in srgb, var(--color-bg), transparent 20%);
+  background: color-mix(in srgb, var(--topnav-bg, var(--color-bg)), transparent 20%);
   -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .topnav-blur[data-scrolled] { background: var(--color-bg); }
+  .topnav-blur[data-scrolled] { background: var(--topnav-bg, var(--color-bg)); }
 }
 .topnav-inner { display: flex; align-items: center; gap: 24px; height: var(--header); }
 
@@ -60,18 +65,32 @@
 .topnav-menu-btn { display: none; margin-inline-start: auto; }
 .topnav-actions ~ .topnav-menu-btn { margin-inline-start: -16px; }
 
-/* Folded: the links leave the bar for the drawer, the menu button shows. */
+/* Folded: the links leave the bar for the drawer, the menu button shows. By the viewport's width (default)… */
 @media (max-width: 639.98px) {
-  .topnav[data-collapse="sm"] .topnav-nav { display: none; }
-  .topnav[data-collapse="sm"] .topnav-menu-btn { display: inline-grid; }
+  .topnav[data-collapse="sm"]:not([data-collapse-on="container"]) .topnav-nav { display: none; }
+  .topnav[data-collapse="sm"]:not([data-collapse-on="container"]) .topnav-menu-btn { display: inline-grid; }
 }
 @media (max-width: 767.98px) {
-  .topnav[data-collapse="md"] .topnav-nav { display: none; }
-  .topnav[data-collapse="md"] .topnav-menu-btn { display: inline-grid; }
+  .topnav[data-collapse="md"]:not([data-collapse-on="container"]) .topnav-nav { display: none; }
+  .topnav[data-collapse="md"]:not([data-collapse-on="container"]) .topnav-menu-btn { display: inline-grid; }
 }
 @media (max-width: 1023.98px) {
-  .topnav[data-collapse="lg"] .topnav-nav { display: none; }
-  .topnav[data-collapse="lg"] .topnav-menu-btn { display: inline-grid; }
+  .topnav[data-collapse="lg"]:not([data-collapse-on="container"]) .topnav-nav { display: none; }
+  .topnav[data-collapse="lg"]:not([data-collapse-on="container"]) .topnav-menu-btn { display: inline-grid; }
+}
+/* …or by the bar's own (data-collapse-on="container"). Same thresholds: the bar has no inline padding. */
+.topnav[data-collapse-on="container"] { container: topnav / inline-size; }
+@container topnav (max-width: 639.98px) {
+  .topnav[data-collapse="sm"][data-collapse-on="container"] .topnav-nav { display: none; }
+  .topnav[data-collapse="sm"][data-collapse-on="container"] .topnav-menu-btn { display: inline-grid; }
+}
+@container topnav (max-width: 767.98px) {
+  .topnav[data-collapse="md"][data-collapse-on="container"] .topnav-nav { display: none; }
+  .topnav[data-collapse="md"][data-collapse-on="container"] .topnav-menu-btn { display: inline-grid; }
+}
+@container topnav (max-width: 1023.98px) {
+  .topnav[data-collapse="lg"][data-collapse-on="container"] .topnav-nav { display: none; }
+  .topnav[data-collapse="lg"][data-collapse-on="container"] .topnav-menu-btn { display: inline-grid; }
 }
 
 /* The drawer's links: full-width rows, 44px tall (a comfortable touch target), the current one on the accent tint. */

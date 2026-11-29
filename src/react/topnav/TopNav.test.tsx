@@ -124,6 +124,77 @@ describe("TopNav", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("collapseOn=\"container\": data-collapse-on, and the drawer closes when the bar itself widens past the fold (not the window)", () => {
+    let observed: ResizeObserverCallback | undefined;
+    vi.stubGlobal("ResizeObserver", class { constructor(cb: ResizeObserverCallback) { observed = cb; } observe() {} disconnect() {} });
+    const media = vi.fn(() => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal("matchMedia", media);
+    let width = 500;
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return { top: 0, width: this.classList.contains("topnav") ? width : 0 } as DOMRect;
+    });
+    const onOpenChange = vi.fn();
+    render(<Site defaultOpen onOpenChange={onOpenChange} collapseOn="container" />);
+    const header = screen.getByRole("banner");
+    expect(header).toHaveAttribute("data-collapse-on", "container");
+    // A wide window says nothing: the bar is 500px, under md's 768.
+    expect(media).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "메뉴" })).toBeInTheDocument();
+    width = 800;
+    act(() => observed?.([], {} as ResizeObserver));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    rect.mockRestore();
+  });
+
+  it("follows the nearest scrolling ancestor: scrolled once it has scrolled with the bar at its top edge", () => {
+    let raf: FrameRequestCallback | undefined;
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => ((raf = cb), 1));
+    render(<div data-testid="panel" style={{ overflowY: "auto", height: 300 }}><Site /><div style={{ height: 2000 }} /></div>);
+    const panel = screen.getByTestId("panel");
+    const header = screen.getByRole("banner");
+    vi.spyOn(panel, "getBoundingClientRect").mockReturnValue({ top: 100 } as DOMRect);
+    const bar = vi.spyOn(header, "getBoundingClientRect").mockReturnValue({ top: 100 } as DOMRect);
+    const scroll = (top: number) => act(() => { panel.scrollTop = top; panel.dispatchEvent(new Event("scroll")); raf?.(0); });
+    scroll(240);
+    expect(header).toHaveAttribute("data-scrolled");
+    // Not at the panel's top (a static bar that scrolled away, say): not "scrolled under".
+    bar.mockReturnValue({ top: 300 } as DOMRect);
+    scroll(260);
+    expect(header).not.toHaveAttribute("data-scrolled");
+    bar.mockReturnValue({ top: 100 } as DOMRect);
+    scroll(0);
+    expect(header).not.toHaveAttribute("data-scrolled");
+    // The page still counts too.
+    vi.stubGlobal("scrollY", 50);
+    bar.mockReturnValue({ top: 0 } as DOMRect);
+    act(() => { window.dispatchEvent(new Event("scroll")); raf?.(0); });
+    expect(header).toHaveAttribute("data-scrolled");
+  });
+
+  it("scrollTarget: a scroller the bar is not inside (element or ref) marks it scrolled once that has scrolled", () => {
+    let raf: FrameRequestCallback | undefined;
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => ((raf = cb), 1));
+    const main = document.createElement("main");
+    document.body.append(main);
+    const { rerender } = render(<Site scrollTarget={main} />);
+    const header = screen.getByRole("banner");
+    vi.spyOn(header, "getBoundingClientRect").mockReturnValue({ top: 0 } as DOMRect);
+    const scroll = (top: number) => act(() => { main.scrollTop = top; main.dispatchEvent(new Event("scroll")); raf?.(0); });
+    scroll(10);
+    expect(header).toHaveAttribute("data-scrolled");
+    scroll(0);
+    expect(header).not.toHaveAttribute("data-scrolled");
+    // The page scrolling doesn't count while a target is given.
+    vi.stubGlobal("scrollY", 80);
+    act(() => { window.dispatchEvent(new Event("scroll")); raf?.(0); });
+    expect(header).not.toHaveAttribute("data-scrolled");
+    rerender(<Site scrollTarget={{ current: main }} />);
+    scroll(30);
+    expect(header).toHaveAttribute("data-scrolled");
+    main.remove();
+  });
+
   it("a group is a menu button in the bar; picking a link follows it with onNavigate", async () => {
     const onNavigate = vi.fn();
     render(<Site onNavigate={onNavigate} />);
