@@ -95,7 +95,9 @@ describe("CodeBlock", () => {
     expect(block.querySelector(".code-block-language")).toHaveTextContent("tsx");
     // The trailing newline is not an empty last line.
     expect(block.querySelectorAll(".code-line")).toHaveLength(2);
-    expect(block.querySelector("code")).toHaveTextContent('const a = "b";export default a;');
+    // Each line but the last ends in a real newline (Firefox copies a selection of block spans without breaks).
+    expect(block.querySelector("code")!.textContent).toBe('const a = "b";\nexport default a;');
+    expect(block.querySelectorAll(".code-line")[0]!.textContent).toBe('const a = "b";\n');
     expect([...block.querySelectorAll(".tok-keyword")].map((e) => e.textContent)).toEqual(["const", "export", "default"]);
     expect(block.querySelector(".tok-string")).toHaveTextContent('"b"');
     // The copy button is in the bar.

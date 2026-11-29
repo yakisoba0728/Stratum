@@ -94,6 +94,10 @@ export function CodeBlock({
           {lines.map((line, i) => (
             <span key={i} className="code-line">
               {line.map((t, j) => (t.type ? <span key={j} className={`tok-${t.type}`}>{t.text}</span> : t.text))}
+              {/* A real newline ends each line: Firefox copies a selection without a break between block-styled spans,
+                  so without it hand-copied code came out on one line. At the end of a block it draws no extra row,
+                  and Chromium and WebKit don't add their own break after one. */}
+              {i < lines.length - 1 && "\n"}
             </span>
           ))}
         </code>
