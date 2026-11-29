@@ -123,7 +123,9 @@ test("the selection bar slides up from the card's bottom edge and the count roll
   await expect(bar).toHaveAttribute("inert", "");
 });
 
-test("deleting folds the rows away; undo brings them back in order", async ({ page }) => {
+// @chromium: it reads the fold mid-flight; on the table page, now heavy with five demos, software-painted WebKit in CI
+// stalls a frame wait for a minute (CONVENTIONS: motion read mid-flight is Chromium-only in the all-engines run).
+test("deleting folds the rows away; undo brings them back in order @chromium", async ({ page }) => {
   const original = await names(page);
   const rows = page.locator(`${TABLE} .data-table-row`);
   await rows.nth(1).getByRole("checkbox").click();
@@ -724,7 +726,13 @@ test("resizing by pointer: the edge follows the pointer, every row keeps the wid
     const cell = r.children[1] as HTMLElement, text = cell.querySelector(".data-table-text") as HTMLElement, cs = getComputedStyle(cell);
     return text.scrollWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
   })));
-  await expect.poll(async () => Math.abs((await columnWidths(page, "고객"))[0] - widest)).toBeLessThan(2);
+  // The fit measures the header cell too (label, sort mark, handle), so it is at least the widest body cell and
+  // nothing in the column is cut: no body text overflows, and neither does the header's label.
+  await expect.poll(async () => (await columnWidths(page, "고객"))[0]).toBeGreaterThanOrEqual(widest - 1);
+  expect(await page.locator(`${INV} .data-table-row`).evaluateAll((rows) => rows.filter((r) => {
+    const t = r.children[1]!.querySelector(".data-table-text") as HTMLElement;
+    return t.scrollWidth > t.clientWidth + 1;
+  }).length)).toBe(0);
   await page.getByTestId("invoices-reset").click();
   await expect.poll(async () => Math.round((await columnWidths(page, "고객"))[0])).toBe(Math.round(w0));
 });
