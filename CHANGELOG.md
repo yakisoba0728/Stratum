@@ -1,5 +1,28 @@
 # 변경 기록
 
+## 다음 버전 (미배포)
+
+### 호환성 깨짐
+- **Toast:** tone 없는 `toast(message)`의 기본 톤이 `success`에서 `neutral`(아이콘 없음)로 바뀜. 성공을 뜻했다면 `{ tone: "success" }`를 명시하세요. `toast.promise`는 그대로이고, 톤 없는 `handle.update`는 계속 기존 톤을 유지합니다.
+- **Drawer:** `Drawer.Close`와 머리의 닫기 버튼이 Esc와 같은 닫기 요청이 되어, `dismissible={false}`(작업 중 등)일 때 닫지 않고 튕기며 거절(전에는 무시하고 닫음). 닫지 않는 제어 부모도 존중.
+
+### 강제 색상(Windows 고대비)
+- 배경 채움·그림자로만 그리던 가장자리·상태·포커스가 강제 색상 모드에서 사라지던 것을 고침. 모든 규칙은 `@media (forced-colors: active)` 안에만 있어 평소 모습과 크기는 그대로.
+- 가장자리: Popover·Menu·Select·Combobox·HoverCard·Dialog·Drawer·CommandPalette·Tooltip·Toast·Alert·SaveBar는 시스템 텍스트 색 테두리, Button·IconButton은 버튼 테두리, 비활성은 GrayText.
+- 상태: 체크박스·라디오·스위치, 슬라이더, 진행 표시줄, 탭 밑줄·세그먼트, 페이지네이션 현재 쪽, AppShell 내비 현재 항목, DataTable 선택 행, 달력의 선택한 날·범위, 메뉴·목록·명령 팔레트 강조가 Highlight/HighlightText로.
+- 포커스: 키보드 고리는 Highlight 외곽선(메뉴·목록 강조, 태그 칩, 내비 검색, SplitView 손잡이 포함). 평소 투명 외곽선을 깔던 컨트롤은 그 외곽선이 늘 보이는 테두리가 되지 않게 포커스 때만 켬.
+- 구분선·스켈레톤·배지 점·키 캡·브레드크럼 꺾쇠·스피너도 시스템 색으로, OTP 입력의 숨은 글자·캐럿이 칸 위에 비치지 않게.
+
+### 새 prop·API
+- **Dialog·Drawer `trigger`**(요소 또는 렌더 함수, Popover·Menu와 같은 모양): 상태 없이 열기. 트리거에 `aria-haspopup="dialog"`·`aria-expanded`·`aria-controls`가 붙고 닫으면 포커스가 트리거로 돌아감. ConfirmDialog도 받음.
+- **`Dialog.Close`**(`DialogClose`): 감싼 버튼이 Esc와 같은 닫기 요청을 보냄(자식 onClick에서 preventDefault하면 건너뜀).
+- **warning 톤:** `Dialog.Icon tone="warning"`, `ConfirmDialog tone="warning"`(확인 버튼은 primary), Toast `warning`(polite로 읽음)·`neutral`.
+- **Select·Combobox·DatePicker·DateRangePicker `open`·`defaultOpen`·`onOpenChange`**(Popover·Menu와 같은 의미): 클릭·키·입력·Esc·바깥 클릭·blur·선택 후 닫힘이 한 번씩 알리고, 부모가 거절하면 닫힌 채. disabled/readOnly 동안은 `open`이어도 보이지 않음.
+- **IconButton** `size="md"`(40px, md Button과 같은 높이)·`loading`(Button과 같은 스피너·aria-busy, 포커스 유지, 누름 무시).
+
+### 고친 것
+- 비활성·로딩 중인 IconButton에 hover 배경이 깔리지 않음.
+
 ## 0.2.0
 
 ### 새 컴포넌트

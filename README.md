@@ -134,7 +134,7 @@ export function Example() {
 | 묶음 | export | 비고 |
 | --- | --- | --- |
 | Button | `Button`, `IconButton` | primary·secondary·transparent·danger, md·sm(IconButton은 md·sm·xs), 로딩(포커스 유지) |
-| Dialog | `Dialog`(+`Title`·`Description`·`Body`·`Actions`·`Icon`), `ConfirmDialog` | 네이티브 `<dialog>`, 문구 입력 확인, 비동기 작업 중 상태, 폰에서는 아래 시트 |
+| Dialog | `Dialog`(+`Title`·`Description`·`Body`·`Actions`·`Icon`·`Close`), `ConfirmDialog` | 네이티브 `<dialog>`, 문구 입력 확인, 비동기 작업 중 상태, 폰에서는 아래 시트 |
 | Menu | `Menu`(+`Item`·`Label`·`Separator`·`RadioGroup`·`RadioItem`) | 버튼마다 popover, 미끄러지는 강조, 한글 초성 찾기 |
 | Popover | `Popover` | 비모달 패널, 폰에서는 아래 시트 |
 | Tooltip | `Tooltip` | 지연·워밍업·미끄러짐, 키보드 포커스 시 바로 표시 |
@@ -170,7 +170,9 @@ export function Example() {
 
 하위 부품은 점 접근(`Tabs.List`)과 이름 있는 export(`TabsList`, `MenuItem`, `NavItem`, `AccordionItem`, `PopoverClose`, `BreadcrumbItem`, `ContextMenuItem` 등) 둘 다 됩니다. Next.js 서버 컴포넌트에서는 이름 있는 export를 쓰세요(점 접근은 클라이언트 경계를 넘지 못합니다). `"use client"`는 React를 쓰는 모듈에만 붙어서, `formatBytes`·`pageItems`·`toISODate`·`parseISODate`·`reducedMotion` 같은 순수 함수는 서버에서도 부를 수 있습니다.
 
-오버레이(Dialog·Drawer·Popover·Menu·ContextMenu·Tooltip·HoverCard·CommandPalette)는 모두 `open`·`defaultOpen`·`onOpenChange`로 제어와 비제어를 함께 지원합니다.
+오버레이(Dialog·Drawer·Popover·Menu·ContextMenu·Tooltip·HoverCard·CommandPalette)와 입력 팝업(Select·Combobox·DatePicker·DateRangePicker)은 모두 `open`·`defaultOpen`·`onOpenChange`로 제어와 비제어를 함께 지원합니다. Dialog·Drawer·Popover·Menu는 `trigger`(요소 또는 렌더 함수)를 받으면 상태 없이도 열립니다.
+
+강제 색상 모드(Windows 고대비)에서는 가장자리·선택·현재·포커스가 시스템 색 테두리와 Highlight로 그려집니다.
 
 ## 토큰
 
