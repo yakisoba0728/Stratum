@@ -380,12 +380,17 @@ const enterGrid = async (page: Page) => {
 };
 
 test("cell navigation: one Tab stop; arrows, Home/End, Ctrl+Home/End and PageUp/PageDown move between cells", async ({ page }) => {
+  // The grid is one Tab stop both ways: nothing between it and the button before it (not the scroller either, which
+  // Firefox would otherwise put in the Tab order), and the next Tab leaves it.
   await enterGrid(page);
   expect(await gridFocus(page)).toMatchObject({ inGrid: true, r: 1, c: 0, stops: 1 });
-  await page.keyboard.press("Tab"); // the grid is one stop: Tab leaves it
-  expect((await gridFocus(page)).inGrid).toBe(false);
   await page.keyboard.press("Shift+Tab");
+  await expect(page.getByTestId("grid-rtl")).toBeFocused();
+  await page.keyboard.press("Tab");
   expect(await gridFocus(page)).toMatchObject({ inGrid: true, r: 1, c: 0 });
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate((sel) => !!document.activeElement?.closest(sel), GRID)).toBe(false);
+  await enterGrid(page);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");

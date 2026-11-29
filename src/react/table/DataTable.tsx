@@ -616,7 +616,9 @@ export function DataTable<T>({
       className={cx("data-table", className)}
       data-density={density}
       data-navigation={nav ? "cell" : undefined}
-      tabIndex={scrollStop ? 0 : undefined}
+      // Cell navigation is one Tab stop, the active cell: Firefox would make the scroller a second one (it puts scroll
+      // containers in the Tab order even when they hold focusable things).
+      tabIndex={scrollStop ? 0 : nav ? -1 : undefined}
       role={scrollStop && (ariaLabel || ariaLabelledby) ? "group" : undefined}
       aria-label={scrollStop ? ariaLabel : undefined}
       aria-labelledby={scrollStop ? ariaLabelledby : undefined}

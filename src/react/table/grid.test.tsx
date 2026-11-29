@@ -56,6 +56,8 @@ describe("DataTable keyboardNavigation=\"cell\"", () => {
   it("is one Tab stop: the first row's first cell; widgets in cells leave the Tab order", async () => {
     render(<><button>앞</button><Grid /><button>뒤</button></>);
     expect(stops()).toEqual([cell(1, 0)]);
+    // The scroller is out of the Tab order (Firefox would make a scroll container a stop of its own).
+    expect(screen.getByRole("grid").closest(".data-table")).toHaveAttribute("tabindex", "-1");
     for (const w of screen.getByRole("grid").querySelectorAll("a, button")) expect(w).toHaveAttribute("tabindex", "-1");
     await userEvent.click(screen.getByRole("button", { name: "앞" }));
     await userEvent.tab();
@@ -322,5 +324,6 @@ describe("DataTable keyboardNavigation=\"cell\"", () => {
     expect(cell(1, 1)).not.toHaveAttribute("tabindex");
     expect(within(cell(1, 3)).getByRole("link")).not.toHaveAttribute("tabindex");
     expect(screen.getByRole("grid").closest(".data-table")).not.toHaveAttribute("data-navigation");
+    expect(screen.getByRole("grid").closest(".data-table")).not.toHaveAttribute("tabindex");
   });
 });
