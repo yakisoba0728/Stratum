@@ -104,7 +104,7 @@ export function Example() {
         <IconButton label="새로 고침" icon={<svg viewBox="0 0 24 24" aria-hidden>{/* … */}</svg>} />
       </Tooltip>
       <Menu trigger={<Button variant="secondary">더 보기</Button>} align="end">
-        <Menu.Item onSelect={() => toast("복제했습니다")}>복제</Menu.Item>
+        <Menu.Item onSelect={() => toast("복제했습니다", { tone: "success" })}>복제</Menu.Item>
         <Menu.Separator />
         <Menu.Item tone="danger" onSelect={() => setConfirm(true)}>삭제</Menu.Item>
       </Menu>
@@ -115,7 +115,7 @@ export function Example() {
         title="프로젝트를 삭제할까요?"
         description="삭제하면 되돌릴 수 없습니다."
         confirmLabel="삭제"
-        onConfirm={async () => { await deleteProject(); toast("삭제했습니다"); }}
+        onConfirm={async () => { await deleteProject(); toast("삭제했습니다", { tone: "success" }); }}
       />
       <Toaster />
     </>
@@ -133,12 +133,12 @@ export function Example() {
 
 | 묶음 | export | 비고 |
 | --- | --- | --- |
-| Button | `Button`, `IconButton` | primary·secondary·transparent·danger, md·sm, 로딩(포커스 유지) |
+| Button | `Button`, `IconButton` | primary·secondary·transparent·danger, md·sm(IconButton은 md·sm·xs), 로딩(포커스 유지) |
 | Dialog | `Dialog`(+`Title`·`Description`·`Body`·`Actions`·`Icon`), `ConfirmDialog` | 네이티브 `<dialog>`, 문구 입력 확인, 비동기 작업 중 상태, 폰에서는 아래 시트 |
 | Menu | `Menu`(+`Item`·`Label`·`Separator`·`RadioGroup`·`RadioItem`) | 버튼마다 popover, 미끄러지는 강조, 한글 초성 찾기 |
 | Popover | `Popover` | 비모달 패널, 폰에서는 아래 시트 |
 | Tooltip | `Tooltip` | 지연·워밍업·미끄러짐, 키보드 포커스 시 바로 표시 |
-| Toast | `toast()`, `toast.promise()`, `Toaster` | 카드마다 따로 세는 시간, 마우스를 올리면 펼침·멈춤, 모달 위에 표시, 라이브 영역 읽기(위험은 assertive), Alt+T로 최근 알림에 포커스(`hotkey`) |
+| Toast | `toast()`, `toast.promise()`, `Toaster` | 톤 neutral(기본)·success·info·warning·danger·loading, 카드마다 따로 세는 시간, 마우스를 올리면 펼침·멈춤, 모달 위에 표시, 라이브 영역 읽기(위험은 assertive), Alt+T로 최근 알림에 포커스(`hotkey`) |
 | Tabs | `Tabs`(+`List`·`Tab`·`Panels`·`Panel`), `SegmentedControl` | 감속 밑줄, 방향 전환, 높이 따라가기 |
 | Selection | `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `Switch` | 네이티브 input 스타일링, 모두 선택 3상태 |
 | Table | `DataTable`, `SelectionBar`, `Badge` | 정렬(FLIP), 범위 선택, 고정 열, 로딩·빈 상태 |
