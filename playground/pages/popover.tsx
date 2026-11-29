@@ -140,6 +140,57 @@ export default function PopoverPage() {
         />
         <span className="text-sm text-text-hint" data-testid="controlled-state">{plan ? "열림" : "닫힘"}</span>
       </section>
+      <Placement />
     </div>
+  );
+}
+
+// Placement: every side × align, with an arrow (or without), and one in right-to-left text. Test ids pp-<side>-<align>
+// on the triggers, pp-<side>-<align>-panel on the panels.
+const sides = [["top", "위"], ["bottom", "아래"], ["start", "시작 쪽"], ["end", "끝 쪽"]] as const;
+const aligns = [["start", "시작"], ["center", "가운데"], ["end", "끝"]] as const;
+const notes = ["오후 3시 디자인 리뷰", "결제 수단을 바꾸면 다음 달부터 적용됩니다", "알림은 평일 9시부터 6시까지만", "첨부 파일은 25MB까지"];
+
+function Placement() {
+  const [arrow, setArrow] = useState(true);
+  return (
+    <section className="grid gap-4 rounded-lg bg-surface p-5 ring" aria-labelledby="placement-h">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 id="placement-h" className="flex-1 text-sm font-medium text-text-hint">배치 · side × align</h2>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={arrow} onChange={(e) => setArrow(e.target.checked)} data-testid="pp-arrow" />
+          화살표
+        </label>
+      </div>
+      <div className="mx-auto grid w-full max-w-md grid-cols-3 gap-2">
+        {sides.map(([side, sideLabel], i) =>
+          aligns.map(([align, alignLabel]) => (
+            <Popover
+              key={`${side}-${align}`}
+              side={side}
+              align={align}
+              arrow={arrow}
+              aria-label={`${sideLabel} · ${alignLabel}`}
+              className="pg-popover-narrow"
+              data-testid={`pp-${side}-${align}-panel`}
+              trigger={<Button size="sm" variant="secondary" data-testid={`pp-${side}-${align}`}>{sideLabel} · {alignLabel}</Button>}
+              content={<p className="text-sm text-text-hint">{notes[i]}</p>}
+            />
+          )),
+        )}
+      </div>
+      <div dir="rtl" className="flex justify-center">
+        <Popover
+          side="end"
+          align="center"
+          arrow={arrow}
+          aria-label="오른쪽에서 왼쪽으로"
+          className="pg-popover-narrow"
+          data-testid="pp-rtl-panel"
+          trigger={<Button size="sm" variant="secondary" data-testid="pp-rtl">끝 쪽 (RTL)</Button>}
+          content={<p className="text-sm text-text-hint">오른쪽에서 왼쪽으로 쓰는 글에서는 끝 쪽이 왼쪽입니다.</p>}
+        />
+      </div>
+    </section>
   );
 }

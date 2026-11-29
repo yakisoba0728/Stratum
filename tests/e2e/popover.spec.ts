@@ -266,3 +266,139 @@ test("defaultOpen (mounted under StrictMode) opens once; controlled open follows
   await expect(state).toHaveText("닫힘");
   expect(errors).toEqual([]);
 });
+
+// Placement: the side × align demo at the end of the page (pp-<side>-<align>, its panel pp-<side>-<align>-panel).
+const PHYSICAL = { top: "top", bottom: "bottom", start: "left", end: "right" } as const;
+/** Puts a demo trigger mid-screen (or at the top), with room on every side: the demo is the last thing on the page. */
+async function centre(page: Page, testId: string, block: "center" | "start" = "center") {
+  await page.evaluate(() => void (document.body.style.paddingBottom = "100vh"));
+  await page.getByTestId(testId).evaluate((el, block) => el.scrollIntoView({ block }), block);
+}
+async function openDemo(page: Page, id: string) {
+  await page.getByTestId(`pp-${id}`).click();
+  await expect.poll(() => isOpen(page, `pp-${id}-panel`)).toBe(true);
+  await settled(page);
+  const panel = page.getByTestId(`pp-${id}-panel`);
+  return {
+    panel,
+    t: (await page.getByTestId(`pp-${id}`).boundingBox())!,
+    p: (await panel.boundingBox())!,
+    a: await panel.locator(".popover-arrow").boundingBox(),
+  };
+}
+async function closeDemo(page: Page, id: string) {
+  await page.keyboard.press("Escape");
+  await expect.poll(() => isOpen(page, `pp-${id}-panel`)).toBe(false);
+}
+
+test("side × align: each panel on its side of the trigger, lined up with its start, centre or end, the arrow at the trigger's centre", async ({ page }) => {
+  await centre(page, "pp-start-center");
+  for (const side of ["top", "bottom", "start", "end"] as const) {
+    for (const align of ["start", "center", "end"] as const) {
+      const id = `${side}-${align}`;
+      const { panel, t, p, a } = await openDemo(page, id);
+      expect(await panel.getAttribute("data-side"), id).toBe(PHYSICAL[side]);
+      expect(await panel.getAttribute("data-align"), id).toBe(align);
+      // On its side, clear of the trigger, with the arrow in the gap between them.
+      const arrow = a!;
+      if (side === "top") expect([p.y + p.height <= arrow.y + 0.5, arrow.y + arrow.height <= t.y + 0.5], id).toEqual([true, true]);
+      if (side === "bottom") expect([arrow.y >= t.y + t.height - 0.5, arrow.y + arrow.height <= p.y + 0.5], id).toEqual([true, true]);
+      if (side === "start") expect([p.x + p.width <= arrow.x + 0.5, arrow.x + arrow.width <= t.x + 0.5], id).toEqual([true, true]);
+      if (side === "end") expect([arrow.x >= t.x + t.width - 0.5, arrow.x + arrow.width <= p.x + 0.5], id).toEqual([true, true]);
+      // Lined up along the trigger's edge: across for top/bottom, down for the sides.
+      const across = side === "top" || side === "bottom";
+      const [ps, pl, ts, tl] = across ? [p.x, p.width, t.x, t.width] : [p.y, p.height, t.y, t.height];
+      const want = align === "start" ? ts : align === "end" ? ts + tl - pl : ts + tl / 2 - pl / 2;
+      expect(Math.abs(ps - want), id).toBeLessThan(2);
+      const [ac, tc] = across ? [arrow.x + arrow.width / 2, t.x + t.width / 2] : [arrow.y + arrow.height / 2, t.y + t.height / 2];
+      expect(Math.abs(ac - tc), id).toBeLessThan(2);
+      await closeDemo(page, id);
+    }
+  }
+});
+
+test("it grows from the arrow's tip: mid-entrance the arrow already points at the trigger, and it slides in from the trigger's side", async ({ page }) => {
+  const origins = { "bottom-start": /^[\d.]+px top$/, "top-end": /^[\d.]+px bottom$/, "end-center": /^left [\d.]+px$/, "start-end": /^right [\d.]+px$/ };
+  for (const [id, origin] of Object.entries(origins)) {
+    await centre(page, `pp-${id}`);
+    await stretch(page);
+    await page.getByTestId(`pp-${id}`).click();
+    expect(await seek(page, 0.1, `[data-testid=pp-${id}-panel]`), id).toBeGreaterThan(0);
+    const panel = page.getByTestId(`pp-${id}-panel`);
+    const t = (await page.getByTestId(`pp-${id}`).boundingBox())!;
+    const a = (await panel.locator(".popover-arrow").boundingBox())!;
+    const s = await panel.evaluate((el) => ({ origin: el.style.transformOrigin, scale: Number(getComputedStyle(el).scale), translate: getComputedStyle(el).translate }));
+    await release(page);
+    expect(s.origin, id).toMatch(origin);
+    expect(s.scale, id).toBeLessThan(0.995);
+    const across = id.startsWith("top") || id.startsWith("bottom");
+    const [ac, tc] = across ? [a.x + a.width / 2, t.x + t.width / 2] : [a.y + a.height / 2, t.y + t.height / 2];
+    expect(Math.abs(ac - tc), id).toBeLessThan(2);
+    // The travel is along the side only: up or down for top/bottom, sideways for the sides.
+    const [tx, ty = "0px"] = s.translate.split(" ");
+    expect(across ? parseFloat(tx) : parseFloat(ty), `${id} ${s.translate}`).toBe(0);
+    await closeDemo(page, id);
+  }
+});
+
+test("with no room on its side it flips to the other: top to bottom near the top edge, end to start near the right edge (the last column)", async ({ page }) => {
+  await centre(page, "pp-top-center", "start");
+  let { panel, t, p, a } = await openDemo(page, "top-center");
+  expect(t.y).toBeLessThan(60);
+  expect(await panel.getAttribute("data-side")).toBe("bottom");
+  expect(p.y).toBeGreaterThan(t.y + t.height);
+  expect(a!.y + a!.height).toBeLessThanOrEqual(p.y + 0.5);
+  expect(Math.abs(a!.x + a!.width / 2 - (t.x + t.width / 2))).toBeLessThan(2);
+  await closeDemo(page, "top-center");
+
+  await page.setViewportSize({ width: 860, height: 720 });
+  await centre(page, "pp-end-end");
+  ({ panel, t, p, a } = await openDemo(page, "end-end"));
+  expect(860 - (t.x + t.width)).toBeLessThan(p.width + 20); // no room on the right
+  expect(await panel.getAttribute("data-side")).toBe("left");
+  expect(p.x + p.width).toBeLessThanOrEqual(t.x);
+  expect(a!.x).toBeGreaterThanOrEqual(p.x + p.width - 0.5);
+  // Kept 8px inside the viewport either way.
+  expect(p.x).toBeGreaterThanOrEqual(8 - 0.5);
+  await closeDemo(page, "end-end");
+});
+
+test("right to left: the end side is the left one", async ({ page }) => {
+  await centre(page, "pp-rtl");
+  await page.getByTestId("pp-rtl").click();
+  await expect.poll(() => isOpen(page, "pp-rtl-panel")).toBe(true);
+  await settled(page);
+  const panel = page.getByTestId("pp-rtl-panel");
+  const t = (await page.getByTestId("pp-rtl").boundingBox())!, p = (await panel.boundingBox())!, a = (await panel.locator(".popover-arrow").boundingBox())!;
+  expect(await panel.getAttribute("data-side")).toBe("left");
+  expect(p.x + p.width).toBeLessThanOrEqual(t.x);
+  expect(Math.abs(a.y + a.height / 2 - (t.y + t.height / 2))).toBeLessThan(2);
+  expect(Math.abs(p.y + p.height / 2 - (t.y + t.height / 2))).toBeLessThan(2);
+});
+
+test("without the arrow it sits nearer the trigger and grows from the trigger's corner", async ({ page }) => {
+  await centre(page, "pp-bottom-start");
+  const on = await openDemo(page, "bottom-start");
+  await closeDemo(page, "bottom-start");
+  await page.getByTestId("pp-arrow").uncheck();
+  const off = await openDemo(page, "bottom-start");
+  expect(off.a).toBeNull();
+  expect(await off.panel.getAttribute("data-arrow")).toBeNull();
+  expect(await off.panel.evaluate((el) => el.style.transformOrigin)).toMatch(/^left top( 0px)?$/);
+  const gap = (x: { t: { y: number; height: number }; p: { y: number } }) => x.p.y - (x.t.y + x.t.height);
+  expect(gap(on) - gap(off)).toBeCloseTo(6, 0);
+  expect(Math.abs(off.p.x - off.t.x)).toBeLessThan(2);
+});
+
+test("on a phone a side popover is still the bottom sheet, without its arrow", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await centre(page, "pp-end-center");
+  await page.getByTestId("pp-end-center").click();
+  await expect.poll(() => isOpen(page, "pp-end-center-panel")).toBe(true);
+  await settled(page);
+  const panel = page.getByTestId("pp-end-center-panel");
+  const p = (await panel.boundingBox())!;
+  expect(Math.round(p.width)).toBe(390);
+  expect(Math.abs(p.y + p.height - 760)).toBeLessThan(1);
+  await expect(panel.locator(".popover-arrow")).toBeHidden();
+});

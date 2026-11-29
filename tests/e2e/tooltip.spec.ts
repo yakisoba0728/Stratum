@@ -217,3 +217,84 @@ test("inside a modal dialog the bubble lives in the dialog, so the pointer can r
   await expect.poll(() => shown(page), { timeout: 1500 }).toBe(true);
   expect(await tip(page).evaluate((el) => el.parentElement === document.body)).toBe(true);
 });
+
+// Placement: the side × align demo at the end of the page (tp-<side>-<align>, its text "<side>에 <align> 맞춤으로 …").
+const SIDES = { top: ["top", "위"], bottom: ["bottom", "아래"], start: ["left", "시작 쪽"], end: ["right", "끝 쪽"] } as const;
+const ALIGNS = { start: "시작", center: "가운데", end: "끝" } as const;
+/** Puts a demo anchor mid-screen (or at the top) with room on every side, and lets the scroll (which hides the bubble) pass. */
+async function scrollDemo(page: Page, testId: string, block: "center" | "start" = "center") {
+  await page.evaluate(() => void (document.body.style.paddingBottom = "100vh"));
+  await page.getByTestId(testId).evaluate((el, block) => el.scrollIntoView({ block }), block);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+/** Hovers an anchor, waits for its text in the bubble and for the bubble to stop gliding. */
+async function showOn(page: Page, testId: string, text: string) {
+  const { box: t } = await hover(page, testId);
+  await expect.poll(async () => (await shown(page)) && (await tip(page).textContent())?.includes(text), { timeout: 1500 }).toBe(true);
+  await settled(page);
+  return { t, b: (await tip(page).boundingBox())!, a: await tip(page).locator(".tooltip-arrow").boundingBox() };
+}
+
+test("side × align: the bubble on its side of the anchor, lined up with its start, centre or end, the arrow in the gap", async ({ page }) => {
+  await scrollDemo(page, "tp-start-center");
+  for (const [side, [physical, sideLabel]] of Object.entries(SIDES)) {
+    for (const [align, alignLabel] of Object.entries(ALIGNS)) {
+      const id = `${side}-${align}`;
+      const { t, b, a } = await showOn(page, `tp-${id}`, `${sideLabel}에 ${alignLabel} 맞춤`);
+      expect([await tip(page).getAttribute("data-side"), await tip(page).getAttribute("data-align")], id).toEqual([physical, align]);
+      const arrow = a!;
+      if (physical === "top") expect([b.y + b.height <= arrow.y + 0.5, arrow.y + arrow.height <= t.y + 0.5], id).toEqual([true, true]);
+      if (physical === "bottom") expect([arrow.y >= t.y + t.height - 0.5, arrow.y + arrow.height <= b.y + 0.5], id).toEqual([true, true]);
+      if (physical === "left") expect([b.x + b.width <= arrow.x + 0.5, arrow.x + arrow.width <= t.x + 0.5], id).toEqual([true, true]);
+      if (physical === "right") expect([arrow.x >= t.x + t.width - 0.5, arrow.x + arrow.width <= b.x + 0.5], id).toEqual([true, true]);
+      const across = physical === "top" || physical === "bottom";
+      const [bs, bl, ts, tl] = across ? [b.x, b.width, t.x, t.width] : [b.y, b.height, t.y, t.height];
+      const want = align === "start" ? ts : align === "end" ? ts + tl - bl : ts + tl / 2 - bl / 2;
+      expect(Math.abs(bs - want), id).toBeLessThan(2);
+      // The arrow at the anchor's centre (beside a short anchor, start/end may hold it at the bubble's corner).
+      if (across || align === "center") {
+        const [ac, tc] = across ? [arrow.x + arrow.width / 2, t.x + t.width / 2] : [arrow.y + arrow.height / 2, t.y + t.height / 2];
+        expect(Math.abs(ac - tc), id).toBeLessThan(2);
+      }
+      const origin = await tip(page).evaluate((el) => el.style.transformOrigin);
+      expect(origin, id).toMatch(across ? new RegExp(`^[\\d.]+px ${physical === "top" ? "bottom" : "top"}$`) : new RegExp(`^${physical === "left" ? "right" : "left"} [\\d.]+px$`));
+      // Away and back (still warm, so the next one shows at once): a bubble beside its anchor can cover the next one.
+      await page.mouse.move(5, 5);
+      await expect.poll(() => shown(page)).toBe(false);
+    }
+  }
+});
+
+test("the gap stays 8px with or without the arrow; offsets move it away and along", async ({ page }) => {
+  await scrollDemo(page, "tp-bottom-center");
+  let s = await showOn(page, "tp-bottom-center", "아래에 가운데 맞춤");
+  expect(s.b.y - (s.t.y + s.t.height)).toBeCloseTo(8, 0);
+  await page.mouse.move(5, 5);
+  await expect.poll(() => shown(page)).toBe(false);
+  await page.getByTestId("tp-arrow").uncheck();
+  s = await showOn(page, "tp-bottom-center", "아래에 가운데 맞춤");
+  expect(s.a).toBeNull();
+  expect(s.b.y - (s.t.y + s.t.height)).toBeCloseTo(8, 0);
+  await page.mouse.move(5, 5);
+  await expect.poll(() => shown(page)).toBe(false);
+  await page.getByTestId("tp-arrow").check();
+  s = await showOn(page, "tp-offset", "12px 떨어지고");
+  // sideOffset 12 to the arrow's tip, plus the arrow; alignOffset 8 in from the start edge.
+  expect(s.b.y - (s.t.y + s.t.height)).toBeCloseTo(18, 0);
+  expect(s.b.x - s.t.x).toBeCloseTo(8, 0);
+});
+
+test("placement in right-to-left text, and a top bubble with no room flips below", async ({ page }) => {
+  await scrollDemo(page, "tp-rtl");
+  const r = await showOn(page, "tp-rtl", "끝 쪽은 왼쪽");
+  expect(await tip(page).getAttribute("data-side")).toBe("left");
+  expect(r.b.x + r.b.width).toBeLessThan(r.t.x);
+  expect(Math.abs(r.a!.y + r.a!.height / 2 - (r.t.y + r.t.height / 2))).toBeLessThan(2);
+
+  await page.mouse.move(5, 5);
+  await scrollDemo(page, "tp-top-center", "start");
+  const f = await showOn(page, "tp-top-center", "위에 가운데 맞춤");
+  expect(f.t.y).toBeLessThan(30);
+  expect(await tip(page).getAttribute("data-side")).toBe("bottom");
+  expect(f.b.y).toBeGreaterThan(f.t.y + f.t.height);
+});

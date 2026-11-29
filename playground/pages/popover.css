@@ -9,3 +9,5 @@
   .pg-popover-field { min-height: 44px; }
   .pg-popover-spacer { display: none; }
 }
+/* Placement demo: narrower panels, so the side ones fit beside the grid. */
+.pg-popover-narrow { --popover-w: 220px; }

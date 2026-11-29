@@ -95,6 +95,46 @@ export default function TooltipPage() {
         <span className="flex-1 text-sm text-text-hint">상태 줄 · 툴팁은 아래를 원하지만 자리가 없어 위로 뒤집힙니다</span>
         <Tooltip content="모든 변경 사항이 저장됨" placement="bottom"><IconButton label="동기화 상태" icon={icons.cloud} data-testid="sync" /></Tooltip>
       </footer>
+      <Placement />
     </div>
+  );
+}
+
+// Placement: every side × align, with the arrow (or without), offsets, and one in right-to-left text. Test ids
+// tp-<side>-<align> on the anchors.
+const sides = [["top", "위"], ["bottom", "아래"], ["start", "시작 쪽"], ["end", "끝 쪽"]] as const;
+const aligns = [["start", "시작"], ["center", "가운데"], ["end", "끝"]] as const;
+
+function Placement() {
+  const [arrow, setArrow] = useState(true);
+  return (
+    <section className="grid gap-4 rounded-lg bg-surface p-5 ring" aria-labelledby="tip-placement-h">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 id="tip-placement-h" className="flex-1 text-sm font-medium text-text-hint">배치 · side × align</h2>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={arrow} onChange={(e) => setArrow(e.target.checked)} data-testid="tp-arrow" />
+          화살표
+        </label>
+      </div>
+      <div className="mx-auto grid w-full max-w-md grid-cols-3 gap-2">
+        {sides.map(([side, sideLabel]) =>
+          aligns.map(([align, alignLabel]) => (
+            <Tooltip key={`${side}-${align}`} side={side} align={align} arrow={arrow} content={`${sideLabel}에 ${alignLabel} 맞춤으로 뜨는 설명`}>
+              <Button size="sm" variant="secondary" data-testid={`tp-${side}-${align}`}>{sideLabel} · {alignLabel}</Button>
+            </Tooltip>
+          )),
+        )}
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <Tooltip side="bottom" align="start" sideOffset={12} alignOffset={8} arrow={arrow} content="12px 떨어지고 8px 안쪽으로">
+          <Button size="sm" variant="secondary" data-testid="tp-offset">간격 조절</Button>
+        </Tooltip>
+        <span dir="rtl">
+          <Tooltip side="end" arrow={arrow} content="끝 쪽은 왼쪽">
+            <Button size="sm" variant="secondary" data-testid="tp-rtl">끝 쪽 (RTL)</Button>
+          </Tooltip>
+        </span>
+      </div>
+    </section>
   );
 }
