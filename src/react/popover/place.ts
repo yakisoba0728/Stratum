@@ -23,7 +23,9 @@ function measure(panel: HTMLElement, open: boolean) {
     el.removeAttribute("name");
     el.removeAttribute("autofocus");
   }
-  probe.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;max-height:none;display:block";
+  // Appended, not replaced: an inline width the owner set (a listbox as wide as its box) must be measured too, or a panel
+  // aligned by its right edge (RTL start, LTR end) lands off by the difference. The last placement's sides are reset.
+  probe.style.cssText += ";position:fixed;inset:0 auto auto 0;visibility:hidden;max-height:none;display:block";
   document.body.append(probe);
   const size = { w: probe.offsetWidth, h: probe.offsetHeight };
   probe.remove();
