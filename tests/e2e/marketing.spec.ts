@@ -1,4 +1,4 @@
-import { test, expect, seek, release, stretch, type Locator, type Page } from "./fixtures";
+import { test, expect, seek, release, settled, stretch, type Locator, type Page } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 // Landing-page CSS (src/css/components/marketing.css, plaintable.css) on playground/pages/marketing.tsx: layout and type
@@ -93,7 +93,9 @@ test("media: the frame keeps its aspect ratio and its content fills it; a hairli
 
 test("feature grid: 3 columns from 1024px, 2 from 640px, 1 below; the icon tile sizes its svg to half", async ({ page }) => {
   const columns = async () => new Set(await page.getByTestId("features").locator(":scope > li").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left)))).size;
-  for (const [width, n] of [[1280, 3], [800, 2], [500, 1]] as const) {
+  // The grid is in a .section (a query container) beside the playground's 200px list, so it also follows the section's
+  // width: 3 columns need 960px of it (the window's 1024 less the gutters), which this page has from a 1288px window.
+  for (const [width, n] of [[1440, 3], [1000, 2], [500, 1]] as const) {
     await go(page, width);
     expect(await columns()).toBe(n);
   }
@@ -117,6 +119,50 @@ test("bento: spans take two columns and rows where there is room, and fall back 
   await go(page, 500);
   const full = (await box(page.getByTestId("bento"))).width;
   for (const id of ["bento-lg", "bento-wide", "bento-tall", "bento-cell"]) expect((await box(page.getByTestId(id))).width).toBeCloseTo(full, 0);
+});
+
+test("bento: media sits at the bottom of a cell by default, right under the text with .bento-cell-top", async ({ page }) => {
+  await go(page);
+  const media = async (id: string) => {
+    const cell = page.getByTestId(id);
+    const [c, t, m] = [await box(cell), await box(cell.locator(".bento-cell-title")), await box(cell.locator(".bento-cell-media"))];
+    return { gapAbove: m.y - (t.y + t.height), gapBelow: c.y + c.height - (m.y + m.height) };
+  };
+  const bottom = await media("bento-bottom-cell"), top = await media("bento-top-cell");
+  // Default: pushed down to the cell's padding (24px), the row's spare height above it.
+  expect(bottom.gapBelow).toBeCloseTo(24 + 1, 0);
+  expect(bottom.gapAbove).toBeGreaterThan(40);
+  // Top: the cell's 8px gap, then the media's own 16px.
+  expect(top.gapAbove).toBeCloseTo(8, 0);
+  expect(top.gapBelow).toBeGreaterThan(40);
+});
+
+test("container queries: in a narrow frame on a wide window the blocks follow the frame; a .section is a container too", async ({ page }) => {
+  await go(page);
+  const columns = (sel: string) => page.locator(sel).evaluateAll((els) => new Set(els.map((el) => Math.round(el.getBoundingClientRect().left))).size);
+  const frame = page.getByTestId("frame");
+  expect(await css(frame, "container-type")).toBe("inline-size");
+  // A 520px frame (486px inside): one column each, spans dropped, the split band stacked and centred.
+  expect(await columns('[data-testid="frame-features"] > li')).toBe(1);
+  expect(await columns('[data-testid="frame-bento"] > *')).toBe(1);
+  const bento = await box(page.getByTestId("frame-bento"));
+  expect((await box(page.getByTestId("frame-bento").locator(".bento-wide"))).width).toBeCloseTo(bento.width, 0);
+  const cta = page.getByTestId("frame-cta");
+  expect(await css(cta, "text-align")).toBe("center");
+  const [content, actions] = [await box(cta.locator(".cta-band-content")), await box(cta.locator(".cta-band-actions"))];
+  expect(actions.y).toBeGreaterThan(content.y + content.height - 1);
+  expect(await css(cta.locator(".cta-band-actions"), "flex-direction")).toBe("column");
+  // Wider frame (834px inside): two columns, the band side by side again.
+  await frame.evaluate((el) => (el.style.width = "868px"));
+  expect(await columns('[data-testid="frame-features"] > li')).toBe(2);
+  expect(await columns('[data-testid="frame-bento"] > *')).toBe(2);
+  expect(await css(cta, "text-align")).toBe("start");
+  // Without a container the window decides, as before: the split hero (no .section around it) is side by side.
+  const split = page.getByTestId("hero-split");
+  expect((await box(page.getByTestId("split-media"))).x).toBeGreaterThan((await box(split.locator(".hero-content"))).x + 100);
+  // A .section is an inline-size container named "section".
+  expect(await css(page.locator("section.section").first(), "container-name")).toBe("section");
+  expect(await css(page.locator("section.section").first(), "container-type")).toBe("inline-size");
 });
 
 test("table: header in the hint colour, zebra rows, a hover tint, numbers on the end edge", async ({ page }) => {
@@ -154,6 +200,46 @@ test("cta band: the accent band turns its primary button into the inverse pill, 
   expect(actions.x).toBeGreaterThan(content.x + content.width - 1);
   // The plain band is centred.
   expect(await css(page.getByTestId("cta"), "text-align")).toBe("center");
+});
+
+test("cta band, dark: the accent band is a deep accent mix, not the bright accent, with text, description and the pill at 4.5:1 or more", async ({ page }) => {
+  await go(page);
+  await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+  await settled(page);
+  // Colours read back through a canvas pixel (color-mix() in oklab compares as plain sRGB); the band's colour is its
+  // gradient's stops and its fill.
+  const got = await page.getByTestId("cta-accent").evaluate((band) => {
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const rgb = (c: string) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)]; };
+    const lum = (c: number[]) => {
+      const [r, g, b] = c.map((v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
+    const probe = document.body.appendChild(document.createElement("i"));
+    probe.style.color = "var(--color-accent)";
+    const accent = rgb(getComputedStyle(probe).color);
+    probe.remove();
+    const cs = getComputedStyle(band);
+    const stops = [...cs.backgroundImage.matchAll(/(?:oklab|oklch|rgba?|color)\([^()]*\)/g)].map((m) => rgb(m[0]));
+    const fills = [rgb(cs.backgroundColor), ...stops];
+    const primary = band.querySelector<HTMLElement>('[data-testid="cta-accent-primary"]')!;
+    const text = rgb(getComputedStyle(band.querySelector(".cta-band-title")!).color);
+    const desc = rgb(getComputedStyle(band.querySelector(".cta-band-description")!).color);
+    return {
+      stops: stops.length,
+      darker: fills.every((f) => lum(f) < lum(accent) / 2),
+      text: Math.min(...fills.map((f) => ratio(text, f))),
+      // The description is translucent: blend it over each fill first.
+      desc: Math.min(...fills.map((f) => ratio(desc.map((v, i) => v * 0.88 + f[i]! * 0.12), f))),
+      pill: ratio(rgb(getComputedStyle(primary).color), rgb(getComputedStyle(primary).backgroundColor)),
+    };
+  });
+  expect(got.stops).toBe(2);
+  expect(got.darker).toBe(true);
+  expect(got.text).toBeGreaterThanOrEqual(4.5);
+  expect(got.desc).toBeGreaterThanOrEqual(4.5);
+  expect(got.pill).toBeGreaterThanOrEqual(4.5);
 });
 
 test("decorative backgrounds: a grid and a glow behind the hero's content, gone in forced colours @chromium", async ({ page }) => {

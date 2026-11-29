@@ -211,6 +211,55 @@ export default function MarketingPage() {
           ))}
         </div>
       </section>
+
+      {/* Media at the top of a bento cell: .bento-cell-top. */}
+      <section className="container grid gap-3" aria-labelledby="mk-top">
+        <h2 id="mk-top" className="text-title font-semibold">벤토 칸의 미디어 위치</h2>
+        <p className="text-sm text-text-hint">기본은 미디어가 칸 아래에 붙고, <code className="font-mono">.bento-cell-top</code>은 글 바로 아래에 둡니다.</p>
+        <div className="bento bento-3" data-testid="bento-top">
+          <article className="bento-cell" data-testid="bento-bottom-cell">
+            <h3 className="bento-cell-title">파일 공유</h3>
+            <div className="bento-cell-media"><div className="h-16 rounded-md bg-accent-soft" /></div>
+          </article>
+          <article className="bento-cell bento-cell-top" data-testid="bento-top-cell">
+            <h3 className="bento-cell-title">알림 묶음</h3>
+            <div className="bento-cell-media"><div className="h-16 rounded-md bg-accent-soft" /></div>
+          </article>
+          <article className="bento-cell">
+            <h3 className="bento-cell-title">결제 예약</h3>
+            <p className="bento-cell-description">정해진 날에 자동으로 보냅니다.</p>
+          </article>
+        </div>
+      </section>
+
+      {/* The same blocks in a narrow frame on a wide screen: they follow the frame (a query container), not the window. */}
+      <section className="container grid gap-3" aria-labelledby="mk-frame">
+        <h2 id="mk-frame" className="text-title font-semibold">좁은 틀 안의 블록 (컨테이너 쿼리)</h2>
+        <p className="text-sm text-text-hint">
+          틀에 <code className="font-mono">container-type: inline-size</code>를 주면 블록이 화면이 아니라 틀의 폭을 따릅니다. <code className="font-mono">.section</code>은 처음부터 컨테이너입니다.
+        </p>
+        <div className="rounded-lg border bg-surface-1 p-4" style={{ containerType: "inline-size", width: 520, maxWidth: "100%" }} data-testid="frame">
+          <div className="grid gap-6">
+            <ul className="feature-grid feature-grid-3 list-none p-0 m-0" data-testid="frame-features">
+              {[["일정", I.calendar], ["파일", I.file], ["알림", I.bell]].map(([t, ic]) => (
+                <li key={t as string} className="feature">
+                  <span className="icon-tile icon-tile-sm">{ic}</span>
+                  <h3 className="feature-title">{t}</h3>
+                </li>
+              ))}
+            </ul>
+            <div className="bento" data-testid="frame-bento">
+              <article className="bento-cell bento-wide"><h3 className="bento-cell-title">공유 문서</h3></article>
+              <article className="bento-cell"><h3 className="bento-cell-title">검색</h3></article>
+              <article className="bento-cell"><h3 className="bento-cell-title">결제</h3></article>
+            </div>
+            <div className="cta-band cta-band-split" data-testid="frame-cta">
+              <div className="cta-band-content"><h3 className="cta-band-title">지금 시작하세요</h3></div>
+              <div className="cta-band-actions"><Button href="#marketing">무료로 시작</Button></div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

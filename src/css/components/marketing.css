@@ -23,8 +23,12 @@
 
 /* .section: vertical rhythm between page bands (56→96px, sm 32→56px, lg 72→144px), growing with the viewport.
    .section-header (> .eyebrow + .section-title + .section-description) heads a band, centred or (.section-header-start)
-   on the start edge. */
-.section { --section-y: clamp(56px, 32px + 5vw, 96px); padding-block: var(--section-y); }
+   on the start edge.
+   A .section is also an inline-size query container (named `section`), so the blocks inside lay out by its width (see
+   "container queries" below). Pitfall: an inline-size container doesn't take its width from its content, so in a
+   shrink-to-fit parent (an inline-block, a float, a flex row item without a basis, an absolutely positioned box
+   without a width, a grid that centres its items) it collapses to its padding; give it a width there (width: 100%). */
+.section { --section-y: clamp(56px, 32px + 5vw, 96px); padding-block: var(--section-y); container: section / inline-size; }
 .section-sm { --section-y: clamp(32px, 20px + 3vw, 56px); }
 .section-lg { --section-y: clamp(72px, 40px + 8vw, 144px); }
 .section-header {
@@ -126,7 +130,8 @@ a.eyebrow-pill:hover { background: color-mix(in srgb, var(--color-accent-soft), 
 /* .bento > .bento-cell: a grid of cards of different sizes. 1 column on a phone, 2 from 640px, 4 (or .bento-3: 3) from
    1024px; rows at least --bento-row (200px) tall. Spans: .bento-wide (2 columns), .bento-tall (2 rows), .bento-lg (both);
    they only apply where there is room for them. Dense packing fills the holes the spans leave.
-   A cell: .bento-cell-title, .bento-cell-description, and .bento-cell-media pushed to the bottom. */
+   A cell: .bento-cell-title, .bento-cell-description, and .bento-cell-media pushed to the bottom (.bento-cell-top keeps
+   it right under the text instead, for a cell whose text is short and whose media shouldn't sit far below it). */
 .bento {
   --bento-row: 200px;
   --bento-cols: 4;
@@ -152,12 +157,15 @@ a.eyebrow-pill:hover { background: color-mix(in srgb, var(--color-accent-soft), 
 .bento-cell-title { margin: 0; font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 600; text-wrap: balance; }
 .bento-cell-description { margin: 0; color: var(--color-text-hint); text-wrap: pretty; }
 .bento-cell-media { margin-block-start: auto; padding-block-start: 16px; min-height: 0; }
+.bento-cell-top > .bento-cell-media { margin-block-start: 0; }
 .bento-cell-accent { background: var(--color-accent-soft); border-color: transparent; }
 
 /* ---------- call to action ---------- */
 /* .cta-band (> .cta-band-content (> .cta-band-title + .cta-band-description) + .cta-band-actions): a closing band on a soft
    accent wash. Centred; .cta-band-split puts the actions beside the text from 768px. .cta-band-accent fills it with the
-   accent: the text and buttons turn to the accent's own text colour (a primary button becomes the inverse pill). */
+   accent: the text and buttons turn to the accent's own text colour (a primary button becomes the inverse pill). In the
+   dark theme the full accent would be a glaring slab, so it is a deep accent mix (a 36%→22% gradient over the surface)
+   with the text colour on it: with the default accent, text 7.3:1 or more and the description (88%) 6:1. */
 .cta-band {
   display: grid; justify-items: center; align-items: center; gap: 24px 40px;
   padding: clamp(32px, 16px + 4vw, 64px) clamp(24px, 8px + 4vw, 64px);
@@ -177,14 +185,25 @@ a.eyebrow-pill:hover { background: color-mix(in srgb, var(--color-accent-soft), 
   .cta-band-split { grid-template-columns: minmax(0, 1fr) auto; justify-items: start; text-align: start; }
   .cta-band-split .cta-band-content { align-items: flex-start; }
 }
-.cta-band-accent { border-color: transparent; background: var(--color-accent); color: var(--color-accent-text); }
-.cta-band-accent :is(.cta-band-description, .eyebrow) { color: color-mix(in srgb, var(--color-accent-text), transparent 12%); }
-.cta-band-accent :focus-visible { outline-color: var(--color-accent-text); }
-.cta-band-accent .btn:not(.btn-secondary, .btn-transparent, .btn-danger) { background: var(--color-accent-text); color: var(--color-accent); box-shadow: none; }
-.cta-band-accent .btn:not(.btn-secondary, .btn-transparent, .btn-danger, :disabled, [aria-disabled="true"]):hover { background: color-mix(in srgb, var(--color-accent-text), var(--color-accent) 12%); box-shadow: none; }
-.cta-band-accent .btn:not(.btn-secondary, .btn-transparent, .btn-danger, :disabled, [aria-disabled="true"]):is(:active, [data-pressed]) { background: color-mix(in srgb, var(--color-accent-text), var(--color-accent) 22%); }
-.cta-band-accent .btn:is(.btn-secondary, .btn-transparent) { background: transparent; color: var(--color-accent-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent-text), transparent 55%); }
-.cta-band-accent .btn:is(.btn-secondary, .btn-transparent):not(:disabled, [aria-disabled="true"]):hover { background: color-mix(in srgb, var(--color-accent-text), transparent 88%); }
+/* --cta-bg / --cta-fg: the band's fill and its text (light: the accent and the accent's text colour; dark: the deep mix
+   and the text colour). The inverse pill takes the text colour as its fill and the band's colour as its text. */
+.cta-band-accent {
+  --cta-bg: light-dark(var(--color-accent), color-mix(in oklab, var(--color-accent) 29%, var(--color-surface)));
+  --cta-fg: light-dark(var(--color-accent-text), var(--color-text));
+  border-color: light-dark(transparent, color-mix(in srgb, var(--color-accent), transparent 72%));
+  background-color: var(--cta-bg);
+  background-image: linear-gradient(160deg,
+    light-dark(var(--color-accent), color-mix(in oklab, var(--color-accent) 36%, var(--color-surface))),
+    light-dark(var(--color-accent), color-mix(in oklab, var(--color-accent) 22%, var(--color-surface))));
+  color: var(--cta-fg);
+}
+.cta-band-accent :is(.cta-band-description, .eyebrow) { color: color-mix(in srgb, var(--cta-fg), transparent 12%); }
+.cta-band-accent :focus-visible { outline-color: var(--cta-fg); }
+.cta-band-accent .btn:not(.btn-secondary, .btn-transparent, .btn-danger) { background: var(--cta-fg); color: var(--cta-bg); box-shadow: none; }
+.cta-band-accent .btn:not(.btn-secondary, .btn-transparent, .btn-danger, :disabled, [aria-disabled="true"]):hover { background: color-mix(in srgb, var(--cta-fg), var(--cta-bg) 12%); box-shadow: none; }
+.cta-band-accent .btn:not(.btn-secondary, .btn-transparent, .btn-danger, :disabled, [aria-disabled="true"]):is(:active, [data-pressed]) { background: color-mix(in srgb, var(--cta-fg), var(--cta-bg) 22%); }
+.cta-band-accent .btn:is(.btn-secondary, .btn-transparent) { background: transparent; color: var(--cta-fg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cta-fg), transparent 55%); }
+.cta-band-accent .btn:is(.btn-secondary, .btn-transparent):not(:disabled, [aria-disabled="true"]):hover { background: color-mix(in srgb, var(--cta-fg), transparent 88%); }
 @media (max-width: 639.98px) {
   .cta-band-actions { flex-direction: column; align-self: stretch; }
 }
@@ -220,6 +239,32 @@ a.eyebrow-pill:hover { background: color-mix(in srgb, var(--color-accent-soft), 
 }
 .media-contain > :is(img, video), .media-contain > picture > img { object-fit: contain; }
 .media-elevated { box-shadow: var(--shadow-2); }
+
+/* ---------- container queries ---------- */
+/* The media queries above lay the blocks out by the window, right for a page. In a narrower box (a docs preview, a side
+   panel, a column of a wider layout) they would still take the wide layout, so the blocks also narrow by the width of
+   their nearest query container: a .section, or any element given container-type: inline-size (a preview frame, say).
+   They only narrow: the window still decides when it is the narrower of the two, and without a container nothing
+   changes. Each threshold is the window one less .container's two gutters (24px each below 1024px, 32px from there),
+   so a block in a full-width .section.container switches at exactly the same window width as before. logo-cloud needs
+   none: it wraps by its own width. */
+@container (max-width: 959.98px) {
+  .hero-split { grid-template-columns: minmax(0, 1fr); }
+  .feature-grid:is(.feature-grid-3, .feature-grid-4) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 719.98px) {
+  .cta-band-split { grid-template-columns: none; justify-items: center; text-align: center; }
+  .cta-band-split .cta-band-content { align-items: center; }
+}
+@container (max-width: 591.98px) {
+  .feature-grid:is(.feature-grid-2, .feature-grid-3, .feature-grid-4) { grid-template-columns: minmax(0, 1fr); }
+  .bento { grid-template-columns: minmax(0, 1fr); }
+  .bento > :is(.bento-wide, .bento-lg) { grid-column: auto; }
+  .bento > :is(.bento-tall, .bento-lg) { grid-row: auto; }
+  .hero-actions, .cta-band-actions { flex-direction: column; align-self: stretch; }
+  .hero-split .hero-content { align-items: stretch; }
+}
 
 /* ---------- decorative backgrounds ---------- */
 /* On any block (a hero, a section, a CTA band): .bg-grid (hairline squares) or .bg-dots (a dot lattice) fading out
@@ -286,6 +331,7 @@ a.eyebrow-pill:hover { background: color-mix(in srgb, var(--color-accent-soft), 
 @media (forced-colors: active) {
   .bg-grid::before, .bg-dots::before, .bg-glow::after { display: none; }
   .cta-band, .bento-cell, .feature-card { border: 1px solid CanvasText; }
+  .cta-band { background-image: none; }
   .media::after { box-shadow: none; border: 1px solid CanvasText; }
   .icon-tile, .eyebrow-pill { border: 1px solid CanvasText; }
   .logo-cloud img { filter: none; opacity: 1; }
