@@ -61,10 +61,14 @@ test("copies with a real click, morphs to a check, reads the result, and comes b
 });
 
 test("the icon morph: the copy icon shrinks out while the check pops in (spring), mid-way both are partial", async ({ page }) => {
+  // copy-hold keeps the check for a minute. With the usual 1.5s, a slower engine's scrub outlasts the real timer: the
+  // state flips back to idle mid-scrub and the reverse transition replaces the one being read.
+  const b = page.getByTestId("copy-hold");
   await stretch(page);
-  await page.getByTestId("copy-icon").click();
-  await expect(page.getByTestId("copy-icon")).toHaveAttribute("data-state", "copied");
-  const s = await scrub(page, '[data-testid="copy-icon"]', 10, () => icons(page, "copy-icon"));
+  await b.click();
+  await expect(b).toHaveAttribute("data-state", "copied");
+  const s = await scrub(page, '[data-testid="copy-hold"]', 10, () => icons(page, "copy-hold"));
+  await expect(b).toHaveAttribute("data-state", "copied");
   await release(page);
   // The check grows from small and fades in; somewhere it overshoots its size a little (the spring).
   expect(s[0]!.check.s).toBeLessThan(0.8);
@@ -163,16 +167,23 @@ test("CodeBlock: the copy button copies the code exactly, without line numbers; 
     getSelection()!.addRange(r);
     return getSelection()!.toString();
   });
-  expect(selected.split("\n")[0]).toBe('import { Button, toast } from "@yakihyuk0728/stratum-ui";');
+  // A hand selection copies the same lines, one break each (Firefox needs the real newline at each line's end; Chromium
+  // and WebKit must not add a second one for the line's block).
+  expect(selected.trimEnd()).toBe(text.trimEnd());
   // Line 9's number ends where line 10's does (right-aligned), and the code starts after the gutter on every line.
   const g = await block.evaluate((el) => {
     const lines = [...el.querySelectorAll<HTMLElement>(".code-line")];
     const num = (i: number) => { const cs = getComputedStyle(lines[i]!, "::before"); return { content: cs.content, right: parseFloat(cs.left) + parseFloat(cs.width) }; };
-    return { n9: num(8), n10: num(9), pad: parseFloat(getComputedStyle(lines[0]!).paddingLeft), count: lines.length };
+    return {
+      n9: num(8), n10: num(9), pad: parseFloat(getComputedStyle(lines[0]!).paddingLeft), count: lines.length,
+      // The newline at a line's end draws no extra row: every line, empty or not, is one 20px row.
+      heights: [...new Set(lines.map((l) => Math.round(l.getBoundingClientRect().height)))],
+    };
   });
   expect(g.n9.right).toBe(g.n10.right);
   expect(g.pad).toBeGreaterThan(16);
   expect(g.count).toBe(15);
+  expect(g.heights).toEqual([20]);
 });
 
 test("CodeBlock: a block that scrolls is a named, focusable region a keyboard can scroll", async ({ page, browserName }) => {
@@ -238,9 +249,10 @@ test("RTL: the code stays left to right; the bar's copy button moves to the left
 test("reduced motion: the icons cross-fade without changing size", async ({ page }) => {
   await page.evaluate(() => (document.documentElement.dataset.motion = "reduce"));
   await stretch(page);
-  await page.getByTestId("copy-icon").click();
-  await seek(page, 0.5, '[data-testid="copy-icon"]');
-  const mid = await icons(page, "copy-icon");
+  await page.getByTestId("copy-hold").click(); // held: no timer flipping it back while it is read
+  await expect(page.getByTestId("copy-hold")).toHaveAttribute("data-state", "copied");
+  expect(await seek(page, 0.5, '[data-testid="copy-hold"]')).toBeGreaterThan(0);
+  const mid = await icons(page, "copy-hold");
   await release(page);
   expect(mid.check.s).toBe(1);
   expect(mid.copy.s).toBe(1);

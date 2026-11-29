@@ -69,6 +69,8 @@ export default function ClipboardPage() {
           <CopyButton value="TEAM-2026-ALPHA" label="초대 코드 복사" data-testid="copy-icon" onCopied={() => setCopies((n) => n + 1)} />
           <CopyButton value="TEAM-2026-ALPHA" label="초대 코드 복사 (작게)" size="xs" />
           <CopyButton value="TEAM-2026-ALPHA" label="초대 코드 복사 (크게)" size="md" />
+          {/* The check stays a minute: motion tests scrub its transition without the 1.5s timer flipping it back. */}
+          <CopyButton value="TEAM-2026-ALPHA" label="초대 코드 복사 (체크 오래 유지)" timeout={60_000} data-testid="copy-hold" />
           <CopyButton value={() => `https://example.com/invite/${invites + 1}`} showLabel label="초대 링크 복사" copiedLabel="복사했습니다" data-testid="copy-text" onCopied={() => setInvites((n) => n + 1)} />
           <CopyButton value="결제 번호 8841-2290" showLabel variant="primary" size="md" label="결제 번호 복사" />
           <CopyButton value="file://보고서.pdf" showLabel variant="transparent" label="경로 복사" />
