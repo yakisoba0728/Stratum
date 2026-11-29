@@ -5,6 +5,19 @@
 ### 호환성 깨짐
 - **Combobox 타입:** `ComboboxProps`가 `ComboboxSingleProps | ComboboxMultipleProps` 유니언이 됨(단일 선택 사용법은 그대로, `interface X extends ComboboxProps`만 깨짐).
 - **RTL에서 `align="start"`:** Popover·Menu·HoverCard가 RTL에서 트리거의 오른쪽 가장자리에 맞춰짐(LTR은 그대로).
+- **패널 `data-side`:** `above`/`below` 대신 `top`/`bottom`(옆이면 `left`/`right`). Tooltip `placement`는 `side`의 옛 이름으로 계속 동작.
+- **Separator**가 `<div>` 대신 `<span>`(문단 안에 둘 수 있음; ref 타입과 `div.separator` 선택자).
+- **SaveBar `docked={false}`**는 ⌘S와 나가기 확인이 기본으로 꺼짐(`shortcut`·`warnOnUnload`로 켬).
+- **Pagination 링크 모드:** `onPageChange`를 주면 수식키 없는 왼쪽 클릭이 href를 따르지 않음(Ctrl/⌘/가운데 클릭은 새 탭). 비활성 끝에도 `href`(+`aria-disabled`)가 붙고 `PaginationLinkProps.href`가 필수 `string`.
+- **Toast:** 톤 없는 `handle.update()`가 loading 토스트를 neutral로 바꿔 시계가 돎.
+- **폼 reset:** 단일 Combobox·TagInput·OtpInput도 네이티브 form reset 뒤 `defaultValue`로 돌아감. `form="id"`로 폼 밖에 있어도 reset·`required`가 닿음.
+- **reset.css:** 클래스가 붙은 `<ul>`·`<ol>`은 여백·들여쓰기·글머리표가 없음(`list-disc`·`list-decimal`로 되돌림).
+- **PageHeader 설명**이 넓은 화면에서도 줄바꿈. **DataTable 셀 탐색**에서 정렬하지 않는 머리글의 Enter가 열 크기 손잡이로 들어감.
+
+### 새 컴포넌트
+- **랜딩:** TopNav(+`Brand`·`Links`·`Link`·`Group`·`Actions`; 위에 붙음, 스크롤되면 흐림, 좁으면 Drawer, `--topnav-bg`, `scrollTarget`, `collapseOn="container"`), Footer(+`Columns`·`Column`·`Link`·`Bottom`), PricingTable(+`Plan`; 월간·연간, 포함·제외 기능, 추천 배지, subgrid로 줄 맞춤), Testimonial, Reveal·`useReveal`(첫 화면 아래 것만 한 번 떠오름, 동작 줄이기·JS 없이도 보임).
+- **데이터:** Stepper(`steps`, `aria-current="step"`, 가로·세로, 지나온 단계로, 차오르는 연결선, 좁은 틀에서 "단계 2/4 · 이름"), Tag·TagGroup(톤, 지우기·토글, grid 탐색, 선택 none·single·multiple), Stat(+`Label`·`Value`·`Delta`·`Help`·`Chart`, `.stat-grid`), AnimatedNumber(`Intl.NumberFormat`, roll·count, 보조 기술엔 최종값만), Meter·`meterTone`(low·high·optimum 톤, 막대·원형).
+- **동작:** CopyButton·`copyText`(polite 알림), CodeBlock(제목·언어·복사·줄 번호·줄바꿈·`maxHeight`, 의존성 없는 색칠, `--code-*`)과 인라인 `.code`, Toggle, ToggleGroup(하나·여러 개, 미끄러지는 배경, `name` 폼), Toolbar(+`Group`·`Separator`, APG 도구 모음), Listbox(늘 펼쳐진 선택 목록, 그룹·설명·아이콘).
 
 ### 오른쪽에서 왼쪽(RTL)
 - `dir="rtl"` 아래에서 여백·위치·모서리가 논리 속성으로 뒤집히고, 가리키는 아이콘과 옆에서 들어오는 움직임(Drawer, 셸 서랍, SplitView 시트, 스위치, Progress, Slider)이 거울처럼 바뀜. OtpInput은 코드라 LTR 유지.
@@ -16,9 +29,36 @@
 - **Menu·ContextMenu:** `Menu.CheckboxItem`(`menuitemcheckbox`, 토글해도 열린 채, `closeOnSelect`)과 하위 메뉴 `Menu.Sub`·`SubTrigger`·`SubContent`(→/Enter/Space로 열고 ←/Esc로 닫기, 머물면 열리고 안전 삼각형으로 대각선 이동 유지, 자리 없으면 반대쪽, 폰에서는 '뒤로' 행이 있는 시트). `Menu.RadioItem`에 `closeOnSelect`.
 - **DataTable `keyboardNavigation="cell"`:** WAI-ARIA 데이터 그리드. 표가 Tab 정거장 하나, 화살표·Home/End·Ctrl+Home/End·PageUp/PageDown으로 칸 이동, 머리글에서 Enter/Space로 정렬, Space·Shift+Space·Shift+↑/↓로 선택, 위젯 하나뿐인 칸은 바로 그 위젯, 여럿이면 Enter/F2로 들어가고 Esc로 나옴. 칸을 옮길 때 행을 다시 그리지 않음. 기본 `"row"`는 그대로.
 
+- **오버레이 배치:** Popover·Menu·HoverCard·Tooltip에 `side`(top·bottom·start·end, left·right)·`align="center"`·`sideOffset`·`alignOffset`·`arrow`. 자리가 없으면 뒤집히고 화면 안으로 밀림, 화살표 끝에서 자람, `data-align`·`--available-height`.
+- **Tabs:** 세로(`orientation`), 수동 활성화(`activation="manual"`), 스크롤 버튼(`List scrollButtons`), 링크 탭(`List links` + `Tab href`/`renderLink`, `<nav>` + `aria-current="page"`).
+- **Select:** 옵션 `group`·`description`·`icon`, `fitContent`, `matchTriggerWidth`(`--anchor-width`).
+- **CommandPalette:** `trigger`, 하위 페이지(`children`, Backspace·Esc로 뒤로), `filter` 점수 함수, 제어형 `search`, `loading`, 비동기 `onSearch`(취소·지연).
+- **DataTable:** 서버 정렬(`manualSort`), 열 표시(`columnVisibility` + `DataTable.ColumnsMenu`), 열 크기 조절(포인터·키보드·RTL·고정 열, `columnSizes`, 끝날 때 한 번 `onColumnSizeChange`).
+- **폼 검증:** Field `validate`·`name`, `Form validationErrors`(서버 오류, 첫 칸 포커스, 값을 고치면 사라짐), `FormValidationContext`, README의 `useActionState` 예.
+- **Button·IconButton `href`**(같은 모양의 `<a>`, 비활성·로딩 처리), Tooltip `delay`·ReactNode `content`, Nav.Search `shortcut={false}`, PageHeader·EmptyState·Alert `level`, Progress·Skeleton `size`, Badge `max`, `Stat.Delta tone="warning"`, `addDays`·`addMonths`·`todayISO`, SplitView `sheet="never"`, AppShell `embedded`·`--shell-height`, SearchInput 기본 이름 "검색", Calendar 기본 이름.
+- **랜딩 CSS:** `.container`, `.section`(inline-size 컨테이너), `.eyebrow`, `.hero`, `.feature-grid`·`.feature`·`.icon-tile`, `.bento`(`.bento-cell-top`), `.cta-band`, `.logo-cloud`, `.media`, 정적 `.table`, `.bg-grid`·`.bg-dots`·`.bg-glow`, `.reveal`.
+- **토큰·유틸리티:** `--color-fill`·`fill-strong`·`accent-fill`·`line-overlay`, `--text-md`(16/24)·`--text-hero|headline|lead`, `--container-*`; `text-hero|headline|lead`, `text-balance|pretty`, `max-w-6xl|7xl`, `aspect-*`, `xl:`, `list-disc|decimal`, 논리 여백 `ms-*`·`me-*`·`ps-*`·`pe-*`. Toaster 위치 `--toaster-inset-inline-start|end`·`--toaster-offset`.
+
+### 화면 다듬기
+- 라이트 페이지 배경을 밝히고(#E3E8ED → #ECEFF4) 다크 표면을 한 단계 올림(카드 대 배경 1.02 → 1.07:1), 다크 테두리 11%, 다크 배경막 72%. 반경 단계 4·6·8·12, 패널 간격 8px.
+- 회색 채움을 반투명 fill로: secondary·비활성 버튼, neutral 배지, Kbd, 아바타, 현재 페이지가 페이지 배경에서 사라지던 것.
+- 읽기 전용과 비활성 필드 구분, 필드 라벨 본문색, 터치 화면에서 입력 16px(iOS 확대 방지)·누름 영역 40px.
+- Palette·Combobox 키보드 하이라이트는 부드러운 채움이고 첫 키 이후에만. CodeBlock 기본 색이 차분해짐(키워드 빨강 → 강조색, 두 테마 4.5:1 이상). 다크 `.cta-band-accent` 톤 다운.
+
 ### 고친 것
+- **DataTable 셀 탐색:** 칸 안의 Menu·Select와 충돌하던 것(Esc로 메뉴가 안 닫힘), Firefox에서 표 틀이 Tab 정거장이 되던 것, 체크박스 모양·행 구분선.
+- **Toaster:** 스와이프 리스너 누수, 언마운트 뒤 멈춤, 숨은 탭에서 시간이 흐르던 것(`visibilitychange`).
+- **Tooltip:** 모달 Dialog 안에서 말풍선 위에 머물 수 없던 것(WCAG 1.4.13), 제어 `open`이 숨은 뒤 다시 뜨지 않던 것.
+- **입력:** SearchInput·NumberInput 읽기 전용에서 값이 바뀌던 것, Nav.Search·SearchInput이 `defaultPrevented`를 무시하던 것.
+- **접근성:** Select·Listbox 옵션 이름이 보이는 글자보다 좁던 것, Stepper 버튼 이름(WCAG 2.5.3), 다크 팔레트 키캡 대비.
+- **모션:** 페이지를 열 때 AnimatedNumber 자리·Stepper 체크·TagInput·Combobox 칩이 모두 튀어 들어오던 것(새로 생긴 것에만), 팔레트 하이라이트가 미끄러지지 않던 것, Firefox에서 Progress·Meter 원형 고리가 늘 가득 차던 것(숫자 calc), CodeBlock을 Firefox에서 골라 복사하면 줄바꿈이 빠지던 것.
+- **그 밖:** Menu 하위 메뉴에 준 `id`가 연결을 끊던 것, Listbox에 준 `onClick`이 고르기를 막던 것, OTP 칸 찌그러짐, Card.Header 겹침, 비활성 칩의 ×, 달력 제목 간격, FormSection이 섹션 폭으로 쌓임, `--savebar-space` 충돌, 고정 그룹 머리글 위 틈, Toolbar 클릭 정거장(WebKit), 좁은 틀의 SplitView.
 - **패널 배치:** 닫힌 패널을 잴 때 주인이 정한 인라인 폭을 잃어, 오른쪽 가장자리로 맞추는 배치(RTL start, LTR end)가 그 차이만큼 어긋나던 것.
 - **DataTable:** 접히는 행을 지우는 대비 타이머가 멈춘 애니메이션의 행을 지우지 않음.
+
+### 사이트·시험
+- 탐색 사이트(`npm run site`): 랜딩 홈(TopNav·히어로·실제 동작하는 미니 앱·벤토·코드·CTA·Footer)과 모든 컴포넌트 페이지, 새 기능 반영.
+- `scripts/ci-visual.sh`: CI에서 사이트·플레이그라운드 전 페이지를 데스크톱·폰, 라이트·다크로 찍어 내려받음(열린 오버레이·애니메이션 프레임 포함).
 
 ### CI
 - `scripts/ci-e2e.sh --full <spec>`: 새로 만들거나 바꾼 spec만 WebKit·Firefox에서도 전부 돌림. 작업이 러너 한 번에 다 들어가 전체 실행이 25분 남짓에서 12분으로. apt 설치는 dpkg fsync·문서를 빼서 빠르게.
