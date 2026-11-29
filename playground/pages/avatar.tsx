@@ -114,6 +114,17 @@ export default function AvatarPage() {
           <span className="inline-flex items-center gap-2 text-sm text-text-hint"><Spinner size="sm" label="일정 동기화 중" /> 일정 동기화 중…</span>
         </div>
       </section>
+
+      <section className="grid gap-4" aria-labelledby="sizes-h">
+        <h2 id="sizes-h" className="text-title font-semibold">크기 맞추기</h2>
+        <div className="flex flex-wrap items-center gap-4" data-testid="skeleton-sizes">
+          {(["sm", "md", "lg", "xl"] as const).map((s) => <Skeleton key={s} variant="circle" size={s} data-size={s} />)}
+          <Skeleton variant="rect" size="lg" data-size="rect-lg" />
+        </div>
+        <div className="flex flex-wrap items-center gap-4" data-testid="ring-sizes">
+          {(["sm", "md", "lg"] as const).map((s) => <Progress key={s} variant="circle" value={60} size={s} label={`내보내기 ${s}`} data-size={s} />)}
+        </div>
+      </section>
     </div>
   );
 }

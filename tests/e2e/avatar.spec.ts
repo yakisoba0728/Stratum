@@ -145,3 +145,21 @@ test("reduced motion: spinner and ring keep turning, slower; the indeterminate b
     expect(Math.min(...opacities)).toBeGreaterThan(0.2);
   }
 });
+
+test("sizes: skeleton squares match the avatar sizes, rings match the spinner sizes", async ({ page }) => {
+  const side = (sel: string) => page.locator(sel).evaluate((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+  for (const [s, px] of [["sm", 24], ["md", 32], ["lg", 40], ["xl", 56]] as const) {
+    expect(await side(`[data-testid="skeleton-sizes"] [data-size="${s}"]`)).toEqual([px, px]);
+  }
+  expect(await side('[data-testid="skeleton-sizes"] [data-size="rect-lg"]')).toEqual([40, 40]);
+  for (const [s, spin] of [["sm", "spinner-sm"], ["md", null], ["lg", "spinner-lg"]] as const) {
+    const want = await page.evaluate((cls) => {
+      const el = document.body.appendChild(document.createElement("span"));
+      el.className = cls ? `spinner ${cls}` : "spinner";
+      const w = Math.round(el.getBoundingClientRect().width);
+      el.remove();
+      return w;
+    }, spin);
+    expect(await side(`[data-testid="ring-sizes"] [data-size="${s}"]`)).toEqual([want, want]);
+  }
+});

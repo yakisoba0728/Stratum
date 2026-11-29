@@ -9,10 +9,12 @@ export interface ProgressProps extends ComponentProps<"div"> {
   variant?: "linear" | "circle";
   /** Accessible name, unless aria-label or aria-labelledby is given. */
   label?: string;
+  /** The ring's size, as Spinner's: sm 16px, md 18px, lg 24px (default, as before). Linear bars ignore it. */
+  size?: "sm" | "md" | "lg";
 }
 
 /** A progress bar or ring (role progressbar). The fill eases to each new value; indeterminate sweeps instead. */
-export function Progress({ value, max: maxProp = 100, variant = "linear", label = "진행률", className, style, children, ...rest }: ProgressProps) {
+export function Progress({ value, max: maxProp = 100, variant = "linear", label = "진행률", size, className, style, children, ...rest }: ProgressProps) {
   // As <progress>: a max that isn't above 0 counts as 1 (so 0 of 0 is empty, anything more is complete, never NaN).
   const max = maxProp > 0 && Number.isFinite(maxProp) ? maxProp : 1;
   const known = value !== undefined && value !== null && !Number.isNaN(value);
@@ -25,7 +27,7 @@ export function Progress({ value, max: maxProp = 100, variant = "linear", label 
       aria-valuemax={max}
       aria-valuenow={known ? Math.min(max, Math.max(0, value)) : undefined}
       data-state={known ? (ratio === 1 ? "complete" : "loading") : "indeterminate"}
-      className={cx(variant === "circle" ? "progress-circle" : "progress", className)}
+      className={cx(variant === "circle" ? "progress-circle" : "progress", variant === "circle" && size && size !== "lg" && `progress-circle-${size}`, className)}
       style={{ "--progress": ratio, ...style } as CSSProperties}
       {...rest}
     >

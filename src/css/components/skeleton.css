@@ -9,6 +9,14 @@
 .skeleton-rect, .skeleton-circle { height: auto; min-height: 1em; margin-block: 0; }
 .skeleton-rect { border-radius: var(--radius-md); }
 .skeleton-circle { flex: none; width: 2em; aspect-ratio: 1; border-radius: 50%; }
+/* Avatar sizes (avatar.css): a square placeholder for an avatar or icon tile. */
+.skeleton-sm { --skeleton-size: 24px; }
+.skeleton-md { --skeleton-size: 32px; }
+.skeleton-lg { --skeleton-size: 40px; }
+.skeleton-xl { --skeleton-size: 56px; }
+.skeleton:is(.skeleton-rect, .skeleton-circle):is(.skeleton-sm, .skeleton-md, .skeleton-lg, .skeleton-xl) {
+  flex: none; width: var(--skeleton-size); height: var(--skeleton-size); min-height: 0;
+}
 @keyframes skeleton-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

@@ -7,8 +7,15 @@ export interface BadgeProps extends ComponentProps<"span"> {
   dot?: boolean;
   /** Count style: a compact pill with tabular numbers ("12", "99+"). */
   count?: boolean;
+  /** With a number as the children: above it, shows "{max}+" ("99+" for 99). */
+  max?: number;
 }
 
-export function Badge({ tone = "neutral", dot, count, className, ...rest }: BadgeProps) {
-  return <span className={cx("badge", tone !== "neutral" && `badge-${tone}`, dot && "badge-dot", count && "badge-count", className)} {...rest} />;
+export function Badge({ tone = "neutral", dot, count, max, className, children, ...rest }: BadgeProps) {
+  const capped = max !== undefined && typeof children === "number" && children > max;
+  return (
+    <span className={cx("badge", tone !== "neutral" && `badge-${tone}`, dot && "badge-dot", count && "badge-count", className)} {...rest}>
+      {capped ? `${max}+` : children}
+    </span>
+  );
 }

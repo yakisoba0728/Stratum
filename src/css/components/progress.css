@@ -30,6 +30,9 @@
 }
 
 .progress-circle { display: inline-block; flex: none; width: var(--progress-size, var(--icon-lg)); height: var(--progress-size, var(--icon-lg)); vertical-align: middle; }
+/* Spinner's sizes: sm 16px, md 18px; lg (24px) is the default. */
+.progress-circle-sm { --progress-size: var(--icon-sm); }
+.progress-circle-md { --progress-size: var(--icon); }
 .progress-circle > svg { display: block; width: 100%; height: 100%; rotate: -90deg; fill: none; stroke-width: 2.5; }
 .progress-circle-track { stroke: var(--progress-track); }
 /* 62.832 = the ring's circumference (r = 10). */

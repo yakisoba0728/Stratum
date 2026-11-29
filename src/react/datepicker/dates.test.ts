@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { addDays, addMonths, fromISODate, lastOfMonth, monthGrid, parseISODate, toISODate, weekStart } from "./dates.js";
+import * as datepicker from "./index.js";
 
 // Node applies a new process.env.TZ at once. Each case first checks the zone really switched, so it can't pass vacuously.
 const original = process.env.TZ;
@@ -102,5 +103,16 @@ describe("week start", () => {
     // November 2026 starts on a Sunday.
     expect(monthGrid("2026-11-01", 0)[0]![0]).toBe("2026-11-01");
     expect(monthGrid("2026-11-01", 1)[0]).toEqual(["", "", "", "", "", "", "2026-11-01"]);
+  });
+});
+
+describe("exported date helpers", () => {
+  it("addDays, addMonths and todayISO come from the package, day strings in and out", () => {
+    expect(datepicker.addDays("2026-02-27", 2)).toBe("2026-03-01");
+    expect(datepicker.addDays("2026-01-01", -1)).toBe("2025-12-31");
+    expect(datepicker.addMonths("2026-01-31", 1)).toBe("2026-02-28");
+    expect(datepicker.addMonths("2026-03-15", -14)).toBe("2025-01-15");
+    expect(datepicker.todayISO()).toBe(toISODate(new Date()));
+    expect(datepicker.parseISODate(datepicker.todayISO())).toBe(datepicker.todayISO());
   });
 });

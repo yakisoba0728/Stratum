@@ -11,4 +11,19 @@ describe("Badge", () => {
     expect(screen.getByTestId("b")).toHaveAttribute("title", "결제 완료");
     expect(screen.getByTestId("c")).toHaveClass("badge-accent", "badge-count");
   });
+
+  it("max caps a number: 99+ above it, the number itself at or below it; text is left alone", () => {
+    render(
+      <>
+        <Badge data-testid="over" count max={99}>{120}</Badge>
+        <Badge data-testid="at" count max={99}>{99}</Badge>
+        <Badge data-testid="nine" count max={9}>{10}</Badge>
+        <Badge data-testid="text" max={9}>새 소식</Badge>
+      </>,
+    );
+    expect(screen.getByTestId("over")).toHaveTextContent(/^99\+$/);
+    expect(screen.getByTestId("at")).toHaveTextContent(/^99$/);
+    expect(screen.getByTestId("nine")).toHaveTextContent(/^9\+$/);
+    expect(screen.getByTestId("text")).toHaveTextContent("새 소식");
+  });
 });

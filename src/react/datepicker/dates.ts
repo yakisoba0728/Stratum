@@ -46,7 +46,8 @@ export const monthOf = (iso: string) => iso.slice(0, 7);
 export const firstOfMonth = (iso: string) => `${monthOf(iso)}-01`;
 export const lastOfMonth = (iso: string) => addDays(addMonths(firstOfMonth(iso), 1), -1);
 
-/** Today in local time. */
+/** Today in local time, "YYYY-MM-DD" (exported as `todayISO`). Only meaningful in the browser: a server may be in another
+ *  time zone. */
 export const today = () => toISODate(new Date());
 
 /** Keeps a day within min/max (either may be empty). */

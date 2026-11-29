@@ -50,4 +50,28 @@ describe("Progress", () => {
     expect(container.querySelector(".skeleton")).toHaveAttribute("aria-hidden", "true");
     expect(container.querySelector(".skeleton")).toHaveClass("skeleton-circle");
   });
+
+  it("a ring takes Spinner's sizes (lg, 24px, by default); a bar ignores size", () => {
+    render(
+      <>
+        <Progress variant="circle" value={40} size="sm" label="a" />
+        <Progress variant="circle" value={40} size="md" label="b" />
+        <Progress variant="circle" value={40} label="c" />
+        <Progress variant="circle" value={40} size="lg" label="d" />
+        <Progress value={40} size="sm" label="e" />
+      </>,
+    );
+    const cls = (n: string) => screen.getByRole("progressbar", { name: n }).className;
+    expect([cls("a"), cls("b"), cls("c"), cls("d"), cls("e")]).toEqual([
+      "progress-circle progress-circle-sm", "progress-circle progress-circle-md", "progress-circle", "progress-circle", "progress",
+    ]);
+  });
+
+  it("Skeleton size: an Avatar-sized square for a circle or rect; a text line ignores it", () => {
+    const { container } = render(<><Skeleton variant="circle" size="lg" /><Skeleton variant="rect" size="sm" /><Skeleton size="xl" /></>);
+    const [c, r, t] = container.querySelectorAll(".skeleton");
+    expect(c).toHaveClass("skeleton-circle", "skeleton-lg");
+    expect(r).toHaveClass("skeleton-rect", "skeleton-sm");
+    expect(t!.className).toBe("skeleton");
+  });
 });
