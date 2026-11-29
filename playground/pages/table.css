@@ -13,3 +13,6 @@
   translate: -50% 0; opacity: 1; pointer-events: auto;
   transition-duration: var(--dur-slow); transition-timing-function: var(--ease-emph);
 }
+
+/* Cell navigation demo: the heading takes the toolbar's spare room on its trailing side, in either direction. */
+.pg-table-grow { margin-inline-end: auto; }

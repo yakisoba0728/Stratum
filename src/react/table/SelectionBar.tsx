@@ -25,7 +25,7 @@ const X = () => (
  * A bar for acting on a selection. Place it inside a positioned container (`.data-table-card`): it slides up from that
  * container's bottom edge, over a footer, and leaves faster than it came. The number rolls when it changes.
  * Actions go in as children. When the count drops to zero with focus inside (an action that cleared the selection), the
- * bar hands focus to the table in the same container (its current row, else the grid), so it doesn't fall to the page.
+ * bar hands focus to the table in the same container (its current row or cell, else the grid), so it doesn't fall to the page.
  * Move it yourself to override this (an undo button, say): the bar only acts if focus is still inside it.
  */
 export function SelectionBar({ count, label = "선택한 항목", unit = "개 선택됨", onClear, clearLabel = "선택 해제", className, children, ref, ...rest }: SelectionBarProps) {
@@ -68,7 +68,8 @@ export function SelectionBar({ count, label = "선택한 항목", unit = "개 �
       const now = document.activeElement;
       if (now && now !== document.body && !bar.contains(now)) return;
       const scope = bar.parentElement ?? document;
-      const row = scope.querySelector<HTMLElement>(".data-table-row[tabindex='0']");
+      // The table's Tab stop: its current row, or with cell navigation its active cell (or that cell's only widget).
+      const row = scope.querySelector<HTMLElement>(".data-table-row[tabindex='0'], .data-table[data-navigation='cell'] .data-table-grid [tabindex='0']");
       if (row) row.focus({ preventScroll: true });
       else focusHere(scope.querySelector<HTMLElement>(".data-table-grid"));
     });

@@ -249,7 +249,7 @@ describe("DataTable", () => {
     expect(bodyRows()[0]).toHaveAttribute("aria-selected", "true");
   });
 
-  it("builds the column template and pins sticky columns at cumulative offsets", () => {
+  it("builds the column template and pins sticky columns at cumulative leading offsets", () => {
     const cols: Column<Task>[] = [{ key: "id", header: "id", sticky: true, width: 80 }, { key: "title", header: "할 일", sticky: true }, { key: "hours", header: "시간", width: "minmax(90px, 1fr)" }];
     const { container } = render(<DataTable aria-label="할 일" columns={cols} rows={TASKS} getRowId={id} selectable density="compact" />);
     const root = container.querySelector(".data-table") as HTMLElement;
@@ -257,8 +257,9 @@ describe("DataTable", () => {
     expect(root).toHaveAttribute("data-density", "compact");
     const [check, idHead, titleHead, hoursHead] = within(screen.getAllByRole("row")[0]).getAllByRole("columnheader");
     expect(check).toHaveClass("data-table-sticky");
-    expect(idHead.style.left).toBe("calc(var(--data-table-check))");
-    expect(titleHead.style.left).toBe("calc(var(--data-table-check) + 80px)");
+    expect(idHead.style.getPropertyValue("--data-table-pin")).toBe("calc(var(--data-table-check))");
+    expect(titleHead.style.getPropertyValue("--data-table-pin")).toBe("calc(var(--data-table-check) + 80px)");
+    expect(idHead.style.left).toBe(""); // inset-inline-start in CSS, so right to left pins to the right
     expect(titleHead).toHaveClass("data-table-edge");
     expect(hoursHead).not.toHaveClass("data-table-sticky");
   });

@@ -243,6 +243,92 @@ export default function TablePage() {
       <Members />
       <Payments />
       <Files />
+      <Todos />
     </div>
+  );
+}
+
+// ---- 할 일 (셀 탐색) ---------------------------------------------------------------------------------------------------
+type Todo = { id: string; title: string; owner: string; due: number; status: "todo" | "doing" | "done"; file: string };
+const TODO_STATUS: Record<Todo["status"], [string, "neutral" | "accent" | "success"]> = { todo: ["할 일", "neutral"], doing: ["진행 중", "accent"], done: ["완료", "success"] };
+const TODO_TITLES = ["분기 보고서 초안", "결제 모듈 점검", "알림 문구 검수", "릴리스 노트 작성", "온보딩 메일 개편", "디자인 시안 리뷰", "고객 인터뷰 정리", "서버 비용 검토", "팀 워크숍 준비", "접근성 점검", "앱 아이콘 교체", "환불 정책 갱신"];
+const TODOS: Todo[] = Array.from({ length: 48 }, (_, i) => ({
+  id: `T-${101 + i}`,
+  title: i < 12 ? TODO_TITLES[i] : `${TODO_TITLES[i % 12]} ${Math.floor(i / 12) + 1}차`,
+  owner: NAMES[(i * 5) % NAMES.length],
+  due: NOW + (((i * 17) % 40) - 8) * 24 * HOUR,
+  status: (["todo", "doing", "done"] as const)[(i * 7) % 3],
+  file: `${["brief", "spec", "notes", "plan"][i % 4]}-${101 + i}.pdf`,
+}));
+
+/**
+ * keyboardNavigation="cell": one Tab stop, arrows between cells, the header reachable. The 첨부 cell's only link takes
+ * focus itself; the 작업 cell's two buttons are entered with Enter (Tab between them, Escape back).
+ */
+function Todos() {
+  const [archived, setArchived] = useState<ReadonlySet<string>>(new Set());
+  const [selected, setSelected] = useState<ReadonlySet<RowId>>(new Set());
+  const [rtl, setRtl] = useState(false);
+  const [said, setSaid] = useState("");
+  const rows = useMemo(() => TODOS.filter((t) => !archived.has(t.id)), [archived]);
+  const archive = (ids: string[]) => {
+    setArchived((a) => new Set([...a, ...ids]));
+    setSelected((s) => new Set([...s].filter((x) => !ids.includes(String(x)))));
+    setSaid(ids.length === 1 ? `‘${TODOS.find((t) => t.id === ids[0])!.title}’을 보관했습니다.` : `할 일 ${ids.length}개를 보관했습니다.`);
+  };
+  const columns: Column<Todo>[] = [
+    { key: "title", header: "제목", sortable: true, sticky: true, width: 200, cell: (t) => <span className="font-medium">{t.title}</span> },
+    { key: "owner", header: "담당자", sortable: true, width: 112 },
+    { key: "due", header: "마감일", sortable: true, width: 112, cell: (t) => day(t.due) },
+    { key: "status", header: "상태", width: 112, cell: (t) => <Badge tone={TODO_STATUS[t.status][1]}>{TODO_STATUS[t.status][0]}</Badge> },
+    {
+      key: "file", header: "첨부", width: 168,
+      cell: (t) => <a className="link" href="#table" onClick={(e) => { e.preventDefault(); setSaid(`${t.file} 파일을 엽니다.`); }}>{t.file}</a>,
+    },
+    {
+      key: "actions", header: "작업", width: 168,
+      cell: (t) => (
+        <span className="flex gap-1">
+          <Button size="sm" variant="secondary" aria-label={`${t.title} 수정`} onClick={() => setSaid(`‘${t.title}’을 수정합니다.`)}>수정</Button>
+          <Button size="sm" variant="transparent" aria-label={`${t.title} 보관`} onClick={() => archive([t.id])}>보관</Button>
+        </span>
+      ),
+    },
+  ];
+  const picked = rows.filter((t) => selected.has(t.id)).map((t) => t.id);
+  return (
+    <section className="data-table-card" aria-labelledby="todos-h" data-testid="grid" dir={rtl ? "rtl" : undefined}>
+      <div className="data-table-toolbar">
+        <h2 id="todos-h" className="pg-table-grow text-base font-semibold">할 일 (셀 탐색)</h2>
+        <Button size="sm" variant="secondary" aria-pressed={rtl} onClick={() => setRtl((v) => !v)} data-testid="grid-rtl">오른쪽에서 왼쪽</Button>
+        <Button size="sm" variant="secondary" disabled={!archived.size} onClick={() => setArchived(new Set())} data-testid="grid-restore">보관 취소</Button>
+      </div>
+      <DataTable
+        aria-labelledby="todos-h"
+        keyboardNavigation="cell"
+        style={{ maxHeight: 400 }}
+        columns={columns}
+        rows={rows}
+        getRowId={(t) => t.id}
+        selected={selected}
+        onSelectedChange={setSelected}
+        onRowAction={(t) => setSaid(`‘${t.title}’ 상세를 엽니다.`)}
+        rowLabel={(t) => t.title}
+        onKeyDown={(e) => {
+          if (e.key === "Delete" && picked.length) {
+            e.preventDefault();
+            archive(picked);
+          }
+        }}
+        empty="보관하지 않은 할 일이 없습니다."
+        data-testid="grid-table"
+      />
+      <div className="data-table-footer">
+        <span className="truncate" role="status" data-testid="grid-status">{said || "Tab으로 들어와 화살표로 칸을 옮깁니다. 작업 칸은 Enter로 들어가고 Esc로 나옵니다."}</span>
+      </div>
+      <SelectionBar count={picked.length} label="선택한 할 일" onClear={() => setSelected(new Set())} data-testid="grid-selbar">
+        <Button size="sm" variant="danger" onClick={() => archive(picked)} data-testid="grid-archive">보관</Button>
+      </SelectionBar>
+    </section>
   );
 }

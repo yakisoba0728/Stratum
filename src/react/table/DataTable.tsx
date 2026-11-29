@@ -1,9 +1,10 @@
-import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { reducedMotion } from "../internal/motion.js";
 import { useDocumentLang } from "../internal/platform.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { canAnimate, focusHere, ms, OUT, play } from "./play.js";
+import { CELL, isRtl, pageSize, reveal, stopOf, widgetsOf, WIDGETS } from "./grid.js";
 import { drop, merge, type Item } from "./rows.js";
 
 export type RowId = string | number;
@@ -27,7 +28,10 @@ export interface Column<T> {
   sort?: (a: T, b: T) => number;
   /** Grid track: px number or any track ("minmax(200px, 1fr)"). Default `minmax(120px, 1fr)`; sticky columns default 160px. */
   width?: number | string;
-  /** Pins the column to the leading edge while scrolling sideways. Use on leading columns with a fixed `width`. */
+  /**
+   * Pins the column to the leading edge (the left, or the right in a right-to-left page) while scrolling sideways. Use on
+   * leading columns with a fixed `width`.
+   */
   sticky?: boolean;
 }
 
@@ -67,6 +71,18 @@ export interface DataTableProps<T> extends Omit<ComponentProps<"div">, "children
   rowLabel?: (row: T) => string;
   selectAllLabel?: string;
   selectRowLabel?: (name: string) => string;
+  /**
+   * How the keyboard moves through the table.
+   * - `"row"` (default): Tab reaches the sort buttons, then the current row; ↑/↓/Home/End move between rows, Space
+   *   selects, Enter acts.
+   * - `"cell"`: a data grid (WAI-ARIA APG). The table is one Tab stop; arrow keys move between cells (mirrored right to
+   *   left), Home/End to the row's ends, Ctrl+Home/End to the grid's first and last cell, PageUp/PageDown by the rows in
+   *   view. Header cells are reached too: Enter or Space sorts, Space on the select-all cell selects all. Space selects
+   *   the row (Shift+Space a range from the last one toggled), Shift+↑/↓ extend the selection, Enter acts on the row.
+   *   A cell holding a single button, link or checkbox passes focus straight to it; any other widgets in a cell are
+   *   entered with Enter or F2 (Tab cycles through them) and left with Escape or F2.
+   */
+  keyboardNavigation?: "row" | "cell";
 }
 
 type Snap = { top: number; h: number; op: number; leaving: boolean };
@@ -87,6 +103,8 @@ function compareValues(collator: Intl.Collator, a: unknown, b: unknown) {
 const track = (w: number | string | undefined, sticky?: boolean) =>
   w === undefined ? (sticky ? "160px" : "minmax(120px, 1fr)") : typeof w === "number" ? `${w}px` : w;
 const CHECK = "var(--data-table-check)";
+/** The selection column's key in cell navigation (column keys are the user's strings). */
+const CHECK_KEY = "\u0000check";
 const INTERACTIVE = "a, button, input, select, textarea, label, [contenteditable]";
 /** Above this many rows (before or after a change) rows swap in place without motion: measuring and animating them all costs more than it shows. */
 const MOTION_LIMIT = 500;
@@ -99,7 +117,7 @@ export function DataTable<T>({
   columns, rows, getRowId, sort: sortProp, defaultSort = null, onSortChange, locale,
   selectable, selected: selectedProp, defaultSelected, onSelectedChange, onRowAction,
   empty = "표시할 항목이 없습니다.", loading = false, loadingRows = 6, density,
-  rowLabel, selectAllLabel = "모두 선택", selectRowLabel = (name) => `${name} 선택`,
+  rowLabel, selectAllLabel = "모두 선택", selectRowLabel = (name) => `${name} 선택`, keyboardNavigation = "row",
   className, style, onScroll, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, ref, ...rest
 }: DataTableProps<T>) {
   const [ownSort, setOwnSort] = useState(defaultSort);
@@ -140,6 +158,18 @@ export function DataTable<T>({
   const doomed = useRef<Set<RowId> | null>(null);
   const first = useRef<Map<RowId, Snap> | null>(null);
   const leaveTok = useRef(new WeakMap<Element, number>());
+  const head = useRef<HTMLDivElement>(null);
+  const nav = keyboardNavigation === "cell";
+  // Cell navigation keeps its place outside React state, so moving between cells renders nothing: the active cell (its
+  // row's id, null for the header, and its column's key), where it was last (for when its row or column goes), and the
+  // element holding tabindex="0".
+  const spot = useRef<{ row: RowId | null; col: string } | null>(null);
+  const lastAt = useRef({ ri: 0, ci: 0 });
+  const stop = useRef<HTMLElement | null>(null);
+  const rowIdOf = useRef(new WeakMap<Element, RowId>());
+  // Read while rendering, before the commit moves rows: re-inserting a focused row (a sort) drops its focus to <body>.
+  const hadFocus = useRef(false);
+  if (nav && grid.current) hadFocus.current = grid.current.contains(grid.current.ownerDocument.activeElement);
   const wasLoading = useRef(loading);
   const listPending = useRef(false);
   const staggerDue = useRef(false);
@@ -163,6 +193,18 @@ export function DataTable<T>({
         if (el) return { id: order[i].id, el };
       }
     };
+    if (nav) {
+      // The same column of the nearest row that stays, else that column's header.
+      const from = active.closest(CELL), ci = from ? [...from.parentElement!.children].indexOf(from) : lastAt.current.ci;
+      const to = pick(at + 1, 1) ?? pick(at - 1, -1);
+      const cell = (to ? to.el : head.current)?.children[ci] as HTMLElement | undefined;
+      if (!cell) return focusHere(grid.current);
+      spot.current = { row: to ? to.id : null, col: colKeys[ci] };
+      const s = stopOf(cell);
+      setStop(s);
+      s.focus({ preventScroll: true });
+      return;
+    }
     const to = interactive ? pick(at + 1, 1) ?? pick(at - 1, -1) : undefined;
     if (to) {
       setCurrent(to.id);
@@ -373,20 +415,165 @@ export function DataTable<T>({
   };
   const onRowClick = (e: MouseEvent<HTMLDivElement>, it: Item<T>) => {
     if ((e.target as Element).closest(INTERACTIVE)) return;
+    if (nav) return void onRowAction?.(it.row); // the click focused the cell
     setCurrent(it.id);
     if (interactive) e.currentTarget.focus({ preventScroll: true });
     onRowAction?.(it.row);
   };
 
-  // Grid tracks and the cumulative left offsets of the pinned columns.
+  // ---- Cell navigation ----------------------------------------------------------------------------------------------
+  // A cell is addressed by (ri, ci): ri is the index among the rows shown (-1 for the header row), ci the column's index
+  // with the selection column first.
+  const colKeys = checks ? [CHECK_KEY, ...columns.map((c) => c.key)] : columns.map((c) => c.key);
+  const indexOf = useMemo(() => new Map(nav ? live.map((it, i) => [it.id, i]) : []), [list, nav]);
+  const cellAt = (ri: number, ci: number) =>
+    (ri < 0 ? head.current : els.current.get(live[ri]?.id))?.children[ci] as HTMLElement | undefined;
+  /** Where a cell element is, or null for one that isn't navigable (a leaving row's, another table's). */
+  const whereIs = (cell: Element) => {
+    const row = cell.parentElement;
+    if (!row || cell.closest(".data-table-grid") !== grid.current) return null;
+    const ri = row === head.current ? -1 : indexOf.get(rowIdOf.current.get(row)!) ?? null;
+    return ri === null ? null : { ri, ci: [...row.children].indexOf(cell) };
+  };
+  const setStop = (el: HTMLElement) => {
+    const old = stop.current;
+    if (old && old !== el) old.tabIndex = -1;
+    if (el.tabIndex !== 0) el.tabIndex = 0;
+    stop.current = el;
+  };
+  const note = (ri: number, ci: number) => {
+    spot.current = { row: ri < 0 ? null : live[ri].id, col: colKeys[ci] };
+    lastAt.current = { ri, ci };
+  };
+  /** The active cell, or where it would be: its column by key, its row by id, else the same place, else the first row. */
+  const resolve = () => {
+    const a = spot.current;
+    const keyAt = a ? colKeys.indexOf(a.col) : 0;
+    const ci = keyAt >= 0 ? keyAt : Math.min(lastAt.current.ci, colKeys.length - 1);
+    if (loading || !live.length) return cellAt(-1, ci); // the row is remembered for when rows come back
+    const ri = !a ? 0 : a.row === null ? -1 : indexOf.get(a.row) ?? Math.min(lastAt.current.ri, live.length - 1);
+    note(ri, ci);
+    return cellAt(ri, ci);
+  };
+  const go = (ri: number, ci: number) => {
+    const cell = cellAt(Math.max(-1, Math.min(loading ? -1 : live.length - 1, ri)), Math.max(0, Math.min(colKeys.length - 1, ci)));
+    const at = cell && whereIs(cell);
+    if (!at) return;
+    note(at.ri, at.ci);
+    const s = stopOf(cell);
+    setStop(s);
+    s.focus({ preventScroll: true });
+    reveal(root.current, cell, at.ri >= 0);
+  };
+  /** Shift+↑/↓ from row `from` to row `to`: the rows from the anchor to `to` are selected; the row left, if now outside, isn't. */
+  const extend = (from: number, to: number) => {
+    if (from === to) return;
+    const next = new Set(selected);
+    let a = anchor.current !== null ? indexOf.get(anchor.current) : undefined;
+    if (a === undefined) {
+      a = from;
+      anchor.current = live[from].id;
+    }
+    const lo = Math.min(a, to), hi = Math.max(a, to);
+    for (let i = lo; i <= hi; i++) next.add(live[i].id);
+    if (from < lo || from > hi) next.delete(live[from].id);
+    setSelected(next);
+  };
+  const sortAt = (ci: number) => {
+    const c = columns[ci - (checks ? 1 : 0)];
+    if (c?.sortable) changeSort(c.key);
+  };
+  const onGridFocus = (e: FocusEvent<HTMLDivElement>) => {
+    const t = e.target as HTMLElement, cell = t.closest<HTMLElement>(CELL), at = cell && whereIs(cell);
+    if (!at) return;
+    // A click on a built-in control (sort button, selection checkbox) focuses it: the cell operates it, so the cell takes
+    // focus and arrow keys go on working. A click beside a cell's only widget: the widget is the stop.
+    if (t !== cell && t.closest(".data-table-sort, .data-table-check")) return cell.focus();
+    const s = stopOf(cell);
+    if (t === cell && s !== cell) return s.focus();
+    note(at.ri, at.ci);
+    setStop(s);
+  };
+  const onGridKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.defaultPrevented || e.altKey) return;
+    const t = e.target as HTMLElement, cell = t.closest<HTMLElement>(CELL), at = cell && whereIs(cell);
+    if (!at) return;
+    const proxy = t !== cell && stopOf(cell) === t;
+    if (t !== cell && !proxy) {
+      // Inside the cell's widgets: Escape or F2 goes back to the cell, Tab cycles through them; the rest is theirs.
+      if (e.key === "Escape" || e.key === "F2") {
+        e.preventDefault();
+        e.stopPropagation();
+        cell.focus();
+      } else if (e.key === "Tab") {
+        const ws = widgetsOf(cell), i = ws.findIndex((w) => w.contains(t));
+        e.preventDefault();
+        ws[(i + (e.shiftKey ? -1 : 1) + ws.length) % ws.length]?.focus();
+      }
+      return;
+    }
+    const { ri, ci } = at, last = live.length - 1, end = colKeys.length - 1, ctrl = e.ctrlKey || e.metaKey;
+    const step = isRtl(root.current) ? -1 : 1;
+    const page = () => pageSize(root.current, head.current, cellAt(Math.max(0, ri), 0)?.parentElement);
+    const moves: Record<string, () => [number, number]> = {
+      ArrowRight: () => [ri, ci + step], ArrowLeft: () => [ri, ci - step], ArrowDown: () => [ri + 1, ci], ArrowUp: () => [ri - 1, ci],
+      Home: () => (ctrl ? [-1, 0] : [ri, 0]), End: () => (ctrl ? [last, end] : [ri, end]),
+      PageDown: () => [Math.min(last, ri + page()), ci], PageUp: () => [ri < 0 ? -1 : Math.max(0, ri - page()), ci],
+    };
+    if (Object.hasOwn(moves, e.key)) {
+      e.preventDefault();
+      const [r, c] = moves[e.key]();
+      if (e.shiftKey && checks && ri >= 0 && (e.key === "ArrowDown" || e.key === "ArrowUp")) extend(ri, Math.max(0, Math.min(last, r)));
+      go(r, c);
+      return;
+    }
+    if (proxy) return; // Enter, Space and the rest are the widget's
+    if (e.key === " ") {
+      e.preventDefault(); // no scrolling
+      if (ri >= 0 && checks) toggle(live[ri].id, !selected.has(live[ri].id), e.shiftKey);
+      else if (ri < 0 && checks && ci === 0) {
+        if (!loading && live.length) toggleAll();
+      } else if (ri < 0) sortAt(ci);
+    } else if (e.key === "Enter" || e.key === "F2") {
+      const ws = widgetsOf(cell);
+      if (ws.length) {
+        e.preventDefault();
+        ws[0].focus();
+      } else if (e.key === "Enter" && ri < 0) {
+        e.preventDefault();
+        sortAt(ci);
+      } else if (e.key === "Enter" && onRowAction) {
+        e.preventDefault();
+        onRowAction(live[ri].row);
+      }
+    }
+  };
+  // After every commit: widgets in cells leave the Tab order, and exactly one element holds tabindex="0", the focused
+  // cell's stop or else the active one's. Focus that a commit dropped (a sort re-inserting the focused row, loading
+  // replacing the rows) goes back to it.
+  useLayoutEffect(() => {
+    const g = grid.current;
+    if (!nav || !g) return;
+    for (const w of g.querySelectorAll<HTMLElement>(WIDGETS)) if (w !== stop.current && w.getAttribute("tabindex") !== "-1") w.tabIndex = -1;
+    const doc = g.ownerDocument, focused = doc.activeElement;
+    const inside = focused && g.contains(focused) ? focused.closest<HTMLElement>(CELL) : null, at = inside && whereIs(inside);
+    if (at) note(at.ri, at.ci);
+    const cell = at ? inside : resolve();
+    if (!cell) return;
+    const s = stopOf(cell);
+    setStop(s);
+    if (!at && hadFocus.current && (!focused || focused === doc.body)) s.focus({ preventScroll: true });
+  });
+
+  // Grid tracks and the cumulative leading offsets of the pinned columns (inset-inline-start, so right to left pins right).
   const pinned = columns.some((c) => c.sticky);
   const tracks = [checks ? CHECK : null, ...columns.map((c) => track(c.width, c.sticky))].filter(Boolean).join(" ");
   const offsets: string[] = checks ? [CHECK] : [];
-  const lefts = columns.map((c) => {
+  const pins = columns.map((c) => {
     if (!c.sticky) return undefined;
-    const left = offsets.length ? `calc(${offsets.join(" + ")})` : "0px";
+    const start = offsets.length ? `calc(${offsets.join(" + ")})` : "0px";
     offsets.push(track(c.width, true));
-    return left;
+    return { "--data-table-pin": start } as CSSProperties;
   });
   const lastPinned = columns.findLastIndex((c) => c.sticky);
   const cellClass = (c: Column<T>, i: number) =>
@@ -396,9 +583,10 @@ export function DataTable<T>({
   const cellRole = interactive ? "gridcell" : "cell";
   const anySortable = columns.some((c) => c.sortable);
   const isEmpty = !loading && live.length === 0;
+  let n = 0; // rows shown so far, for aria-rowindex
 
   // Nothing inside to focus (no sort buttons, no row stop): the scroller itself takes Tab, but only when it scrolls.
-  const needsStop = !anySortable && !(interactive && !loading && live.length > 0);
+  const needsStop = !nav && !anySortable && !(interactive && !loading && live.length > 0);
   const [overflows, setOverflows] = useState(false);
   useLayoutEffect(() => {
     const el = root.current;
@@ -427,6 +615,7 @@ export function DataTable<T>({
       ref={rootRef}
       className={cx("data-table", className)}
       data-density={density}
+      data-navigation={nav ? "cell" : undefined}
       tabIndex={scrollStop ? 0 : undefined}
       role={scrollStop && (ariaLabel || ariaLabelledby) ? "group" : undefined}
       aria-label={scrollStop ? ariaLabel : undefined}
@@ -434,7 +623,7 @@ export function DataTable<T>({
       style={{ ...style, "--data-table-cols": tracks } as CSSProperties}
       onScroll={(e) => {
         const el = e.currentTarget;
-        el.toggleAttribute("data-scrolled-x", el.scrollLeft > 0);
+        el.toggleAttribute("data-scrolled-x", el.scrollLeft !== 0); // negative right to left
         el.toggleAttribute("data-scrolled-y", el.scrollTop > 0);
         onScroll?.(e);
       }}
@@ -443,24 +632,36 @@ export function DataTable<T>({
       <div
         ref={grid}
         className="data-table-grid"
-        role={interactive ? "grid" : "table"}
+        role={interactive || nav ? "grid" : "table"}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledby}
         aria-multiselectable={checks || undefined}
         aria-busy={loading || undefined}
+        aria-rowcount={nav && !loading ? live.length + 1 : undefined}
+        aria-colcount={nav ? colKeys.length : undefined}
+        onFocus={nav ? onGridFocus : undefined}
+        onKeyDown={nav ? onGridKeyDown : undefined}
       >
-        <div className="data-table-head" role="row">
+        <div ref={head} className="data-table-head" role="row" aria-rowindex={nav ? 1 : undefined}>
           {checks && (
-            <div className={checkClass} role="columnheader" style={pinned ? { left: 0 } : undefined}>
+            <div className={checkClass} role="columnheader" tabIndex={nav ? -1 : undefined} aria-colindex={nav ? 1 : undefined}>
               <label className="data-table-check">
-                <input ref={allBox} type="checkbox" aria-label={selectAllLabel} checked={all} disabled={loading || !live.length} onChange={toggleAll} />
+                <input ref={allBox} type="checkbox" tabIndex={nav ? -1 : undefined} aria-label={selectAllLabel} checked={all} disabled={loading || !live.length} onChange={toggleAll} />
               </label>
             </div>
           )}
           {columns.map((c, i) => (
-            <div key={c.key} className={cellClass(c, i)} role="columnheader" aria-sort={sort?.key === c.key && c.sortable ? sort.direction : undefined} style={c.sticky ? { left: lefts[i] } : undefined}>
+            <div
+              key={c.key}
+              className={cellClass(c, i)}
+              role="columnheader"
+              aria-sort={sort?.key === c.key && c.sortable ? sort.direction : undefined}
+              tabIndex={nav ? -1 : undefined}
+              aria-colindex={nav ? i + 1 + +checks : undefined}
+              style={pins[i]}
+            >
               {c.sortable ? (
-                <button type="button" className="data-table-sort" onClick={() => changeSort(c.key)}>
+                <button type="button" className="data-table-sort" tabIndex={nav ? -1 : undefined} onClick={() => changeSort(c.key)}>
                   <span className="data-table-text">{c.header}</span>
                   <Arrow />
                 </button>
@@ -474,9 +675,9 @@ export function DataTable<T>({
           <div className="data-table-skeleton" aria-hidden>
             {Array.from({ length: loadingRows }, (_, r) => (
               <div key={r} className="data-table-skel">
-                {checks && <div className={checkClass} style={pinned ? { left: 0 } : undefined}><span className="data-table-bone" /></div>}
+                {checks && <div className={checkClass}><span className="data-table-bone" /></div>}
                 {columns.map((c, i) => (
-                  <div key={c.key} className={cellClass(c, i)} style={c.sticky ? { left: lefts[i] } : undefined}>
+                  <div key={c.key} className={cellClass(c, i)} style={pins[i]}>
                     <span className="data-table-bone" style={{ "--w": `${40 + ((r * 37 + i * 23) % 45)}%` } as CSSProperties} />
                   </div>
                 ))}
@@ -487,12 +688,14 @@ export function DataTable<T>({
           <div ref={body} className="data-table-body" data-empty={isEmpty || undefined}>
             {list.map((it) => {
               const on = selected.has(it.id);
+              const rowIndex = it.leaving ? undefined : n++;
               return (
                 <div
                   key={it.id}
                   ref={(el) => {
                     if (!el) return;
                     els.current.set(it.id, el);
+                    rowIdOf.current.set(el, it.id);
                     return () => {
                       if (els.current.get(it.id) === el) els.current.delete(it.id);
                     };
@@ -500,18 +703,19 @@ export function DataTable<T>({
                   className="data-table-row"
                   role="row"
                   aria-selected={checks && !it.leaving ? on : undefined}
-                  aria-current={it.id === cur || undefined}
+                  aria-current={(!nav && it.id === cur) || undefined}
+                  aria-rowindex={nav && rowIndex !== undefined ? rowIndex + 2 : undefined}
                   aria-hidden={it.leaving || undefined}
                   inert={it.leaving || undefined}
                   data-leaving={it.leaving || undefined}
                   data-action={onRowAction ? "" : undefined}
-                  tabIndex={interactive && !it.leaving ? (it.id === focusId ? 0 : -1) : undefined}
+                  tabIndex={!nav && interactive && !it.leaving ? (it.id === focusId ? 0 : -1) : undefined}
                   onClick={(e) => onRowClick(e, it)}
-                  onKeyDown={(e) => onRowKeyDown(e, it)}
-                  onFocus={(e) => e.target === e.currentTarget && cur === null && setCurrent(it.id)}
+                  onKeyDown={nav ? undefined : (e) => onRowKeyDown(e, it)}
+                  onFocus={nav ? undefined : (e) => e.target === e.currentTarget && cur === null && setCurrent(it.id)}
                 >
                   {checks && (
-                    <div className={checkClass} role={cellRole} style={pinned ? { left: 0 } : undefined}>
+                    <div className={checkClass} role={nav ? "gridcell" : cellRole} tabIndex={nav ? -1 : undefined} aria-colindex={nav ? 1 : undefined}>
                       <label
                         className="data-table-check"
                         onMouseDown={(e) => {
@@ -534,7 +738,14 @@ export function DataTable<T>({
                     </div>
                   )}
                   {columns.map((c, i) => (
-                    <div key={c.key} className={cellClass(c, i)} role={cellRole} style={c.sticky ? { left: lefts[i] } : undefined}>
+                    <div
+                      key={c.key}
+                      className={cellClass(c, i)}
+                      role={nav ? "gridcell" : cellRole}
+                      tabIndex={nav ? -1 : undefined}
+                      aria-colindex={nav ? i + 1 + +checks : undefined}
+                      style={pins[i]}
+                    >
                       <span className="data-table-text">{c.cell ? c.cell(it.row) : String(valueOf(it.row, c.key) ?? "")}</span>
                     </div>
                   ))}

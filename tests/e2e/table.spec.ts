@@ -338,3 +338,231 @@ test("no axe violations: page, open selection bar, empty state, badge page @chro
   await settled(page);
   await check();
 });
+
+// ---- keyboardNavigation="cell" (the 할 일 demo) ------------------------------------------------------------------------
+// The demo has no timers of its own (archiving is immediate, no undo countdown), so nothing needs holding.
+const GRID = "[data-testid=grid-table]";
+
+/** The focused cell in the demo grid: row (0 = header) and column, the focused tag, its row's title, and the Tab stops. */
+const gridFocus = (page: Page) =>
+  page.evaluate((sel) => {
+    const g = document.querySelector(`${sel} [role=grid]`)!;
+    const cell = document.activeElement?.closest(".data-table-cell"), row = cell?.parentElement;
+    const inGrid = !!cell && g.contains(cell);
+    return {
+      inGrid,
+      r: inGrid ? [...g.querySelectorAll("[role=row]:not([data-leaving])")].indexOf(row!) : -1,
+      c: inGrid ? [...row!.children].indexOf(cell!) : -1,
+      tag: document.activeElement?.tagName,
+      title: inGrid ? row!.children[1].textContent : null,
+      stops: g.querySelectorAll("[tabindex='0']").length,
+    };
+  }, GRID);
+/** Rects of the focused cell, the scroller's client box, the header, the pinned edge cell of the same row and the bar. */
+const gridBoxes = (page: Page) =>
+  page.evaluate((sel) => {
+    const sc = document.querySelector<HTMLElement>(sel)!, b = sc.getBoundingClientRect();
+    const cell = document.activeElement!.closest(".data-table-cell")!;
+    const r = cell.getBoundingClientRect(), edge = cell.parentElement!.querySelector(".data-table-edge")!.getBoundingClientRect();
+    const head = sc.querySelector(".data-table-head")!.getBoundingClientRect(), bar = document.querySelector("[data-testid=grid-selbar]")!.getBoundingClientRect();
+    const left = b.left + sc.clientLeft;
+    return {
+      cell: { left: r.left, right: r.right, top: r.top, bottom: r.bottom }, edge: { left: edge.left, right: edge.right },
+      box: { left, right: left + sc.clientWidth, top: b.top + sc.clientTop, bottom: b.top + sc.clientTop + sc.clientHeight },
+      headBottom: head.bottom, barTop: bar.top, scrollLeft: sc.scrollLeft, scrolledX: sc.hasAttribute("data-scrolled-x"),
+    };
+  }, GRID);
+/** Tabs into the demo grid from the button before it (the one after it is disabled until something is archived). */
+const enterGrid = async (page: Page) => {
+  await page.getByTestId("grid").scrollIntoViewIfNeeded(); // all of the card in the window, so a page is the table's
+  await page.getByTestId("grid-rtl").focus();
+  await page.keyboard.press("Tab");
+};
+
+test("cell navigation: one Tab stop; arrows, Home/End, Ctrl+Home/End and PageUp/PageDown move between cells", async ({ page }) => {
+  await enterGrid(page);
+  expect(await gridFocus(page)).toMatchObject({ inGrid: true, r: 1, c: 0, stops: 1 });
+  await page.keyboard.press("Tab"); // the grid is one stop: Tab leaves it
+  expect((await gridFocus(page)).inGrid).toBe(false);
+  await page.keyboard.press("Shift+Tab");
+  expect(await gridFocus(page)).toMatchObject({ inGrid: true, r: 1, c: 0 });
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  expect(await gridFocus(page)).toMatchObject({ r: 3, c: 1, stops: 1 });
+  await page.keyboard.press("End");
+  expect(await gridFocus(page)).toMatchObject({ r: 3, c: 6, tag: "DIV" }); // two buttons: the cell holds focus
+  await page.keyboard.press("Home");
+  expect(await gridFocus(page)).toMatchObject({ r: 3, c: 0 });
+  await page.keyboard.press("Control+End");
+  expect(await gridFocus(page)).toMatchObject({ r: 48, c: 6 });
+  // The last row scrolled into view, above the scroller's bottom.
+  await expect.poll(async () => { const b = await gridBoxes(page); return b.cell.bottom <= b.box.bottom + 1 && b.cell.top >= b.headBottom - 1; }).toBe(true);
+  await page.keyboard.press("Control+Home");
+  expect(await gridFocus(page)).toMatchObject({ r: 0, c: 0 });
+  // A page is the rows in view under the header: the one PageDown lands on is in view, and the next page is beyond it.
+  await page.keyboard.press("PageDown");
+  const first = await gridFocus(page);
+  expect(first.r).toBeGreaterThan(3);
+  await expect.poll(async () => { const b = await gridBoxes(page); return b.cell.bottom <= b.box.bottom + 1 && b.cell.top >= b.headBottom - 1; }).toBe(true);
+  await page.keyboard.press("PageDown");
+  const second = await gridFocus(page);
+  expect(second.r - first.r).toBe(first.r);
+  await page.keyboard.press("PageUp");
+  expect((await gridFocus(page)).r).toBe(first.r);
+  expect((await gridFocus(page)).stops).toBe(1);
+});
+
+test("cell navigation: Enter or Space on a header sorts; Space selects, Shift+↓ extends; a link takes focus, buttons are entered", async ({ page }) => {
+  await enterGrid(page);
+  const header = page.locator(`${GRID} [role=columnheader]`).nth(1);
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowRight");
+  expect(await gridFocus(page)).toMatchObject({ r: 0, c: 1 });
+  await page.keyboard.press("Enter");
+  await expect(header).toHaveAttribute("aria-sort", "ascending");
+  await page.keyboard.press("Space");
+  await expect(header).toHaveAttribute("aria-sort", "descending");
+  expect(await gridFocus(page)).toMatchObject({ r: 0, c: 1 }); // still on the header
+  await settled(page);
+
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Shift+ArrowDown");
+  await page.keyboard.press("Shift+ArrowDown");
+  const rows = page.locator(`${GRID} .data-table-row`);
+  expect((await rows.evaluateAll((els) => els.map((e) => e.getAttribute("aria-selected")))).slice(0, 4)).toEqual(["true", "true", "true", "false"]);
+  await expect(page.getByTestId("grid-selbar")).toContainText("3개 선택됨");
+  await page.keyboard.press("Shift+ArrowUp");
+  expect((await rows.evaluateAll((els) => els.map((e) => e.getAttribute("aria-selected")))).slice(0, 4)).toEqual(["true", "true", "false", "false"]);
+
+  // 첨부: its only widget, a link, takes focus; Enter is the link's.
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+  expect(await gridFocus(page)).toMatchObject({ r: 2, c: 5, tag: "A", stops: 1 });
+  const file = await page.evaluate(() => document.activeElement!.textContent);
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("grid-status")).toHaveText(`${file} 파일을 엽니다.`);
+  // 작업: two buttons. Enter goes in, Tab cycles them, Escape comes back out.
+  await page.keyboard.press("ArrowRight");
+  expect(await gridFocus(page)).toMatchObject({ c: 6, tag: "DIV" });
+  await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => document.activeElement!.textContent)).toBe("수정");
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.activeElement!.textContent)).toBe("보관");
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.activeElement!.textContent)).toBe("수정");
+  await page.keyboard.press("Enter");
+  const { title } = await gridFocus(page);
+  await expect(page.getByTestId("grid-status")).toHaveText(`‘${title}’을 수정합니다.`);
+  await page.keyboard.press("Escape");
+  expect(await gridFocus(page)).toMatchObject({ r: 2, c: 6, tag: "DIV", stops: 1 });
+  // Enter on a plain cell acts on the row.
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("grid-status")).toHaveText(`‘${title}’ 상세를 엽니다.`);
+});
+
+test("cell navigation: focus stays on its cell through a sort and falls to the nearest row when its row is archived", async ({ page }) => {
+  await enterGrid(page);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  const before = await gridFocus(page);
+  expect(before).toMatchObject({ r: 3, c: 2 });
+  // Sort from outside the grid (a click() doesn't move focus): the focused row is re-inserted elsewhere.
+  await page.evaluate((sel) => document.querySelector<HTMLButtonElement>(`${sel} [role=columnheader]:nth-child(3) button`)!.click(), GRID);
+  await settled(page);
+  const sorted = await gridFocus(page);
+  expect(sorted).toMatchObject({ inGrid: true, c: 2, title: before.title, stops: 1 });
+  expect(sorted.r).not.toBe(3);
+  // Archive the focused row (Space, then Delete): the next row takes focus in the same column.
+  const titles = await page.locator(`${GRID} .data-table-row`).evaluateAll((els) => els.map((e) => e.children[1].textContent));
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Delete");
+  await settled(page);
+  expect(await gridFocus(page)).toMatchObject({ inGrid: true, r: sorted.r, c: 2, title: titles[sorted.r], stops: 1 });
+  // The last row hands focus to the one before it; a button that archives its own row hands it on too.
+  await page.keyboard.press("Control+End");
+  const last = await gridFocus(page);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.activeElement!.textContent)).toBe("보관");
+  await page.keyboard.press("Enter");
+  await settled(page);
+  expect(await gridFocus(page)).toMatchObject({ inGrid: true, r: last.r - 1, c: 6, tag: "DIV" });
+  await expect(page.getByTestId("grid-status")).toHaveText(`‘${last.title}’을 보관했습니다.`);
+});
+
+test("cell navigation: the focused cell scrolls clear of the pinned column and the selection bar", async ({ page }) => {
+  await page.setViewportSize({ width: 720, height: 844 }); // one column of playground, the table scrolling sideways
+  await enterGrid(page);
+  await page.keyboard.press("Space"); // the selection bar comes up
+  await page.keyboard.press("End");
+  let b = await gridBoxes(page);
+  expect(b.scrollLeft).toBeGreaterThan(0);
+  expect(b.cell.right).toBeLessThanOrEqual(b.box.right + 1);
+  // Back toward the start: each cell comes out from under the pinned 제목 column.
+  for (const c of [5, 4, 3, 2]) {
+    await page.keyboard.press("ArrowLeft");
+    b = await gridBoxes(page);
+    expect((await gridFocus(page)).c).toBe(c);
+    expect(b.cell.left, `column ${c}`).toBeGreaterThanOrEqual(b.edge.right - 1);
+    expect(b.cell.right, `column ${c}`).toBeLessThanOrEqual(b.box.right + 1);
+  }
+  await settled(page);
+  for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowDown");
+  await expect.poll(async () => { const x = await gridBoxes(page); return x.cell.bottom <= Math.min(x.box.bottom, x.barTop) + 1; }).toBe(true);
+});
+
+test("cell navigation right to left: pins to the right, mirrors arrows and the pinned edge's shadow", async ({ page }) => {
+  await page.setViewportSize({ width: 720, height: 844 }); // one column of playground, the table scrolling sideways
+  await page.locator(GRID).scrollIntoViewIfNeeded();
+  await page.getByTestId("grid-rtl").click();
+  await enterGrid(page);
+  await page.keyboard.press("ArrowLeft"); // the next column, to the left
+  expect(await gridFocus(page)).toMatchObject({ r: 1, c: 1 });
+  let b = await gridBoxes(page);
+  // The check column is the rightmost; 제목 is pinned beside it.
+  const check = await page.locator(`${GRID} .data-table-row`).first().locator(".data-table-checkcell").boundingBox();
+  expect(Math.abs(check!.x + check!.width - b.box.right)).toBeLessThan(1);
+  expect(b.cell.right).toBeLessThanOrEqual(check!.x + 1);
+  await page.keyboard.press("End");
+  b = await gridBoxes(page);
+  expect(b.scrollLeft).toBeLessThan(0);
+  await expect.poll(async () => (await gridBoxes(page)).scrolledX).toBe(true); // set from the scroll event
+  expect(b.cell.left).toBeGreaterThanOrEqual(b.box.left - 1);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  b = await gridBoxes(page);
+  expect((await gridFocus(page)).c).toBe(4);
+  expect(b.cell.right).toBeLessThanOrEqual(b.edge.left + 1); // clear of the pinned column, on its left
+  await settled(page);
+  const shadow = await page.locator(`${GRID} .data-table-row .data-table-edge`).first().evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(shadow).toMatch(/(^|\s)-8px 0px 12px -8px/);
+  expect(shadow).toMatch(/(^|\s)1px 0px 0px 0px inset/); // the hairline on its left side
+});
+
+test("no axe violations in cell navigation: focused cell, a cell's widgets, selection bar, right to left, dark @chromium", async ({ page }) => {
+  const check = async () => {
+    const r = await new AxeBuilder({ page }).include("[data-testid=grid]").analyze();
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+  };
+  await page.locator(GRID).scrollIntoViewIfNeeded();
+  await check();
+  await enterGrid(page);
+  await page.keyboard.press("Space");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await settled(page);
+  await check();
+  await page.keyboard.press("Escape");
+  await page.getByTestId("grid-rtl").click();
+  await settled(page);
+  await check();
+  await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+  await settled(page);
+  await check();
+});
