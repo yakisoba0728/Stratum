@@ -1,0 +1,44 @@
+/* .table: a plain, static <table> (a comparison, a props list, a price sheet). Not the DataTable (table.css): no sorting
+   or selection, just the native table with hairlines between rows, the header in the hint colour and cells aligned to
+   the start edge. Options: .table-zebra (alternate rows tinted), .table-hover (the row under the pointer tinted),
+   .table-compact (tighter cells). A cell with .table-num lines numbers up on the end edge.
+   Wide tables: wrap in .table-wrap (a framed horizontal scroller; give it tabindex="0", role="region" and a name so the
+   keyboard can scroll it). */
+.table {
+  --table-pad-y: 10px;
+  --table-pad-x: 12px;
+  width: 100%; border-collapse: collapse; border-spacing: 0;
+  font-size: var(--text-base); line-height: var(--text-base--line-height); color: var(--color-text);
+}
+.table :is(th, td) {
+  padding: var(--table-pad-y) var(--table-pad-x); border-block-end: 1px solid var(--color-line);
+  text-align: start; vertical-align: top;
+}
+.table thead th {
+  vertical-align: bottom; border-block-end-color: color-mix(in srgb, var(--color-text), transparent 84%);
+  font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 600; color: var(--color-text-hint);
+}
+.table tbody th { font-weight: 500; }
+.table > :is(tbody, tfoot):last-child > tr:last-child > :is(th, td) { border-block-end: 0; }
+.table tfoot :is(th, td) { font-weight: 600; }
+.table caption { caption-side: top; padding-block-end: 8px; text-align: start; font-size: var(--text-sm); color: var(--color-text-hint); }
+.table :is(th, td).table-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.table-compact { --table-pad-y: 6px; --table-pad-x: 8px; font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+.table-zebra > tbody > tr:nth-child(even) { background: var(--color-surface-1); }
+.table-hover > tbody > tr { transition: background-color var(--dur-fast) var(--ease-out); }
+.table-hover > tbody > tr:hover { background: var(--color-hover); }
+
+.table-wrap {
+  overflow-x: auto; overscroll-behavior-x: contain;
+  border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-surface);
+}
+.table-wrap:focus-visible { outline-offset: -2px; }
+.table-wrap > .table :is(th, td):first-child { padding-inline-start: calc(var(--table-pad-x) + 4px); }
+.table-wrap > .table :is(th, td):last-child { padding-inline-end: calc(var(--table-pad-x) + 4px); }
+
+/* Forced colours (Windows High Contrast): the hairlines are forced to the text colour by themselves; the zebra and hover
+   tints are fills that would vanish, so the hovered row takes the highlight colour's edge instead. */
+@media (forced-colors: active) {
+  .table-hover > tbody > tr:hover > :is(th, td) { border-block-end-color: Highlight; }
+  .table-wrap { border-color: CanvasText; }
+}

@@ -1,0 +1,292 @@
+/* Landing-page building blocks: layout (.container, .section), type (.eyebrow), blocks (.hero, .feature-grid, .bento,
+   .cta-band, .logo-cloud, .media), decorative backgrounds (.bg-grid, .bg-dots, .bg-glow) and reveal-on-scroll (.reveal).
+   Plain CSS: no JS needed for any of it except the reveal, which only animates once a script arms it (progressive
+   enhancement: without JS, or before it runs, everything is visible). Logical properties throughout, so it mirrors in RTL. */
+
+/* ---------- layout ---------- */
+/* .container: centred, a maximum content width plus responsive inline gutters (16px, 24px from 640px, 32px from 1024px).
+   Width: .container-sm|md|lg|full, or set --container-w on the element. */
+.container {
+  --container-w: var(--container);
+  --container-gutter: 16px;
+  width: 100%;
+  max-width: calc(var(--container-w) + var(--container-gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--container-gutter);
+}
+.container-sm { --container-w: var(--container-sm); }
+.container-md { --container-w: var(--container-md); }
+.container-lg { --container-w: var(--container-lg); }
+.container-full { --container-w: 100%; }
+@media (min-width: 640px) { .container { --container-gutter: 24px; } }
+@media (min-width: 1024px) { .container { --container-gutter: 32px; } }
+
+/* .section: vertical rhythm between page bands (56→96px, sm 32→56px, lg 72→144px), growing with the viewport.
+   .section-header (> .eyebrow + .section-title + .section-description) heads a band, centred or (.section-header-start)
+   on the start edge. */
+.section { --section-y: clamp(56px, 32px + 5vw, 96px); padding-block: var(--section-y); }
+.section-sm { --section-y: clamp(32px, 20px + 3vw, 56px); }
+.section-lg { --section-y: clamp(72px, 40px + 8vw, 144px); }
+.section-header {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  max-width: var(--container-sm); margin-inline: auto; margin-block-end: clamp(32px, 16px + 3vw, 56px);
+  text-align: center;
+}
+.section-header-start { align-items: flex-start; margin-inline: 0; text-align: start; }
+.section-title {
+  margin: 0; font-size: var(--text-headline); line-height: var(--text-headline--line-height); letter-spacing: var(--text-headline--tracking);
+  font-weight: 700; text-wrap: balance;
+}
+.section-description { margin: 0; font-size: var(--text-lead); line-height: var(--text-lead--line-height); color: var(--color-text-hint); text-wrap: pretty; }
+
+/* ---------- type ---------- */
+/* .eyebrow: the small accent label over a heading. Upper case for Latin text (Korean has no case), wide tracking.
+   .eyebrow-pill puts it on a soft accent pill ("새 기능 · 0.4"). An <svg> inside is 16px. */
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 6px; margin: 0;
+  font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-accent);
+}
+.eyebrow > svg { flex: none; width: var(--icon-sm); height: var(--icon-sm); }
+.eyebrow-pill { padding: 3px 12px; border-radius: 9999px; background: var(--color-accent-soft); letter-spacing: 0.02em; }
+a.eyebrow { text-decoration: none; }
+a.eyebrow-pill { transition: background-color var(--dur) var(--ease-out); }
+a.eyebrow-pill:hover { background: color-mix(in srgb, var(--color-accent-soft), var(--color-accent) 10%); }
+
+/* ---------- hero ---------- */
+/* .hero > .hero-content (> .eyebrow + .hero-title + .hero-lead + .hero-actions) + .hero-media.
+   Centred by default: everything stacks on the centre line, the media under the text. .hero-split: text on the start
+   side and media on the end side from 1024px, stacked (text first) below that. */
+.hero {
+  --hero-y: clamp(56px, 32px + 6vw, 112px);
+  display: grid; justify-items: center; align-items: center; gap: clamp(40px, 24px + 4vw, 64px);
+  padding-block: var(--hero-y); text-align: center;
+}
+.hero-content { display: flex; flex-direction: column; align-items: center; min-width: 0; max-width: 48rem; }
+.hero-title {
+  margin: 0; font-size: var(--text-hero); line-height: var(--text-hero--line-height); letter-spacing: var(--text-hero--tracking);
+  font-weight: 700; text-wrap: balance;
+}
+.hero-content > .eyebrow { margin-block-end: 16px; }
+.hero-lead {
+  max-width: 40rem; margin: 20px 0 0;
+  font-size: var(--text-lead); line-height: var(--text-lead--line-height); color: var(--color-text-hint); text-wrap: pretty;
+}
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-block-start: 32px; }
+.hero-media { width: 100%; min-width: 0; }
+.hero-split { justify-items: stretch; text-align: start; }
+.hero-split .hero-content { align-items: flex-start; }
+.hero-split .hero-actions { justify-content: flex-start; }
+@media (min-width: 1024px) {
+  .hero-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+/* Phone: the actions take the full width, primary first, so each is an easy target. */
+@media (max-width: 639.98px) {
+  .hero-actions { flex-direction: column; align-self: stretch; }
+  .hero-split .hero-content { align-items: stretch; }
+}
+
+/* ---------- features ---------- */
+/* .feature-grid > .feature (> .icon-tile + .feature-title + .feature-description). Fills as many columns as fit
+   (at least --feature-min, 240px, wide); .feature-grid-2|3|4 fix the count (1 column on a phone, 2 from 640px, the
+   count from 1024px). .feature-card draws each feature as a card. */
+.feature-grid {
+  --feature-min: 240px;
+  display: grid; gap: 40px 32px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--feature-min)), 1fr));
+}
+.feature-grid:is(.feature-grid-2, .feature-grid-3, .feature-grid-4) { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) {
+  .feature-grid:is(.feature-grid-2, .feature-grid-3, .feature-grid-4) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .feature-grid.feature-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .feature-grid.feature-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.feature { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.feature > .icon-tile { margin-block-end: 8px; }
+.feature-title { margin: 0; font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 600; text-wrap: balance; }
+.feature-description { margin: 0; color: var(--color-text-hint); text-wrap: pretty; }
+.feature-card { padding: 24px; border: 1px solid var(--color-line); border-radius: calc(var(--radius-lg) * 1.5); background: var(--color-surface); }
+
+/* .icon-tile: a rounded accent square that sizes the <svg> inside to half its side. 40px; .icon-tile-sm 32px,
+   .icon-tile-lg 48px; .icon-tile-solid fills it with the accent. */
+.icon-tile {
+  --icon-tile: 40px;
+  display: inline-grid; place-items: center; flex: none;
+  width: var(--icon-tile); height: var(--icon-tile);
+  border-radius: var(--radius-lg); background: var(--color-accent-soft); color: var(--color-accent);
+}
+.icon-tile > svg { width: calc(var(--icon-tile) / 2); height: calc(var(--icon-tile) / 2); }
+.icon-tile-sm { --icon-tile: 32px; border-radius: var(--radius-md); }
+.icon-tile-lg { --icon-tile: 48px; }
+.icon-tile-solid { background: var(--color-accent); color: var(--color-accent-text); }
+
+/* ---------- bento ---------- */
+/* .bento > .bento-cell: a grid of cards of different sizes. 1 column on a phone, 2 from 640px, 4 (or .bento-3: 3) from
+   1024px; rows at least --bento-row (200px) tall. Spans: .bento-wide (2 columns), .bento-tall (2 rows), .bento-lg (both);
+   they only apply where there is room for them. Dense packing fills the holes the spans leave.
+   A cell: .bento-cell-title, .bento-cell-description, and .bento-cell-media pushed to the bottom. */
+.bento {
+  --bento-row: 200px;
+  --bento-cols: 4;
+  display: grid; gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(var(--bento-row), auto);
+  grid-auto-flow: row dense;
+}
+.bento-3 { --bento-cols: 3; }
+@media (min-width: 640px) {
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bento > :is(.bento-wide, .bento-lg) { grid-column: span 2; }
+  .bento > :is(.bento-tall, .bento-lg) { grid-row: span 2; }
+}
+@media (min-width: 1024px) {
+  .bento { grid-template-columns: repeat(var(--bento-cols), minmax(0, 1fr)); }
+}
+.bento-cell {
+  position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: hidden;
+  padding: 24px; border: 1px solid var(--color-line); border-radius: calc(var(--radius-lg) * 1.5);
+  background: var(--color-surface);
+}
+.bento-cell-title { margin: 0; font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 600; text-wrap: balance; }
+.bento-cell-description { margin: 0; color: var(--color-text-hint); text-wrap: pretty; }
+.bento-cell-media { margin-block-start: auto; padding-block-start: 16px; min-height: 0; }
+.bento-cell-accent { background: var(--color-accent-soft); border-color: transparent; }
+
+/* ---------- call to action ---------- */
+/* .cta-band (> .cta-band-content (> .cta-band-title + .cta-band-description) + .cta-band-actions): a closing band on a soft
+   accent wash. Centred; .cta-band-split puts the actions beside the text from 768px. .cta-band-accent fills it with the
+   accent: the text and buttons turn to the accent's own text colour (a primary button becomes the inverse pill). */
+.cta-band {
+  display: grid; justify-items: center; align-items: center; gap: 24px 40px;
+  padding: clamp(32px, 16px + 4vw, 64px) clamp(24px, 8px + 4vw, 64px);
+  border: 1px solid color-mix(in srgb, var(--color-accent), transparent 82%);
+  border-radius: calc(var(--radius-lg) * 2);
+  background: linear-gradient(160deg, var(--color-accent-soft), var(--color-accent-faint));
+  text-align: center;
+}
+.cta-band-content { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; max-width: 40rem; }
+.cta-band-title {
+  margin: 0; font-size: var(--text-headline); line-height: var(--text-headline--line-height); letter-spacing: var(--text-headline--tracking);
+  font-weight: 700; text-wrap: balance;
+}
+.cta-band-description { margin: 0; font-size: var(--text-lead); line-height: var(--text-lead--line-height); color: var(--color-text-hint); text-wrap: pretty; }
+.cta-band-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+@media (min-width: 768px) {
+  .cta-band-split { grid-template-columns: minmax(0, 1fr) auto; justify-items: start; text-align: start; }
+  .cta-band-split .cta-band-content { align-items: flex-start; }
+}
+.cta-band-accent { border-color: transparent; background: var(--color-accent); color: var(--color-accent-text); }
+.cta-band-accent :is(.cta-band-description, .eyebrow) { color: color-mix(in srgb, var(--color-accent-text), transparent 12%); }
+.cta-band-accent :focus-visible { outline-color: var(--color-accent-text); }
+.cta-band-accent .btn:not(.btn-secondary, .btn-transparent, .btn-danger) { background: var(--color-accent-text); color: var(--color-accent); box-shadow: none; }
+.cta-band-accent .btn:not(.btn-secondary, .btn-transparent, .btn-danger, :disabled, [aria-disabled="true"]):hover { background: color-mix(in srgb, var(--color-accent-text), var(--color-accent) 12%); box-shadow: none; }
+.cta-band-accent .btn:not(.btn-secondary, .btn-transparent, .btn-danger, :disabled, [aria-disabled="true"]):is(:active, [data-pressed]) { background: color-mix(in srgb, var(--color-accent-text), var(--color-accent) 22%); }
+.cta-band-accent .btn:is(.btn-secondary, .btn-transparent) { background: transparent; color: var(--color-accent-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent-text), transparent 55%); }
+.cta-band-accent .btn:is(.btn-secondary, .btn-transparent):not(:disabled, [aria-disabled="true"]):hover { background: color-mix(in srgb, var(--color-accent-text), transparent 88%); }
+@media (max-width: 639.98px) {
+  .cta-band-actions { flex-direction: column; align-self: stretch; }
+}
+
+/* ---------- logo cloud ---------- */
+/* ul.logo-cloud > li > (img | svg | a > img): a wrapping row of customer or partner marks, all --logo-h (28px) tall, in the
+   hint colour (an <svg> drawn in currentColor follows it); images are greyed and dimmed and come back to colour under the
+   pointer when they are links. .logo-cloud-start lines them up on the start edge. */
+.logo-cloud {
+  --logo-h: 28px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px 48px;
+  margin: 0; padding: 0; list-style: none; color: var(--color-text-hint);
+}
+.logo-cloud-start { justify-content: flex-start; }
+.logo-cloud > li, .logo-cloud > li > a { display: flex; align-items: center; height: var(--logo-h); color: inherit; }
+.logo-cloud :is(img, svg) { width: auto; height: 100%; max-width: none; }
+.logo-cloud img { filter: grayscale(1); opacity: 0.7; transition: filter var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out); }
+.logo-cloud a:hover img { filter: none; opacity: 1; }
+.logo-cloud a { border-radius: var(--radius-sm); transition: color var(--dur) var(--ease-out); }
+.logo-cloud a:hover { color: var(--color-text); }
+
+/* ---------- media ---------- */
+/* .media > img | video | iframe | picture: a rounded frame that fills its width; with an aspect utility on the frame
+   (aspect-video, aspect-square, aspect-4/3) the media covers it (.media-contain fits it inside instead). A hairline ring
+   sits over the edge so a white screenshot doesn't melt into a white page; .media-elevated adds the raised shadow. */
+.media {
+  position: relative; display: block; margin: 0; overflow: hidden;
+  border-radius: calc(var(--radius-lg) * 1.5); background: var(--color-surface-2);
+}
+.media::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--color-line); pointer-events: none; }
+.media > :is(img, video, iframe, canvas, svg), .media > picture, .media > picture > img {
+  display: block; width: 100%; height: 100%; max-width: none; border: 0; object-fit: cover;
+}
+.media-contain > :is(img, video), .media-contain > picture > img { object-fit: contain; }
+.media-elevated { box-shadow: var(--shadow-2); }
+
+/* ---------- decorative backgrounds ---------- */
+/* On any block (a hero, a section, a CTA band): .bg-grid (hairline squares) or .bg-dots (a dot lattice) fading out
+   from the top centre, and .bg-glow (a soft accent glow from the top). Drawn on pseudo elements behind the content
+   (the block gets position: relative and its own stacking context), in token colours, so they follow the theme and the
+   accent. Pattern size: --bg-size; fade: --bg-mask (any mask image). Gone in forced colours. A grid or dots pattern and
+   the glow can be combined. */
+.bg-grid, .bg-dots, .bg-glow { position: relative; isolation: isolate; }
+.bg-grid::before, .bg-dots::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  mask-image: var(--bg-mask, radial-gradient(ellipse 70% 60% at 50% 0%, var(--color-text) 30%, transparent 100%));
+}
+.bg-grid::before {
+  --bg-line: color-mix(in srgb, var(--color-text), transparent 92%);
+  background-image: linear-gradient(to right, var(--bg-line) 1px, transparent 1px), linear-gradient(to bottom, var(--bg-line) 1px, transparent 1px);
+  background-size: var(--bg-size, 40px) var(--bg-size, 40px);
+  background-position: center top;
+}
+.bg-dots::before {
+  --bg-dot: color-mix(in srgb, var(--color-text), transparent 82%);
+  background-image: radial-gradient(circle, var(--bg-dot) 1px, transparent 1.5px);
+  background-size: var(--bg-size, 20px) var(--bg-size, 20px);
+  background-position: center top;
+}
+.bg-glow::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 60% 70% at 50% 0%, color-mix(in srgb, var(--color-accent) 18%, var(--color-surface)), transparent 70%);
+}
+
+/* ---------- reveal on scroll ---------- */
+/* .reveal: an element that rises and fades in once it scrolls into view. Visible by default: only an element a script
+   has marked data-reveal="hidden" (useReveal / <Reveal> do, for what starts below the fold) is hidden, and
+   data-reveal="shown" plays the entrance. .reveal-group does the same for each direct child in turn, staggered by
+   --reveal-stagger (the first 12 children; set --reveal-i on an element to place it in the sequence yourself).
+   An animation, not a transition, so the children's own transitions (hover and the like) are left alone. Reduced
+   motion: never hidden, no travel. Printing shows everything. */
+@keyframes st-reveal-up { from { opacity: 0; translate: 0 var(--drop); } }
+.reveal[data-reveal="hidden"], .reveal-group[data-reveal="hidden"] > * { opacity: 0; translate: 0 var(--drop); }
+.reveal[data-reveal="shown"], .reveal-group[data-reveal="shown"] > * {
+  animation: st-reveal-up calc(var(--dur-slow) * 2) var(--ease-out) calc(var(--reveal-i, 0) * var(--reveal-stagger)) backwards;
+}
+.reveal-group > :nth-child(2) { --reveal-i: 1; }
+.reveal-group > :nth-child(3) { --reveal-i: 2; }
+.reveal-group > :nth-child(4) { --reveal-i: 3; }
+.reveal-group > :nth-child(5) { --reveal-i: 4; }
+.reveal-group > :nth-child(6) { --reveal-i: 5; }
+.reveal-group > :nth-child(7) { --reveal-i: 6; }
+.reveal-group > :nth-child(8) { --reveal-i: 7; }
+.reveal-group > :nth-child(9) { --reveal-i: 8; }
+.reveal-group > :nth-child(10) { --reveal-i: 9; }
+.reveal-group > :nth-child(11) { --reveal-i: 10; }
+.reveal-group > :nth-child(n + 12) { --reveal-i: 11; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal[data-reveal="hidden"], .reveal-group[data-reveal="hidden"] > * { opacity: 1; translate: none; }
+}
+:root[data-motion="reduce"] :is(.reveal[data-reveal="hidden"], .reveal-group[data-reveal="hidden"] > *) { opacity: 1; translate: none; }
+@media print {
+  .reveal[data-reveal="hidden"], .reveal-group[data-reveal="hidden"] > * { opacity: 1; translate: none; }
+}
+
+/* Forced colours (Windows High Contrast): the washes, patterns and glow are dropped (backgrounds are forced to Canvas
+   anyway; a pattern left over the text only adds noise), so the bands and cells draw a system-colour edge instead; the
+   media ring and the icon tile keep their shapes as edges too. */
+@media (forced-colors: active) {
+  .bg-grid::before, .bg-dots::before, .bg-glow::after { display: none; }
+  .cta-band, .bento-cell, .feature-card { border: 1px solid CanvasText; }
+  .media::after { box-shadow: none; border: 1px solid CanvasText; }
+  .icon-tile, .eyebrow-pill { border: 1px solid CanvasText; }
+  .logo-cloud img { filter: none; opacity: 1; }
+}
