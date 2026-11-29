@@ -234,7 +234,7 @@ test("dark theme thumb uses --color-thumb", async ({ page }) => {
     return [getComputedStyle(el, "::before").backgroundColor, t];
   });
   expect(thumb).toBe(token);
-  expect(thumb).toBe("rgb(54, 57, 64)");
+  expect(thumb).toBe("rgb(64, 68, 76)");
 });
 
 test("a badge count ticks in when it changes", async ({ page }) => {

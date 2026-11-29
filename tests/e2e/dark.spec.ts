@@ -40,8 +40,8 @@ const token = (page: Page, name: string) =>
 // Plain-hex dark token values (scripts/tokens.mjs).
 const DARK = {
   text: "rgb(232, 233, 235)",
-  surface: "rgb(22, 23, 26)",
-  raised: "rgb(29, 31, 35)",
+  surface: "rgb(24, 25, 29)",
+  raised: "rgb(31, 33, 37)",
   accent: "rgb(141, 180, 220)",
   accentText: "rgb(16, 18, 20)",
   tooltipText: "rgb(236, 238, 240)",

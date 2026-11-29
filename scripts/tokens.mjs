@@ -35,30 +35,41 @@ export const colors = {
   "danger-hover": mix("danger", ink, 0.1),
   "danger-active": mix("danger", ink, 0.2),
   "danger-soft": mix("danger", "surface", 0.9),
-  bg: mix("accent", pair("#edeff2", "#0d0e10"), 0.95, "oklab"),
-  surface: pair("#ffffff", "#16171a"),
-  "surface-raised": pair("#ffffff", "#1d1f23"),
+  bg: mix("accent", pair("#f6f7f9", "#0a0b0d"), 0.95, "oklab"),
+  surface: pair("#ffffff", "#18191d"),
+  "surface-raised": pair("#ffffff", "#1f2125"),
   "surface-1": mix("accent", pair("#f4f5f7", "#202226"), 0.98, "oklab"),
   "surface-2": mix("accent", pair("#ebedf0", "#282a2f"), 0.97, "oklab"),
   "surface-3": mix("accent", pair("#dfe2e6", "#33363c"), 0.97, "oklab"),
-  line: pair("#10182817", "#ffffff16"),
+  line: pair("#10182817", "#ffffff1c"),
   hover: mix("text", "transparent", 0.94),
   text: pair("#1b1e23", "#e8e9eb"),
   "text-hint": pair("#5d636b", "#9da2aa"),
   "text-disabled": pair("#949aa2", "#686c73"),
-  // Light 20%: at 30% it was 2.55:1 on --color-bg; controls drawn only by this colour (switch-off track, slider
-  // track, checkbox and radio rims) need 3:1 (WCAG 1.4.11). Checked below for every page background.
+  // Light 20%: at 30% it was 2.55:1 on --color-bg; controls drawn only by this colour (switch-off edge, slider
+  // marks, checkbox and radio rims) need 3:1 (WCAG 1.4.11). Checked below for every page background.
   "border-control": mix("text-hint", "surface", [0.2, 0.3]),
-  backdrop: pair("#10162038", "#00000080"),
-  "shadow-near": pair("#1018280f", "#00000059"),
+  backdrop: pair("#10162038", "#000000b8"),
+  "shadow-near": pair("#10182814", "#00000059"),
   "shadow-far": pair("#1018281a", "#00000080"),
-  thumb: pair("#ffffff", "#363940"),
+  thumb: pair("#ffffff", "#40444c"),
   knob: pair("#ffffff", "#e8e9eb"),
   tooltip: pair("#24272d", "#3b3f46"),
   "tooltip-text": pair("#f4f5f7", "#eceef0"),
   "tooltip-hint": pair("#a9aeb6", "#b3b8c0"),
   "tooltip-kbd": pair("#3b3f46", "#4b5058"),
 };
+// ---------- neutral fills and the overlay ring ----------
+// Translucent ink: a fill reads the same on the page, a card or a stage (an opaque surface-2 sat at ~1.01:1 on the light
+// page background, so secondary buttons, grey badges and key caps vanished there). `fill` is a neutral chip, secondary
+// button, key cap or count; `fill-strong` its hover and press; `accent-fill` the translucent accent wash (the current
+// page, the keyboard's highlight). `line-overlay` rings a floating panel: the hairline fades into a dimmed dark page.
+Object.assign(colors, {
+  fill: mix("text", "transparent", [0.93, 0.9]),
+  "fill-strong": mix("text", "transparent", [0.87, 0.84]),
+  "accent-fill": mix("accent", "transparent", [0.9, 0.8]),
+  "line-overlay": pair("#10182817", "#ffffff26"),
+});
 
 // ---------- everything else ----------
 const fonts = {
@@ -74,7 +85,10 @@ const fluid = {
   headline: ["clamp(28px, 20px + 2vw, 40px)", "1.2", "-0.02em"],
   lead: ["clamp(18px, 16px + 0.5vw, 20px)", "1.6", "0em"],
 };
-const radius = { xs: 3, sm: 4, md: 6, lg: 8 };
+// xs: checkbox, key cap; sm: small controls, chips, list rows; md: controls; lg: cards, panels, dialogs.
+const radius = { xs: 4, sm: 6, md: 8, lg: 12 };
+// A heading step between body (14) and title (18): empty-state titles, section headings.
+Object.assign(text, { md: [16, 24] });
 const ease = {
   out: "cubic-bezier(0.22, 1, 0.36, 1)",
   in: "cubic-bezier(0.5, 0, 0.75, 0)",
@@ -83,7 +97,7 @@ const ease = {
 };
 const shadow = {
   1: "0 1px 2px var(--color-shadow-near), 0 4px 16px -8px var(--color-shadow-far)",
-  2: "0 0 0 1px var(--color-line), 0 2px 4px var(--color-shadow-near), 0 16px 40px -12px var(--color-shadow-far)",
+  2: "0 0 0 1px var(--color-line-overlay), 0 2px 4px var(--color-shadow-near), 0 16px 40px -12px var(--color-shadow-far)",
 };
 // Plain custom properties (no utility class of their own).
 const plain = {
@@ -187,6 +201,8 @@ add("leading-none", "line-height: 1"); add("leading-tight", "line-height: 1.25")
 for (const n of [4, 5, 6, 7]) add(`leading-${n}`, `line-height: ${sp(n)}`);
 add("whitespace-nowrap", "white-space: nowrap"); add("break-words", "overflow-wrap: anywhere"); add("no-underline", "text-decoration: none");
 add("underline", "text-decoration-line: underline"); add("text-ellipsis", "text-overflow: ellipsis"); add("list-none", "list-style: none");
+// A list with a class starts bare (reset.css); these bring the markers back.
+add("list-disc", "list-style: disc"); add("list-decimal", "list-style: decimal");
 add("truncate", "overflow: hidden; text-overflow: ellipsis; white-space: nowrap");
 // Border shorthands come before the colour classes: later wins at equal specificity, so `border border-accent` is accent.
 const line = "1px solid var(--color-line)";
@@ -276,7 +292,7 @@ for (const k of ["control-md", "control-sm", "control-xs", "row", "row-head", "c
 num("icon-md", 18);
 
 // Self-checks: a few resolved values must match what the design was drawn with.
-const expect = { "color-accent-soft": ["#E7EDF2", "#242A31"], "color-bg": ["#E3E8ED", "#121518"], "color-focus-ring": ["#3367914D", "#8DB4DC4D"], "color-success-soft": ["#E4EFE9", "#1E2C28"], "color-border-control": ["#7D8289", "#75787F"] };
+const expect = { "color-accent-soft": ["#E7EDF2", "#262C34"], "color-bg": ["#ECEFF4", "#0F1215"], "color-focus-ring": ["#3367914D", "#8DB4DC4D"], "color-success-soft": ["#E4EFE9", "#202D2A"], "color-border-control": ["#7D8289", "#757980"] };
 for (const [k, v] of Object.entries(expect)) {
   const got = pen[k].value.map((e) => e.value);
   if (got[0] !== v[0] || got[1] !== v[1]) throw new Error(`${k}: expected ${v}, got ${got}`);
@@ -287,6 +303,12 @@ const contrast = (a, b) => { const [x, y] = [luminance(a.rgb), luminance(b.rgb)]
 for (const t of [0, 1]) for (const bg of ["bg", "surface", "surface-1"]) {
   const r = contrast(resolve("border-control", t), resolve(bg, t));
   if (r < 3) throw new Error(`border-control on ${bg} (${t ? "dark" : "light"}): ${r.toFixed(2)}:1, needs 3:1`);
+}
+// Text on a translucent fill (a key cap, a count, the current page) must read 4.5:1 wherever the fill lands.
+const over = (top, under) => ({ rgb: top.rgb.map((v, i) => v * top.a + under.rgb[i] * (1 - top.a)), a: 1 });
+for (const t of [0, 1]) for (const bg of ["bg", "surface", "surface-1"]) for (const [fg, fill] of [["text-hint", "fill"], ["accent", "accent-fill"]]) {
+  const r = contrast(resolve(fg, t), over(resolve(fill, t), resolve(bg, t)));
+  if (r < 4.5) throw new Error(`${fg} on ${fill} over ${bg} (${t ? "dark" : "light"}): ${r.toFixed(2)}:1, needs 4.5:1`);
 }
 
 const write = (p, s) => { mkdirSync(dirname(join(root, p)), { recursive: true }); writeFileSync(join(root, p), s); };

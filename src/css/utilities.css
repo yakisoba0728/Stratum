@@ -396,6 +396,7 @@
 .text-base { font-size: var(--text-base); line-height: var(--text-base--line-height); }
 .text-title { font-size: var(--text-title); line-height: var(--text-title--line-height); }
 .text-display { font-size: var(--text-display); line-height: var(--text-display--line-height); }
+.text-md { font-size: var(--text-md); line-height: var(--text-md--line-height); }
 .text-hero { font-size: var(--text-hero); line-height: var(--text-hero--line-height); letter-spacing: var(--text-hero--tracking); }
 .text-headline { font-size: var(--text-headline); line-height: var(--text-headline--line-height); letter-spacing: var(--text-headline--tracking); }
 .text-lead { font-size: var(--text-lead); line-height: var(--text-lead--line-height); letter-spacing: var(--text-lead--tracking); }
@@ -423,6 +424,8 @@
 .underline { text-decoration-line: underline; }
 .text-ellipsis { text-overflow: ellipsis; }
 .list-none { list-style: none; }
+.list-disc { list-style: disc; }
+.list-decimal { list-style: decimal; }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .border { border: 1px solid var(--color-line); }
 .border-0 { border-width: 0; }
@@ -545,6 +548,18 @@
 .text-tooltip-kbd { color: var(--color-tooltip-kbd); }
 .bg-tooltip-kbd { background-color: var(--color-tooltip-kbd); }
 .border-tooltip-kbd { border-color: var(--color-tooltip-kbd); }
+.text-fill { color: var(--color-fill); }
+.bg-fill { background-color: var(--color-fill); }
+.border-fill { border-color: var(--color-fill); }
+.text-fill-strong { color: var(--color-fill-strong); }
+.bg-fill-strong { background-color: var(--color-fill-strong); }
+.border-fill-strong { border-color: var(--color-fill-strong); }
+.text-accent-fill { color: var(--color-accent-fill); }
+.bg-accent-fill { background-color: var(--color-accent-fill); }
+.border-accent-fill { border-color: var(--color-accent-fill); }
+.text-line-overlay { color: var(--color-line-overlay); }
+.bg-line-overlay { background-color: var(--color-line-overlay); }
+.border-line-overlay { border-color: var(--color-line-overlay); }
 .bg-transparent { background-color: transparent; }
 .ring { box-shadow: 0 0 0 1px var(--color-line); }
 .rounded-xs { border-radius: var(--radius-xs); }

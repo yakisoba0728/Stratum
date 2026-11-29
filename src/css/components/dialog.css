@@ -38,7 +38,8 @@
   transition-duration: var(--dur), var(--dur-slow), var(--dur-slow), var(--dur-slow), var(--dur-slow);
   transition-timing-function: var(--ease-out), var(--ease-spring), var(--ease-emph), linear, linear;
 }
-.dialog::backdrop { background: var(--color-backdrop); transition: opacity var(--dur) var(--ease-out); }
+/* A light blur says "behind" more than the dim alone (a dark page barely darkens under black). */
+.dialog::backdrop { background: var(--color-backdrop); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); transition: opacity var(--dur) var(--ease-out); }
 /* A leaving panel and its backdrop let clicks through, so the page (and the opener) answer at once. */
 .dialog:not([open]), .dialog:not([open])::backdrop { pointer-events: none; }
 .dialog:not([open])::backdrop { opacity: 0; }
@@ -114,7 +115,7 @@
   .dialog {
     --dialog-scale: 1; --dialog-enter-y: 100%; --dialog-exit-y: 100%;
     inset: auto 0 0; width: auto; margin: 0;
-    border-radius: calc(var(--radius-lg) * 1.75) calc(var(--radius-lg) * 1.75) 0 0;
+    border-radius: calc(var(--radius-lg) + 4px) calc(var(--radius-lg) + 4px) 0 0;
     padding-bottom: env(safe-area-inset-bottom, 0px); transform-origin: 50% 100%;
   }
   .dialog[data-size="lg"] { width: auto; }

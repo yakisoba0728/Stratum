@@ -44,7 +44,7 @@
 @media (max-width: 520px) {
   :is(.menu, .popover) {
     inset: auto 0 0 !important; width: 100vw; max-width: 100vw; max-height: 85dvh !important;
-    border-radius: calc(var(--radius-lg) * 1.75) calc(var(--radius-lg) * 1.75) 0 0; transform-origin: 50% 100% !important;
+    border-radius: calc(var(--radius-lg) + 4px) calc(var(--radius-lg) + 4px) 0 0; transform-origin: 50% 100% !important;
   }
   .popover { padding-bottom: env(safe-area-inset-bottom, 0px); }
   :is(.menu, .popover):not(:popover-open) { opacity: 1; scale: 1; translate: 0 100%; transition-duration: var(--dur); }

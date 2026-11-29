@@ -10,7 +10,7 @@
 .dialog.drawer[data-side] {
   --drawer-size: var(--drawer-w);
   --drawer-gap: var(--drawer-edge);
-  --drawer-radius: calc(var(--radius-lg) * 1.5);
+  --drawer-radius: calc(var(--radius-lg) + 4px);
   --drawer-from: 100% 0;
   inset-block: 0; inset-inline: auto 0; margin: 0; padding: 0;
   width: min(var(--drawer-size), 100% - var(--drawer-gap)); max-width: none;
