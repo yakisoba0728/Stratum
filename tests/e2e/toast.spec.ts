@@ -395,7 +395,7 @@ test("a plain toast() is neutral with no icon; a warning wears Alert's triangle 
 for (const theme of ["light", "dark"] as const) {
   test(`neutral and warning toasts, fanned out, pass axe in ${theme} @chromium`, async ({ page }) => {
     if (theme === "dark") {
-      await page.locator(".pg-nav select").selectOption("dark");
+      await page.getByTestId("pg-theme").selectOption("dark");
       await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     }
     await press(page, "neutral");

@@ -84,7 +84,7 @@ test("shift-click selects a range; select-all is tri-state", async ({ page }) =>
   await rows.nth(4).getByRole("checkbox").click({ modifiers: ["Shift"] });
   const selected = await rows.evaluateAll((els) => els.map((e) => e.getAttribute("aria-selected")));
   expect(selected.slice(0, 6)).toEqual(["false", "true", "true", "true", "true", "false"]);
-  const all = page.getByRole("checkbox", { name: "모두 선택" });
+  const all = page.locator(TABLE).getByRole("checkbox", { name: "모두 선택" });
   expect(await all.evaluate((el: HTMLInputElement) => el.indeterminate)).toBe(true);
   await all.click();
   expect(await rows.evaluateAll((els) => els.every((e) => e.getAttribute("aria-selected") === "true"))).toBe(true);

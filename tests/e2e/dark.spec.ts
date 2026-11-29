@@ -12,7 +12,7 @@ const pages = readdirSync(new URL("../../playground/pages", import.meta.url)).fi
 async function dark(page: Page, id: string) {
   await page.goto(`/#${id}`);
   await expect(page.locator("main")).toHaveAttribute("data-page", id);
-  await page.locator(".pg-nav select").selectOption("dark");
+  await page.getByTestId("pg-theme").selectOption("dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.evaluate(() => document.fonts.ready);
 }
@@ -78,7 +78,7 @@ test("core surfaces take the dark tokens, and native controls and scrollers rend
   // The light theme still has its own values (the dark ones are not leaking into light).
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  await page.locator(".pg-nav select").selectOption("light");
+  await page.getByTestId("pg-theme").selectOption("light");
   await expect.poll(() => style(page, "body", "background-color")).not.toBe(bgDark);
   await expect.poll(() => style(page, "body", "background-color")).toBe(await token(page, "--color-bg"));
   await expect.poll(() => style(page, "main h1", "color")).toBe("rgb(27, 30, 35)");
@@ -100,7 +100,7 @@ test("tooltip: the shortcut chip stays readable in dark", async ({ page }) => {
   await expect.poll(() => style(page, "#st-tooltip kbd", "color")).toBe(DARK.tooltipText);
   await axe(page);
   // Light keeps the hint colour.
-  await page.locator(".pg-nav select").selectOption("light");
+  await page.getByTestId("pg-theme").selectOption("light");
   await expect.poll(() => style(page, "#st-tooltip kbd", "color")).toBe("rgb(169, 174, 182)");
 });
 

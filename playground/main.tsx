@@ -60,7 +60,7 @@ function App() {
         ))}
         <label className="mt-4 flex items-center gap-2 px-2 text-sm text-text-hint">
           테마
-          <select className="field-control control-sm" value={theme} onChange={(e) => setTheme(e.target.value as typeof theme)}>
+          <select className="field-control control-sm" data-testid="pg-theme" value={theme} onChange={(e) => setTheme(e.target.value as typeof theme)}>
             <option value="">시스템</option>
             <option value="light">라이트</option>
             <option value="dark">다크</option>
