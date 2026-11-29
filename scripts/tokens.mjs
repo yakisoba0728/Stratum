@@ -155,10 +155,13 @@ const esc = (c) => c.replace(/[.:/]/g, (m) => "\\" + m);
 const u = {}; // class -> declarations
 const add = (name, d) => (u[name] = d);
 const spaceProps = { p: ["padding"], px: ["padding-inline"], py: ["padding-block"], pt: ["padding-top"], pr: ["padding-right"], pb: ["padding-bottom"], pl: ["padding-left"],
+  ps: ["padding-inline-start"], pe: ["padding-inline-end"],
   m: ["margin"], mx: ["margin-inline"], my: ["margin-block"], mt: ["margin-top"], mr: ["margin-right"], mb: ["margin-bottom"], ml: ["margin-left"],
+  ms: ["margin-inline-start"], me: ["margin-inline-end"],
   gap: ["gap"], "gap-x": ["column-gap"], "gap-y": ["row-gap"] };
 for (const [k, props] of Object.entries(spaceProps)) for (const n of space) add(`${k}-${n}`, props.map((pr) => `${pr}: ${sp(n)}`).join("; "));
-for (const k of ["m", "mx", "my", "mt", "mr", "mb", "ml"]) add(`${k}-auto`, spaceProps[k].map((pr) => `${pr}: auto`).join("; "));
+// Logical sides (ps/pe, ms/me: start and end of the line, so right to left mirrors them) come after the physical ones.
+for (const k of ["m", "mx", "my", "mt", "mr", "mb", "ml", "ms", "me"]) add(`${k}-auto`, spaceProps[k].map((pr) => `${pr}: auto`).join("; "));
 const layout = {}; // the subset that also gets responsive variants
 const lay = (name, d) => (add(name, d), (layout[name] = d));
 for (const d of ["block", "inline-block", "inline", "flex", "inline-flex", "grid", "inline-grid", "contents"]) lay(d, `display: ${d}`);
@@ -243,7 +246,7 @@ if (!utilitiesCss.includes(".sm\\:grid-cols-2 {") || !utilitiesCss.includes(".xl
 const at = (c) => utilitiesCss.indexOf(`\n.${c} {`);
 for (const s of ["border", "border-t", "border-r", "border-b", "border-l", "border-0"]) for (const c of ["border-accent", "border-dashed"])
   if (!(at(s) >= 0 && at(s) < at(c))) throw new Error(`.${s} must come before .${c}`);
-for (const c of ["list-none", "h-11", "w-15", "min-h-16", "min-w-4", "place-items-center", "justify-self-end", "justify-items-center", "content-start", "underline", "text-ellipsis", "overscroll-contain", "leading-7", "tracking-wider", "max-w-5xl", "max-w-7xl", "aspect-video", "aspect-4\\/3", "text-hero", "text-lead", "text-balance"])
+for (const c of ["list-none", "ms-auto", "me-auto", "ps-4", "me-2", "h-11", "w-15", "min-h-16", "min-w-4", "place-items-center", "justify-self-end", "justify-items-center", "content-start", "underline", "text-ellipsis", "overscroll-contain", "leading-7", "tracking-wider", "max-w-5xl", "max-w-7xl", "aspect-video", "aspect-4\\/3", "text-hero", "text-lead", "text-balance"])
   if (at(c) < 0) throw new Error(`missing .${c}`);
 
 // ---------- hex resolution (for Pencil) ----------

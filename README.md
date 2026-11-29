@@ -37,7 +37,7 @@ JS에서 불러와도 됩니다(`import "@yakihyuk0728/stratum-ui/stratum.css";`
 
 이름은 Tailwind와 비슷하고, 값은 Stratum 토큰입니다. 전체 목록은 플레이그라운드의 "유틸리티" 페이지(`npm run dev`)에서 검색할 수 있습니다.
 
-- **간격은 4px 격자:** `p-1` = 4px, `gap-2.5` = 10px. 단계는 0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16. `p px py pt pr pb pl`, `m mx my mt mr mb ml`(+`-auto`), `gap gap-x gap-y`.
+- **간격은 4px 격자:** `p-1` = 4px, `gap-2.5` = 10px. 단계는 0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16. `p px py pt pr pb pl ps pe`, `m mx my mt mr mb ml ms me`(+`-auto`; `ps pe ms me`는 줄의 시작·끝이라 오른쪽에서 왼쪽 글에서 뒤집힘), `gap gap-x gap-y`.
 - **고정 크기도 4px 격자:** `h-*`, `w-*`, `min-h-*`, `min-w-*`의 단계는 4, 5, 6, 8, 10, 11, 12, 14, 15, 16(16·20·24·32·40·44·48·56·60·64px). 정사각형은 `size-4|5|6|8|10|12`.
 - **색은 토큰 이름 그대로:** `text-*`, `bg-*`, `border-*` 뒤에 색 토큰 이름이 붙습니다. `text-text-hint`, `bg-surface-2`, `border-accent`, `bg-danger-soft`. 페이지·카드·회색 면 어디에 놓여도 보여야 하는 중립 채움(칩, 키캡, 개수)은 반투명 `bg-fill`(눌림·hover는 `bg-fill-strong`, 강조색은 `bg-accent-fill`)을 씁니다.
 - **글자:** `text-xs|sm|base|md|title|display`(12·13·14·16·18·24px, 줄 높이 포함), `font-medium`, `font-mono`, `leading-4|5|6|7`(16·20·24·28px), `leading-none|tight`, `tracking-wide|wider`(0.025·0.05em), `underline`, `no-underline`, `truncate`, `text-ellipsis`, `list-none`, `list-disc|decimal` 등. 클래스가 붙은 `<ul>`·`<ol>`은 reset이 들여쓰기·위아래 여백·글머리표를 지웁니다(클래스 없는 본문 목록은 그대로). 글머리표가 필요하면 `list-disc pl-5`처럼 씁니다. 랜딩 페이지용 유동 크기 `text-hero|headline|lead`(화면 너비에 따라 40→64·28→40·18→20px, 줄 높이·자간 포함, 토큰 `--text-hero` 등)와 줄바꿈 `text-balance|pretty`.
