@@ -608,6 +608,8 @@ test("no axe violations: the server form at rest and with its errors showing @ch
   await expect(page.getByTestId("invite-status")).toHaveText("1번째 답: 고칠 칸이 3개 있습니다.");
   await settled(page);
   await check();
+});
+
 test("Select groups: headings name the groups, the keys walk the listed order past a disabled option, a description reads after the name", async ({ page }) => {
   const trigger = page.getByTestId("region");
   const list = listbox(page, "region");

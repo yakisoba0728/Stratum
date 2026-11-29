@@ -38,11 +38,11 @@
 /* 62.832 = the ring's circumference (r = 10). */
 .progress-circle-bar {
   stroke: var(--color-accent); stroke-linecap: round; stroke-dasharray: 62.832;
-  stroke-dashoffset: calc(62.832 * (1 - var(--progress, 0)));
+  stroke-dashoffset: calc(62.832px * (1 - var(--progress, 0)));
   transition: stroke-dashoffset var(--dur-slow) var(--ease-out);
 }
 .progress-circle[data-state="indeterminate"] > svg { animation: st-spin calc(var(--dur-slow) * 3) linear infinite; }
-.progress-circle[data-state="indeterminate"] .progress-circle-bar { stroke-dashoffset: calc(62.832 * 0.72); transition: none; }
+.progress-circle[data-state="indeterminate"] .progress-circle-bar { stroke-dashoffset: calc(62.832px * 0.72); transition: none; }
 
 .spinner {
   display: inline-block; flex: none; width: var(--spinner-size, var(--icon)); height: var(--spinner-size, var(--icon));
