@@ -259,8 +259,9 @@ test("side × align: the bubble on its side of the anchor, lined up with its sta
         const [ac, tc] = across ? [arrow.x + arrow.width / 2, t.x + t.width / 2] : [arrow.y + arrow.height / 2, t.y + t.height / 2];
         expect(Math.abs(ac - tc), id).toBeLessThan(2);
       }
+      // Firefox writes the origin's z back too (" 0px").
       const origin = await tip(page).evaluate((el) => el.style.transformOrigin);
-      expect(origin, id).toMatch(across ? new RegExp(`^[\\d.]+px ${physical === "top" ? "bottom" : "top"}$`) : new RegExp(`^${physical === "left" ? "right" : "left"} [\\d.]+px$`));
+      expect(origin, id).toMatch(across ? new RegExp(`^[\\d.]+px ${physical === "top" ? "bottom" : "top"}( 0px)?$`) : new RegExp(`^${physical === "left" ? "right" : "left"} [\\d.]+px( 0px)?$`));
       // Away and back (still warm, so the next one shows at once): a bubble beside its anchor can cover the next one.
       await page.mouse.move(5, 5);
       await expect.poll(() => shown(page)).toBe(false);

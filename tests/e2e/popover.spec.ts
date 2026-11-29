@@ -283,7 +283,8 @@ async function openDemo(page: Page, id: string) {
     panel,
     t: (await page.getByTestId(`pp-${id}`).boundingBox())!,
     p: (await panel.boundingBox())!,
-    a: await panel.locator(".popover-arrow").boundingBox(),
+    // Without the arrow there is no element: boundingBox() would wait for one until the test times out.
+    a: (await panel.locator(".popover-arrow").count()) ? await panel.locator(".popover-arrow").boundingBox() : null,
   };
 }
 async function closeDemo(page: Page, id: string) {
@@ -318,7 +319,8 @@ test("side × align: each panel on its side of the trigger, lined up with its st
 });
 
 test("it grows from the arrow's tip: mid-entrance the arrow already points at the trigger, and it slides in from the trigger's side", async ({ page }) => {
-  const origins = { "bottom-start": /^[\d.]+px top$/, "top-end": /^[\d.]+px bottom$/, "end-center": /^left [\d.]+px$/, "start-end": /^right [\d.]+px$/ };
+  // Firefox writes the origin's z back too (" 0px").
+  const origins = { "bottom-start": /^[\d.]+px top( 0px)?$/, "top-end": /^[\d.]+px bottom( 0px)?$/, "end-center": /^left [\d.]+px( 0px)?$/, "start-end": /^right [\d.]+px( 0px)?$/ };
   for (const [id, origin] of Object.entries(origins)) {
     await centre(page, `pp-${id}`);
     await stretch(page);
