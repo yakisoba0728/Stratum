@@ -2,3 +2,9 @@
    is in the title; a dotted underline on hover says there is more to see. */
 .relative-time { white-space: nowrap; font-variant-numeric: tabular-nums; text-decoration: underline dotted transparent; text-underline-offset: 3px; transition: text-decoration-color var(--dur) var(--ease-out); }
 .relative-time[title]:hover { text-decoration-color: var(--color-text-hint); }
+
+/* Forced colours: the resting underline is transparent, and a forced colour would show it all the time; keep it to hover. */
+@media (forced-colors: active) {
+  .relative-time { text-decoration-line: none; }
+  .relative-time[title]:hover { text-decoration-line: underline; }
+}

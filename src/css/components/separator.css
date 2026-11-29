@@ -3,3 +3,8 @@
 .separator { flex: none; border: 0; background: var(--color-line); }
 .separator[data-orientation="horizontal"] { height: 1px; align-self: stretch; }
 .separator[data-orientation="vertical"] { width: 1px; min-height: 1em; align-self: stretch; }
+
+/* Forced colours: the line is a translucent fill, forced to Canvas on Canvas; it takes the text colour. */
+@media (forced-colors: active) {
+  .separator { background: CanvasText; }
+}

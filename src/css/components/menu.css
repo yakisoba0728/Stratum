@@ -53,3 +53,14 @@
   .menu-item { min-height: var(--row); padding: 0 16px; }
   .menu-item kbd { display: none; }
 }
+
+/* Forced colours: the gliding highlight is a tint (forced to Canvas) and its keyboard ring a box-shadow (dropped), so
+   the current row itself takes the system highlight, and keyboard travel adds an outline inside it. Disabled rows are
+   GrayText; the separator, a background, would be Canvas on Canvas. ContextMenu and Select's panel are this menu. */
+@media (forced-colors: active) {
+  .menu-item[data-current] { background: Highlight; color: HighlightText; }
+  .menu-item[data-current] :is(svg, kbd) { color: HighlightText; }
+  .menu-inner:has(> .menu-hl[data-kbd]) .menu-item[data-current] { outline: 2px solid HighlightText; outline-offset: -4px; }
+  .menu-item:disabled { color: GrayText; opacity: 1; }
+  .menu-sep { background: CanvasText; }
+}

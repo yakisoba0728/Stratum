@@ -66,3 +66,15 @@
 }
 /* Reduced motion: the tokens zero --drop and --scale-from, so the dialog only fades. */
 :root[data-motion="reduce"] .command-palette-hl { transition-duration: 0s; }
+
+/* Forced colours: the panel's edge comes from dialog.css. The gliding highlight is a tint and its keyboard ring a
+   box-shadow, both lost, so the selected item itself takes the system highlight, with an outline inside it while the
+   keys drive it. Key caps are a Canvas box with the text colour and an edge, so they read on the highlight too.
+   Disabled items are GrayText. */
+@media (forced-colors: active) {
+  .command-palette-item[aria-selected="true"] { background: Highlight; color: HighlightText; }
+  .command-palette-item[aria-selected="true"] :is(svg, .command-palette-description) { color: HighlightText; }
+  .command-palette-list:has(> .command-palette-hl[data-kbd]) .command-palette-item[aria-selected="true"] { outline: 2px solid HighlightText; outline-offset: -4px; }
+  .command-palette-item[aria-disabled="true"] { color: GrayText; opacity: 1; }
+  :is(.command-palette-keys, .command-palette-hints) kbd { background: Canvas; color: CanvasText; outline: 1px solid CanvasText; outline-offset: -1px; }
+}

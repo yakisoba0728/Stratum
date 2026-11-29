@@ -25,3 +25,8 @@
   .hovercard { transition-property: opacity, display, overlay !important; transition-duration: var(--dur-fast) !important; }
 }
 :root[data-motion="reduce"] .hovercard { --rise: 0px; --scale-from: 1; transition-property: opacity, display, overlay; transition-duration: var(--dur-fast); }
+
+/* Forced colours: the card's edge was the --shadow-2 ring, which is dropped; it becomes a border (only in this mode). */
+@media (forced-colors: active) {
+  .hovercard { border: 1px solid CanvasText; }
+}

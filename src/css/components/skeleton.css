@@ -13,3 +13,9 @@
 
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 :root[data-motion="reduce"] .skeleton { animation: none; }
+
+/* Forced colours: the sheen is a gradient (dropped) over a fill forced to Canvas, so the placeholder vanished; it is a
+   plain GrayText block instead. */
+@media (forced-colors: active) {
+  .skeleton { background: GrayText; }
+}

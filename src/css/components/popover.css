@@ -69,3 +69,10 @@
 /* Busy marks inside keep turning, slowed by their own CSS, and [data-motion-exempt] keeps its own motion (the same list
    base.css exempts). */
 :root[data-motion="reduce"] :is(.menu, .popover) *:not(.spinner, .progress-circle > svg, .progress[data-state="indeterminate"] > .progress-bar, .btn-spinner, .toast-spin, .savebar-spin, .combobox-spinner, [data-motion-exempt], [data-motion-exempt] *) { animation: none !important; }
+
+/* Forced colours: the panel's edge was the --shadow-2 ring, which is dropped; it becomes a border (only in this mode, so
+   nothing moves in the normal one). The phone sheet's handle would be a Canvas bar on Canvas. */
+@media (forced-colors: active) {
+  :is(.menu, .popover) { border: 1px solid CanvasText; }
+  :is(.menu, .popover)::before { background: CanvasText; }
+}

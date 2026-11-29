@@ -122,3 +122,26 @@ textarea.field-textarea { min-height: 0; resize: none; overflow-y: hidden;
 @media print {
   .savebar[data-docked] { display: none; }
 }
+
+/* Forced colours (Windows High Contrast): fills are forced to Canvas and box-shadows dropped.
+   Select: the active option's tint and its keyboard ring are lost, so the option takes the system highlight, with an
+   outline inside it while the keys drive it; disabled options are GrayText. The panel's edge comes from popover.css.
+   Fields: the steppers' divider and the sections' hairline were box-shadows and become borders; the shortcut cap gets
+   an inset edge; the eye's cut is drawn in the page colour, as it is on the surface in the normal look; a stepper at
+   its limit is GrayText at full opacity (button.css), not dimmed again.
+   SaveBar: its edge was the shadow ring; the dirty dot is a fill. */
+@media (forced-colors: active) {
+  .select-option[data-active] { background: Highlight; color: HighlightText; }
+  .select-option[data-active] > svg { color: HighlightText; }
+  .select-list[data-kbd] .select-option[data-active] { outline: 2px solid HighlightText; outline-offset: -4px; }
+  .select-option[aria-disabled="true"] { color: GrayText; opacity: 1; }
+
+  .field-steppers { border-inline-start: 1px solid CanvasText; }
+  .field-steppers > .icon-btn[aria-disabled="true"] { opacity: 1; }
+  .field-trail kbd { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .field-eye .eye-cut, .field-eye:hover .eye-cut { stroke: Canvas; }
+  .form-section + .form-section { border-top: 1px solid CanvasText; }
+
+  .savebar { border: 1px solid CanvasText; }
+  .savebar-icon > .savebar-dot { background: CanvasText; }
+}

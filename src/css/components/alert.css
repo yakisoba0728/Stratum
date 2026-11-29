@@ -39,3 +39,9 @@
 /* The close button sits on the first line, its square trimmed so it does not push the alert taller. */
 .alert-close { margin-block: calc((var(--text-sm--line-height) - var(--control-xs)) / 2); }
 .alert:has(> .alert-content > .alert-title:first-child) > .alert-close { margin-block: calc((var(--text-base--line-height) - var(--control-xs)) / 2); }
+
+/* Forced colours: the wash is forced to Canvas and the inset hairline (a box-shadow) is dropped, so the alert would be
+   loose text; it gets a border instead (only in this mode). */
+@media (forced-colors: active) {
+  .alert { border: 1px solid CanvasText; }
+}
