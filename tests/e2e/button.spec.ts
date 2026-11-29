@@ -158,3 +158,56 @@ for (const how of ["media", "attr"] as const) {
     await expectSlowSpin(page, ".icon-btn .btn-spinner", () => page.getByTestId("icon-busy").click());
   });
 }
+
+// Button / IconButton with href: an <a> that looks exactly like the button of the same variant and size.
+test("href: a link with the same box and colours as the button of its variant and size", async ({ page }) => {
+  const look = (id: string) => page.getByTestId(id).evaluate((el: HTMLElement) => {
+    const s = getComputedStyle(el);
+    return { tag: el.tagName, h: el.offsetHeight, bg: s.backgroundColor, color: s.color, radius: s.borderRadius, decoration: s.textDecorationLine, weight: s.fontWeight };
+  });
+  const link = await look("link-primary"), button = await look("primary-md");
+  expect(link.tag).toBe("A");
+  expect({ ...link, tag: "" }).toEqual({ ...button, tag: "" });
+  expect(link.decoration).toBe("none");
+  expect((await look("link-sm")).h).toBe(34);
+  expect(await page.getByTestId("link-icon").evaluate((el: HTMLElement) => [el.tagName, el.offsetWidth, el.offsetHeight, getComputedStyle(el).textDecorationLine])).toEqual(["A", 40, 40, "none"]);
+  // Following one stays on the page (the demo links point at it), and Enter follows it too.
+  await page.getByTestId("link-secondary").focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#button$/);
+});
+
+test("href: a disabled link looks disabled, has no href, ignores presses and is skipped by Tab; enabled again it is a link", async ({ page }) => {
+  const off = page.getByTestId("link-disabled");
+  await expect(off).not.toHaveAttribute("href");
+  await expect(off).toHaveAttribute("aria-disabled", "true");
+  await expect(off).toHaveAttribute("role", "link");
+  expect(Number(await off.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(1);
+  expect(await off.evaluate((el) => getComputedStyle(el).cursor)).toBe("default");
+  // No hover fill under the pointer.
+  const bg = await off.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await off.hover();
+  await settled(page);
+  expect(await off.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(bg);
+  // Tab goes from the link before it straight past it.
+  await page.getByTestId("link-icon").focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByTestId("link-loading")).toBeFocused();
+  await page.getByTestId("toggle-link").click();
+  await expect(off).toHaveAttribute("href", "#button");
+  await expect(off).not.toHaveAttribute("aria-disabled");
+  expect(await off.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+});
+
+test("href: a loading link keeps keyboard focus and its colour, and Enter does nothing until it is done", async ({ page }) => {
+  const l = page.getByTestId("link-loading");
+  const bg = await l.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await l.focus();
+  await page.keyboard.press("Enter");
+  // Read together: loading lasts 1.5s.
+  await expect.poll(() => l.evaluate((el) => [el.getAttribute("aria-busy"), el.getAttribute("href"), el === document.activeElement, getComputedStyle(el).opacity])).toEqual(["true", null, true, "1"]);
+  expect(await l.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(bg);
+  await expect(l).not.toHaveAttribute("aria-busy", { timeout: 3000 });
+  await expect(l).toBeFocused();
+  await expect(l).toHaveAttribute("href", "#button");
+});

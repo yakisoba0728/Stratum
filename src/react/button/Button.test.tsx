@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -85,5 +86,76 @@ describe("IconButton", () => {
     expect(b).toBeDisabled();
     expect(b).not.toHaveAttribute("aria-disabled");
     expect(b).toHaveAttribute("aria-busy", "true");
+  });
+});
+
+describe("Button and IconButton with href", () => {
+  it("render a link with the button classes, and pass anchor props", () => {
+    render(<><Button href="/pricing" variant="secondary" size="sm" target="_blank" rel="noopener">요금 보기</Button><IconButton href="/help" label="도움말" icon={<svg />} size="md" /></>);
+    const a = screen.getByRole("link", { name: "요금 보기" });
+    expect(a.tagName).toBe("A");
+    expect(a).toHaveAttribute("href", "/pricing");
+    expect(a).toHaveAttribute("target", "_blank");
+    expect(a).toHaveClass("btn", "btn-secondary", "btn-sm");
+    expect(a).not.toHaveAttribute("type");
+    expect(a).not.toHaveAttribute("aria-disabled");
+    const i = screen.getByRole("link", { name: "도움말" });
+    expect(i).toHaveAttribute("href", "/help");
+    expect(i).toHaveClass("icon-btn", "icon-btn-md");
+    expect(i).toHaveAttribute("title", "도움말");
+  });
+
+  it("a disabled link has no href, is announced as a disabled link and leaves the tab order", async () => {
+    const onClick = vi.fn();
+    render(<><Button href="/a" disabled onClick={onClick}>내보내기</Button><IconButton href="/b" label="공유" icon={<svg />} disabled /><button>다음</button></>);
+    const a = screen.getByRole("link", { name: "내보내기" });
+    expect(a).not.toHaveAttribute("href");
+    expect(a).toHaveAttribute("aria-disabled", "true");
+    expect(a).not.toHaveAttribute("tabindex");
+    expect(screen.getByRole("link", { name: "공유" })).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(a);
+    expect(onClick).not.toHaveBeenCalled();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "다음" })).toHaveFocus();
+  });
+
+  it("a loading link keeps its tab stop and its name but goes nowhere; it is a link again when done", async () => {
+    const onClick = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+    const { rerender } = render(<Button href="/download" onClick={onClick}>받기</Button>);
+    const a = screen.getByRole("link", { name: "받기" });
+    a.focus();
+    rerender(<Button href="/download" onClick={onClick} loading>받기</Button>);
+    expect(a).toHaveFocus();
+    expect(a).not.toHaveAttribute("href");
+    expect(a).toHaveAttribute("tabindex", "0");
+    expect(a).toHaveAttribute("aria-busy", "true");
+    expect(a).toHaveAttribute("aria-disabled", "true");
+    expect(a.querySelector(".btn-spinner")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("link", { name: "받기" })).toBe(a);
+    await userEvent.click(a);
+    await userEvent.keyboard("{Enter}");
+    expect(onClick).not.toHaveBeenCalled();
+    rerender(<Button href="/download" onClick={onClick}>받기</Button>);
+    expect(a).toHaveAttribute("href", "/download");
+    expect(a).not.toHaveAttribute("aria-disabled");
+    expect(a).not.toHaveAttribute("tabindex");
+    await userEvent.click(a);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("keeps type safety: href picks the anchor props, and the ref and handlers follow", () => {
+    // @ts-expect-error a link has no `form`
+    void (<Button href="/x" form="f">x</Button>);
+    // @ts-expect-error a button has no `target`
+    void (<Button target="_blank">x</Button>);
+    // `ComponentProps<typeof Button>` is still the button's props (the last overload), as before href existed.
+    const props: ComponentProps<typeof Button> = { type: "submit", form: "f" };
+    void props;
+    const ref = { current: null as HTMLAnchorElement | null };
+    let seen = "";
+    render(<Button href="/x" ref={ref} onClick={(e) => { e.preventDefault(); seen = e.currentTarget.tagName; }}>참조</Button>);
+    expect(ref.current?.tagName).toBe("A");
+    ref.current!.click();
+    expect(seen).toBe("A");
   });
 });
