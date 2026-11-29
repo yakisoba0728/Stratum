@@ -2,7 +2,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { Button } from "../../src/react/button";
 import { Reveal } from "../../src/react/reveal";
 
-export const title = "마케팅 블록";
+// A Latin title, like the component pages: the list sorts in Korean order and "시작하기" must stay first.
+export const title = "Marketing blocks";
 
 const icon = (d: ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{d}</svg>;
 const I = {

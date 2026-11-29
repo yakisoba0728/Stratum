@@ -6,7 +6,8 @@ import { Reveal } from "../../src/react/reveal";
 import { Testimonial } from "../../src/react/testimonial";
 import { TopNav } from "../../src/react/topnav";
 
-export const title = "랜딩 페이지 (조합)";
+// A Latin title, like the component pages: the list sorts in Korean order and "시작하기" must stay first.
+export const title = "Landing (조합)";
 
 const icon = (d: ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{d}</svg>;
 const I = {
