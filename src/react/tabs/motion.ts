@@ -1,3 +1,4 @@
+import { inlineStep, isRtl } from "../internal/direction.js";
 import { duration, easing, reducedMotion } from "../internal/motion.js";
 
 /** No motion: reduced-motion users, and environments without WAAPI (jsdom, where matchMedia is missing too). */
@@ -47,10 +48,15 @@ export function hover(row: HTMLElement, tab: HTMLElement | null) {
   else set();
 }
 
-/** Fades only the side of a scrolling row that hides tabs. */
+/**
+ * Fades only the side of a scrolling row that hides tabs. The attributes name the physical side (the mask is drawn left
+ * to right); in RTL the row starts scrolled to its right end and scrollLeft runs from 0 down to minus the overflow.
+ */
 export function edges(row: HTMLElement) {
-  row.toggleAttribute("data-fade-left", row.scrollLeft > 2);
-  row.toggleAttribute("data-fade-right", row.scrollLeft + row.clientWidth < row.scrollWidth - 2);
+  const over = row.scrollWidth - row.clientWidth, x = row.scrollLeft;
+  const [left, right] = isRtl(row) ? [over + x, -x] : [x, over - x];
+  row.toggleAttribute("data-fade-left", left > 2);
+  row.toggleAttribute("data-fade-right", right > 2);
 }
 
 /** Scrolls the row so `tab` is fully visible with a little of its neighbour peeking. */
@@ -61,13 +67,15 @@ export function reveal(row: HTMLElement, tab: HTMLElement, instant: boolean) {
   else if (right > row.scrollLeft + row.clientWidth) row.scrollTo?.({ left: right - row.clientWidth, behavior });
 }
 
-/** ←/→/Home/End over the enabled tabs of a tablist (automatic activation: selection follows focus). */
+/** ←/→/Home/End over the enabled tabs of a tablist (automatic activation: selection follows focus). → moves toward the
+ * row's end: right in LTR, left in RTL. */
 export function arrowKey(row: HTMLElement, key: string, select: (tab: HTMLElement) => void): boolean {
   const live = [...row.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)')];
   if (!live.length) return false;
   let at = live.findIndex((t) => t.getAttribute("aria-selected") === "true");
   if (at < 0) at = Math.max(0, live.indexOf(document.activeElement as HTMLButtonElement));
-  const to = ({ ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: live.length - 1 } as Record<string, number>)[key];
+  const step = inlineStep(key, row);
+  const to = step ? at + step : ({ Home: 0, End: live.length - 1 } as Record<string, number>)[key];
   if (to === undefined) return false;
   const tab = live[(to + live.length) % live.length];
   tab.focus({ preventScroll: true });
@@ -94,7 +102,8 @@ const frameHeight = new WeakMap<Element, Animation>();
  * Panel switch (React has already hidden `from` and shown `to`). Anything still moving from an earlier switch is
  * settled first, from where it is, so fast switching never stacks. The old panel steps out toward the side it came
  * from; the new one follows a beat later from the travel direction, its rows filling in top to bottom, while the
- * frame (.tab-panels) eases to the new height.
+ * frame (.tab-panels) eases to the new height. `dir` is in tab order: forward slides from the inline end (the right in
+ * LTR, the left in RTL).
  */
 export function swapPanels(from: HTMLElement, to: HTMLElement, dir: 1 | -1) {
   const frame = to.parentElement;
@@ -118,14 +127,15 @@ export function swapPanels(from: HTMLElement, to: HTMLElement, dir: 1 | -1) {
   const h1 = frame.getBoundingClientRect().height;
   const h0 = wasFlying ? h0Flying : h1 - to.offsetHeight + from.offsetHeight;
   const IN = easing("--ease-in"), OUT = easing("--ease-out");
+  const x = isRtl(frame) ? -dir : dir;
   // Timings are the prototype's at the default --dur-slow (320ms), and scale with it.
   const k = duration("--dur-slow") / 320;
   const id = String(++swaps);
   frame.dataset.swapping = id;
 
-  const out = from.animate([{ opacity, translate }, { opacity: 0, translate: `${-dir * 12}px 0` }], { id: ID, duration: 140 * k, easing: IN, fill: "forwards" });
+  const out = from.animate([{ opacity, translate }, { opacity: 0, translate: `${-x * 12}px 0` }], { id: ID, duration: 140 * k, easing: IN, fill: "forwards" });
   out.finished.then(() => from.dataset.leaving !== undefined && settle(from), () => {});
-  const anims = [out, to.animate([{ opacity: 0, translate: `${dir * 16}px 0` }, { opacity: 1, translate: "0 0" }], { id: ID, duration: 300 * k, delay: 60 * k, easing: OUT, fill: "backwards" })];
+  const anims = [out, to.animate([{ opacity: 0, translate: `${x * 16}px 0` }, { opacity: 1, translate: "0 0" }], { id: ID, duration: 300 * k, delay: 60 * k, easing: OUT, fill: "backwards" })];
   [...to.children].forEach((row, i) =>
     anims.push(row.animate([{ opacity: 0, translate: "0 6px" }, { opacity: 1, translate: "0 0" }], { id: ID, duration: 240 * k, delay: (90 + Math.min(i, 8) * 28) * k, easing: OUT, fill: "backwards" })),
   );

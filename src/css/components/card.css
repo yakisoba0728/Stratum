@@ -1,4 +1,4 @@
-/* Card: .card (> .card-header (> .card-title + .card-description, anything else to the right) + .card-body + .card-footer).
+/* Card: .card (> .card-header (> .card-title + .card-description, anything else at the end) + .card-body + .card-footer).
    A surface that groups content. A plain container pads itself; with parts, the parts pad themselves (so the footer's
    hairline runs edge to edge) and the body tucks under the header. `.card-elevated` takes the raised surface and a soft
    shadow. `.card-p-none|sm|lg` set the padding (md, 16px, by default).

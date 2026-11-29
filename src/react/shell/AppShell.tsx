@@ -5,6 +5,7 @@ import {
 import { flushSync } from "react-dom";
 import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
+import { isRtl } from "../internal/direction.js";
 import { topModal } from "../internal/layers.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { still } from "./motion.js";
@@ -87,7 +88,7 @@ export interface AppShellProps extends Omit<ComponentProps<"div">, "children"> {
 
 /**
  * The app frame: a sidebar beside the main area. The sidebar collapses to a rail (⌘\); at ≤900px it becomes an
- * off-canvas drawer with a backdrop (Escape, backdrop click or a swipe left closes it, focus stays inside it and
+ * off-canvas drawer with a backdrop (Escape, backdrop click or a swipe toward its edge closes it, focus stays inside it and
  * returns to the menu button), and a top bar appears whose title takes over as the page's large title scrolls away.
  */
 export function AppShell({
@@ -175,17 +176,18 @@ export function AppShell({
     return () => document.removeEventListener("keydown", onKey);
   }, [setRail, setOpen]);
 
-  // Swipe left on the open drawer: it follows the finger and the backdrop thins with it; past a third (or a flick)
-  // it closes, otherwise it springs back. Removing the drag styles hands the current position to the CSS transition.
+  // Swipe the open drawer toward its edge (left; right in RTL, where it sits on the right): it follows the finger and
+  // the backdrop thins with it; past a third (or a flick) it closes, otherwise it springs back. Removing the drag styles
+  // hands the current position to the CSS transition. Distances are taken in the LTR sense (`k` flips them in RTL).
   useEffect(() => {
     const s = side.current!, app = root.current!;
     const scrim = app.querySelector<HTMLElement>(":scope > .shell-scrim")!;
-    let drag: { x: number; y: number; id: number; dx: number; on: boolean; vx: number; lx: number; lt: number } | null = null;
+    let drag: { x: number; y: number; id: number; dx: number; on: boolean; vx: number; lx: number; lt: number; k: number } | null = null;
     let swallow = false;
-    const down = (e: PointerEvent) => { if (state.current.open && e.button === 0) drag = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, on: false, vx: 0, lx: e.clientX, lt: e.timeStamp }; };
+    const down = (e: PointerEvent) => { if (state.current.open && e.button === 0) drag = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, on: false, vx: 0, lx: e.clientX, lt: e.timeStamp, k: isRtl(s) ? -1 : 1 }; };
     const move = (e: PointerEvent) => {
       if (!drag || e.pointerId !== drag.id) return;
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      const dx = (e.clientX - drag.x) * drag.k, dy = e.clientY - drag.y;
       if (!drag.on) {
         if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) return void (drag = null);
         if (dx > -8) return;
@@ -193,11 +195,11 @@ export function AppShell({
         s.setPointerCapture?.(e.pointerId);
         app.setAttribute("data-dragging", "");
       }
-      drag.vx = (e.clientX - drag.lx) / Math.max(1, e.timeStamp - drag.lt);
+      drag.vx = ((e.clientX - drag.lx) * drag.k) / Math.max(1, e.timeStamp - drag.lt);
       drag.lx = e.clientX;
       drag.lt = e.timeStamp;
       drag.dx = Math.min(0, dx);
-      s.style.translate = `${drag.dx}px 0`;
+      s.style.translate = `${drag.dx * drag.k}px 0`;
       scrim.style.opacity = String(Math.max(0, 1 + drag.dx / s.offsetWidth));
     };
     const up = () => {

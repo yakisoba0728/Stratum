@@ -3,6 +3,7 @@ import {
   type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject,
 } from "react";
 import { cx } from "../internal/cx.js";
+import { isRtl } from "../internal/direction.js";
 import { animateOnce, duration, easing, reducedMotion, replayClass } from "../internal/motion.js";
 import { useControllable } from "../internal/controllable.js";
 import { topModal } from "../internal/layers.js";
@@ -201,9 +202,10 @@ export interface SplitViewProps extends ComponentProps<"div"> {
 
 /**
  * List–detail layout. Compose with SplitView.List and SplitView.Pane (PaneHeader, PaneBody, PaneFooter). The pane opens
- * from the right edge while the list narrows with it; the edge between them resizes. At ≤900px the pane is a
- * full-screen sheet that slides in from the right and closes with the back button or a swipe to the right. Focus moves
- * into the pane on open and returns to the list's current item (`aria-current`), else the opener, on close.
+ * from the inline end (the right edge; the left in right-to-left text) while the list narrows with it; the edge between
+ * them resizes. At ≤900px the pane is a full-screen sheet that slides in from that edge and closes with the back button
+ * or a swipe toward it. Focus moves into the pane on open and returns to the list's current item (`aria-current`), else
+ * the opener, on close.
  */
 function SplitViewRoot({
   open: openProp, defaultOpen = false, onOpenChange, size, defaultSize, minSize = 380, maxSize, onSizeChange, onSizeCommit, shortcuts = true,
@@ -475,20 +477,25 @@ function SplitViewPane({
         { duration: duration("--dur-slow"), delay: i ? duration("--stagger") : 0, easing: easing("--ease-out"), fill: "backwards" }));
   }, [nav?.current, open]);
 
-  // Resize handle: drag keeps the grab offset, so the edge never jumps to the pointer.
+  // Resize handle: drag keeps the grab offset, so the edge never jumps to the pointer. The pane is at the inline end:
+  // its outer edge is the root's right in LTR, its left in RTL, and the handle is on its other side.
   const grab = useRef<number | null>(null);
+  const rtl = useRef(false);
   const onHandleDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture?.(e.pointerId);
     e.currentTarget.focus({ preventScroll: true });
-    grab.current = e.clientX - refs.slot.current!.getBoundingClientRect().left;
+    rtl.current = isRtl(e.currentTarget);
+    const slot = refs.slot.current!.getBoundingClientRect();
+    grab.current = rtl.current ? slot.right - e.clientX : e.clientX - slot.left;
     refs.root.current?.setAttribute("data-resizing", "");
     ctx.startResize();
   };
   const onHandleMove = (e: PointerEvent<HTMLDivElement>) => {
     if (grab.current === null) return;
-    ctx.setWidth(refs.root.current!.getBoundingClientRect().right - (e.clientX - grab.current));
+    const r = refs.root.current!.getBoundingClientRect();
+    ctx.setWidth(rtl.current ? e.clientX + grab.current - r.left : r.right - (e.clientX - grab.current));
   };
   const endDrag = () => {
     if (grab.current === null) return;
@@ -498,7 +505,9 @@ function SplitViewPane({
   };
   const resizeKey = (key: string) => key === "ArrowLeft" || key === "ArrowRight" || key === "Home" || key === "End";
   const onHandleKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const d = e.key === "ArrowLeft" ? STEP : e.key === "ArrowRight" ? -STEP : 0;
+    // An arrow moves the edge that way: away from the pane's outer edge grows it (← in LTR, → in RTL).
+    const out = isRtl(e.currentTarget) ? "ArrowRight" : "ArrowLeft", into = out === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
+    const d = e.key === out ? STEP : e.key === into ? -STEP : 0;
     if (resizeKey(e.key)) ctx.startResize();
     if (d) ctx.setWidth(ctx.width + d * (e.shiftKey ? 4 : 1));
     else if (e.key === "Home") ctx.setWidth(ctx.min); // APG: Home → min, End → max
@@ -507,18 +516,19 @@ function SplitViewPane({
     e.preventDefault();
   };
 
-  // Phone sheet: swipe right to close. Short (or refused) swipes settle back. Reduced motion keeps the gesture; the
-  // sheet just doesn't follow the finger.
-  const swipe = useRef<{ x: number; y: number; id: number; on: boolean; pts: [number, number][] } | null>(null);
+  // Phone sheet: swipe toward its edge to close (right; left in RTL). Short (or refused) swipes settle back. Reduced
+  // motion keeps the gesture; the sheet just doesn't follow the finger. `s` is +1 or -1: distances are measured toward
+  // the edge.
+  const swipe = useRef<{ x: number; y: number; id: number; on: boolean; s: number; pts: [number, number][] } | null>(null);
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
   const onSwipeDown = (e: PointerEvent<HTMLElement>) => {
     if (!narrow || !open || e.button !== 0 || (e.target as Element).closest(INTERACTIVE)) return;
-    swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false, pts: [[e.clientX, e.timeStamp]] };
+    swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false, s: isRtl(e.currentTarget) ? -1 : 1, pts: [[e.clientX, e.timeStamp]] };
   };
   const onSwipeMove = (e: PointerEvent<HTMLElement>) => {
     const s = swipe.current, slot = refs.slot.current, root = refs.root.current;
     if (!s || e.pointerId !== s.id || !slot || !root) return;
-    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    const dx = (e.clientX - s.x) * s.s, dy = e.clientY - s.y;
     if (!s.on) {
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) return void (swipe.current = null);
       if (dx < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
@@ -531,7 +541,7 @@ function SplitViewPane({
     if (s.pts.length > 6) s.pts.shift();
     if (reducedMotion()) return;
     const x = Math.max(0, dx - 10);
-    slot.style.translate = `${x}px 0`;
+    slot.style.translate = `${x * s.s}px 0`;
     if (refs.scrim.current) refs.scrim.current.style.opacity = String(1 - x / innerWidth);
   };
   const onSwipeEnd = (e: PointerEvent<HTMLElement>) => {
@@ -539,9 +549,9 @@ function SplitViewPane({
     swipe.current = null;
     if (!s?.on || !root) return;
     const [x0, t0] = s.pts[0];
-    const v = (e.clientX - x0) / Math.max(1, e.timeStamp - t0);
+    const v = ((e.clientX - x0) * s.s) / Math.max(1, e.timeStamp - t0);
     // A cancelled gesture (the browser took it over) always settles back.
-    const far = e.type === "pointerup" && (e.clientX - s.x > innerWidth * 0.35 || v > 0.5);
+    const far = e.type === "pointerup" && ((e.clientX - s.x) * s.s > innerWidth * 0.35 || v > 0.5);
     // From the finger's place: on out if the close goes ahead, back in if it is short or refused.
     root.removeAttribute("data-swiping");
     root.setAttribute("data-settling", "");

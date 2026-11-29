@@ -2,7 +2,8 @@
    The native input sits invisibly over the drawn control, so focus, Space, arrow keys and form data stay native; the drawn
    parts follow it through `.choice-input + …` selectors. The tick draws itself, the indeterminate bar grows from the
    centre, the radio dot lands on a spring, the switch knob slides on a soft spring and stretches while pressed.
-   Focus ring grows out of the edge, keyboard only. Reduced motion: colour and opacity only. */
+   Focus ring grows out of the edge, keyboard only. Reduced motion: colour and opacity only.
+   Right to left: the control sits at the inline start (the right) and the switch turns on toward the left. */
 .check, .radio, .switch {
   --stretch: 4px;
   position: relative; display: inline-flex; align-items: flex-start; gap: 10px;
@@ -11,7 +12,7 @@
   transition: color var(--dur) var(--ease-out);
 }
 /* The input lies over the drawn control only, so a link inside the label (terms, details) stays clickable. */
-.choice-input { position: absolute; z-index: var(--z-raised); left: 0; top: 8px; width: var(--check); height: var(--check); margin: 0; opacity: 0; cursor: inherit; }
+.choice-input { position: absolute; z-index: var(--z-raised); inset-inline-start: 0; top: 8px; width: var(--check); height: var(--check); margin: 0; opacity: 0; cursor: inherit; }
 .choice-text { display: grid; flex: 1; min-width: 0; }
 .choice-text > .field-hint { transition: color var(--dur) var(--ease-out); }
 :is(.check, .radio, .switch):has(> .choice-input:disabled) { color: var(--color-text-hint); cursor: default; }
@@ -62,13 +63,13 @@
 .switch-sm { --w: 28px; --h: 16px; --k: 12px; }
 .switch > .choice-input { top: 50%; width: var(--w); height: var(--h); margin-top: calc(var(--h) / -2); }
 .switch[data-label-position="start"] > .choice-text { order: -1; }
-.switch[data-label-position="start"] > .choice-input { left: auto; right: 0; }
+.switch[data-label-position="start"] > .choice-input { inset-inline-start: auto; inset-inline-end: 0; }
 .switch-track {
   position: relative; flex: none; width: var(--w); height: var(--h); border-radius: 999px; background: var(--color-border-control);
   transition: background var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out), outline-offset var(--dur) var(--ease-out), outline-color var(--dur-fast) var(--ease-out);
 }
 .switch-knob {
-  position: absolute; top: var(--pad); left: var(--pad); width: var(--k); height: var(--k); border-radius: 999px;
+  position: absolute; top: var(--pad); inset-inline-start: var(--pad); width: var(--k); height: var(--k); border-radius: 999px;
   background: var(--color-knob); box-shadow: 0 1px 2px var(--color-shadow-far);
   transition: translate var(--dur-slow) var(--ease-spring), width var(--dur) var(--ease-out);
 }
@@ -76,9 +77,12 @@
 .choice-input:checked + .switch-track { background: var(--color-accent); }
 .switch:hover > .choice-input:not(:disabled):checked + .switch-track { background: var(--color-accent-hover); }
 .choice-input:checked + .switch-track > .switch-knob { translate: var(--travel) 0; }
-/* While pressed the knob widens toward the side it will travel to; when on it grows leftward, so the translate gives way. */
+/* While pressed the knob widens toward the side it will travel to; when on it grows toward the start, so the translate gives way. */
 .switch:active > .choice-input:not(:disabled) + .switch-track > .switch-knob { width: calc(var(--k) + var(--stretch)); }
 .switch:active > .choice-input:not(:disabled):checked + .switch-track > .switch-knob { translate: calc(var(--travel) - var(--stretch)) 0; }
+/* Right to left: the knob rests on the right and travels left. */
+.switch:where(:dir(rtl)) > .choice-input:checked + .switch-track > .switch-knob { translate: calc(-1 * var(--travel)) 0; }
+.switch:where(:dir(rtl)):active > .choice-input:not(:disabled):checked + .switch-track > .switch-knob { translate: calc(var(--stretch) - var(--travel)) 0; }
 
 /* Disabled (or disabled by a parent switch): the control fades instead of snapping. */
 .choice-input:disabled + :is(.check-box, .radio-ring, .switch-track) { opacity: var(--disabled-opacity); }
@@ -89,8 +93,8 @@
 .choice-items { display: grid; }
 .choice-group[data-orientation="horizontal"] > .choice-items { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .check-all { display: flex; border-bottom: 1px solid var(--color-line); margin-bottom: 2px; }
-.choice-group:has(> .check-all) > .choice-items { padding-left: 28px; }
-.check-count { margin-left: auto; padding-left: 12px; font: var(--text-xs) / var(--text-base--line-height) var(--font-mono); color: var(--color-text-hint); animation: st-rise-in var(--dur) var(--ease-out); }
+.choice-group:has(> .check-all) > .choice-items { padding-inline-start: 28px; }
+.check-count { margin-inline-start: auto; padding-inline-start: 12px; font: var(--text-xs) / var(--text-base--line-height) var(--font-mono); color: var(--color-text-hint); animation: st-rise-in var(--dur) var(--ease-out); }
 .choice-group > :is(.field-hint, .field-error) { margin-top: 4px; }
 
 @media (prefers-reduced-motion: reduce) { .check, .radio, .switch { --stretch: 0px; } }

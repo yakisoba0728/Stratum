@@ -46,7 +46,7 @@
 
 /* The content keeps its natural height and sits on the card's bottom edge: when the card grows or shrinks, the text
    stays still and the edge moves, so nothing reflows or jumps. Behind cards hide it; it fades back in a beat later. */
-.toast-body { position: absolute; z-index: var(--z-raised-over); inset: auto 0 0; display: flex; align-items: flex-start; gap: 10px; padding: 10px 10px 10px 16px; transition: opacity var(--dur) var(--ease-out) var(--dur-fast); }
+.toast-body { position: absolute; z-index: var(--z-raised-over); inset: auto 0 0; display: flex; align-items: flex-start; gap: 10px; padding: 10px; padding-inline-start: 16px; transition: opacity var(--dur) var(--ease-out) var(--dur-fast); }
 .toast[data-behind] .toast-body { opacity: 0; transition-delay: 0s; }
 .toast-icon { display: grid; place-items: center; flex: none; width: var(--icon); height: var(--control-xs); color: var(--tone); }
 .toast-icon svg { width: var(--icon); height: var(--icon); }
@@ -65,8 +65,9 @@
 .toast-close:active { scale: var(--press); transition-duration: var(--dur-fast); }
 .toast-close svg { width: var(--icon-sm); height: var(--icon-sm); }
 
-/* Time left: each card drains its own line (driven by the host in step with the card's clock). */
+/* Time left: each card drains its own line (driven by the host in step with the card's clock), toward the inline start. */
 .toast-time { position: absolute; z-index: var(--z-raised-over); inset: auto 0 0; height: 2px; background: var(--tone); opacity: 0.6; transform-origin: left; scale: 0 1; pointer-events: none; transition: opacity var(--dur) var(--ease-out); }
+.toast-time:where(:dir(rtl)) { transform-origin: right; }
 .toast[data-behind] .toast-time { opacity: 0; }
 
 /* Reduced motion: no travel or scaling, only fades (the media query is also covered by base.css). */

@@ -4,6 +4,7 @@ import { matchQuery } from "../combobox/match.js";
 import { Reveal, shake, useFieldContext, useFieldControl } from "../form/Field.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
+import { inlineStep } from "../internal/direction.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
 
@@ -197,7 +198,8 @@ export function TagInput({
     } else if (e.key === "Backspace" && !text && tags.length && !readOnly) {
       e.preventDefault();
       remove(tags.length - 1, "input");
-    } else if (e.key === "ArrowLeft" && atStart && tags.length) {
+    } else if (inlineStep(e.key, el) < 0 && atStart && tags.length) {
+      // Toward the start (← in LTR, → in RTL) from the start of the text: onto the chips before it.
       e.preventDefault();
       chips().at(-1)?.focus();
     }
@@ -210,8 +212,8 @@ export function TagInput({
       if (j === "input" || j > last) input.current?.focus();
       else chips()[Math.max(0, j)]?.focus();
     };
-    if (e.key === "ArrowLeft") to(i - 1);
-    else if (e.key === "ArrowRight") to(i + 1);
+    const step = inlineStep(e.key, e.currentTarget); // ←/→ mirrored in RTL, where the chips run right to left
+    if (step) to(i + step);
     else if (e.key === "Home") to(0);
     else if (e.key === "End" || e.key === "Escape") to("input");
     else if (e.key === "Backspace" || e.key === "Delete") {

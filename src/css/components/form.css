@@ -34,7 +34,8 @@ textarea.field-textarea { min-height: 0; resize: none; overflow-y: hidden;
 
 /* ---- Number: steppers at the end; a stepper at its limit dims ---- */
 .field-number > .field-input { font-variant-numeric: tabular-nums; }
-.field-steppers { display: flex; align-items: center; gap: 2px; flex: none; padding-left: 6px; margin-left: 2px; box-shadow: -1px 0 0 var(--color-line); }
+.field-steppers { display: flex; align-items: center; gap: 2px; flex: none; padding-inline-start: 6px; margin-inline-start: 2px; box-shadow: -1px 0 0 var(--color-line); }
+.field-steppers:where(:dir(rtl)) { box-shadow: 1px 0 0 var(--color-line); }
 .field-steppers > .icon-btn[aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; background: transparent; scale: 1; }
 
 /* ---- Select: a button in the field box and a listbox panel (the panel's placement and entrance come from popover.css) ---- */
@@ -57,7 +58,7 @@ textarea.field-textarea { min-height: 0; resize: none; overflow-y: hidden;
 .select-option[aria-selected="true"] > svg { opacity: 1; }
 @media (max-width: 520px) { .select-option { min-height: var(--row); padding: 0 16px; } }
 
-/* ---- Layout: a section has its title and hint on the left, fields on the right; stacks when narrow ---- */
+/* ---- Layout: a section has its title and hint at the start, fields at the end; stacks when narrow ---- */
 .form-section { display: grid; grid-template-columns: minmax(160px, 220px) minmax(0, 1fr); gap: 16px 40px; padding: 24px; }
 .form-section + .form-section { box-shadow: 0 -1px 0 var(--color-line); }
 .form-section-title { margin: 0 0 4px; font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 600; }
@@ -71,11 +72,11 @@ textarea.field-textarea { min-height: 0; resize: none; overflow-y: hidden;
 /* ---- SaveBar: docked at the bottom, rises when something changed; exits quicker and accelerates away ---- */
 .savebar {
   --tone: var(--color-warning);
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 56px; padding: 10px 10px 10px 16px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 56px; padding: 10px; padding-inline-start: 16px;
   border-radius: var(--radius-lg); background: var(--color-surface-raised); box-shadow: var(--shadow-2);
-  transition: translate var(--dur-slow) var(--ease-emph), opacity var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), left var(--dur-slow) var(--ease-emph), visibility 0s;
+  transition: translate var(--dur-slow) var(--ease-emph), opacity var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), left var(--dur-slow) var(--ease-emph), right var(--dur-slow) var(--ease-emph), visibility 0s;
 }
-.savebar[data-docked] { position: fixed; z-index: var(--z-pane); left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(760px, calc(100vw - 32px)); margin: 0 auto; }
+.savebar[data-docked] { position: fixed; z-index: var(--z-pane); inset-inline: 0; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(760px, calc(100vw - 32px)); margin: 0 auto; }
 /* Visibility flips only once it is gone, so Tab never lands on a hidden bar. */
 .savebar[data-state="hidden"] { translate: 0 calc(100% + 24px + env(safe-area-inset-bottom, 0px)); opacity: 0; visibility: hidden;
   transition: translate var(--dur) var(--ease-in), opacity var(--dur) var(--ease-in), background-color var(--dur), box-shadow var(--dur), visibility 0s linear var(--dur); }
@@ -107,13 +108,13 @@ textarea.field-textarea { min-height: 0; resize: none; overflow-y: hidden;
 .savebar-line[data-swap] { animation: st-rise-in var(--dur) var(--ease-out); }
 .savebar-num { display: inline-grid; overflow: hidden; vertical-align: top; height: var(--text-sm--line-height); font-weight: 700; font-variant-numeric: tabular-nums; }
 .savebar-num > span { grid-area: 1 / 1; }
-.savebar-actions { display: flex; gap: 8px; margin-left: auto; }
+.savebar-actions { display: flex; gap: 8px; margin-inline-start: auto; }
 .savebar-actions kbd { font: 500 var(--text-xs) / var(--text-xs--line-height) var(--font-mono); }
 .savebar-discard { color: var(--color-danger); }
 .savebar-discard:hover { background: var(--color-danger-soft); color: var(--color-danger); }
 @media (max-width: 520px) {
   .savebar[data-docked] { width: calc(100vw - 16px); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
-  .savebar { padding: 8px 8px 8px 14px; }
+  .savebar { padding: 8px; padding-inline-start: 14px; }
   .savebar kbd { display: none; }
 }
 

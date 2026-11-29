@@ -1,13 +1,14 @@
 /* OtpInput: one native <input> (paste, SMS autofill, IME, form) laid over a row of boxes that draw its value.
    The input stays on top for pointer and touch but paints nothing (transparent text, caret and selection); the boxes
    (pointer-events: none) show the characters, the active box and a blinking caret. The active box takes the field focus
-   look (accent edge, a 3px ring growing out of it); a new character pops in once (@starting-style, small spring). */
+   look (accent edge, a 3px ring growing out of it); a new character pops in once (@starting-style, small spring).
+   A code reads left to right in any language, so the row keeps LTR inside right-to-left text (the first box on the left). */
 /* The row is as wide as `length` boxes (44px, 34px small) and gaps, but never wider than its container: then the boxes
    share what there is. Its width is a percentage, so it adds nothing to the container's min-content (a fixed 44px per
    box made a phone page as wide as eight boxes); the boxes split it evenly instead of sizing to their content. */
 .otp {
   --otp-box: 44px; --otp-gap: 8px;
-  position: relative; display: inline-flex; justify-self: start; vertical-align: middle;
+  position: relative; display: inline-flex; justify-self: start; vertical-align: middle; direction: ltr;
   width: min(100%, calc(var(--otp-length, 6) * var(--otp-box) + (var(--otp-length, 6) - 1) * var(--otp-gap)));
 }
 .otp-sm { --otp-box: var(--control-sm); --otp-gap: 6px; }

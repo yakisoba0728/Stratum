@@ -41,6 +41,31 @@ describe("Slider", () => {
     expect(change.mock.calls.map((c) => c[0])).toEqual([51, 50, 60, 50, 100, 0]);
   });
 
+  it("right to left: mirrored, so → lowers the value and a press measures from the right", async () => {
+    const change = vi.fn();
+    const { container } = render(<div dir="rtl"><Slider aria-label="밝기" defaultValue={50} onValueChange={change} /></div>);
+    const s = screen.getByRole("slider", { name: "밝기" });
+    s.focus();
+    const user = userEvent.setup();
+    await user.keyboard("{ArrowRight}");
+    expect(s).toHaveValue("49");
+    await user.keyboard("{ArrowLeft}{ArrowLeft}{ArrowUp}");
+    expect(s).toHaveValue("52");
+    const root = container.querySelector<HTMLElement>(".slider")!;
+    layout(root);
+    fireEvent.pointerDown(root, { button: 0, clientX: 150, pointerId: 1 });
+    expect(change).toHaveBeenLastCalledWith(25);
+    fireEvent.pointerUp(root, { pointerId: 1 });
+  });
+
+  it("right to left leaves a vertical slider's keys alone", async () => {
+    render(<div dir="rtl"><Slider aria-label="높이" orientation="vertical" defaultValue={50} /></div>);
+    const s = screen.getByRole("slider");
+    s.focus();
+    await userEvent.setup().keyboard("{ArrowRight}");
+    expect(s).toHaveValue("51");
+  });
+
   it("keeps decimals on the step grid", async () => {
     render(<Slider aria-label="속도" defaultValue={1} min={0.5} max={2} step={0.25} />);
     const s = screen.getByRole("slider");

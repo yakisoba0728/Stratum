@@ -1,5 +1,6 @@
 import { Fragment, useId, useRef, useState, type ComponentProps, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
+import { isRtl } from "../internal/direction.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useControllable } from "../internal/controllable.js";
 import { useFormReset } from "../internal/reset.js";
@@ -42,6 +43,8 @@ const decimals = (n: number) => (String(n).split(".")[1] ?? "").length;
  * adjusting and form data native, while the track, fill and thumbs are drawn. Pointer and touch are handled on the whole
  * control: pressing the track glides the nearest thumb there, then it follows the pointer exactly. A form reset puts back
  * the first value (`defaultValue`, or the value it mounted with); a controlled slider gets it through `onValueChange`.
+ * In right-to-left text a horizontal slider is mirrored: min on the right, and ←/→ move the thumb the way they point
+ * (→ lowers the value), as a native range input does.
  */
 export function Slider<T extends SliderValue = number>({
   value: valueProp, defaultValue, onValueChange, onValueCommit, orientation = "horizontal", min = 0, max = 100, step = 1, pageStep, name, disabled, format, bubble = true, marks,
@@ -90,10 +93,13 @@ export function Slider<T extends SliderValue = number>({
   };
   const commit = () => onValueCommit?.(sent.current);
   const inputs = () => root.current?.querySelectorAll<HTMLInputElement>(".slider-input");
-  /** The value under a pointer: x across, or y up from the bottom. */
+  /** Horizontal and right to left: min on the right. */
+  const mirrored = () => !vertical && isRtl(root.current);
+  /** The value under a pointer: x across from the start (the left; the right in RTL), or y up from the bottom. */
   const valueAt = (e: { clientX: number; clientY: number }, offset = 0) => {
     const r = root.current!.getBoundingClientRect();
-    const f = vertical ? (r.bottom - (e.clientY - offset)) / (r.height || 1) : (e.clientX - offset - r.left) / (r.width || 1);
+    const x = e.clientX - offset;
+    const f = vertical ? (r.bottom - (e.clientY - offset)) / (r.height || 1) : (mirrored() ? r.right - x : x - r.left) / (r.width || 1);
     return min + f * (max - min);
   };
   // Runs for pointerup and again for the lostpointercapture after it: only the first ends the drag.
@@ -213,7 +219,9 @@ export function Slider<T extends SliderValue = number>({
             onKeyDown={(e) => {
               setPointer(false);
               const k = e.key;
-              const dir = k === "ArrowRight" || k === "ArrowUp" || k === "PageUp" ? 1 : k === "ArrowLeft" || k === "ArrowDown" || k === "PageDown" ? -1 : 0;
+              // ←/→ move the thumb the way they point: in a mirrored slider → lowers the value.
+              const side = (k === "ArrowRight" ? 1 : k === "ArrowLeft" ? -1 : 0) * (mirrored() ? -1 : 1);
+              const dir = side || (k === "ArrowUp" || k === "PageUp" ? 1 : k === "ArrowDown" || k === "PageDown" ? -1 : 0);
               if (!dir && k !== "Home" && k !== "End") return;
               e.preventDefault(); // the same steps in every engine (they disagree on PageUp/PageDown)
               if (set(i, k === "Home" ? min : k === "End" ? max : v + dir * (k.startsWith("Page") || e.shiftKey ? bigStep : step))) commit();

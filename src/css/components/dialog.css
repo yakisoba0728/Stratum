@@ -101,11 +101,13 @@
 .dialog .field-control[data-match="true"] { border-color: var(--color-success); }
 .dialog .btn.unlocked { animation: dialog-bump var(--dur-slow) var(--ease-spring); }
 
-/* Busy: a thin indeterminate line runs along the top edge while the work is in flight. */
+/* Busy: a thin indeterminate line runs along the top edge while the work is in flight, from the inline start. */
 .dialog[aria-busy="true"]::before {
-  content: ""; position: absolute; inset: 0 auto auto 0; z-index: var(--z-raised); width: 36%; height: 2px; border-radius: 0 2px 2px 0;
+  content: ""; position: absolute; inset-block: 0 auto; inset-inline: 0 auto; z-index: var(--z-raised); width: 36%; height: 2px;
+  border-radius: 0; border-start-end-radius: 2px; border-end-end-radius: 2px;
   background: var(--color-accent); animation: dialog-progress calc(var(--dur-slow) * 4) var(--ease-emph) infinite;
 }
+.dialog[aria-busy="true"]:where(:dir(rtl))::before { animation-name: dialog-progress-rtl; }
 
 /* Phone: an edge-attached bottom sheet, so ease-emph and no spring; stacked full-width buttons, primary on top. */
 @media (max-width: 520px) {
@@ -144,6 +146,7 @@
 @keyframes dialog-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
 @keyframes dialog-bump { 40% { scale: 1.04; } }
 @keyframes dialog-progress { from { translate: -100% 0; } to { translate: 280% 0; } }
+@keyframes dialog-progress-rtl { from { translate: 100% 0; } to { translate: -280% 0; } }
 
 /* Forced colours (Windows High Contrast): the panel's edge was the --shadow-2 ring, which is dropped; it becomes a
    border (only in this mode, so nothing moves in the normal one). Drawer and CommandPalette are this panel too. The

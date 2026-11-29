@@ -13,6 +13,17 @@ const title = () => document.querySelector(".calendar-title")!.textContent;
 const focusedDay = () => (document.activeElement as HTMLElement).dataset.day;
 
 describe("Calendar", () => {
+  it("mirrors ← and → in right-to-left text (→ is the day before)", async () => {
+    render(<div dir="rtl"><Calendar defaultValue="2026-11-23" /></div>);
+    day("2026년 11월 23일 월요일").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focusedDay()).toBe("2026-11-22");
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(focusedDay()).toBe("2026-11-24");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedDay()).toBe("2026-12-01");
+  });
+
   it("is a grid named by its month, weekday headers in the locale's order", () => {
     render(<Calendar defaultValue="2026-11-23" />);
     const grid = screen.getByRole("grid", { name: "2026년 11월" });

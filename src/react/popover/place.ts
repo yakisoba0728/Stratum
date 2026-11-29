@@ -1,6 +1,7 @@
 // Shared anchoring for Menu and Popover: placement beside the trigger, open state from the native toggle events,
 // focus return, and the trigger props (popovertarget). Tooltip reads `focusIsQuiet` so a returned focus doesn't pop it.
 import { cloneElement, isValidElement, useCallback, useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type Ref } from "react";
+import { isRtl } from "../internal/direction.js";
 import { returnFocus } from "../internal/focus.js";
 import { dropsAtOnce, easing, ms } from "../internal/motion.js";
 import { mergeRefs } from "../internal/refs.js";
@@ -31,8 +32,9 @@ function measure(panel: HTMLElement, open: boolean) {
 
 /**
  * Places a fixed panel beside its anchor: below when it fits (or has more room), else above; aligned to the anchor's
- * start or end edge and kept inside the viewport. It scales from the corner nearest the anchor and never grows past the
- * viewport (it scrolls instead). Returns the side it chose (also set as `data-side`).
+ * start or end edge (the anchor's writing direction decides which is left: in RTL `start` is the right edge) and kept
+ * inside the viewport. It scales from the corner nearest the anchor and never grows past the viewport (it scrolls
+ * instead). Returns the side it chose (also set as `data-side`).
  */
 export function place(panel: HTMLElement, anchor: Element, align: Align, open = false): Side {
   const a = anchor.getBoundingClientRect();
@@ -43,10 +45,12 @@ export function place(panel: HTMLElement, anchor: Element, align: Align, open = 
   st.top = side === "below" ? `${a.bottom + GAP}px` : "";
   st.bottom = side === "above" ? `${innerHeight - a.top + GAP}px` : "";
   st.maxHeight = `${Math.max(120, room[side])}px`;
-  const left = align === "start" ? a.left : a.right - w;
+  // Lined up with the anchor's left edge: `start` in LTR, `end` in RTL.
+  const atLeft = (align === "start") !== isRtl(anchor);
+  const left = atLeft ? a.left : a.right - w;
   st.left = `${Math.max(EDGE, Math.min(left, innerWidth - w - EDGE))}px`;
   st.right = "";
-  st.transformOrigin = `${align === "end" ? "right" : "left"} ${side === "below" ? "top" : "bottom"}`;
+  st.transformOrigin = `${atLeft ? "left" : "right"} ${side === "below" ? "top" : "bottom"}`;
   panel.dataset.side = side;
   return side;
 }

@@ -1,11 +1,14 @@
 import { Children, cloneElement, useCallback, useEffect, useRef, type HTMLAttributes, type ReactElement, type Ref } from "react";
 import { cx } from "../internal/cx.js";
+import { isRtl } from "../internal/direction.js";
 import { focusIsQuiet } from "../internal/focus.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
 import type { OpenProps } from "../popover/place.js";
 
-export type Placement = "top" | "bottom" | "left" | "right";
+/** A side of the anchor. `start`/`end` follow the anchor's writing direction (`end` is right in LTR, left in RTL). */
+export type Placement = "top" | "bottom" | "left" | "right" | "start" | "end";
+type Side = "top" | "bottom" | "left" | "right";
 type Config = { content: string; shortcut?: string; placement: Placement; disabled?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void };
 
 // One shared bubble for every Tooltip. It waits DELAY on first hover; once one has shown, a neighbouring anchor shows
@@ -83,12 +86,13 @@ function settle() {
 }
 
 /** Puts the bubble on its preferred side, flips when that side lacks room, keeps it inside the viewport, and points the arrow at the anchor's centre. */
-function placeTip(t: HTMLElement, want: Placement) {
+function placeTip(t: HTMLElement, placement: Placement) {
   const el = tip!;
+  const want: Side = placement === "start" || placement === "end" ? ((placement === "end") !== isRtl(t) ? "right" : "left") : placement;
   const a = t.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
   const room = { top: a.top - EDGE, bottom: innerHeight - a.bottom - EDGE, left: a.left - EDGE, right: innerWidth - a.right - EDGE };
   const flip = { top: "bottom", bottom: "top", left: "right", right: "left" } as const;
-  const need = (s: Placement) => (s === "top" || s === "bottom" ? h : w) + GAP;
+  const need = (s: Side) => (s === "top" || s === "bottom" ? h : w) + GAP;
   const other = flip[want];
   const side = room[want] >= need(want) ? want : room[other] >= need(other) ? other : room[want] >= room[other] ? want : other;
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi));
@@ -243,7 +247,7 @@ export interface TooltipProps extends Omit<HTMLAttributes<HTMLElement>, "content
   content: string;
   /** A shortcut hint shown beside the text ("⌘K"). */
   shortcut?: string;
-  /** Preferred side; it flips when that side lacks room. */
+  /** Preferred side; it flips when that side lacks room. `start`/`end` mirror in right-to-left text. */
   placement?: Placement;
   /**
    * One element that takes a ref (a button, a link). Other props given to Tooltip are passed on to it, joined with its

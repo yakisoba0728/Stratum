@@ -171,6 +171,18 @@ describe("SplitView", () => {
     expect(sep).toHaveAttribute("aria-valuenow", "500");
   });
 
+  it("right to left: the pane is on the left, so → widens it and ← narrows it", async () => {
+    const user = userEvent.setup();
+    render(<div dir="rtl"><Harness /></div>);
+    await user.click(screen.getByRole("button", { name: "항목 a" }));
+    const sep = screen.getByRole("separator", { name: "상세 칸 너비" });
+    act(() => sep.focus());
+    await user.keyboard("{ArrowRight}");
+    expect(sep).toHaveAttribute("aria-valuenow", "524");
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(sep).toHaveAttribute("aria-valuenow", "476");
+  });
+
   it("onSizeCommit reports once per resize: a held key when it comes up, a drag when it ends, a reset", async () => {
     const user = userEvent.setup();
     const onSizeChange = vi.fn(), onSizeCommit = vi.fn();

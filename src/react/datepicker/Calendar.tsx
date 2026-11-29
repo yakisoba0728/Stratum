@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore
 import { IconButton } from "../button/index.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
+import { inlineStep, isRtl } from "../internal/direction.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
 import { useHydrated } from "../internal/platform.js";
 import { useMergedRefs } from "../internal/refs.js";
@@ -50,7 +51,8 @@ const chevron = (d: string) => (
 );
 const PREV = chevron("m15 18-6-6 6-6");
 const NEXT = chevron("m9 18 6-6-6-6");
-const STEP: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+// ←/→ go by a day toward the row's start/end (inlineStep: mirrored in RTL, where the week runs right to left).
+const STEP: Record<string, number> = { ArrowUp: -7, ArrowDown: 7 };
 /** "2026-11" moved by `n` months. */
 const shift = (month: string, n: number) => monthOf(addMonths(`${month}-01`, n));
 
@@ -69,7 +71,8 @@ const isPhone = () => typeof matchMedia !== "undefined" && matchMedia(PHONE).mat
  * A month grid (WAI-ARIA date grid): one roving tab stop, arrows move by day and week, Home/End to the week's ends,
  * PageUp/PageDown by month (with Shift, by year). Single or range selection, min/max and disabled days. Names, digits and
  * the week start come from `Intl` for `locale`. The new month slides in from the side it came from. `months={2}` shows
- * two side by side (one on a phone), with one tab stop across both.
+ * two side by side (one on a phone), with one tab stop across both. In right-to-left text the week, the arrows, the
+ * keys and the slide are mirrored.
  */
 export function Calendar(props: CalendarProps) {
   const {
@@ -137,7 +140,8 @@ export function Calendar(props: CalendarProps) {
     const bodies = root.current?.querySelectorAll<HTMLElement>(".calendar-grid > tbody");
     if (from === lead || !from || !bodies?.length) return; // !from: the month first resolving after hydration
     // Only the incoming months move, and a new change cancels the running one: rapid paging never stacks.
-    const dir = lead > from ? 1 : -1;
+    // Later months lie toward the inline end: from the right in LTR, from the left in RTL.
+    const dir = (lead > from ? 1 : -1) * (isRtl(root.current) ? -1 : 1);
     const dist = parseFloat(getComputedStyle(bodies[0]!).getPropertyValue("--slide")) || 0;
     const opts = { duration: duration("--dur-slow"), easing: easing("--ease-out") };
     for (const b of bodies) animateOnce(b, "month", [{ translate: `${dir * dist}px 0`, opacity: 0 }, { translate: "0 0", opacity: 1 }], opts);
@@ -166,8 +170,10 @@ export function Calendar(props: CalendarProps) {
 
   const keyDown = (e: KeyboardEvent) => {
     const col = (weekday(focused) - first + 7) % 7;
+    const day = inlineStep(e.key, e.currentTarget);
     const next =
-      e.key in STEP ? addDays(focused, STEP[e.key]!)
+      day ? addDays(focused, day)
+      : e.key in STEP ? addDays(focused, STEP[e.key]!)
       : e.key === "Home" ? addDays(focused, -col)
       : e.key === "End" ? addDays(focused, 6 - col)
       : e.key === "PageUp" || e.key === "PageDown" ? addMonths(focused, (e.key === "PageUp" ? -1 : 1) * (e.shiftKey ? 12 : 1))

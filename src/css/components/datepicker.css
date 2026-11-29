@@ -1,6 +1,7 @@
 /* Calendar: a month table (role=grid) under a title row. The incoming month slides in from the side it came from
    (WAAPI on the tbody, cancelled by the next change); the clip box keeps the slide inside without cutting focus rings.
-   `data-months`: months side by side, one title row each. Range: the ends are solid, the days between sit on a soft band; while the end is being chosen the band previews it. */
+   `data-months`: months side by side, one title row each. Range: the ends are solid, the days between sit on a soft band; while the end is being chosen the band previews it.
+   Right to left: the week, the months and the band run from the right, and the arrows point the other way. */
 .calendar { --calendar-cell: 36px; display: flex; gap: 24px; width: max-content; max-width: 100%; user-select: none; -webkit-user-select: none; }
 /* One month: its title row (the outer months carry the arrows; the columns keep every title centred) and its grid. */
 .calendar-month { display: grid; gap: 8px; align-content: start; min-width: 0; }
@@ -8,6 +9,7 @@
 .calendar-head > .calendar-title { grid-column: 2; }
 .calendar-head > .calendar-title ~ .icon-btn { grid-column: 3; }
 .calendar-head > .icon-btn[aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; background: transparent; scale: 1; }
+.calendar-head > .icon-btn:where(:dir(rtl)) > svg { scale: -1 1; }
 .calendar-title { flex: 1; min-width: 0; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .calendar-clip { overflow: hidden; margin: -4px; padding: 4px; }
 .calendar-grid { border-collapse: collapse; border-spacing: 0; table-layout: fixed; }
@@ -38,8 +40,11 @@
 .calendar-grid td[data-preview] { --band: var(--color-accent-faint); }
 .calendar-grid td[data-range="middle"] { background-color: var(--band); }
 .calendar-grid td:is([data-range="start"], [data-range="end"]) { background-image: linear-gradient(to var(--to), transparent 50%, var(--band) 50%); }
+/* The half band reaches toward the other end: the inline end from the start day, the inline start from the end day. */
 .calendar-grid td[data-range="start"] { --to: right; }
 .calendar-grid td[data-range="end"] { --to: left; }
+.calendar-grid td[data-range="start"]:where(:dir(rtl)) { --to: left; }
+.calendar-grid td[data-range="end"]:where(:dir(rtl)) { --to: right; }
 
 /* DatePicker: the text input(s) and the calendar button in one field box; the panel is a Popover (a sheet on phones).
    With presets, a list of ranges stands beside the calendar (above it when the panel is narrow). */
@@ -49,7 +54,7 @@
 .popover.datepicker-panel { --popover-w: auto; }
 .popover.datepicker-panel .calendar { margin-inline: auto; }
 .datepicker-body { display: flex; gap: 16px; }
-.datepicker-presets { display: grid; align-content: start; gap: 2px; min-width: 112px; margin: 0; padding: 0 16px 0 0; border-right: 1px solid var(--color-line); list-style: none; }
+.datepicker-presets { display: grid; align-content: start; gap: 2px; min-width: 112px; margin: 0; padding: 0; padding-inline-end: 16px; border-inline-end: 1px solid var(--color-line); list-style: none; }
 .datepicker-preset {
   display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: var(--radius-md); background: transparent;
   color: var(--color-text); font: inherit; font-size: var(--text-sm); line-height: var(--text-sm--line-height); text-align: start; white-space: nowrap; cursor: pointer;
@@ -60,7 +65,7 @@
 .datepicker-preset:disabled { color: var(--color-text-disabled); cursor: default; }
 @media (max-width: 760px) {
   .datepicker-body { flex-direction: column; gap: 12px; }
-  .datepicker-presets { display: flex; gap: 4px; min-width: 0; padding: 0 0 12px; border-right: 0; border-bottom: 1px solid var(--color-line); overflow-x: auto; }
+  .datepicker-presets { display: flex; gap: 4px; min-width: 0; padding: 0 0 12px; border-inline-end: 0; border-bottom: 1px solid var(--color-line); overflow-x: auto; }
   .datepicker-preset { width: auto; padding: 4px 10px; background: var(--color-surface-2); border-radius: 999px; }
 }
 

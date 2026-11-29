@@ -32,7 +32,7 @@
 
 .upload-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .upload-item {
-  display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 6px; padding: 8px 8px 8px 12px;
+  display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 6px; padding: 8px; padding-inline-start: 12px;
   border-radius: var(--radius-md); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line);
   transition: opacity var(--dur) var(--ease-out), translate var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), margin-top var(--dur) var(--ease-out);
 }
