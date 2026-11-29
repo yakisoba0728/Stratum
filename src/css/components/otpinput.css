@@ -48,3 +48,15 @@
 :root[data-motion="reduce"] .otp-slot { outline-width: 3px; }
 :root[data-motion="reduce"] .otp-caret { animation: none; }
 :root[data-motion="reduce"] .otp-char { transition-property: opacity; }
+
+/* Forced colours (Windows High Contrast): the input's transparent text, caret and selection would be forced visible
+   over the boxes, so it opts out (it draws nothing either way). The slots' transparent outline (3px under reduced
+   motion) would be forced visible on every box, so only the active box has one, in Highlight with its edge; the caret
+   is CanvasText; disabled boxes are GrayText. */
+@media (forced-colors: active) {
+  .otp-input { forced-color-adjust: none; }
+  .otp-slot { outline-style: none; }
+  .otp-slot[data-active] { border-color: Highlight; outline-style: solid; outline-color: Highlight; }
+  .otp-caret { background-color: CanvasText; }
+  .otp[data-disabled] .otp-slot { border-color: GrayText; color: GrayText; }
+}

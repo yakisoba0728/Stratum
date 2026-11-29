@@ -56,3 +56,14 @@
   .progress-circle[data-state="indeterminate"] > svg { animation-duration: calc(var(--dur-slow) * 6); }
   .spinner { animation-duration: calc(var(--dur-slow) * 5); }
 }
+
+/* Forced colours (Windows High Contrast): backgrounds become Canvas, so the bar's track gets an edge and the value is
+   Highlight; the ring's track is a thin CanvasText line under a Highlight arc; the spinner keeps one visible quarter
+   (a ring forced to one colour all round would turn without showing it). */
+@media (forced-colors: active) {
+  .progress { background-color: Canvas; outline: 1px solid CanvasText; }
+  .progress-bar { background-color: Highlight; }
+  .progress-circle-track { stroke: CanvasText; stroke-width: 1; }
+  .progress-circle-bar { stroke: Highlight; }
+  .spinner { border-color: Canvas; border-top-color: CanvasText; }
+}

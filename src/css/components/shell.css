@@ -202,3 +202,16 @@
   .page-header { position: static; }
   .page-title { scale: 1; opacity: 1; }
 }
+
+/* Forced colours (Windows High Contrast): backgrounds become Canvas and shadows go. The search box's edge and focus ring
+   (box-shadows) become outlines; the current item's highlight is a Highlight frame with a thick leading edge (a frame,
+   not a fill, so the label keeps its colour wherever the highlight is, and 2px of the edge survive a focus ring on
+   top); disabled items are GrayText; the breadcrumb chevron (a mask over currentColor) is CanvasText. */
+@media (forced-colors: active) {
+  .nav-search-box { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .nav-search-box:focus-within { outline: 2px solid Highlight; outline-offset: 0; }
+  .nav-ind { border: 2px solid Highlight; border-left-width: 4px; }
+  .nav-foot .nav-item[aria-current="page"] { border: 2px solid Highlight; border-left-width: 4px; padding-left: 10px; padding-right: 6px; }
+  .nav-item:is([aria-disabled="true"], :disabled), .nav-item:is([aria-disabled="true"], :disabled) > svg { color: GrayText; }
+  .breadcrumb li + li::before { background-color: CanvasText; }
+}

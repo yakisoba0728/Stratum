@@ -53,3 +53,9 @@ details.accordion-item > summary.accordion-trigger::-webkit-details-marker { dis
   .accordion-panel, .accordion-item[data-state="open"] > .accordion-panel, .accordion-chevron { transition: none; }
   details.accordion-item::details-content { transition: none; }
 }
+
+/* Forced colours (Windows High Contrast): the edges are real borders and focus a real outline, so all that changes is
+   the disabled trigger, which takes GrayText like other disabled text there. */
+@media (forced-colors: active) {
+  .accordion-trigger:disabled { color: GrayText; }
+}

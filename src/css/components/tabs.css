@@ -112,3 +112,14 @@
   .tabs-list, .segmented { --tabs-move: 0s; }
   :is(.tab, .segmented-item):active:not(:disabled), .segmented[data-pressing]::before { scale: none; }
 }
+
+/* Forced colours (Windows High Contrast): backgrounds become Canvas and shadows go, so the underline and the segmented
+   thumb are Highlight (the selected segment's label HighlightText), the segmented track gets an edge, and disabled
+   items are GrayText. */
+@media (forced-colors: active) {
+  .tabs-list::after { background-color: Highlight; }
+  .segmented { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .segmented::before { background-color: Highlight; }
+  .segmented .segmented-item:is([aria-selected="true"], [aria-pressed="true"]) { color: HighlightText; }
+  .tab:disabled, .segmented-item:disabled { color: GrayText; }
+}

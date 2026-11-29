@@ -54,3 +54,18 @@
 .upload-item .progress-bar { transition: translate var(--dur-slow) var(--ease-out), background-color var(--dur) var(--ease-out); }
 .upload-item[data-state="done"] .progress-bar { background: var(--color-success); }
 .upload-item[data-state="error"] .progress-bar { background: var(--color-danger); }
+
+/* Forced colours (Windows High Contrast): fills become Canvas and shadows go. The zone's resting transparent outline
+   would be forced visible (a permanent ring), so it is off until keyboard focus; a drag over the zone turns its (now
+   solid) edge Highlight; the rows' edges (box-shadows) become outlines, thicker on error; every row's bar is Highlight
+   (the done / error colours would be forced to Canvas). Disabled: GrayText. */
+@media (forced-colors: active) {
+  .dropzone { outline-style: none; }
+  .dropzone:has(> .dropzone-input:focus-visible) { outline: 2px solid Highlight; }
+  .dropzone[data-over] { border-color: Highlight; }
+  .dropzone[data-disabled] { border-color: GrayText; }
+  .dropzone[data-disabled], .dropzone[data-disabled] .dropzone-title { color: GrayText; }
+  .upload-item { outline: 1px solid CanvasText; }
+  .upload-item[data-state="error"] { outline-width: 2px; }
+  .upload-item .progress-bar, .upload-item[data-state] .progress-bar { background-color: Highlight; }
+}

@@ -84,3 +84,18 @@
 /* Reduced motion: the thumb jumps; the bubble's travel and scale are already zero (--rise, --scale-from), so it only fades. */
 :root[data-motion="reduce"] .slider { --move: 0s; }
 @media (prefers-reduced-motion: reduce) { .slider { --move: 0s; } }
+
+/* Forced colours (Windows High Contrast): backgrounds become Canvas and shadows go. The track gets an edge, the fill is
+   Highlight, the thumb a CanvasText disc; marks inside the fill turn HighlightText. The resting transparent focus
+   outline would be forced visible (a permanent ring), so it is off until keyboard focus. Disabled: GrayText. */
+@media (forced-colors: active) {
+  .slider-track { background-color: Canvas; outline: 1px solid CanvasText; }
+  .slider-fill, .slider:not([data-disabled]):hover .slider-fill { background-color: Highlight; }
+  .slider-thumb { background-color: CanvasText; outline-style: none; }
+  .slider:not([data-pointer]) .slider-input:focus-visible + .slider-thumb { outline: 2px solid Highlight; }
+  .slider-mark { background-color: CanvasText; }
+  .slider-mark[data-on] { background-color: HighlightText; }
+  .slider-bubble { outline: 1px solid CanvasText; }
+  .slider[data-disabled] .slider-track { outline-color: GrayText; }
+  .slider[data-disabled] :is(.slider-fill, .slider-thumb) { border-color: GrayText; background-color: GrayText; }
+}

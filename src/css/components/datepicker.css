@@ -67,3 +67,28 @@
 @media (max-width: 520px) {
   .calendar { --calendar-cell: min(44px, calc((100vw - 48px) / 7)); }
 }
+
+/* Forced colours (Windows High Contrast): fills become Canvas and shadows go. A chosen disc and the range band are
+   Highlight with HighlightText; a range being previewed is a dashed Highlight ring per day instead of a band (so it
+   doesn't read as chosen); today's dot is CanvasText (HighlightText on Highlight); a focused disc keeps its inner ring
+   as an outline (the box-shadow is dropped); disabled days and presets are GrayText. */
+@media (forced-colors: active) {
+  .calendar-day[aria-current="date"]::after { background-color: CanvasText; }
+  .calendar-day[aria-disabled], .datepicker-preset:disabled { color: GrayText; }
+
+  .calendar-grid td[aria-selected="true"]:not([data-range="middle"]) > .calendar-day,
+  .calendar-grid td[data-preview]:is([data-range="start"], [data-range="end"]) > .calendar-day,
+  .calendar-grid td[aria-selected="true"]:not([data-range="middle"]) > .calendar-day:hover { background-color: Highlight; color: HighlightText; }
+  .calendar-grid td[aria-selected="true"]:not([data-range="middle"]) > .calendar-day:focus-visible,
+  .calendar-grid td[data-preview]:is([data-range="start"], [data-range="end"]) > .calendar-day:focus-visible { outline: 2px solid HighlightText; outline-offset: -4px; }
+
+  .calendar-grid td[data-range="middle"] { background-color: Highlight; }
+  .calendar-grid td[data-range="middle"] > .calendar-day { color: HighlightText; }
+  .calendar-grid td:is([data-range="start"], [data-range="end"]) { background-image: linear-gradient(to var(--to), transparent 50%, Highlight 50%); }
+  .calendar-grid td[data-preview][data-range="middle"] { background-color: Canvas; }
+  .calendar-grid td[data-preview][data-range="middle"] > .calendar-day { color: CanvasText; border: 1px dashed Highlight; }
+  .calendar-grid td[data-preview]:is([data-range="start"], [data-range="end"]) { background-image: none; }
+
+  :is(.calendar-grid td[aria-selected="true"]:not([data-range="middle"]), .calendar-grid td[data-preview]:is([data-range="start"], [data-range="end"]), .calendar-grid td[data-range="middle"]) > .calendar-day[aria-current="date"]::after { background-color: HighlightText; }
+  .calendar-grid td[data-preview][data-range="middle"] > .calendar-day[aria-current="date"]::after { background-color: CanvasText; }
+}
