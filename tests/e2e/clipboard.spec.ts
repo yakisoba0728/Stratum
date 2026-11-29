@@ -1,18 +1,37 @@
 import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
-// CopyButton and CodeBlock. Copying goes through the real Clipboard API (Chromium, permission granted) and the result is
-// read back with readText. Nothing here differs between engines (the fallback path is covered by unit tests), so it
-// runs in Chromium only.
+// CopyButton and CodeBlock. Nothing here differs between engines (the fallback path is covered by unit tests), so it runs
+// in Chromium by default; `--full` runs it everywhere. Only Chromium lets Playwright grant clipboard permissions
+// (Firefox and WebKit reject "clipboard-read"/"clipboard-write"), so the clipboard is engine-aware:
+// - Chromium: the real Clipboard API, read back with readText.
+// - Firefox, WebKit: navigator.clipboard.writeText is replaced before the page loads by one that keeps the text, so a
+//   copy is still verified (what the component wrote) without a permission the engine can't give.
 test.describe.configure({ timeout: 60_000 });
 
-test.beforeEach(async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+let realClipboard = false;
+test.beforeEach(async ({ page, context, browserName }) => {
+  realClipboard = browserName === "chromium";
+  if (realClipboard) await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  else {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __copied: string[] };
+      w.__copied = [];
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: async (t: string) => void w.__copied.push(t), readText: async () => w.__copied.at(-1) ?? "" },
+      });
+    });
+  }
   await page.goto("/#clipboard");
   await page.evaluate(() => document.fonts.ready);
 });
 
+/** What the last copy put on the clipboard (the real one in Chromium, the recorded write elsewhere). */
 const clipboardText = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+/** Empties the clipboard between copies of the same text. */
+const clearClipboard = (page: Page) =>
+  page.evaluate((real) => (real ? navigator.clipboard.writeText("") : void ((window as unknown as { __copied: string[] }).__copied = [])), realClipboard);
 const live = (testId: string) => `[data-testid="${testId}"] + .copy-btn-live`;
 /** Opacity and scale of each of a copy button's three icons. */
 const icons = (page: Page, testId: string) =>
@@ -96,7 +115,7 @@ test("keyboard: Enter and Space copy, and focus stays on the button", async ({ p
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("copy-icon")).toHaveAttribute("data-state", "copied");
   expect(await clipboardText(page)).toBe("TEAM-2026-ALPHA");
-  await page.evaluate(() => navigator.clipboard.writeText(""));
+  await clearClipboard(page);
   await expect(page.getByTestId("copy-icon")).toHaveAttribute("data-state", "idle", { timeout: 4000 });
   await page.keyboard.press("Space");
   await expect(page.getByTestId("copy-icon")).toHaveAttribute("data-state", "copied");
@@ -156,23 +175,37 @@ test("CodeBlock: the copy button copies the code exactly, without line numbers; 
   expect(g.count).toBe(15);
 });
 
-test("CodeBlock: a block that scrolls is a named, focusable region a keyboard can scroll", async ({ page }) => {
+test("CodeBlock: a block that scrolls is a named, focusable region a keyboard can scroll", async ({ page, browserName }) => {
   const long = page.getByTestId("code-long").locator("pre");
   await expect(long).toHaveAttribute("role", "region");
   await expect(long).toHaveAttribute("aria-label", "회의실 예약 기록");
   expect((await long.boundingBox())!.height).toBeLessThanOrEqual(241);
   await long.focus();
+  await expect(long).toBeFocused();
+  // Scrolling a focused box by key is the browser's own behaviour: checked in Chromium, where it is certain.
+  if (browserName !== "chromium") return;
   await page.keyboard.press("PageDown");
   await expect.poll(() => long.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
 });
 
 test("CodeBlock: wrap keeps long lines inside; without it the block scrolls sideways and becomes a region", async ({ page }) => {
+  // Narrow, so the long line can't fit on one row whatever the playground's layout (at 1280px it did fit).
+  await page.setViewportSize({ width: 600, height: 900 });
   const pre = page.getByTestId("code-json").locator("pre");
   const over = () => pre.evaluate((el) => el.scrollWidth - el.clientWidth);
-  expect(await over()).toBeLessThanOrEqual(1);
-  // A wrapped line's continuation stays clear of the gutter.
   const line = page.getByTestId("code-json").locator(".code-line").nth(-2);
-  expect((await line.boundingBox())!.height).toBeGreaterThan(30);
+  await expect(line).toContainText('"description"');
+  // Wrapped: two rows or more of the 20px line height, and nothing sticks out sideways.
+  await expect.poll(async () => (await line.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  expect(await over()).toBeLessThanOrEqual(1);
+  // The continuation rows stay clear of the gutter: every text row starts at or after the line's start padding.
+  const rows = await line.evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    const start = el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft);
+    return [...r.getClientRects()].map((x) => x.left - start);
+  });
+  expect(Math.min(...rows)).toBeGreaterThanOrEqual(-0.5);
   await page.getByTestId("wrap").uncheck({ force: true });
   await expect.poll(over).toBeGreaterThan(50);
   await expect(pre).toHaveAttribute("role", "region");
