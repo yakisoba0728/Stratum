@@ -67,7 +67,7 @@ describe("Pagination", () => {
     expect(screen.getByRole("button", { name: "10쪽" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("link mode: links with hrefs, the current one aria-current, disabled ends focusable without href", async () => {
+  it("link mode: links with hrefs, the current one aria-current, disabled ends link to the page they stand on", async () => {
     const onPageChange = vi.fn();
     render(<Pagination count={5} defaultPage={1} getHref={(p) => `#page=${p}`} onPageChange={onPageChange} />);
     expect(screen.queryByRole("button")).toBeNull();
@@ -75,9 +75,11 @@ describe("Pagination", () => {
     expect(current).toHaveAttribute("href", "#page=1");
     expect(current).toHaveAttribute("aria-current", "page");
     const prev = screen.getByRole("link", { name: "이전 페이지" });
-    expect(prev).not.toHaveAttribute("href");
+    expect(prev.tagName).toBe("A");
+    expect(prev).toHaveAttribute("href", "#page=1");
     expect(prev).toHaveAttribute("aria-disabled", "true");
-    expect(prev).toHaveAttribute("tabindex", "0");
+    expect(prev).not.toHaveAttribute("role");
+    expect(prev).not.toHaveAttribute("tabindex");
     expect(screen.getByRole("link", { name: "다음 페이지" })).toHaveAttribute("href", "#page=2");
     // jsdom doesn't navigate: a plain click reports the page; the current page and modified clicks don't.
     const user = userEvent.setup();
@@ -140,5 +142,34 @@ describe("Pagination", () => {
     await userEvent.click(screen.getByRole("link", { name: "10" })); // the current page: the click is prevented, the router never runs
     expect(go).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("link", { name: "다음 페이지" })).toHaveAttribute("href", "/notices/11");
+  });
+
+  it("disabled ends reach renderItem with an href (a router Link that requires one works) and go nowhere", () => {
+    const go = vi.fn();
+    const seen: { page: number; href: string; disabled: unknown }[] = [];
+    // A Link that throws without a destination, like many routers' do.
+    const Link = ({ to, onClick, ...props }: { to: string } & ComponentProps<"a">) => {
+      if (!to) throw new Error("Link needs `to`");
+      return <a {...props} href={to} onClick={(e) => { onClick?.(e); if (!e.defaultPrevented) { e.preventDefault(); go(to); } }} />;
+    };
+    render(
+      <Pagination
+        count={3}
+        page={3}
+        onPageChange={() => {}}
+        getHref={(p) => `/files/${p}`}
+        renderItem={({ href, ...props }, p) => { seen.push({ page: p, href, disabled: props["aria-disabled"] }); return <Link to={href} {...props} />; }}
+      />,
+    );
+    expect(seen.find((s) => s.page === 4)).toEqual({ page: 4, href: "/files/3", disabled: true });
+    expect(seen.find((s) => s.page === 2)).toEqual({ page: 2, href: "/files/2", disabled: undefined });
+    const next = screen.getByRole("link", { name: "다음 페이지" });
+    expect(next).toHaveAttribute("href", "/files/3");
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    // Plain, modified and middle clicks: all prevented, the router never runs.
+    expect(fireEvent.click(next)).toBe(false);
+    expect(fireEvent.click(next, { ctrlKey: true })).toBe(false);
+    expect(fireEvent(next, new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 }))).toBe(false);
+    expect(go).not.toHaveBeenCalled();
   });
 });

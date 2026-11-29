@@ -7,8 +7,12 @@ const Arrow = ({ d }: { d: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
 );
 
-/** What a link-mode item is rendered with: spread them all on an `<a>` or a router's Link. `href` is absent on a disabled end. */
-export type PaginationLinkProps = ComponentProps<"a">;
+/**
+ * What a link-mode item is rendered with: spread them all on an `<a>` or a router's Link. Every item has an `href`, a
+ * disabled end too (the page it stands on, the first or the last) with `aria-disabled="true"` and a click that does
+ * nothing, so a Link that requires `href`/`to` always gets one.
+ */
+export type PaginationLinkProps = ComponentProps<"a"> & { href: string };
 
 export interface PaginationProps extends Omit<ComponentProps<"nav">, "onChange"> {
   /** Number of pages. */
@@ -32,7 +36,11 @@ export interface PaginationProps extends Omit<ComponentProps<"nav">, "onChange">
   pageLabel?: (page: number) => string;
   /** Link mode: each page (and arrow) is a link to this URL instead of a button. */
   getHref?: (page: number) => string;
-  /** Link mode: renders an item yourself, e.g. `(props) => <Link {...props} />` for a router (default: `<a {...props} />`). */
+  /**
+   * Link mode: renders an item yourself, e.g. `({ href, ...props }) => <Link to={href} {...props} />` for a router
+   * (default: `<a {...props} />`). `href` is always there: a disabled end links to the current page with
+   * `aria-disabled="true"`, and its click (and middle click) is prevented, so spread `onClick`/`onAuxClick`.
+   */
   renderItem?: (props: PaginationLinkProps, page: number) => ReactNode;
 }
 
@@ -40,7 +48,8 @@ export interface PaginationProps extends Omit<ComponentProps<"nav">, "onChange">
  * Page numbers between previous/next, with ellipses for long ranges. On a phone it narrows to "3 / 12" between the
  * arrows. The arrows stay focusable at the ends (aria-disabled), so holding a key never drops focus. With `getHref` the
  * items are links: a plain click calls `onPageChange` and, when there is one, stays on the page (the app navigates);
- * modified and middle clicks are left to the browser.
+ * modified and middle clicks are left to the browser. A disabled end is a link too (to the page it stands on, with
+ * `aria-disabled`) whose clicks go nowhere.
  */
 export function Pagination({
   count, page: pageProp, defaultPage = 1, onPageChange, siblings = 1, boundaries = 1,
@@ -51,7 +60,7 @@ export function Pagination({
   const page = Math.min(Math.max(1, raw), Math.max(1, count));
   const go = (p: number) => (e: MouseEvent) => {
     const off = p < 1 || p > count;
-    // A link opened in a new tab or window (the current page's too) is the browser's; a disabled end has no href.
+    // A link opened in a new tab or window (the current page's too) is the browser's; a disabled end goes nowhere.
     if (getHref && !off && (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
     if (off || p === page) return e.preventDefault();
     // onPageChange given: the app moves to the page itself, so following the href too would navigate twice (a hash
@@ -61,9 +70,12 @@ export function Pagination({
   };
   const item = (p: number, props: { className: string; children: ReactNode; "aria-label"?: string; "aria-current"?: "page"; "aria-disabled"?: true }) => {
     if (!getHref) return <button type="button" {...props} onClick={go(p)} />;
-    // A disabled end keeps its place in the tab order without an href (so it can't be opened in a new tab either).
+    // A disabled end still has an href (the page it stands on: a router Link needs one), aria-disabled, and clicks that
+    // go nowhere: a plain or modified click is prevented in go(), a middle click here.
     const off = p < 1 || p > count;
-    return renderItem({ ...props, ...(off ? { role: "link", tabIndex: 0 } : { href: getHref(p) }), onClick: go(p) }, p);
+    const here = Math.min(Math.max(1, p), Math.max(1, count));
+    const aux = off ? { onAuxClick: (e: MouseEvent) => e.preventDefault() } : {};
+    return renderItem({ ...props, href: getHref(here), ...aux, onClick: go(p) }, p);
   };
   const arrow = (to: number, label: string, d: string, kind: string) => (
     <li>{item(to, { className: cx("pagination-item", kind), "aria-label": label, "aria-disabled": to < 1 || to > count || undefined, children: <Arrow d={d} /> })}</li>

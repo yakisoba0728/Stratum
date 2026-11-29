@@ -56,14 +56,23 @@ test("no axe violations @chromium", async ({ page }) => {
   expect(r.violations.map((v) => v.id)).toEqual([]);
 });
 
-test("link mode: real links that load the page, the current one marked, a disabled end focusable", async ({ page }) => {
+test("link mode: real links that load the page, the current one marked, a disabled end focusable and going nowhere", async ({ page }) => {
   const nav = page.getByTestId("links");
   await expect(nav.getByRole("button")).toHaveCount(0);
   const prev = nav.locator(".pagination-prev");
-  await expect(prev).toHaveAttribute("role", "link");
+  // A disabled end is a link to the page it stands on (a router Link always gets an href), aria-disabled.
+  expect(await prev.evaluate((el) => el.tagName)).toBe("A");
+  await expect(prev).not.toHaveAttribute("role");
   await expect(prev).toHaveAttribute("aria-disabled", "true");
-  expect(await prev.getAttribute("href")).toBeNull();
+  expect(await prev.getAttribute("href")).toBe("?notice=1#pagination");
   await prev.focus();
+  await expect(prev).toBeFocused();
+  // Clicking it (or pressing Enter) doesn't load anything.
+  await page.evaluate(() => ((window as { mark?: number }).mark = 2));
+  const b = (await prev.boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); // a real click (locator.click waits on aria-disabled)
+  await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => (window as { mark?: number }).mark)).toBe(2);
   await expect(prev).toBeFocused();
   await expect(nav.locator('a[aria-current="page"]')).toHaveText("1");
   await nav.locator(".pagination-next").click();

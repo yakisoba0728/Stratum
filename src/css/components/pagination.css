@@ -1,6 +1,7 @@
 /* Pagination: nav.pagination > ul.pagination-list > li > button.pagination-item (.pagination-prev/.pagination-next,
    page numbers with aria-current="page"), li.pagination-ellipsis, li.pagination-status ("3 / 12", phone only).
-   Link mode (getHref) uses a.pagination-item; a disabled end is a role="link" without href.
+   Link mode (getHref) uses a.pagination-item; a disabled end is a link to the current page with
+   aria-disabled="true" whose clicks are prevented.
    Ends are aria-disabled, not disabled, so focus stays on them. On a phone only the arrows and the status remain. */
 .pagination-list { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .pagination-item {
