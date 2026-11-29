@@ -34,6 +34,7 @@ export default function DialogPage() {
   };
 
   const [mounted, setMounted] = useState(false);
+  const [syncing, setSyncing] = useState(true);
 
   return (
     <div className="grid gap-8">
@@ -149,6 +150,49 @@ export default function DialogPage() {
             </Dialog.Actions>
           </Dialog>
         )}
+      </section>
+
+      <section className="grid gap-2" aria-labelledby="trigger-heading">
+        <h2 id="trigger-heading" className="text-title font-semibold">트리거와 Dialog.Close</h2>
+        <p className="text-sm text-text-hint">상태 없이 trigger로 열고, Dialog.Close로 닫습니다. 닫기도 Esc와 같은 요청이라 닫을 수 없는 동안에는 살짝 튕기며 거절됩니다.</p>
+        <div className="flex flex-wrap gap-2">
+          <Dialog trigger={<Button variant="secondary" data-testid="trigger-storage">저장 공간 정리</Button>} data-testid="dialog-storage">
+            <Dialog.Body>
+              <Dialog.Icon tone="warning" />
+              <Dialog.Title>저장 공간이 거의 찼습니다</Dialog.Title>
+              <Dialog.Description>1TB 중 940GB를 쓰고 있습니다. 30일이 지난 휴지통 파일을 비우면 약 120GB를 되찾을 수 있습니다.</Dialog.Description>
+            </Dialog.Body>
+            <Dialog.Actions>
+              <Dialog.Close><Button variant="secondary" data-autofocus>나중에</Button></Dialog.Close>
+              <Dialog.Close><Button onClick={() => setLog("휴지통을 비웠습니다.")}>휴지통 비우기</Button></Dialog.Close>
+            </Dialog.Actions>
+          </Dialog>
+
+          <Dialog
+            dismissible={!syncing}
+            trigger={(props) => <Button {...props} variant="secondary" data-testid="trigger-sync">일정 동기화</Button>}
+            onOpenChange={(open) => { if (open) setSyncing(true); }}
+            data-testid="dialog-sync"
+          >
+            <Dialog.Body>
+              <Dialog.Title>캘린더 동기화</Dialog.Title>
+              <Dialog.Description>{syncing ? "팀 캘린더와 동기화하는 중입니다. 끝날 때까지 닫을 수 없습니다." : "동기화를 마쳤습니다. 일정 24개를 가져왔습니다."}</Dialog.Description>
+            </Dialog.Body>
+            <Dialog.Actions>
+              <Button variant="secondary" data-testid="sync-done" onClick={() => setSyncing(false)}>동기화 끝내기</Button>
+              <Dialog.Close><Button data-autofocus data-testid="sync-close">닫기</Button></Dialog.Close>
+            </Dialog.Actions>
+          </Dialog>
+
+          <ConfirmDialog
+            tone="warning"
+            trigger={<Button variant="secondary" data-testid="trigger-warning">공개 링크 끄기</Button>}
+            title="공개 링크를 끌까요?"
+            description="링크로 보고 있던 외부 사람 5명이 더 이상 이 폴더를 열 수 없습니다. 나중에 다시 켜면 새 링크가 만들어집니다."
+            confirmLabel="링크 끄기"
+            onConfirm={() => setLog("공개 링크를 껐습니다.")}
+          />
+        </div>
       </section>
     </div>
   );

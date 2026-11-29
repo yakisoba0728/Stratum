@@ -120,6 +120,28 @@ export default function DrawerPage() {
           onConfirm={() => { setWhich(null); setLog("변경 내용을 버렸습니다."); }}
         />
       </Drawer>
+
+      <section className="grid gap-2" aria-labelledby="trigger-heading">
+        <h2 id="trigger-heading" className="text-title font-semibold">트리거로 열기</h2>
+        <p className="text-sm text-text-hint">상태 없이 trigger로 열고, 닫으면 포커스가 트리거로 돌아갑니다.</p>
+        <div className="flex flex-wrap gap-2">
+          <Drawer trigger={<Button variant="secondary" data-testid="trigger-help">도움말</Button>} side="start" size="sm" data-testid="drawer-help">
+            <Drawer.Header>
+              <Drawer.Title>도움말</Drawer.Title>
+              <Drawer.Description>자주 묻는 질문</Drawer.Description>
+            </Drawer.Header>
+            <Drawer.Body>
+              <ul className="m-0 grid gap-3 p-0">
+                <li className="grid gap-0.5"><span className="font-medium">팀원은 몇 명까지 초대할 수 있나요?</span><span className="text-sm text-text-hint">무료 요금제는 5명, 유료 요금제는 제한이 없습니다.</span></li>
+                <li className="grid gap-0.5"><span className="font-medium">지운 파일을 되살릴 수 있나요?</span><span className="text-sm text-text-hint">휴지통에서 30일 동안 보관합니다.</span></li>
+              </ul>
+            </Drawer.Body>
+            <Drawer.Footer>
+              <Drawer.Close><Button data-testid="help-close">확인</Button></Drawer.Close>
+            </Drawer.Footer>
+          </Drawer>
+        </div>
+      </section>
     </div>
   );
 }

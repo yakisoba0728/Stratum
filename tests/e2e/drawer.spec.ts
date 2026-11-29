@@ -261,3 +261,28 @@ test("no axe violations while open @chromium", async ({ page }) => {
   const r2 = await new AxeBuilder({ page }).analyze();
   expect(r2.violations).toEqual([]);
 });
+
+test("a trigger opens it without state; Drawer.Close closes it, focus returns to the trigger, and it reopens @cross", async ({ page }) => {
+  const t = page.getByTestId("trigger-help");
+  const d = page.getByTestId("drawer-help");
+  await expect(t).toHaveAttribute("aria-haspopup", "dialog");
+  await expect(t).toHaveAttribute("aria-controls", (await d.getAttribute("id"))!);
+  for (let i = 0; i < 2; i++) {
+    await expect(t).toHaveAttribute("aria-expanded", "false");
+    await t.click();
+    await expect(d).toHaveAttribute("open", "");
+    await expect(d).toHaveAttribute("data-side", "start");
+    await expect(t).toHaveAttribute("aria-expanded", "true");
+    await settled(page);
+    await page.getByTestId("help-close").click();
+    await expect(open(page)).toHaveCount(0);
+    await expect(t).toBeFocused();
+    await settled(page);
+  }
+  // Escape too hands focus back to the trigger.
+  await t.click();
+  await settled(page);
+  await page.keyboard.press("Escape");
+  await expect(open(page)).toHaveCount(0);
+  await expect(t).toBeFocused();
+});

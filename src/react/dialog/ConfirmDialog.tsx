@@ -13,7 +13,8 @@ export interface ConfirmDialogProps extends Omit<DialogProps, "children" | "titl
   cancelLabel?: ReactNode;
   /** Confirm button label while onConfirm's promise runs (defaults to confirmLabel). */
   busyLabel?: ReactNode;
-  tone?: "default" | "danger";
+  /** `danger` and `warning` show a tone icon above the title; `danger` also makes the confirm button a danger one. */
+  tone?: "default" | "danger" | "warning";
   /** Confirm stays disabled until exactly this phrase is typed (surrounding spaces ignored). */
   requireText?: string;
   requireTextLabel?: ReactNode;
@@ -111,7 +112,7 @@ export function ConfirmDialog({
       ) : (
         <>
           <Dialog.Body ref={body}>
-            {tone === "danger" && <Dialog.Icon tone="danger" />}
+            {(tone === "danger" || tone === "warning") && <Dialog.Icon tone={tone} />}
             <Dialog.Title>{title}</Dialog.Title>
             {description && <Dialog.Description>{description}</Dialog.Description>}
             {children}

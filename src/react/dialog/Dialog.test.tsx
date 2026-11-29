@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { ConfirmDialog, Dialog } from ".";
+import { ConfirmDialog, Dialog, DialogClose } from ".";
 import { topModal } from "../internal/layers.js";
 
 // jsdom has no modal <dialog>: give it just enough (open attribute, close event).
@@ -263,5 +263,168 @@ describe("ConfirmDialog", () => {
     render(<Harness initial errorMessage="Couldn't finish. Try again." onConfirm={() => Promise.reject(new Error(""))} />);
     await userEvent.click(screen.getByRole("button", { name: "지우기" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't finish. Try again.");
+  });
+});
+
+describe("Dialog.Close", () => {
+  it("asks to close after the child's own onClick; preventDefault there skips the request", async () => {
+    const onOpenChange = vi.fn();
+    const onClick = vi.fn((e: React.MouseEvent) => { if (keep) e.preventDefault(); });
+    let keep = true;
+    render(
+      <Dialog defaultOpen onOpenChange={onOpenChange}>
+        <Dialog.Body><Dialog.Title>결제 수단</Dialog.Title></Dialog.Body>
+        <Dialog.Actions><Dialog.Close><button onClick={onClick}>닫기</button></Dialog.Close></Dialog.Actions>
+      </Dialog>,
+    );
+    const d = screen.getByRole("dialog", { name: "결제 수단" });
+    await userEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(d).toHaveAttribute("open");
+    keep = false;
+    await userEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(d).not.toHaveAttribute("open");
+  });
+
+  it("is refused like Escape when not dismissible, and a controlled parent can keep it open", async () => {
+    const onOpenChange = vi.fn();
+    const ui = (dismissible: boolean) => (
+      <Dialog open dismissible={dismissible} onOpenChange={onOpenChange}>
+        <Dialog.Body><Dialog.Title>업로드 중</Dialog.Title></Dialog.Body>
+        <Dialog.Actions><Dialog.Close><button>취소</button></Dialog.Close></Dialog.Actions>
+      </Dialog>
+    );
+    const { rerender } = render(ui(false));
+    const d = screen.getByRole("dialog", { name: "업로드 중" });
+    await userEvent.click(screen.getByRole("button", { name: "취소" }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(d).toHaveAttribute("open");
+    rerender(ui(true));
+    await userEvent.click(screen.getByRole("button", { name: "취소" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    // The parent kept `open`: still showing.
+    expect(d).toHaveAttribute("open");
+  });
+
+  it("is also a named export", () => {
+    expect(DialogClose).toBe(Dialog.Close);
+  });
+});
+
+describe("Dialog trigger", () => {
+  it("an element trigger opens it without state, carries haspopup/expanded/controls, and gets focus back on close", async () => {
+    const onClick = vi.fn();
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog trigger={<button onClick={onClick}>팀원 초대</button>} onOpenChange={onOpenChange}>
+        <Dialog.Body><Dialog.Title>팀원 초대</Dialog.Title><button data-autofocus>링크 복사</button></Dialog.Body>
+      </Dialog>,
+    );
+    const t = screen.getByRole("button", { name: "팀원 초대" });
+    const d = screen.getByRole("dialog", { hidden: true });
+    expect(t).toHaveAttribute("aria-haspopup", "dialog");
+    expect(t).toHaveAttribute("aria-expanded", "false");
+    expect(t).toHaveAttribute("aria-controls", d.id);
+    expect(d).not.toHaveAttribute("open");
+    await userEvent.click(t);
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(d).toHaveAttribute("open");
+    expect(t).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "링크 복사" })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(d).not.toHaveAttribute("open");
+    expect(t).toHaveAttribute("aria-expanded", "false");
+    expect(t).toHaveFocus();
+  });
+
+  it("an element trigger's onClick can preventDefault the opening; its own id is kept", async () => {
+    render(
+      <Dialog trigger={<button id="export" onClick={(e) => e.preventDefault()}>내보내기</button>}>
+        <Dialog.Body><Dialog.Title>내보내기</Dialog.Title></Dialog.Body>
+      </Dialog>,
+    );
+    const t = screen.getByRole("button", { name: "내보내기" });
+    expect(t).toHaveAttribute("id", "export");
+    await userEvent.click(t);
+    expect(screen.getByRole("dialog", { hidden: true })).not.toHaveAttribute("open");
+  });
+
+  it("a render-function trigger spreads the props on its own element; the dialog's own id is used for aria-controls", async () => {
+    render(
+      <Dialog id="schedule" trigger={(props) => <button {...props} className="btn">일정 추가</button>}>
+        <Dialog.Body><Dialog.Title>새 일정</Dialog.Title></Dialog.Body>
+      </Dialog>,
+    );
+    const t = screen.getByRole("button", { name: "일정 추가" });
+    expect(t).toHaveAttribute("aria-controls", "schedule");
+    await userEvent.click(t);
+    expect(screen.getByRole("dialog", { name: "새 일정" })).toHaveAttribute("open");
+  });
+
+  it("controlled: the trigger asks to open and the parent decides; focus returns to the trigger whatever opened it", async () => {
+    const onOpenChange = vi.fn();
+    function Controlled() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>단축키</button>
+          <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); setOpen(v); }} trigger={<button>알림 설정</button>}>
+            <Dialog.Body><Dialog.Title>알림 설정</Dialog.Title><Dialog.Close><button data-autofocus>완료</button></Dialog.Close></Dialog.Body>
+          </Dialog>
+        </>
+      );
+    }
+    render(<Controlled />);
+    const t = screen.getByRole("button", { name: "알림 설정" });
+    await userEvent.click(screen.getByRole("button", { name: "단축키" }));
+    expect(t).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(screen.getByRole("button", { name: "완료" }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(t).toHaveFocus();
+    expect(t).toHaveAttribute("aria-expanded", "false");
+
+    // A parent that ignores the request leaves it closed.
+    const ignore = vi.fn();
+    render(<Dialog open={false} onOpenChange={ignore} trigger={<button>파일 공유</button>}><Dialog.Body><Dialog.Title>파일 공유</Dialog.Title></Dialog.Body></Dialog>);
+    const share = screen.getByRole("button", { name: "파일 공유" });
+    await userEvent.click(share);
+    expect(ignore).toHaveBeenCalledWith(true);
+    expect(share).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("ConfirmDialog takes a trigger too", async () => {
+    const onConfirm = vi.fn();
+    render(<ConfirmDialog title="결제를 취소할까요?" confirmLabel="결제 취소" trigger={<button>취소 요청</button>} onConfirm={onConfirm} />);
+    const t = screen.getByRole("button", { name: "취소 요청" });
+    await userEvent.click(t);
+    const d = screen.getByRole("alertdialog", { name: "결제를 취소할까요?" });
+    expect(d).toHaveAttribute("open");
+    await userEvent.click(screen.getByRole("button", { name: "결제 취소" }));
+    expect(onConfirm).toHaveBeenCalledOnce();
+    expect(d).not.toHaveAttribute("open");
+    expect(t).toHaveFocus();
+  });
+});
+
+describe("Dialog.Icon warning", () => {
+  it("has a warning tone, and ConfirmDialog's warning tone shows it with a primary confirm", () => {
+    render(<Dialog defaultOpen><Dialog.Body><Dialog.Icon tone="warning" data-testid="icon" /><Dialog.Title>저장 공간 부족</Dialog.Title></Dialog.Body></Dialog>);
+    const icon = screen.getByTestId("icon");
+    expect(icon).toHaveAttribute("data-tone", "warning");
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+    expect(icon.querySelector("svg")).not.toBeNull();
+  });
+
+  it("ConfirmDialog tone=warning", () => {
+    render(<Harness initial tone="warning" title="일정을 옮길까요?" confirmLabel="옮기기" />);
+    const d = screen.getByRole("alertdialog", { name: "일정을 옮길까요?" });
+    expect(d.querySelector(".dialog-icon")).toHaveAttribute("data-tone", "warning");
+    const ok = screen.getByRole("button", { name: "옮기기" });
+    expect(ok).toHaveClass("btn");
+    expect(ok).not.toHaveClass("btn-danger");
   });
 });
