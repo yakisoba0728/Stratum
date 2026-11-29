@@ -38,6 +38,9 @@ Stratum은 **어떤 앱에나 쓰는 범용 컴포넌트 라이브러리**입니
 ## 테스트
 - 단위(`npm test`): 역할·이름·상태·키보드·콜백.
 - **브라우저 시험은 노트북에서 돌리지 않는다.** push CI는 타입·단위·빌드·패키지 점검만 한다. 브라우저 시험은 PR과 수동 실행에서만 돈다. 작업 중에는: `scripts/ci-e2e.sh <이름> <바꾼 파일…> -- <spec…>`가 HEAD + 그 파일들만 임시 브랜치 `ci/<이름>`에 올려 그 spec만 돌리고 결과를 보여 준다(`--all`이면 3엔진 전체). 노트북에서는 `npm run typecheck`까지만.
+- **눈으로 보는 확인은 CI 스크린샷으로.** `scripts/ci-visual.sh <이름> [화면]`이 HEAD + 작업 트리 전체를 임시 브랜치 `ci/visual-<이름>`에 올리면 그 push가 `.github/workflows/visual.yml`을 돌리고(Chromium, 전체는 3개 작업으로 나눠 약 240장), 끝나면 `screens-*` 결과물을 내려받아 한 폴더로 합쳐 경로와 장수를 알려 준다(기본은 세션 스크래치패드의 `screens/<이름>`, `CI_VISUAL_DIR`로 바꾼다). 실패해도 찍힌 것은 내려받고 0이 아닌 값으로 끝난다. 이미지 읽기 도구로 PNG를 열어 레이아웃·테마·글꼴을 본다. 비교(기준 이미지와의 차이) 시험이 아니다.
+  - 찍는 것(`tests/visual/screens.spec.ts`, `playwright.visual.config.ts`): 탐색기 사이트(`site/lib/registry.ts`의 모든 경로 + 홈)와 플레이그라운드(`playground/pages/*.tsx`)의 모든 페이지를 데스크톱 1280×800 라이트·다크와 폰 390×844 라이트(사이트 홈은 폰 다크도)로 전체 페이지 촬영 → `site/<경로>-<뷰포트>-<테마>.png`, `playground/…`. 열린 오버레이(Dialog·Drawer·하위 메뉴·Popover·Tooltip·Combobox 목록·DatePicker 달력·CommandPalette·펼친 토스트) → `states/<이름>.png`. 몇 가지 입장(Dialog·Menu·Toast·Drawer)을 모션 토큰 ×20으로 늘려 0·0.25·0.5·0.75·1 지점에 멈춘 프레임 → `motion/<이름>-<t>.png`. 각 장은 글꼴·애니메이션이 끝난 뒤 찍고, `index.json`에 크기·불러온 글꼴·페이지 오류를 적는다.
+  - 화면 좁히기: 두 번째 인자(쉼표 구분)에 경로·페이지 id(`home`, `button`: 두 앱 모두), 앱(`site`, `playground`), 묶음(`states`, `motion`), 상태·프레임 이름(`dialog`, `toasts`, `drawer-in`). 좁히면 작업 하나로 돈다. 수동 실행은 Actions의 Visual 워크플로 `pages` 입력(기본 브랜치에 있을 때).
 - 테스트 서버는 빌드된 플레이그라운드(`vite build` + `preview`)다. CSS는 압축돼 있어 시간 토큰이 `.32s`처럼 보일 수 있으니 토큰 값은 `toMs()`/`duration()`으로 읽는다.
 - spec은 `@playwright/test`가 아니라 `./fixtures`에서 `test`/`expect`를 가져온다. 페이지는 필요할 때 불러오므로 fixture의 `goto`/`reload`가 `<html data-page>`(페이지가 그려졌다는 표시)를 기다린다.
 - **실제 입력**(`page.mouse`, `page.keyboard`, `locator.click`)으로 시험한다. 애니메이션은 끝난 뒤만이 아니라 **중간 상태를 샘플링**한다(위치·크기·opacity). 빠른 연속 입력, 다시 열기, 닫히는 도중 크기 유지, 동작 줄이기를 확인한다. `@axe-core/playwright`로 위반 0.

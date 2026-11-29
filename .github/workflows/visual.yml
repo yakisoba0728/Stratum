@@ -1,0 +1,86 @@
+# Screenshots for visual review (tests/visual/screens.spec.ts, playwright.visual.config.ts) on the self-hosted Runquill
+# fleet: every page of the explorer site and the playground, a few open overlays and frames of a few entrances, uploaded
+# as screens-* artifacts. Nothing is compared; people and agents look at the PNGs.
+# scripts/ci-visual.sh pushes HEAD + the working tree to ci/visual-<name> (the push runs this; a `Screens:` line in the
+# commit message narrows it) and downloads the result. A manual run (workflow_dispatch) takes the same list as `pages`.
+# (A dispatch needs this file on the default branch; the push trigger does not, so the script works on any branch.)
+name: Visual
+
+on:
+  push:
+    branches: ["ci/visual-*"]
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "찍을 화면(쉼표 구분: home,button,states,motion…). 비우면 전체"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screens:
+    name: 스크린샷 (${{ matrix.shard }})
+    runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__visual-{2}', github.run_id, github.run_attempt, strategy.job-index) }}
+    timeout-minutes: 30
+    # A job container has 2 CPUs: the full set (~240 shots) runs in 3 shards side by side, a narrowed one in a single job.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON((inputs.pages != '' || contains(github.event.head_commit.message, 'Screens:')) && '["1/1"]' || '["1/3","2/3","3/3"]') }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24 # lts/* resolved to Node 26, whose binary does not start on the runner image (exit 127)
+          cache: npm
+      - run: npm ci
+      # Same key as ci.yml's Chromium jobs: one cached browser for both workflows.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('package-lock.json') }}
+      # dpkg skips its fsyncs in the throwaway container and leaves out docs, man pages and the man-db trigger (ci.yml).
+      - name: apt 설치 빠르게
+        run: |
+          s=; [ "$(id -u)" = 0 ] || s=sudo
+          echo force-unsafe-io | $s tee /etc/dpkg/dpkg.cfg.d/unsafe-io >/dev/null
+          printf 'path-exclude=/usr/share/doc/*\npath-exclude=/usr/share/man/*\npath-exclude=/usr/share/info/*\n' | $s tee /etc/dpkg/dpkg.cfg.d/excludes >/dev/null
+          $s rm -f /var/lib/man-db/auto-update
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: 찍을 화면
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT: ${{ inputs.pages }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          pages=$INPUT
+          [ "$EVENT" = push ] && pages=$(printf '%s\n' "$MESSAGE" | sed -n 's/^Screens: *//p' | head -1)
+          case "$pages" in *[!a-z0-9,/\ -]*) echo "pages: 허용하지 않는 문자" >&2; exit 2;; esac
+          echo "SCREENS=$pages" >> "$GITHUB_ENV"
+          echo "화면: ${pages:-전체}"
+      - name: playwright test
+        env:
+          SHARD: ${{ matrix.shard }}
+          PW_WORKERS: 2
+        run: npx --no-install playwright test -c playwright.visual.config.ts --shard="$SHARD" --pass-with-no-tests
+      # What was shot, even when a shot failed: the rest of the set is still worth looking at.
+      - if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: screens-${{ strategy.job-index }}
+          path: test-results/screens/
+          if-no-files-found: ignore
+          retention-days: 7
+      - if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: visual-results-${{ strategy.job-index }}
+          path: test-results/visual/
+          if-no-files-found: ignore
+          retention-days: 7
