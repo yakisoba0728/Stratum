@@ -308,7 +308,7 @@ function Framed() {
         <SplitView sheet="never" open={file !== null} onOpenChange={(o) => !o && setFile(null)} defaultSize={260} minSize={200} shortcuts={false} data-testid="framed">
           <SplitView.List>
             {FILES.map((f) => (
-              <button key={f} type="button" className="pg-splitview-row relative flex w-full items-center px-4 text-left" aria-current={f === file || undefined} onClick={() => setFile(f)}>
+              <button key={f} type="button" className="pg-splitview-row relative flex w-full items-center border-0 bg-transparent px-4 text-left" aria-current={f === file || undefined} onClick={() => setFile(f)}>
                 {f}
               </button>
             ))}

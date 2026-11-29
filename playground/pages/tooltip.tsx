@@ -85,7 +85,8 @@ export default function TooltipPage() {
               </div>
             </Dialog.Body>
             <Dialog.Actions>
-              <Dialog.Close><Button variant="secondary">닫기</Button></Dialog.Close>
+              {/* Focus opens on 닫기, not on the help button: a tooltip shown by keyboard focus would own the next Escape. */}
+              <Dialog.Close><Button variant="secondary" data-autofocus>닫기</Button></Dialog.Close>
             </Dialog.Actions>
           </Dialog>
         </div>

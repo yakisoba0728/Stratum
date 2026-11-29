@@ -195,6 +195,9 @@ test("rich content: the bubble renders it, and the anchor is described by its te
 test("inside a modal dialog the bubble lives in the dialog, so the pointer can rest on it (WCAG 1.4.13)", async ({ page }) => {
   await page.getByTestId("tip-dialog-open").click();
   await settled(page);
+  // The dialog's focus lands on 닫기 (data-autofocus), not the help button: WebKit counts the dialog's own focus as
+  // keyboard focus, and a bubble shown by keyboard focus would keep the Escape below for itself.
+  await expect(page.locator('[data-testid="tip-dialog"] button', { hasText: "닫기" })).toBeFocused();
   await page.mouse.move(5, 5);
   await page.waitForTimeout(700); // let any warm-up lapse
   await hover(page, "dlg-anchor");
