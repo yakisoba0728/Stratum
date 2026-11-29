@@ -32,6 +32,14 @@ export interface ComboboxProps extends Omit<ComponentProps<"input">, "value" | "
   /** Name of the chevron button that opens the list. */
   openLabel?: string;
   size?: "md" | "sm";
+  /** Controlled: the list shows while true (and there is something to show); the parent updates it from
+   * onOpenChange. Never shown while disabled or readOnly. */
+  open?: boolean;
+  /** Uncontrolled: open on first render. */
+  defaultOpen?: boolean;
+  /** Called when the user opens or closes the list (typing, the arrows, Alt+↓, the chevron, a pick, Escape, Tab,
+   * leaving the field), and when nothing is left to show; not for changes made through `open`. */
+  onOpenChange?: (open: boolean) => void;
 }
 
 const CHEVRON = (
@@ -44,12 +52,13 @@ const defaultStatus = (n: number) => (n ? `결과 ${n}개` : "결과 없음");
  * A text box that filters a list as you type and picks one value (WAI-ARIA APG combobox, list autocomplete). Focus
  * stays in the input; ↓/↑ open and move, Home/End jump once in the list, Enter picks, Escape closes (then clears),
  * Alt+↓ opens. Lone Hangul consonants match by initial. `name` submits the value through a hidden input. `readOnly`
- * shows the value but neither opens the list nor clears it.
+ * shows the value but neither opens the list nor clears it. `open`/`defaultOpen`/`onOpenChange` control the list; an
+ * open from the parent focuses the input (as the chevron does), never the list.
  */
 export function Combobox({
   options, value: valueProp, defaultValue = null, onValueChange, inputValue, defaultInputValue, onInputChange,
   filter = defaultFilter, loading, loadingLabel = "불러오는 중…", emptyLabel = "결과가 없습니다", statusLabel = defaultStatus,
-  allowCustom, openLabel = "목록 열기", size = "md", name, form, className, style, placeholder, onKeyDown, onBlur, onClick, ref, ...rest
+  allowCustom, openLabel = "목록 열기", size = "md", open, defaultOpen, onOpenChange, name, form, className, style, placeholder, onKeyDown, onBlur, onClick, ref, ...rest
 }: ComboboxProps) {
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
@@ -57,6 +66,7 @@ export function Combobox({
   const inputRef = useMergedRefs(input, ref);
   const announce = useRef(false);
   const readOnly = !!rest.readOnly;
+  const blocked = !!field.disabled || readOnly;
   const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
   // Labels of chosen options, so the text survives options that change under it (async search).
   const known = useRef(new Map<string, string>());
@@ -112,7 +122,17 @@ export function Combobox({
     statusLabel,
     labelledBy: rest["aria-labelledby"] ?? ctx?.labelId,
     label: rest["aria-label"],
+    // Disabled or readOnly holds it closed as if `open={false}` were passed: a controlled `open` shows again once
+    // allowed, an uncontrolled one stays closed.
+    open: blocked ? false : open,
+    defaultOpen,
+    onOpenChange,
   });
+  // The user's own opens all start in the input; one from the parent brings focus there too (as the chevron does), so
+  // the keys, Escape and leaving the field work on it. Never into the list.
+  useLayoutEffect(() => {
+    if (lb.want && input.current && document.activeElement !== input.current) input.current.focus({ preventScroll: true });
+  }, [lb.want]);
   // Text that is not an option: kept as the value with allowCustom, else put back (or cleared when emptied).
   const settle = () => {
     const t = text.trim();

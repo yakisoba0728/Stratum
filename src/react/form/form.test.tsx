@@ -249,6 +249,107 @@ describe("Select", () => {
   });
 });
 
+describe("Select open state", () => {
+  const list = () => screen.getByRole("listbox", { hidden: true });
+  const isOpen = () => list().matches(":popover-open");
+  const box = () => screen.getByRole("combobox");
+
+  it("uncontrolled: reports each open and close once, from the pointer, the keys, a choice and a dismiss", async () => {
+    const onOpenChange = vi.fn();
+    render(<Select aria-label="요금제" options={plans} defaultValue="team" onOpenChange={onOpenChange} />);
+    await userEvent.click(box());
+    expect(isOpen()).toBe(true);
+    expect(onOpenChange.mock.calls).toEqual([[true]]);
+    await userEvent.click(screen.getByRole("option", { name: "무료" }));
+    expect(isOpen()).toBe(false);
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(isOpen()).toBe(true);
+    await userEvent.keyboard("{Enter}");
+    expect(isOpen()).toBe(false);
+    await userEvent.keyboard("{Enter}");
+    // Light dismiss and Escape are the browser's: the panel hides itself.
+    act(() => list().hidePopover());
+    expect(onOpenChange.mock.calls).toEqual([[true], [false], [true], [false], [true], [false]]);
+    expect(box()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("defaultOpen shows the list on mount without reporting it, focus on the button", () => {
+    const onOpenChange = vi.fn();
+    render(<Select aria-label="요금제" options={plans} defaultValue="team" defaultOpen onOpenChange={onOpenChange} />);
+    expect(isOpen()).toBe(true);
+    expect(box()).toHaveAttribute("aria-expanded", "true");
+    expect(box()).toHaveFocus();
+    expect(document.getElementById(box().getAttribute("aria-activedescendant")!)).toHaveTextContent("팀");
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("controlled: follows `open`; a parent that refuses keeps it closed (or open)", async () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(<Select aria-label="요금제" options={plans} open={false} onOpenChange={onOpenChange} />);
+    await userEvent.click(box());
+    expect(isOpen()).toBe(false);
+    expect(box()).toHaveAttribute("aria-expanded", "false");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(isOpen()).toBe(false);
+    expect(onOpenChange.mock.calls).toEqual([[true], [true]]);
+    onOpenChange.mockClear();
+    rerender(<Select aria-label="요금제" options={plans} open onOpenChange={onOpenChange} />);
+    expect(isOpen()).toBe(true);
+    expect(box()).toHaveAttribute("aria-expanded", "true");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    // A choice still asks to close; a dismiss the parent refuses is put back.
+    await userEvent.click(screen.getByRole("option", { name: "엔터프라이즈" }));
+    expect(box()).toHaveTextContent("엔터프라이즈");
+    expect(isOpen()).toBe(true);
+    act(() => list().hidePopover());
+    expect(isOpen()).toBe(true);
+    expect(onOpenChange.mock.calls).toEqual([[false], [false]]);
+  });
+
+  it("controlled by a parent that takes the change: opened from outside, closed by a choice", async () => {
+    const onOpenChange = vi.fn();
+    function Host() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>요금제 고르기</button>
+          <Select aria-label="요금제" options={plans} open={open} onOpenChange={(o) => { onOpenChange(o); setOpen(o); }} />
+        </>
+      );
+    }
+    render(<Host />);
+    await userEvent.click(screen.getByRole("button", { name: "요금제 고르기" }));
+    expect(isOpen()).toBe(true);
+    // The parent's open focuses the button, where the keys work; not the list.
+    expect(box()).toHaveFocus();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    expect(isOpen()).toBe(false);
+    expect(box()).toHaveTextContent("무료");
+    expect(onOpenChange.mock.calls).toEqual([[false]]);
+    await userEvent.click(box());
+    expect(isOpen()).toBe(true);
+    await userEvent.keyboard("{Tab}");
+    expect(isOpen()).toBe(false);
+    expect(onOpenChange.mock.calls).toEqual([[false], [true], [false]]);
+  });
+
+  it("disabled: `open` doesn't show it, and it shows again once enabled", () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(<Select aria-label="요금제" options={plans} open disabled onOpenChange={onOpenChange} />);
+    expect(isOpen()).toBe(false);
+    rerender(<Select aria-label="요금제" options={plans} open onOpenChange={onOpenChange} />);
+    expect(isOpen()).toBe(true);
+    // Uncontrolled: disabling closes it for good, without a report.
+    rerender(<Select aria-label="요금제" options={plans} disabled onOpenChange={onOpenChange} />);
+    expect(isOpen()).toBe(false);
+    rerender(<Select aria-label="요금제" options={plans} onOpenChange={onOpenChange} />);
+    expect(isOpen()).toBe(false);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
+
 describe("SaveBar", () => {
   function Settings({ onSave, guardOn, barRef, fieldRef, onBarFocus }: {
     onSave: (v: Record<string, string>) => Promise<void>; guardOn?: boolean; barRef?: Ref<HTMLDivElement>; fieldRef?: Ref<HTMLDivElement>; onBarFocus?: FocusEventHandler;

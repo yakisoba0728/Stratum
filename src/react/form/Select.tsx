@@ -28,6 +28,13 @@ export interface SelectProps extends Omit<ComponentProps<"button">, "value" | "d
   requiredMessage?: string;
   placeholder?: ReactNode;
   size?: "md" | "sm";
+  /** Controlled: the list shows while true; the parent updates it from onOpenChange. Never shown while disabled. */
+  open?: boolean;
+  /** Uncontrolled: open on first render. */
+  defaultOpen?: boolean;
+  /** Called when the user (or the browser: light dismiss, Escape) opens or closes the list, a choice included; not for
+   * changes made through `open`. */
+  onOpenChange?: (open: boolean) => void;
 }
 
 const CHECK = (
@@ -42,14 +49,24 @@ const textOf = (o: SelectOption) => o.textValue ?? (typeof o.label === "string" 
  * A select-only combobox (WAI-ARIA APG): a button in the field box and a listbox on a native popover. Focus stays on the
  * button (aria-activedescendant). ↑/↓ open and move, Home/End, Enter/Space choose, Escape closes; typing jumps (a lone
  * Hangul initial matches a label's first syllable). Closed, typing changes the value in place like a native select.
+ * `open`/`defaultOpen`/`onOpenChange` work as on Popover; any open, the parent's included, focuses the button (where the
+ * keys work), never the list.
  */
 export function Select({
   options, value: valueProp, defaultValue = "", onValueChange, name, form, required, requiredMessage = "항목을 선택하세요.", placeholder = "선택하세요",
-  size = "md", className, onKeyDown, onKeyUp, onPointerDown, ref, ...rest
+  size = "md", open: openProp, defaultOpen = false, onOpenChange, className, onKeyDown, onKeyUp, onPointerDown, ref, ...rest
 }: SelectProps) {
   const ctx = useFieldContext();
   const field = useFieldControl({ ...rest, required });
   const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
+  // Disabled holds the list closed as if `open={false}` were passed (a controlled `open` shows again once enabled; an
+  // uncontrolled one stays closed). Every open and close reaches setOpen: controlled, it only asks and the panel follows
+  // `open`; uncontrolled, the panel toggles as before and its toggle event reports here.
+  const controlled = openProp !== undefined || !!field.disabled;
+  const [open, setOwnOpen] = useControllable(field.disabled ? false : openProp, defaultOpen, onOpenChange);
+  const openNow = useRef(open);
+  openNow.current = open;
+  const setOpen = (o: boolean) => void (o !== openNow.current && setOwnOpen(o));
   const [active, setActive] = useState<string | null>(null);
   // The highlight came from the keyboard: it adds the accent ring (as in Menu), since the hover tint alone barely shows.
   const [kbd, setKbd] = useState(false);
@@ -61,10 +78,12 @@ export function Select({
   const valueRef = useRef(value);
   valueRef.current = value;
   const uid = useId();
-  const { id: listId, panelRef, triggerRef, openRef, triggerProps } = useAnchored("start", (open) => {
+  // The browser's own toggles (the button's popovertarget, light dismiss, Escape) come back through onOpenChange; one a
+  // controlling parent refuses is undone.
+  const { id: listId, panelRef, triggerRef, openRef, triggerProps } = useAnchored("start", (now) => {
     typed.current.text = "";
-    if (!open) setActive(null);
-  });
+    if (!now) setActive(null);
+  }, { open: controlled ? open : undefined, defaultOpen, onOpenChange: setOpen });
   const buttonId = field.id ?? triggerProps.id;
   const valueId = `${uid}v`;
   const optionId = (i: number) => `${listId}-${i}`;
@@ -105,12 +124,14 @@ export function Select({
   useFormReset(native, () => valueRef.current !== initial && setValue(initial));
 
   const show = () => {
+    if (controlled) return setOpen(true);
     const panel = panelRef.current as (HTMLElement & { showPopover(o?: { source?: HTMLElement }): void }) | null;
     if (panel && triggerRef.current) panel.showPopover({ source: triggerRef.current });
   };
+  const hide = () => (controlled ? setOpen(false) : panelRef.current?.hidePopover());
   const choose = (v: string | null) => {
     const o = options.find((x) => x.value === v);
-    if (openRef.current) panelRef.current?.hidePopover();
+    if (openRef.current) hide();
     if (!o || o.disabled || o.value === value) return;
     swapTo.current = o.value;
     announce.current = true;
@@ -139,7 +160,7 @@ export function Select({
       setKbd(true);
       return open ? choose(active) : show();
     }
-    if (e.key === "Tab" && open) return panelRef.current?.hidePopover();
+    if (e.key === "Tab" && open) return hide();
     // Typeahead: letters typed within 600ms build a prefix; the search starts after the current option.
     if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
       const now = performance.now();

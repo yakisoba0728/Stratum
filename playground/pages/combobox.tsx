@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { Button } from "../../src/react/button";
 import { Combobox, type ComboboxOption } from "../../src/react/combobox";
 import { Field } from "../../src/react/form";
+import { Checkbox } from "../../src/react/selection";
 
 export const title = "Combobox";
 
@@ -75,6 +77,45 @@ export default function ComboboxPage() {
       <p className="font-mono text-sm text-text-hint" data-testid="log">
         도시={city ?? "∅"} · 결제={method ?? "∅"} · 담당자={who ?? "∅"} · 분류={cat ?? "∅"}
       </p>
+
+      <ControlledOpen />
     </div>
+  );
+}
+
+/** The list's open state held by the page: a button opens it, a checkbox makes the page refuse every change. */
+function ControlledOpen() {
+  const [open, setOpen] = useState(false);
+  const [lock, setLock] = useState(false);
+  const [venue, setVenue] = useState<string | null>(null);
+  const [asks, setAsks] = useState<boolean[]>([]);
+  return (
+    <section className="grid gap-3" aria-labelledby="open-h">
+      <div>
+        <h2 id="open-h" className="text-base font-semibold">제어되는 열림</h2>
+        <p className="text-sm text-text-hint">목록의 열림 상태를 페이지가 쥐고 있습니다. 버튼으로 열면 포커스가 입력란으로 갑니다.</p>
+      </div>
+      <Field label="워크숍 장소">
+        <Combobox
+          options={cities}
+          value={venue}
+          onValueChange={setVenue}
+          open={open}
+          onOpenChange={(o) => {
+            setAsks((a) => [...a, o]);
+            if (!lock) setOpen(o);
+          }}
+          placeholder="도시 이름"
+          data-testid="open-combo"
+        />
+      </Field>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="secondary" size="sm" onClick={() => setOpen(true)} data-testid="open-combo-show">목록 열기</Button>
+        <Checkbox label="변경 거절" checked={lock} onCheckedChange={setLock} data-testid="open-combo-lock" />
+      </div>
+      <output className="font-mono text-xs text-text-hint" data-testid="open-combo-log">
+        open={String(open)} · onOpenChange {asks.length}번{asks.length ? ` (마지막 ${asks.at(-1)})` : ""}
+      </output>
+    </section>
   );
 }

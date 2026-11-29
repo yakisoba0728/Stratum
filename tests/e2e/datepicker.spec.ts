@@ -369,6 +369,73 @@ test("months={2} on a phone: one month, presets in a row above it; no axe violat
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
+test("controlled open: the page's buttons open the calendars beside their buttons, focus on a day; each change reports once; a refusing page keeps them shut", async ({ page }) => {
+  const box = page.getByTestId("open");
+  const log = page.getByTestId("open-log");
+  const input = page.getByTestId("open-date");
+  const calButton = box.getByRole("button", { name: "달력 열기", exact: true });
+  const date = page.locator(".datepicker-panel").nth(4), range = page.locator(".datepicker-panel").nth(5);
+  await box.scrollIntoViewIfNeeded();
+  await page.getByTestId("open-date-show").click();
+  await expect.poll(() => isOpen(date)).toBe(true);
+  await expect.poll(() => focusedDay(page)).toBe("2026-11-23");
+  await expect(calButton.first()).toHaveAttribute("aria-expanded", "true");
+  await settled(page);
+  // Placed as on a click: beside the calendar button (below unless there is no room), its end edge on the button's.
+  const b = (await calButton.first().boundingBox())!, p = (await date.boundingBox())!;
+  expect(p.y >= b.y + b.height - 1 || p.y + p.height <= b.y + 1).toBe(true);
+  expect(Math.abs(p.x + p.width - (b.x + b.width))).toBeLessThan(1);
+  // An open made through `open` isn't reported back.
+  await expect(log).toHaveText("date=true · range=false · onOpenChange 0번");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => isOpen(date)).toBe(false);
+  await expect(input).toHaveValue("2026-11-24");
+  await expect(log).toHaveText("date=false · range=false · onOpenChange 1번 (마지막 date:false)");
+  await calButton.first().click();
+  await expect.poll(() => isOpen(date)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect.poll(() => isOpen(date)).toBe(false);
+  await expect(log).toHaveText("date=false · range=false · onOpenChange 3번 (마지막 date:false)");
+  await input.focus();
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect.poll(() => isOpen(date)).toBe(true);
+  await expect(log).toHaveText("date=true · range=false · onOpenChange 4번 (마지막 date:true)");
+  await page.keyboard.press("Escape");
+  await expect(log).toContainText("5번");
+  // The range stays open after its start, without a report; the end closes it.
+  await page.getByTestId("open-range-show").click();
+  await expect.poll(() => isOpen(range)).toBe(true);
+  await expect.poll(() => focusedDay(page)).not.toBeNull();
+  await page.keyboard.press("Enter");
+  await settled(page);
+  expect(await isOpen(range)).toBe(true);
+  await expect(log).toHaveText("date=false · range=true · onOpenChange 5번 (마지막 date:false)");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => isOpen(range)).toBe(false);
+  await expect(log).toHaveText("date=false · range=false · onOpenChange 6번 (마지막 range:false)");
+  // Refused: the button and Alt+ArrowDown only ask; the calendar stays shut.
+  await page.getByTestId("open-lock").check();
+  await calButton.first().click();
+  await expect(log).toHaveText("date=false · range=false · onOpenChange 7번 (마지막 date:true)");
+  await settled(page);
+  expect(await isOpen(date)).toBe(false);
+  await expect(calButton.first()).toHaveAttribute("aria-expanded", "false");
+  await input.focus();
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect(log).toHaveText("date=false · range=false · onOpenChange 8번 (마지막 date:true)");
+  await settled(page);
+  expect(await isOpen(date)).toBe(false);
+  // The page's own open still works while it refuses the user's, and Escape can't close it then.
+  await page.getByTestId("open-date-show").click();
+  await expect.poll(() => isOpen(date)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(log).toHaveText("date=true · range=false · onOpenChange 9번 (마지막 date:false)");
+  await settled(page);
+  expect(await isOpen(date)).toBe(true);
+});
+
 test("axe: no violations with two months and the presets open @chromium", async ({ page }) => {
   await page.getByTestId("report").scrollIntoViewIfNeeded();
   await page.locator('[data-testid="report"] .datepicker .icon-btn').click();

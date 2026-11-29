@@ -37,6 +37,25 @@ interface PickerBase {
   /** Accessible names of the calendar's previous and next month buttons. */
   prevLabel?: string;
   nextLabel?: string;
+  /** Controlled: the calendar shows while true; the parent updates it from onOpenChange. Never shown while disabled or
+   * readOnly. */
+  open?: boolean;
+  /** Uncontrolled: open on first render. */
+  defaultOpen?: boolean;
+  /** Called when the user opens or closes the calendar (the button, Alt+↓, a click outside, Escape, a pick that
+   * finishes the value); not for changes made through `open`. */
+  onOpenChange?: (open: boolean) => void;
+}
+
+/**
+ * The calendar's open state. Disabled or readOnly holds it closed as if `open={false}` were passed (a controlled `open`
+ * shows again once allowed; an uncontrolled one stays closed). Each change is reported once, whichever path asks.
+ */
+function useOpen(openProp: boolean | undefined, defaultOpen = false, onOpenChange: ((open: boolean) => void) | undefined, blocked: boolean) {
+  const [open, setOwn] = useControllable(blocked ? false : openProp, defaultOpen, onOpenChange);
+  const now = useRef(open);
+  now.current = open;
+  return [open, (o: boolean) => void (o !== now.current && setOwn(o))] as const;
 }
 
 /** Text → day: "" for empty, null when it isn't an allowed day. */
@@ -184,13 +203,13 @@ export interface DatePickerProps extends InputBase, PickerBase {
  */
 export function DatePicker({
   value: valueProp, defaultValue = "", onValueChange, min, max, isDateDisabled, locale, weekStartsOn, months, size, invalidMessage, unavailableMessage, openLabel, dialogLabel,
-  prevLabel, nextLabel, className, style, placeholder = "YYYY-MM-DD", onChange, onBlur, onKeyDown, ref, ...rest
+  prevLabel, nextLabel, open: openProp, defaultOpen, onOpenChange, className, style, placeholder = "YYYY-MM-DD", onChange, onBlur, onKeyDown, ref, ...rest
 }: DatePickerProps) {
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
   const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
   const [text, setText] = useState(value);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useOpen(openProp, defaultOpen, onOpenChange, !!(field.disabled || rest.readOnly));
   const [blurred, setBlurred] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const inputRef = useMergedRefs(input, ref);
@@ -286,14 +305,15 @@ export interface DateRangePickerProps extends Omit<InputBase, "name" | "placehol
  */
 export function DateRangePicker({
   value: valueProp, defaultValue = { start: "", end: "" }, onValueChange, min, max, isDateDisabled, locale, weekStartsOn, months, size, invalidMessage, unavailableMessage, openLabel, dialogLabel,
-  prevLabel, nextLabel, startName, endName, startLabel = "시작 날짜", endLabel = "끝 날짜", orderMessage = "끝 날짜가 시작 날짜보다 빠릅니다.", presets, presetsLabel = "빠른 선택", className, style, onBlur, onKeyDown, ref, ...rest
+  prevLabel, nextLabel, startName, endName, startLabel = "시작 날짜", endLabel = "끝 날짜", orderMessage = "끝 날짜가 시작 날짜보다 빠릅니다.", presets, presetsLabel = "빠른 선택", open: openProp, defaultOpen, onOpenChange, className, style, onBlur, onKeyDown, ref, ...rest
 }: DateRangePickerProps) {
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
   const endId = useId();
   const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
   const [texts, setTexts] = useState([value.start, value.end] as const);
-  const [open, setOpen] = useState(false);
+  // Stays open after the first pick (the start); the end closes it.
+  const [open, setOpen] = useOpen(openProp, defaultOpen, onOpenChange, !!(field.disabled || rest.readOnly));
   const [blurred, setBlurred] = useState(false);
   const startInput = useRef<HTMLInputElement>(null);
   const startRef = useMergedRefs(startInput, ref);

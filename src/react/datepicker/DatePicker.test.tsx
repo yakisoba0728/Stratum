@@ -257,3 +257,123 @@ describe("DateRangePicker", () => {
   });
 });
 
+describe("DatePicker open state", () => {
+  const button = () => screen.getByRole("button", { name: "달력 열기" });
+
+  it("uncontrolled: the button, a pick, Alt+ArrowDown and a dismiss each report once", async () => {
+    const onOpenChange = vi.fn();
+    render(<DatePicker aria-label="날짜" defaultValue="2026-11-23" onOpenChange={onOpenChange} />);
+    await userEvent.click(button());
+    await settle();
+    expect(isOpen()).toBe(true);
+    await userEvent.keyboard("{ArrowRight}{Enter}");
+    await settle();
+    expect(isOpen()).toBe(false);
+    screen.getByRole("textbox").focus();
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    await settle();
+    expect(isOpen()).toBe(true);
+    // Escape and a click outside are the browser's: the panel hides itself.
+    await act(() => panel().hidePopover());
+    await settle();
+    expect(isOpen()).toBe(false);
+    expect(onOpenChange.mock.calls).toEqual([[true], [false], [true], [false]]);
+  });
+
+  it("controlled: a parent that refuses keeps it closed; one that forces it keeps it open", async () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(<DatePicker aria-label="날짜" defaultValue="2026-11-23" open={false} onOpenChange={onOpenChange} />);
+    await userEvent.click(button());
+    await settle();
+    expect(isOpen()).toBe(false);
+    screen.getByRole("textbox").focus();
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    await settle();
+    expect(isOpen()).toBe(false);
+    expect(onOpenChange.mock.calls).toEqual([[true], [true]]);
+    onOpenChange.mockClear();
+    rerender(<DatePicker aria-label="날짜" defaultValue="2026-11-23" open onOpenChange={onOpenChange} />);
+    await settle();
+    expect(isOpen()).toBe(true);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await userEvent.click(document.querySelector<HTMLElement>('[data-day="2026-11-24"]')!);
+    await settle();
+    expect(screen.getByRole("textbox")).toHaveValue("2026-11-24");
+    expect(isOpen()).toBe(true);
+    await act(() => panel().hidePopover());
+    await settle();
+    expect(isOpen()).toBe(true);
+    expect(onOpenChange.mock.calls).toEqual([[false], [false]]);
+  });
+
+  it("a parent's open: shown, focus in the calendar; a pick closes it through the parent", async () => {
+    const onOpenChange = vi.fn();
+    function Host() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>마감일 고르기</button>
+          <DatePicker aria-label="날짜" defaultValue="2026-11-23" open={open} onOpenChange={(o) => { onOpenChange(o); setOpen(o); }} />
+        </>
+      );
+    }
+    render(<Host />);
+    await userEvent.click(screen.getByRole("button", { name: "마감일 고르기" }));
+    await settle();
+    expect(isOpen()).toBe(true);
+    expect(button()).toHaveAttribute("aria-expanded", "true");
+    expect(document.activeElement).toHaveAttribute("data-day", "2026-11-23");
+    await userEvent.keyboard("{ArrowRight}{Enter}");
+    await settle();
+    expect(isOpen()).toBe(false);
+    expect(onOpenChange.mock.calls).toEqual([[false]]);
+  });
+
+  it("defaultOpen opens on mount without reporting it", async () => {
+    const onOpenChange = vi.fn();
+    render(<DatePicker aria-label="날짜" defaultValue="2026-11-23" defaultOpen onOpenChange={onOpenChange} />);
+    await settle();
+    expect(isOpen()).toBe(true);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("disabled or readOnly: `open` doesn't show it", async () => {
+    const { rerender } = render(<DatePicker aria-label="날짜" open disabled />);
+    await settle();
+    expect(isOpen()).toBe(false);
+    rerender(<DatePicker aria-label="날짜" open readOnly />);
+    await settle();
+    expect(isOpen()).toBe(false);
+    rerender(<DateRangePicker aria-label="기간" open disabled />);
+    await settle();
+    expect(isOpen()).toBe(false);
+    rerender(<DatePicker aria-label="날짜" open />);
+    await settle();
+    expect(isOpen()).toBe(true);
+  });
+
+  it("DateRangePicker: stays open after the start without a report; the end closes it once", async () => {
+    const onOpenChange = vi.fn();
+    render(<DateRangePicker onOpenChange={onOpenChange} />);
+    await userEvent.click(button());
+    await settle();
+    await userEvent.keyboard("{Enter}");
+    await settle();
+    expect(isOpen()).toBe(true);
+    expect(onOpenChange.mock.calls).toEqual([[true]]);
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await settle();
+    expect(isOpen()).toBe(false);
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it("DateRangePicker: controlled refusal keeps it closed", async () => {
+    const onOpenChange = vi.fn();
+    render(<DateRangePicker open={false} onOpenChange={onOpenChange} />);
+    await userEvent.click(button());
+    await settle();
+    expect(isOpen()).toBe(false);
+    expect(onOpenChange.mock.calls).toEqual([[true]]);
+  });
+});
+

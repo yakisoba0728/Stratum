@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "../../src/react/button";
 import { Field } from "../../src/react/form";
+import { Checkbox } from "../../src/react/selection";
 import { Calendar, DatePicker, DateRangePicker, toISODate, type DateRange, type DateRangePreset } from "../../src/react/datepicker";
 
 export const title = "DatePicker";
@@ -102,6 +103,44 @@ export default function DatePickerPage() {
           <output className="font-mono text-xs text-text-hint" data-testid="report-value">{report.start && `${report.start} ~ ${report.end}`}</output>
         </div>
       </section>
+
+      <ControlledOpen />
     </div>
+  );
+}
+
+/** The calendars' open state held by the page: buttons open them, a checkbox makes the page refuse every change. */
+function ControlledOpen() {
+  const [open, setOpen] = useState(false);
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const [lock, setLock] = useState(false);
+  const [asks, setAsks] = useState<string[]>([]);
+  const ask = (who: string, o: boolean, set: (o: boolean) => void) => {
+    setAsks((a) => [...a, `${who}:${o}`]);
+    if (!lock) set(o);
+  };
+  return (
+    <section className="grid gap-4" aria-labelledby="open-h">
+      <div>
+        <h2 id="open-h" className="m-0 text-base font-semibold">제어되는 열림</h2>
+        <p className="m-0 text-sm text-text-hint">달력의 열림 상태를 페이지가 쥐고 있습니다. 기간은 시작 날짜를 고른 뒤에도 열려 있고, 끝 날짜에서 닫힙니다.</p>
+      </div>
+      <div className="grid max-w-md gap-4 rounded-lg bg-surface p-5 shadow-1" data-testid="open">
+        <Field label="계약 시작일">
+          <DatePicker defaultValue="2026-11-23" open={open} onOpenChange={(o) => ask("date", o, setOpen)} data-testid="open-date" />
+        </Field>
+        <Field label="출장 기간">
+          <DateRangePicker open={rangeOpen} onOpenChange={(o) => ask("range", o, setRangeOpen)} startLabel="출발" endLabel="복귀" />
+        </Field>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="secondary" size="sm" onClick={() => setOpen(true)} data-testid="open-date-show">날짜 달력 열기</Button>
+          <Button variant="secondary" size="sm" onClick={() => setRangeOpen(true)} data-testid="open-range-show">기간 달력 열기</Button>
+          <Checkbox label="변경 거절" checked={lock} onCheckedChange={setLock} data-testid="open-lock" />
+        </div>
+        <output className="font-mono text-xs text-text-hint" data-testid="open-log">
+          date={String(open)} · range={String(rangeOpen)} · onOpenChange {asks.length}번{asks.length ? ` (마지막 ${asks.at(-1)})` : ""}
+        </output>
+      </div>
+    </section>
   );
 }

@@ -203,6 +203,41 @@ function Gallery() {
         <Field label="사용 안 함" disabled><Select options={visibility} defaultValue="private" /></Field>
         <Field label="회의 메모"><Textarea limit={60} placeholder="안건과 결정 사항" minRows={2} /></Field>
       </Panel>
+      <ControlledOpen />
     </div>
+  );
+}
+
+/** The list's open state held by the page: a button opens it, a checkbox makes the page refuse every change. */
+function ControlledOpen() {
+  const [open, setOpen] = useState(false);
+  const [lock, setLock] = useState(false);
+  const [plan, setPlan] = useState("daily");
+  const [asks, setAsks] = useState<boolean[]>([]);
+  return (
+    <Panel title="제어되는 열림">
+      <Field label="알림 묶음 (제어)" description="열림 상태를 페이지가 쥐고 있습니다.">
+        <Select
+          options={digest}
+          value={plan}
+          onValueChange={setPlan}
+          open={open}
+          onOpenChange={(o) => {
+            setAsks((a) => [...a, o]);
+            if (!lock) setOpen(o);
+          }}
+          data-testid="open-select"
+        />
+      </Field>
+      <div className="grid gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="secondary" size="sm" onClick={() => setOpen(true)} data-testid="open-select-show">목록 열기</Button>
+          <Checkbox label="변경 거절" checked={lock} onCheckedChange={setLock} data-testid="open-select-lock" />
+        </div>
+        <output className="font-mono text-xs text-text-hint" data-testid="open-select-log">
+          open={String(open)} · onOpenChange {asks.length}번{asks.length ? ` (마지막 ${asks.at(-1)})` : ""}
+        </output>
+      </div>
+    </Panel>
   );
 }

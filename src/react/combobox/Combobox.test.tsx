@@ -212,3 +212,96 @@ describe("Combobox", () => {
     expect(onInput).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Combobox open state", () => {
+  it("uncontrolled: typing opens once; a pick, Escape, Alt+ArrowDown, the chevron and leaving each report once", async () => {
+    const onOpenChange = vi.fn();
+    render(<><Combobox aria-label="도시" options={cities} onOpenChange={onOpenChange} /><button>다음</button></>);
+    const input = screen.getByRole("combobox");
+    await userEvent.type(input, "ㅅ");
+    await userEvent.type(input, "ㅇ");
+    expect(isOpen()).toBe(true);
+    expect(onOpenChange.mock.calls).toEqual([[true]]);
+    await userEvent.keyboard("{Enter}");
+    expect(isOpen()).toBe(false);
+    expect(input).toHaveValue("서울");
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    expect(isOpen()).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    expect(isOpen()).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "목록 열기" }));
+    expect(isOpen()).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "목록 열기" }));
+    expect(isOpen()).toBe(false);
+    await userEvent.click(input);
+    // Tab closes on the key, then the blur finds it closed: one report.
+    await userEvent.tab();
+    expect(isOpen()).toBe(false);
+    expect(onOpenChange.mock.calls).toEqual([[true], [false], [true], [false], [true], [false], [true], [false]]);
+  });
+
+  it("controlled: a parent that refuses keeps it closed; one that forces it keeps it open", async () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(<Combobox aria-label="도시" options={cities} open={false} onOpenChange={onOpenChange} />);
+    const input = screen.getByRole("combobox");
+    input.focus();
+    await userEvent.keyboard("ㅈ");
+    expect(isOpen()).toBe(false);
+    expect(input).toHaveAttribute("aria-expanded", "false");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(isOpen()).toBe(false);
+    expect(onOpenChange.mock.calls).toEqual([[true], [true]]);
+    onOpenChange.mockClear();
+    rerender(<Combobox aria-label="도시" options={cities} open onOpenChange={onOpenChange} />);
+    expect(isOpen()).toBe(true);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Escape}");
+    expect(isOpen()).toBe(true);
+    await userEvent.click(screen.getByRole("option", { name: "제주" }));
+    expect(input).toHaveValue("제주");
+    expect(isOpen()).toBe(true);
+    expect(onOpenChange.mock.calls).toEqual([[false], [false]]);
+  });
+
+  it("a parent's open shows the list under the input and focuses the input, not the list", async () => {
+    const onOpenChange = vi.fn();
+    function Host() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>도시 고르기</button>
+          <Combobox aria-label="도시" options={cities} open={open} onOpenChange={(o) => { onOpenChange(o); setOpen(o); }} />
+        </>
+      );
+    }
+    render(<Host />);
+    await userEvent.click(screen.getByRole("button", { name: "도시 고르기" }));
+    const input = screen.getByRole("combobox");
+    expect(isOpen()).toBe(true);
+    expect(input).toHaveAttribute("aria-expanded", "true");
+    expect(input).toHaveFocus();
+    expect(options()).toHaveLength(6);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    // The first option is already highlighted (Enter would take it).
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    expect(input).toHaveValue("부산");
+    expect(isOpen()).toBe(false);
+    expect(onOpenChange.mock.calls).toEqual([[false]]);
+  });
+
+  it("defaultOpen opens on mount without reporting it", () => {
+    const onOpenChange = vi.fn();
+    render(<Combobox aria-label="도시" options={cities} defaultOpen onOpenChange={onOpenChange} />);
+    expect(isOpen()).toBe(true);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("disabled or readOnly: `open` doesn't show it; enabled again, the parent's open does", () => {
+    const { rerender } = render(<Combobox aria-label="도시" options={cities} open readOnly />);
+    expect(isOpen()).toBe(false);
+    rerender(<Combobox aria-label="도시" options={cities} open disabled />);
+    expect(isOpen()).toBe(false);
+    rerender(<Combobox aria-label="도시" options={cities} open />);
+    expect(isOpen()).toBe(true);
+  });
+});
