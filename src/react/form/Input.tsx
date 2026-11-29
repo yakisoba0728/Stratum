@@ -173,11 +173,19 @@ export interface SearchInputProps extends Omit<InputProps, "type" | "prefix" | "
   onClear?: () => void;
 }
 
-/** A search field: the clear button pops in once there is text; Escape clears (or leaves an empty field). */
+/**
+ * A search field: the clear button pops in once there is text; Escape clears (or leaves an empty field). Outside a Field,
+ * without aria-label, aria-labelledby or a <label> of its own, it is named "검색" (a placeholder is not a name).
+ */
 export function SearchInput({ size = "md", shortcut, clearLabel = "검색어 지우기", onClear, placeholder = "검색", className, style, onChange, onKeyDown, ref, ...rest }: SearchInputProps) {
   const field = useFieldControl(rest);
   const input = useRef<HTMLInputElement>(null);
   const inputRef = useMergedRefs(input, ref);
+  const inField = !!useFieldContext();
+  // A <label for> or a wrapping <label> is only known once the input is in the document.
+  const [labelled, setLabelled] = useState(false);
+  useLayoutEffect(() => setLabelled(!!input.current?.labels?.length), []);
+  const named = inField || labelled || !!rest["aria-labelledby"];
   const [own, setOwn] = useState(() => String(rest.defaultValue ?? "") !== "");
   const filled = rest.value !== undefined ? String(rest.value) !== "" : own;
   const mac = useIsMac();
@@ -196,6 +204,7 @@ export function SearchInput({ size = "md", shortcut, clearLabel = "검색어 지
       const mod = e.metaKey || e.ctrlKey;
       const t = e.target as Element | null;
       const typing = !!t?.closest?.("input, textarea, select, [role=combobox], [contenteditable]");
+      if (e.defaultPrevented) return; // another listener (a CommandPalette) took it
       if ((mod && e.key.toLowerCase() === "k") || (e.key === "/" && !mod && !e.altKey && !typing)) {
         e.preventDefault();
         input.current?.focus();
@@ -232,6 +241,7 @@ export function SearchInput({ size = "md", shortcut, clearLabel = "검색어 지
         }}
         {...rest}
         {...field}
+        aria-label={rest["aria-label"] ?? (named ? undefined : "검색")}
       />
       <span className="field-trail">
         {shortcut && <kbd aria-hidden>{mac ? "⌘K" : "Ctrl K"}</kbd>}

@@ -163,6 +163,21 @@ describe("Calendar", () => {
     expect(ref.current).toHaveClass("calendar", "mine");
     expect(screen.getByRole("group", { name: "일정" })).toBe(ref.current);
   });
+
+  it("has a name by default: 날짜 선택, or 기간 선택 for a range; aria-labelledby replaces it", () => {
+    render(
+      <>
+        <Calendar defaultValue="2026-11-23" data-testid="one" />
+        <Calendar mode="range" data-testid="range" />
+        <h3 id="trip">여행 기간</h3>
+        <Calendar mode="range" aria-labelledby="trip" data-testid="by" />
+      </>,
+    );
+    expect(screen.getByRole("group", { name: "날짜 선택" })).toBe(screen.getByTestId("one"));
+    expect(screen.getByRole("group", { name: "기간 선택" })).toBe(screen.getByTestId("range"));
+    expect(screen.getByTestId("by")).not.toHaveAttribute("aria-label");
+    expect(screen.getByRole("group", { name: "여행 기간" })).toBe(screen.getByTestId("by"));
+  });
 });
 
 describe("Calendar months={2}", () => {

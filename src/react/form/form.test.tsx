@@ -115,6 +115,39 @@ describe("Input family", () => {
     expect(input).toHaveValue("");
   });
 
+  it("SearchInput is named 검색 on its own, and by its label, Field or aria-* otherwise", () => {
+    const { unmount } = render(<SearchInput placeholder="파일 이름" />);
+    expect(screen.getByRole("searchbox", { name: "검색" })).toBeInTheDocument();
+    unmount();
+    render(
+      <>
+        <Field label="팀원 찾기"><SearchInput data-testid="field" /></Field>
+        <label htmlFor="q">일정 검색</label><SearchInput id="q" data-testid="for" />
+        <label>메모 검색 <SearchInput data-testid="wrap" /></label>
+        <span id="lb">결제 검색</span><SearchInput aria-labelledby="lb" data-testid="lb" />
+        <SearchInput aria-label="알림 검색" data-testid="own" />
+      </>,
+    );
+    for (const id of ["field", "for", "wrap", "lb"]) expect(screen.getByTestId(id)).not.toHaveAttribute("aria-label");
+    expect(screen.getByRole("searchbox", { name: "팀원 찾기" })).toBe(screen.getByTestId("field"));
+    expect(screen.getByRole("searchbox", { name: "일정 검색" })).toBe(screen.getByTestId("for"));
+    expect(screen.getByRole("searchbox", { name: /메모 검색/ })).toBe(screen.getByTestId("wrap"));
+    expect(screen.getByRole("searchbox", { name: "결제 검색" })).toBe(screen.getByTestId("lb"));
+    expect(screen.getByRole("searchbox", { name: "알림 검색" })).toBe(screen.getByTestId("own"));
+  });
+
+  it("SearchInput shortcut leaves a ⌘K another listener handled alone", () => {
+    const first = (e: KeyboardEvent) => e.preventDefault();
+    document.addEventListener("keydown", first);
+    try {
+      render(<SearchInput aria-label="설정 검색" shortcut />);
+      fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
+      expect(screen.getByRole("searchbox")).not.toHaveFocus();
+    } finally {
+      document.removeEventListener("keydown", first);
+    }
+  });
+
   it("SearchInput shortcut: / outside fields and Ctrl+K focus it", async () => {
     render(<><input aria-label="다른 칸" /><SearchInput aria-label="설정 검색" shortcut /></>);
     const search = screen.getByRole("searchbox", { name: "설정 검색" });

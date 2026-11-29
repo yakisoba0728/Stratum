@@ -28,6 +28,8 @@ interface CalendarBaseProps extends Omit<ComponentProps<"div">, "defaultValue" |
   nextLabel?: string;
   /** Months side by side (a phone shows one). The arrows move between them; the view pages when the focus leaves it. */
   months?: number;
+  /** The group's name. Default "날짜 선택" ("기간 선택" for a range), unless `aria-labelledby` names it. */
+  "aria-label"?: string;
 }
 export interface CalendarSingleProps extends CalendarBaseProps {
   mode?: "single";
@@ -77,7 +79,8 @@ const isPhone = () => typeof matchMedia !== "undefined" && matchMedia(PHONE).mat
 export function Calendar(props: CalendarProps) {
   const {
     mode = "single", value: valueProp, defaultValue, onValueChange, min, max, isDateDisabled, locale = "ko-KR", weekStartsOn, defaultMonth,
-    prevLabel = "이전 달", nextLabel = "다음 달", months = 1, className, ref, ...rest
+    prevLabel = "이전 달", nextLabel = "다음 달", months = 1, className, ref,
+    "aria-label": ariaLabel, "aria-labelledby": labelledBy, ...rest
   } = props as CalendarBaseProps & { mode?: "single" | "range"; value?: string | DateRange; defaultValue?: string | DateRange; onValueChange?: (v: string | DateRange) => void };
   const range = mode === "range";
   const [value, setValue] = useControllable<string | DateRange>(valueProp, defaultValue ?? (range ? EMPTY : ""), onValueChange);
@@ -193,7 +196,16 @@ export function Calendar(props: CalendarProps) {
   const next = <IconButton size="xs" label={nextLabel} icon={NEXT} aria-disabled={nextOff || undefined} onClick={() => !nextOff && page(1)} />;
 
   return (
-    <div ref={rootRef} role="group" className={cx("calendar", className)} data-months={count > 1 ? count : undefined} {...rest}>
+    <div
+      ref={rootRef}
+      role="group"
+      // A group needs a name; without one of yours it says what it picks.
+      aria-label={ariaLabel ?? (labelledBy ? undefined : range ? "기간 선택" : "날짜 선택")}
+      aria-labelledby={labelledBy}
+      className={cx("calendar", className)}
+      data-months={count > 1 ? count : undefined}
+      {...rest}
+    >
       {shown.map((month, k) => (
         <div key={k} className="calendar-month">
           <div className="calendar-head">
