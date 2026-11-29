@@ -185,7 +185,7 @@ export function Example() {
 | Popover | `Popover` | 비모달 패널, 폰에서는 아래 시트 |
 | Tooltip | `Tooltip` | 지연(`delay`, 기본 500ms)·워밍업·미끄러짐, 키보드 포커스 시 바로 표시, 글자 또는 ReactNode `content`(앵커의 설명은 그 글자), 모달 안에서는 말풍선도 모달 안 |
 | Toast | `toast()`, `toast.promise()`, `Toaster` | 톤 neutral(기본)·success·info·warning·danger·loading, 카드마다 따로 세는 시간, 마우스를 올리면 펼침·멈춤, 숨은 탭에서도 멈춤, 모달 위에 표시, 라이브 영역 읽기(위험은 assertive), Alt+T로 최근 알림에 포커스(`hotkey`). 톤 없는 `handle.update()`는 톤을 유지하되 loading은 neutral로 |
-| Tabs | `Tabs`(+`List`·`Tab`·`Panels`·`Panel`), `SegmentedControl` | 감속 밑줄, 방향 전환, 높이 따라가기 |
+| Tabs | `Tabs`(+`List`·`Tab`·`Panels`·`Panel`), `SegmentedControl` | 감속 밑줄, 방향 전환, 높이 따라가기, 세로 탭(`orientation="vertical"`: ↑/↓, 표시선이 세로로), 수동 활성화(`activation="manual"`: 화살표는 포커스만, Enter/Space로 선택), 넘친 줄의 스크롤 버튼(`List scrollButtons`, 포인터 전용), 링크 탭(`List links` + `Tab href`, 라우터는 `renderLink`: tablist가 아닌 `<nav>`의 링크, 현재 페이지 `aria-current="page"`) |
 | Selection | `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `Switch` | 네이티브 input 스타일링, 모두 선택 3상태 |
 | Table | `DataTable`(+`ColumnsMenu`), `DataTableColumnsMenu`, `SelectionBar`, `Badge` | 정렬(FLIP), 서버 정렬(`manualSort`), 열 표시(`columnVisibility` + "열 표시" 메뉴), 열 크기 조절(끌기·키보드, 끝날 때 한 번 `onColumnSizeChange`), 범위 선택, 고정 열, 로딩·빈 상태, 개수 배지 `max`("99+") (아래 "표") |
 | Form | `Field`, `Form`, `FormValidationContext`, `Input`, `Textarea`, `SearchInput`, `PasswordInput`, `NumberInput`, `Select`, `Fieldset`, `FormSection`, `SaveBar`, `useFormDirty` | 네이티브 제약 검사, Field `validate`, 서버 오류 `validationErrors`(아래 "폼 검증"), 저장 바(⌘S·나가기 확인은 고정 막대만 기본, `docked={false}`면 켜야 함), 섹션 폭으로 쌓이는 FormSection, `.form-row`(아래), Field 밖의 SearchInput은 이름 "검색" |

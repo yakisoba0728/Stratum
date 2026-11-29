@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { renderToString } from "react-dom/server";
-import { SegmentedControl, Tabs } from "./Tabs.js";
+import { SegmentedControl, Tabs, type TabsListProps } from "./Tabs.js";
 
 function Basic(props: { value?: string; defaultValue?: string; onValueChange?: (v: string) => void }) {
   return (
@@ -305,5 +305,199 @@ describe("Tab badge", () => {
     } finally {
       delete (Element.prototype as Partial<Element>).animate;
     }
+  });
+});
+
+describe("Tabs orientation and activation", () => {
+  const Settings = (props: { orientation?: "vertical"; activation?: "manual"; onValueChange?: (v: string) => void }) => (
+    <Tabs {...props}>
+      <Tabs.List aria-label="설정">
+        <Tabs.Tab value="general">일반</Tabs.Tab>
+        <Tabs.Tab value="notify">알림</Tabs.Tab>
+        <Tabs.Tab value="billing" disabled>결제</Tabs.Tab>
+        <Tabs.Tab value="security">보안</Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panels>
+        <Tabs.Panel value="general">일반 설정</Tabs.Panel>
+        <Tabs.Panel value="notify">알림 설정</Tabs.Panel>
+        <Tabs.Panel value="billing">결제 설정</Tabs.Panel>
+        <Tabs.Panel value="security">보안 설정</Tabs.Panel>
+      </Tabs.Panels>
+    </Tabs>
+  );
+
+  it("vertical: aria-orientation, ↑/↓ move and select, ←/→ do nothing", async () => {
+    const onValueChange = vi.fn();
+    const { container } = render(<Settings orientation="vertical" onValueChange={onValueChange} />);
+    const list = screen.getByRole("tablist", { name: "설정" });
+    expect(list).toHaveAttribute("aria-orientation", "vertical");
+    expect(list).toHaveAttribute("data-orientation", "vertical");
+    expect(container.querySelector(".tabs")).toHaveAttribute("data-orientation", "vertical");
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(tab("일반")).toHaveFocus();
+    expect(onValueChange).not.toHaveBeenCalled();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(tab("알림")).toHaveAttribute("aria-selected", "true");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(tab("보안")).toHaveFocus();
+    expect(screen.getByText("보안 설정")).toBeVisible();
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+    expect(tab("일반")).toHaveAttribute("aria-selected", "true");
+    expect(onValueChange.mock.calls.map((c) => c[0])).toEqual(["notify", "security", "notify", "general"]);
+  });
+
+  it("horizontal stays the default: aria-orientation horizontal, no data-orientation", () => {
+    render(<Settings />);
+    const list = screen.getByRole("tablist");
+    expect(list).toHaveAttribute("aria-orientation", "horizontal");
+    expect(list).not.toHaveAttribute("data-orientation");
+  });
+
+  it("manual: arrows only move focus (the tab stop stays on the selection); Enter and Space select", async () => {
+    const onValueChange = vi.fn();
+    render(<Settings activation="manual" onValueChange={onValueChange} />);
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(tab("알림")).toHaveFocus();
+    expect(tab("일반")).toHaveAttribute("aria-selected", "true");
+    expect(tab("일반")).toHaveAttribute("tabindex", "0");
+    expect(tab("알림")).toHaveAttribute("tabindex", "-1");
+    expect(onValueChange).not.toHaveBeenCalled();
+    // From the focused tab, not the selected one; the disabled tab is skipped.
+    await userEvent.keyboard("{ArrowRight}");
+    expect(tab("보안")).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(onValueChange).toHaveBeenLastCalledWith("security");
+    expect(tab("보안")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("보안 설정")).toBeVisible();
+    await userEvent.keyboard("{Home}");
+    expect(tab("일반")).toHaveFocus();
+    await userEvent.keyboard(" ");
+    expect(tab("일반")).toHaveAttribute("aria-selected", "true");
+    expect(onValueChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("manual applies to a SegmentedControl tab list too", async () => {
+    render(
+      <Tabs activation="manual">
+        <SegmentedControl aria-label="보기" options={[{ value: "list", label: "목록" }, { value: "board", label: "보드" }]} />
+      </Tabs>,
+    );
+    tab("목록").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(tab("보드")).toHaveFocus();
+    expect(tab("목록")).toHaveAttribute("aria-selected", "true");
+    await userEvent.keyboard("{Enter}");
+    expect(tab("보드")).toHaveAttribute("aria-selected", "true");
+  });
+});
+
+describe("Tabs scroll buttons", () => {
+  it("wraps the row with two pointer-only buttons that scroll it; off by default", async () => {
+    const { container, rerender } = render(
+      <Tabs><Tabs.List aria-label="파일"><Tabs.Tab value="a">문서</Tabs.Tab><Tabs.Tab value="b">사진</Tabs.Tab></Tabs.List></Tabs>,
+    );
+    expect(container.querySelector(".tabs-scroller")).toBeNull();
+    rerender(
+      <Tabs><Tabs.List aria-label="파일" scrollButtons><Tabs.Tab value="a">문서</Tabs.Tab><Tabs.Tab value="b">사진</Tabs.Tab></Tabs.List></Tabs>,
+    );
+    const scroller = container.querySelector(".tabs-scroller")!;
+    const list = screen.getByRole("tablist", { name: "파일" });
+    expect(list.parentElement).toBe(scroller);
+    const buttons = [...scroller.querySelectorAll<HTMLButtonElement>(".tabs-scroll")];
+    expect(buttons.map((b) => b.dataset.side)).toEqual(["left", "right"]);
+    for (const b of buttons) {
+      expect(b).toHaveAttribute("aria-hidden", "true");
+      expect(b).toHaveAttribute("tabindex", "-1");
+    }
+    const scrollBy = vi.fn();
+    list.scrollBy = scrollBy as unknown as typeof list.scrollBy;
+    Object.defineProperty(list, "clientWidth", { value: 300 });
+    await userEvent.click(buttons[1]);
+    expect(scrollBy).toHaveBeenLastCalledWith({ left: 210, behavior: "auto" });
+    await userEvent.click(buttons[0]);
+    expect(scrollBy).toHaveBeenLastCalledWith({ left: -210, behavior: "auto" });
+  });
+
+  it("a vertical list gets no scroll buttons", () => {
+    const { container } = render(
+      <Tabs orientation="vertical"><Tabs.List aria-label="파일" scrollButtons><Tabs.Tab value="a">문서</Tabs.Tab></Tabs.List></Tabs>,
+    );
+    expect(container.querySelector(".tabs-scroller")).toBeNull();
+  });
+});
+
+describe("Link tabs", () => {
+  const Routes = (props: { value?: string; onValueChange?: (v: string) => void; renderLink?: TabsListProps["renderLink"] }) => (
+    <Tabs value={props.value} onValueChange={props.onValueChange}>
+      <Tabs.List links aria-label="프로젝트" renderLink={props.renderLink}>
+        <Tabs.Tab value="/overview" href="/overview">개요</Tabs.Tab>
+        <Tabs.Tab value="/members" href="/members" badge={3}>팀원</Tabs.Tab>
+        <Tabs.Tab value="/archive" href="/archive" disabled>보관함</Tabs.Tab>
+      </Tabs.List>
+    </Tabs>
+  );
+
+  it("is a named nav of links, not a tablist; the current page is aria-current", () => {
+    render(<Routes value="/members" />);
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("tab")).toBeNull();
+    const nav = screen.getByRole("navigation", { name: "프로젝트" });
+    const links = screen.getAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual(["개요", "팀원 3", "보관함"]);
+    expect(nav).toContainElement(links[0]);
+    expect(links[0]).toHaveAttribute("href", "/overview");
+    expect(links[0]).not.toHaveAttribute("aria-current");
+    expect(links[1]).toHaveAttribute("aria-current", "page");
+    expect(links[0]).not.toHaveAttribute("tabindex");
+    // Disabled: a link without href, announced as disabled.
+    expect(links[2]).not.toHaveAttribute("href");
+    expect(links[2]).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("a value that is none of them claims nothing (no first-tab fallback, no change reported)", () => {
+    const onValueChange = vi.fn();
+    render(<Routes value="/elsewhere" onValueChange={onValueChange} />);
+    expect(screen.getAllByRole("link").filter((l) => l.hasAttribute("aria-current"))).toEqual([]);
+    expect(onValueChange).not.toHaveBeenCalled();
+    render(<Tabs><Tabs.List links aria-label="빈 값"><Tabs.Tab value="a" href="#a">가</Tabs.Tab></Tabs.List></Tabs>);
+    expect(screen.getByRole("link", { name: "가" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("a plain click reports the value (the link navigates); a modified click or a disabled link doesn't", async () => {
+    const onValueChange = vi.fn();
+    const stop = (e: MouseEvent) => e.preventDefault();
+    document.addEventListener("click", stop);
+    try {
+      render(<Routes value="/overview" onValueChange={onValueChange} />);
+      await userEvent.click(screen.getByRole("link", { name: /팀원/ }));
+      expect(onValueChange).toHaveBeenCalledWith("/members");
+      await userEvent.keyboard("{Control>}");
+      await userEvent.click(screen.getByRole("link", { name: "개요" }));
+      await userEvent.keyboard("{/Control}");
+      await userEvent.click(screen.getByRole("link", { name: "보관함" }));
+      expect(onValueChange).toHaveBeenCalledTimes(1);
+    } finally {
+      document.removeEventListener("click", stop);
+    }
+  });
+
+  it("renderLink renders each link (the router's), with the anchor props and href", () => {
+    const seen: string[] = [];
+    render(<Routes value="/overview" renderLink={({ href, ...p }) => { seen.push(href); return <a {...p} href={`#${href}`} data-router="" />; }} />);
+    expect(seen).toEqual(["/overview", "/members"]);
+    const first = screen.getByRole("link", { name: "개요" });
+    expect(first).toHaveAttribute("href", "#/overview");
+    expect(first).toHaveAttribute("data-router");
+    expect(first).toHaveAttribute("aria-current", "page");
+    expect(first).toHaveClass("tab");
+  });
+
+  it("server render: links with the current one marked, no tab roles", () => {
+    const html = renderToString(<Routes value="/overview" />);
+    expect(html).toContain("<nav");
+    expect(html).toContain('aria-current="page"');
+    expect(html).not.toContain('role="tab');
   });
 });

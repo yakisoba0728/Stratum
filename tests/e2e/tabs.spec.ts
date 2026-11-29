@@ -290,3 +290,131 @@ test("no axe violations on the page @chromium", async ({ page }) => {
   const r = await new AxeBuilder({ page }).include("main").analyze();
   expect(r.violations.map((v) => v.id)).toEqual([]);
 });
+
+// What the vertical indicator paints now: t from its translate's y, b from t + height.
+const vEdges = (page: Page) =>
+  page.getByTestId("vertical-tabs").evaluate((row) => {
+    const cs = getComputedStyle(row, "::after"), t = parseFloat(cs.translate.split(" ")[1] ?? "0") || 0;
+    return { t: Math.round(t * 100) / 100, b: Math.round((t + parseFloat(cs.height)) * 100) / 100 };
+  });
+const vBox = (l: Locator) => l.evaluate((el: HTMLElement) => ({ t: el.offsetTop, b: el.offsetTop + el.offsetHeight }));
+
+test("vertical: ↑/↓ move down the column and the indicator slides along the start edge without overshooting", async ({ page }) => {
+  const list = page.getByTestId("vertical-tabs");
+  await expect(list).toHaveAttribute("aria-orientation", "vertical");
+  const first = list.getByRole("tab", { name: "프로필" }), billing = list.getByRole("tab", { name: "결제" });
+  // The column sits beside the panels, the indicator on its start (left) edge.
+  const [lb, fb] = [(await list.boundingBox())!, (await page.getByTestId("vertical-frame").boundingBox())!];
+  expect(fb.x).toBeGreaterThan(lb.x + lb.width - 1);
+  expect(await list.evaluate((el) => { const cs = getComputedStyle(el, "::after"); return [cs.width, cs.left]; })).toEqual(["2px", "0px"]);
+  expect(await vEdges(page)).toEqual(await vBox(first));
+
+  await first.focus();
+  await page.keyboard.press("ArrowRight"); // not this axis
+  await expect(first).toHaveAttribute("aria-selected", "true");
+  const start = await vBox(first), target = await vBox(billing);
+  await stretch(page);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(billing).toBeFocused();
+  const f = await scrub(page, row("vertical-tabs"), 16, () => vEdges(page));
+  await release(page);
+  for (const s of f) {
+    expect(s.t).toBeLessThanOrEqual(target.t + 0.5);
+    expect(s.b).toBeLessThanOrEqual(target.b + 0.5);
+    expect(s.t).toBeGreaterThanOrEqual(start.t - 0.5);
+  }
+  expect(f.some((s) => s.t > start.t + 5 && s.t < target.t - 5)).toBe(true); // seen mid-flight
+  await expect.poll(async () => JSON.stringify(await vEdges(page)) === JSON.stringify(await vBox(billing)), { timeout: 8000 }).toBe(true);
+  await expect(page.getByTestId("vertical-frame").getByRole("tabpanel", { name: "결제" })).toBeVisible();
+  // ↓ skips the disabled tab and wraps; ↑ comes back.
+  await page.keyboard.press("ArrowDown");
+  await expect(list.getByRole("tab", { name: "보안" })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowDown");
+  await expect(first).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowUp");
+  await expect(list.getByRole("tab", { name: "보안" })).toBeFocused();
+});
+
+test("vertical: the new panel comes in from below when moving down", async ({ page }) => {
+  const frame = page.getByTestId("vertical-frame");
+  await stretch(page);
+  await page.getByTestId("vertical-tabs").getByRole("tab", { name: "결제" }).click();
+  const ys = await scrub(page, row("vertical-frame"), 10, () => frame.evaluate((f) => {
+    const p = f.querySelector<HTMLElement>('[data-state="active"]')!;
+    return { y: p.getBoundingClientRect().top - f.getBoundingClientRect().top, x: p.getBoundingClientRect().left - f.getBoundingClientRect().left };
+  }));
+  await release(page);
+  expect(ys.some((s) => s.y > 2)).toBe(true);
+  for (const s of ys) expect(Math.abs(s.x)).toBeLessThan(0.5);
+});
+
+test("manual activation: arrows move focus only, the indicator and panel stay; Enter and Space open", async ({ page }) => {
+  const list = page.getByTestId("manual-tabs");
+  const daily = list.getByRole("tab", { name: "일간" });
+  await daily.click();
+  const before = await edges(page, "manual-tabs");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(list.getByRole("tab", { name: "월간" })).toBeFocused();
+  await expect(daily).toHaveAttribute("aria-selected", "true");
+  await expect(daily).toHaveAttribute("tabindex", "0");
+  await settled(page);
+  expect(await edges(page, "manual-tabs")).toEqual(before);
+  await expect(page.getByTestId("manual-log")).toHaveText("열림: daily");
+  await page.keyboard.press("Enter");
+  await expect(list.getByRole("tab", { name: "월간" })).toHaveAttribute("aria-selected", "true");
+  await landsOn(page, "manual-tabs", list.getByRole("tab", { name: "월간" }));
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Space");
+  await expect(list.getByRole("tab", { name: "주간" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("manual-log")).toHaveText("열림: daily → monthly → weekly");
+});
+
+test("scroll buttons: each shows over its faded edge only, and scrolls the row by most of its width", async ({ page }) => {
+  const list = page.getByTestId("scroll-tabs");
+  const scroller = page.locator(".tabs-scroller:has([data-testid=scroll-tabs])");
+  const left = scroller.locator('.tabs-scroll[data-side="left"]'), right = scroller.locator('.tabs-scroll[data-side="right"]');
+  const shown = (b: typeof left) => b.evaluate((el) => getComputedStyle(el).opacity === "1" && getComputedStyle(el).pointerEvents === "auto");
+  await expect(list).toHaveAttribute("data-fade-right", "");
+  await expect.poll(() => shown(right)).toBe(true);
+  expect(await shown(left)).toBe(false);
+  // Pointer only: never focused, the focused tab keeps focus.
+  await list.getByRole("tab", { name: "전체" }).click();
+  const width = await list.evaluate((el) => el.clientWidth);
+  await right.click();
+  await expect(list.getByRole("tab", { name: "전체" })).toBeFocused();
+  await expect.poll(() => list.evaluate((el) => el.scrollLeft)).toBeGreaterThan(width * 0.5);
+  await expect(list).toHaveAttribute("data-fade-left", "");
+  await expect.poll(() => shown(left)).toBe(true);
+  // At the end the right one goes.
+  await list.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+  await expect(list).not.toHaveAttribute("data-fade-right");
+  await expect.poll(() => shown(right)).toBe(false);
+  await left.click();
+  await expect.poll(() => list.evaluate((el) => el.scrollWidth - el.clientWidth - el.scrollLeft)).toBeGreaterThan(width * 0.5);
+  // The buttons stay out of the accessibility tree.
+  await expect(scroller.getByRole("button")).toHaveCount(0);
+});
+
+test("link tabs: a nav of links with aria-current; a click moves the route and the indicator; Tab walks the links", async ({ page }) => {
+  const nav = page.getByTestId("link-tabs");
+  expect(await nav.evaluate((el) => el.tagName)).toBe("NAV");
+  await expect(nav.getByRole("tab")).toHaveCount(0);
+  const files = nav.getByRole("link", { name: /파일/ });
+  await expect(nav.getByRole("link", { name: "개요" })).toHaveAttribute("aria-current", "page");
+  await expect(files).toHaveAttribute("href", "/projects/spring/files");
+  await files.click();
+  await expect(page.getByTestId("route")).toHaveText("/projects/spring/files");
+  await expect(files).toHaveAttribute("aria-current", "page");
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+  await landsOn(page, "link-tabs", files);
+  // Each link is its own Tab stop; the arrows don't move between them.
+  await page.keyboard.press("ArrowRight");
+  await expect(files).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(nav.getByRole("link", { name: "일정" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("route")).toHaveText("/projects/spring/schedule");
+  await landsOn(page, "link-tabs", nav.getByRole("link", { name: "일정" }));
+});

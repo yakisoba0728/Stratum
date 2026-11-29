@@ -185,6 +185,124 @@ export default function TabsPage() {
         <OverflowTabs />
       </div>
       <MobileExample />
+      <VerticalTabs />
+      <ManualTabs />
+      <ScrollButtonTabs />
+      <LinkTabs />
     </div>
+  );
+}
+
+const prefs = [
+  { value: "profile", label: "프로필", rows: ["표시 이름: 김하늘", "사진: 기본 아바타", "소개: 디자인 팀"] },
+  { value: "notify", label: "알림", rows: ["멘션: 바로", "마감 하루 전: 켜짐"] },
+  { value: "billing", label: "결제", rows: ["요금제: 팀", "다음 결제일: 12월 1일", "결제 수단: 카드 •••• 4821", "영수증: 매달 메일로"] },
+  { value: "calendar", label: "일정", rows: ["주 시작: 월요일"] },
+  { value: "security", label: "보안", rows: ["2단계 인증: 켜짐", "로그인 기록: 최근 3건"] },
+];
+
+/** Vertical: a settings column beside the panels; ↑/↓ move, the indicator slides along the start edge. */
+function VerticalTabs() {
+  return (
+    <section className={card} aria-labelledby="v-h">
+      <div className="grid gap-1 px-6 pt-4">
+        <h2 id="v-h" className="text-base font-semibold">세로 탭 (설정 화면)</h2>
+        <p className="text-sm text-text-hint">orientation="vertical": ↑·↓로 옮기고, 표시선이 세로로 미끄러지며 내용은 아래위에서 들어옵니다.</p>
+      </div>
+      <Tabs orientation="vertical" defaultValue="profile" className="p-6 max-sm:grid">
+        <Tabs.List aria-label="계정 설정" data-testid="vertical-tabs" style={{ width: 160 }}>
+          {prefs.map((p) => <Tabs.Tab key={p.value} value={p.value} disabled={p.value === "calendar"}>{p.label}</Tabs.Tab>)}
+        </Tabs.List>
+        <Tabs.Panels data-testid="vertical-frame">
+          {prefs.map((p) => (
+            <Tabs.Panel key={p.value} value={p.value} className="grid gap-2">
+              {p.rows.map((r) => <div key={r} className="rounded-md bg-surface-1 px-3 py-2 text-sm">{r}</div>)}
+            </Tabs.Panel>
+          ))}
+        </Tabs.Panels>
+      </Tabs>
+    </section>
+  );
+}
+
+/** Manual activation: the arrows only move focus; Enter or Space opens the tab (each panel "loads" when opened). */
+function ManualTabs() {
+  const [opened, setOpened] = useState<string[]>(["daily"]);
+  return (
+    <section className={card} aria-labelledby="man-h">
+      <Tabs activation="manual" defaultValue="daily" onValueChange={(v) => setOpened((o) => [...o, v])}>
+        <div className="grid gap-2 px-6 pt-4">
+          <h2 id="man-h" className="text-base font-semibold">수동 활성화 (보고서)</h2>
+          <p className="text-sm text-text-hint">activation="manual": ←·→는 포커스만 옮기고 Enter·Space로 엽니다. 여는 데 시간이 드는 내용에 씁니다.</p>
+          <Tabs.List aria-label="보고서" data-testid="manual-tabs">
+            <Tabs.Tab value="daily">일간</Tabs.Tab>
+            <Tabs.Tab value="weekly">주간</Tabs.Tab>
+            <Tabs.Tab value="monthly">월간</Tabs.Tab>
+            <Tabs.Tab value="yearly">연간</Tabs.Tab>
+          </Tabs.List>
+        </div>
+        <Tabs.Panels>
+          {[["daily", "오늘 결제 128건"], ["weekly", "이번 주 결제 842건"], ["monthly", "11월 결제 3,410건"], ["yearly", "올해 결제 38,902건"]].map(([v, t]) => (
+            <Tabs.Panel key={v} value={v} className="p-6"><div className="rounded-md bg-surface-1 p-3">{t}</div></Tabs.Panel>
+          ))}
+        </Tabs.Panels>
+      </Tabs>
+      <p className="px-6 pb-4 font-mono text-xs text-text-hint" data-testid="manual-log">열림: {opened.join(" → ")}</p>
+    </section>
+  );
+}
+
+const channels = ["전체", "공지", "디자인", "개발", "마케팅", "결제 알림", "고객 지원", "일정", "파일 공유", "채용", "잡담", "보관"];
+
+/** Many tabs in a narrow box: the faded edges get buttons that scroll the row (pointer only; the arrows reach every tab). */
+function ScrollButtonTabs() {
+  return (
+    <section className={card} style={{ maxWidth: 420 }} aria-labelledby="sb-h">
+      <Tabs defaultValue="전체">
+        <div className="grid gap-2 px-4 pt-4">
+          <h2 id="sb-h" className="text-base font-semibold">넘치는 탭 + 스크롤 버튼</h2>
+          <Tabs.List aria-label="채널" scrollButtons data-testid="scroll-tabs">
+            {channels.map((c) => <Tabs.Tab key={c} value={c}>{c}</Tabs.Tab>)}
+          </Tabs.List>
+        </div>
+        <Tabs.Panels>
+          {channels.map((c) => <Tabs.Panel key={c} value={c} className="p-4 text-sm text-text-hint">{c} 채널의 새 글이 없습니다.</Tabs.Panel>)}
+        </Tabs.Panels>
+      </Tabs>
+    </section>
+  );
+}
+
+const routes = [
+  { href: "/projects/spring/overview", label: "개요" },
+  { href: "/projects/spring/files", label: "파일", badge: 24 },
+  { href: "/projects/spring/schedule", label: "일정" },
+  { href: "/projects/spring/settings", label: "설정" },
+];
+
+/**
+ * Link tabs: each tab is a page of its own (a <nav> of links, aria-current="page"). renderLink stands in for a router's
+ * Link here: it keeps the page and moves the "route" instead of following the href.
+ */
+function LinkTabs() {
+  const [path, setPath] = useState(routes[0].href);
+  return (
+    <section className={card} aria-labelledby="lt-h">
+      <Tabs value={path} onValueChange={setPath}>
+        <div className="grid gap-2 px-6 pt-4">
+          <h2 id="lt-h" className="text-base font-semibold">링크 탭 (라우터)</h2>
+          <p className="text-sm text-text-hint">탭마다 주소가 있는 페이지는 탭 위젯이 아니라 링크 목록(nav)입니다. Tab 키로 링크 사이를 옮기고, 현재 페이지는 aria-current로 읽힙니다.</p>
+          <Tabs.List
+            links
+            aria-label="봄 캠페인 페이지"
+            data-testid="link-tabs"
+            renderLink={({ href, onClick, ...p }) => <a {...p} href={href} onClick={(e) => { onClick?.(e); if (!e.metaKey && !e.ctrlKey && !e.shiftKey) e.preventDefault(); }} />}
+          >
+            {routes.map((r) => <Tabs.Tab key={r.href} value={r.href} href={r.href} badge={r.badge}>{r.label}</Tabs.Tab>)}
+          </Tabs.List>
+        </div>
+      </Tabs>
+      <p className="px-6 py-4 font-mono text-sm" data-testid="route">{path}</p>
+    </section>
   );
 }

@@ -148,6 +148,14 @@ export const cases: Record<string, ReactElement[]> = {
         <Tabs.Panel value="b">알림 설정</Tabs.Panel>
       </Tabs.Panels>
     </Tabs>,
+    <Tabs orientation="vertical" activation="manual">
+      <Tabs.List aria-label="계정"><Tabs.Tab value="a">프로필</Tabs.Tab><Tabs.Tab value="b">보안</Tabs.Tab></Tabs.List>
+      <Tabs.Panels><Tabs.Panel value="a">프로필 설정</Tabs.Panel><Tabs.Panel value="b">보안 설정</Tabs.Panel></Tabs.Panels>
+    </Tabs>,
+    <Tabs defaultValue="a"><Tabs.List aria-label="채널" scrollButtons><Tabs.Tab value="a">전체</Tabs.Tab><Tabs.Tab value="b">공지</Tabs.Tab></Tabs.List></Tabs>,
+    <Tabs value="/files">
+      <Tabs.List links aria-label="프로젝트"><Tabs.Tab value="/" href="/">개요</Tabs.Tab><Tabs.Tab value="/files" href="/files" badge={2}>파일</Tabs.Tab></Tabs.List>
+    </Tabs>,
   ],
   SegmentedControl: [<SegmentedControl aria-label="보기" defaultValue="list" options={[{ value: "list", label: "목록" }, { value: "grid", label: "격자" }]} />],
   Checkbox: [<Checkbox label="동의" />, <Checkbox label="일부" indeterminate />],

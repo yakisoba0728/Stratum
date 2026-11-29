@@ -21,7 +21,8 @@
      it moves toward sets off first and the other follows a beat (50ms) later, so it stretches a touch and settles. */
   transition:
     --tabs-fade-l var(--dur) var(--ease-out), --tabs-fade-r var(--dur) var(--ease-out),
-    --tabs-l var(--tabs-move) var(--ease-out) var(--tabs-dl, 0ms), --tabs-r var(--tabs-move) var(--ease-out) var(--tabs-dr, 0ms);
+    --tabs-l var(--tabs-move) var(--ease-out) var(--tabs-dl, 0ms), --tabs-r var(--tabs-move) var(--ease-out) var(--tabs-dr, 0ms),
+    --tabs-t var(--tabs-move) var(--ease-out) var(--tabs-dl, 0ms), --tabs-b var(--tabs-move) var(--ease-out) var(--tabs-dr, 0ms);
 }
 .tabs-list::-webkit-scrollbar { display: none; }
 .tabs-list[data-fade-left] { --tabs-fade-l: 32px; }
@@ -38,7 +39,7 @@
   content: ""; position: absolute; z-index: 0; left: 0; top: 6px; height: calc(var(--tab) - 12px); pointer-events: none;
   translate: var(--tabs-hx, 0) 0; width: var(--tabs-hw, 0);
   border-radius: var(--radius-md); background: var(--color-hover); opacity: 0;
-  transition: translate var(--dur) var(--ease-out), width var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+  transition: translate var(--dur) var(--ease-out), width var(--dur) var(--ease-out), height var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
 }
 .tabs-list[data-hover]::before { opacity: 1; }
 /* No selected tab (it was removed): no indicator over a stale spot. */
@@ -122,4 +123,60 @@
   .segmented::before { background-color: Highlight; }
   .segmented .segmented-item:is([aria-selected="true"], [aria-pressed="true"]) { color: HighlightText; }
   .tab:disabled, .segmented-item:disabled { color: GrayText; }
+}
+
+/* Vertical (Tabs orientation="vertical"): a column beside the panels, its line and indicator on the start edge. The
+   indicator moves its top and bottom edges (--tabs-t/--tabs-b) the way the underline moves its sides; a column too tall
+   for its box scrolls and fades its hidden end. */
+@property --tabs-t { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --tabs-b { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.tabs[data-orientation="vertical"] { display: flex; align-items: flex-start; gap: 24px; }
+.tabs[data-orientation="vertical"] > .tab-panels { flex: 1; min-width: 0; }
+.tabs-list[data-orientation="vertical"] {
+  flex-direction: column; flex: none; gap: 2px;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  box-shadow: inset 1px 0 0 var(--color-line);
+  mask: linear-gradient(to bottom, transparent, #000 var(--tabs-fade-l), #000 calc(100% - var(--tabs-fade-r)), transparent);
+}
+.tabs-list[data-orientation="vertical"]:dir(rtl) { box-shadow: inset -1px 0 0 var(--color-line); }
+.tabs-list[data-fade-top] { --tabs-fade-l: 24px; }
+.tabs-list[data-fade-bottom] { --tabs-fade-r: 24px; }
+.tabs-list[data-orientation="vertical"]::after {
+  top: 0; bottom: auto; left: auto; inset-inline-start: 0; width: 2px; height: calc(var(--tabs-b) - var(--tabs-t));
+  translate: 0 var(--tabs-t); border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+}
+.tabs-list[data-orientation="vertical"]:dir(rtl)::after { border-radius: var(--radius-xs) 0 0 var(--radius-xs); }
+.tabs-list[data-orientation="vertical"]::before { top: 0; inset-inline: 6px 0; width: auto; height: var(--tabs-hh, 0); translate: 0 var(--tabs-hy, 0); }
+.tabs-list[data-orientation="vertical"] > .tab { justify-content: flex-start; height: var(--control-md); padding-inline: 16px 12px; }
+
+/* Link tabs (Tabs.List links): the current page wears what a selected tab does. */
+a.tab { text-decoration: none; }
+.tab[aria-current="page"] { color: var(--color-text); }
+.tab[aria-current="page"] > svg { color: var(--color-accent); }
+.tab[aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; }
+.tab[aria-disabled="true"]:hover { color: var(--color-text-hint); }
+
+/* Scroll buttons (Tabs.List scrollButtons): one over each faded edge, shown while that side hides tabs. */
+.tabs-scroller { position: relative; min-width: 0; }
+.tabs-scroll {
+  position: absolute; z-index: var(--z-raised-over); top: calc((var(--tab) - 24px) / 2);
+  display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 999px;
+  background: var(--color-surface-raised); color: var(--color-text-hint); box-shadow: var(--shadow-1); cursor: pointer;
+  opacity: 0; scale: 0.8; pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), color var(--dur) var(--ease-out);
+}
+.tabs-scroll[data-side="left"] { left: 2px; }
+.tabs-scroll[data-side="right"] { right: 2px; }
+.tabs-scroll > svg { width: var(--icon-sm); height: var(--icon-sm); }
+.tabs-scroll:hover { color: var(--color-text); }
+.tabs-scroller:has(> .tabs-list[data-fade-left]) > .tabs-scroll[data-side="left"],
+.tabs-scroller:has(> .tabs-list[data-fade-right]) > .tabs-scroll[data-side="right"] {
+  opacity: 1; scale: 1; pointer-events: auto;
+  transition-duration: var(--dur), var(--dur), var(--dur); transition-timing-function: var(--ease-out);
+}
+:root[data-motion="reduce"] .tabs-scroll { scale: none; }
+@media (prefers-reduced-motion: reduce) { .tabs-scroll { scale: none; } }
+@media (forced-colors: active) {
+  .tab[aria-disabled="true"] { color: GrayText; }
+  .tabs-scroll { border: 1px solid ButtonText; color: ButtonText; }
 }
