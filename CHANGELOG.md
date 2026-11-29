@@ -1,6 +1,6 @@
 # 변경 기록
 
-## 다음 버전 (미배포)
+## 0.3.0
 
 ### 호환성 깨짐
 - **Toast:** tone 없는 `toast(message)`의 기본 톤이 `success`에서 `neutral`(아이콘 없음)로 바뀜. 성공을 뜻했다면 `{ tone: "success" }`를 명시하세요. `toast.promise`는 그대로이고, 톤 없는 `handle.update`는 계속 기존 톤을 유지합니다.
