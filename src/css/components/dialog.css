@@ -38,8 +38,9 @@
   transition-duration: var(--dur), var(--dur-slow), var(--dur-slow), var(--dur-slow), var(--dur-slow);
   transition-timing-function: var(--ease-out), var(--ease-spring), var(--ease-emph), linear, linear;
 }
-/* A light blur says "behind" more than the dim alone (a dark page barely darkens under black). */
-.dialog::backdrop { background: var(--color-backdrop); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); transition: opacity var(--dur) var(--ease-out); }
+/* No backdrop-filter: a full-screen blur is repainted every frame where compositing is in software (CI WebKit, slow
+   machines), and the held exit and a busy spinner inside the dialog starved. The darker dark --color-backdrop does the job. */
+.dialog::backdrop { background: var(--color-backdrop); transition: opacity var(--dur) var(--ease-out); }
 /* A leaving panel and its backdrop let clicks through, so the page (and the opener) answer at once. */
 .dialog:not([open]), .dialog:not([open])::backdrop { pointer-events: none; }
 .dialog:not([open])::backdrop { opacity: 0; }
