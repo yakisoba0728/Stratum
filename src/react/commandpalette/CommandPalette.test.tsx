@@ -151,9 +151,12 @@ describe("CommandPalette", () => {
     await vi.waitFor(() => expect(log).toHaveBeenCalledWith("a_b"));
   });
 
-  it("the keyboard's highlight wears the accent ring; one the pointer picked doesn't", async () => {
+  it("the keyboard's highlight wears the accent wash once a key is pressed; one the pointer picked doesn't", async () => {
     render(<CommandPalette items={make(() => {})} defaultOpen />);
     const hl = document.querySelector(".command-palette-hl")!;
+    // Just opened: the first item is only tinted.
+    expect(hl).not.toHaveAttribute("data-kbd");
+    await userEvent.keyboard("{ArrowUp}"); // round to the last item, away from the one hovered next
     expect(hl).toHaveAttribute("data-kbd");
     await userEvent.hover(screen.getByRole("option", { name: /일정 추가/ }));
     expect(active()).toBe("일정 추가");

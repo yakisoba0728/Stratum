@@ -87,8 +87,10 @@ export function CommandPalette({
   const [recent, setRecent] = useControllable(recentProp, defaultRecent, onRecentChange);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<string | null>(null);
-  // The pointer chose the highlighted item; otherwise it is the keyboard's (typing, arrows), and wears the accent ring.
+  // The pointer chose the highlighted item; otherwise it is the keyboard's (typing, arrows), and wears the accent wash,
+  // though only once a key has been pressed in this open (on opening, a marked first item read as already chosen).
   const [byPointer, setByPointer] = useState(false);
+  const [keyed, setKeyed] = useState(false);
   const pick = (id: string | null, pointer = false) => {
     setActive(id);
     setByPointer(pointer);
@@ -110,6 +112,7 @@ export function CommandPalette({
     if (open) {
       setQuery("");
       pick(null);
+      setKeyed(false);
     }
   }
 
@@ -159,6 +162,7 @@ export function CommandPalette({
   };
 
   const keyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    setKeyed(true);
     if (e.nativeEvent.isComposing) return;
     const n = enabled.length;
     const i = current ? enabled.indexOf(current) : -1;
@@ -258,7 +262,7 @@ export function CommandPalette({
           }}
           onClick={(e) => run(flat.find((it) => it.id === (e.target as Element).closest<HTMLElement>("[role=option]")?.dataset.id))}
         >
-          <div ref={hl} className="command-palette-hl" data-kbd={byPointer ? undefined : ""} aria-hidden />
+          <div ref={hl} className="command-palette-hl" data-kbd={byPointer || !keyed ? undefined : ""} aria-hidden />
           {sections.map((s) =>
             s.title ? (
               <div key={s.key} role="group" aria-label={s.title}>

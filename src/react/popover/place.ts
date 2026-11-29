@@ -10,7 +10,8 @@ export type Align = "start" | "end";
 export type Side = "below" | "above";
 
 const EDGE = 8;
-const GAP = 4;
+// Room between the anchor and the panel: a field's 3px focus ring (and a button's 2px outline 2px out) stays clear of it.
+const GAP = 8;
 
 /** Natural size of a closed panel, measured on a hidden clone: rendering the panel itself would skip its @starting-style entrance. */
 function measure(panel: HTMLElement, open: boolean) {
@@ -36,16 +37,17 @@ function measure(panel: HTMLElement, open: boolean) {
  * Places a fixed panel beside its anchor: below when it fits (or has more room), else above; aligned to the anchor's
  * start or end edge (the anchor's writing direction decides which is left: in RTL `start` is the right edge) and kept
  * inside the viewport. It scales from the corner nearest the anchor and never grows past the viewport (it scrolls
- * instead). Returns the side it chose (also set as `data-side`).
+ * instead). Returns the side it chose (also set as `data-side`). `gap` is the room between them (a point anchor, a
+ * context menu at the pointer, wants less).
  */
-export function place(panel: HTMLElement, anchor: Element, align: Align, open = false): Side {
+export function place(panel: HTMLElement, anchor: Element, align: Align, open = false, gap = GAP): Side {
   const a = anchor.getBoundingClientRect();
   const st = panel.style;
   const { w, h } = measure(panel, open);
-  const room = { below: innerHeight - a.bottom - EDGE - GAP, above: a.top - EDGE - GAP };
+  const room = { below: innerHeight - a.bottom - EDGE - gap, above: a.top - EDGE - gap };
   const side: Side = room.below >= h || room.below >= room.above ? "below" : "above";
-  st.top = side === "below" ? `${a.bottom + GAP}px` : "";
-  st.bottom = side === "above" ? `${innerHeight - a.top + GAP}px` : "";
+  st.top = side === "below" ? `${a.bottom + gap}px` : "";
+  st.bottom = side === "above" ? `${innerHeight - a.top + gap}px` : "";
   st.maxHeight = `${Math.max(120, room[side])}px`;
   // Lined up with the anchor's left edge: `start` in LTR, `end` in RTL.
   const atLeft = (align === "start") !== isRtl(anchor);

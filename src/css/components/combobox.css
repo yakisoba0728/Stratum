@@ -54,15 +54,16 @@
 }
 
 /* The one highlight: placed by the component (translate, height), it eases between options without bouncing. The
-   option the keys reach (Enter takes it) adds Menu's accent ring; one under the pointer is only tinted. */
+   option the keys reach (Enter takes it), once a key has been pressed, takes a soft accent wash with a fine accent
+   edge (the row the data table marks current); one under the pointer is only tinted. Descriptions on the wash keep 4.5:1. */
 .combobox-hl {
   position: absolute; z-index: 0; inset-block: 0 auto; inset-inline: 0; height: 0;
   border-radius: var(--radius-sm); background: var(--color-hover); opacity: 0; pointer-events: none;
-  transition: translate var(--dur) var(--ease-out), height var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+  transition: translate var(--dur) var(--ease-out), height var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out), background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
 }
 .combobox-hl[data-on] { opacity: 1; }
-.combobox-hl[data-kbd] { box-shadow: inset 0 0 0 2px var(--color-accent); }
-.combobox-hl[data-jump] { transition-property: opacity, box-shadow; }
+.combobox-hl[data-kbd] { background: color-mix(in srgb, var(--color-accent), transparent 86%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent), transparent 50%); }
+.combobox-hl[data-jump] { transition-property: opacity, background-color, box-shadow; }
 
 .combobox-note {
   display: flex; align-items: center; gap: 8px; min-height: var(--control-md); padding-block: 0; padding-inline: 12px;
@@ -82,7 +83,18 @@
   position: relative; flex-wrap: wrap; gap: 4px;
   height: auto; min-height: var(--control-md); max-height: calc(var(--chip) * 4 + 26px); padding: 6px;
   overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  /* Scrolled chips: a soft shadow at the edge with more beyond it (a chip cut mid-row read as the last). The shadows stay
+     on the box; covers in the box's own colour scroll with the chips and hide each shadow at its end (L. Verou). */
+  --chips-cover: var(--color-surface);
+  background-image:
+    linear-gradient(var(--chips-cover) 30%, transparent), linear-gradient(transparent, var(--chips-cover) 70%),
+    linear-gradient(var(--color-shadow-far), transparent), linear-gradient(transparent, var(--color-shadow-far));
+  background-position: top, bottom, top, bottom;
+  background-size: 100% 24px, 100% 24px, 100% 10px, 100% 10px;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
 }
+.field-box.combobox-multi:has(> .field-input:is(:read-only, :disabled)) { --chips-cover: var(--color-surface-1); }
 .field-box.combobox-multi.control-sm { min-height: var(--control-sm); padding-block: 3px; padding-inline: 4px; }
 .combobox-chips { display: contents; }
 @starting-style { .combobox-multi[data-ready] .combobox-chips > .tag { opacity: 0; scale: 0.6; } }
@@ -106,6 +118,7 @@
    it while the keys drive it. Disabled options are GrayText. The spinner keeps its own colours so its gap stays open. */
 @media (forced-colors: active) {
   .combobox-list { border: 1px solid CanvasText; }
+  .field-box.combobox-multi { background-image: none; }
   .combobox-option[data-active] { background: Highlight; color: HighlightText; }
   .combobox-option[data-active] :is(svg, .combobox-option-description) { color: HighlightText; }
   .combobox-options:has(> .combobox-hl[data-kbd]) .combobox-option[data-active] { outline: 2px solid HighlightText; outline-offset: -4px; }

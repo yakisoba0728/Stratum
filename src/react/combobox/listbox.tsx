@@ -78,8 +78,10 @@ export function useListbox(c: ListboxConfig) {
   const [want, setWant] = useOpenState(c.open, c.defaultOpen ?? false, c.onOpenChange);
   const [active, setActive] = useState<string | null>(null);
   const nav = useRef(false);
-  // The active option came from the pointer: the highlight shows without the accent ring keyboard focus gets.
+  // The active option came from the pointer: the highlight shows without the accent wash keyboard focus gets.
   const pointed = useRef(false);
+  // A key has been pressed since the list opened: until then (opened by a click) the first option is only tinted.
+  const keyed = useRef(false);
   const hl = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const { id, panelRef, triggerRef, openRef, open, triggerProps } = useAnchored("start", (now) => {
@@ -87,6 +89,7 @@ export function useListbox(c: ListboxConfig) {
     setWant(false);
     setActive(null);
     nav.current = false;
+    keyed.current = false;
     glide(hl.current, null, list.current);
   });
   const listId = `${id}-list`;
@@ -119,13 +122,14 @@ export function useListbox(c: ListboxConfig) {
     }
     const el = at >= 0 && on ? document.getElementById(optionId(at)) : null;
     glide(hl.current, el, list.current);
-    hl.current?.toggleAttribute("data-kbd", !!el && !pointed.current);
+    hl.current?.toggleAttribute("data-kbd", !!el && !pointed.current && keyed.current);
   });
   useLayoutEffect(() => {
     if (nav.current && at >= 0) document.getElementById(optionId(at))?.scrollIntoView?.({ block: "nearest" });
   }, [at]);
 
   const keyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    keyed.current = true;
     // A key that ends a Hangul syllable belongs to the IME (Safari reports it as keyCode 229 instead of isComposing).
     if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     const isOpen = openRef.current;

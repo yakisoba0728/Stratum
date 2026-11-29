@@ -32,19 +32,21 @@
 .command-palette-description { color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
 .command-palette-keys { display: flex; gap: 3px; flex: none; }
 :is(.command-palette-keys, .command-palette-hints) kbd {
-  min-width: 20px; padding: 1px 5px; border-radius: var(--radius-xs); background: var(--color-surface-2); color: var(--color-text-hint);
+  min-width: 20px; padding: 1px 5px; border-radius: var(--radius-xs); background: var(--color-fill); color: var(--color-text-hint);
+  box-shadow: inset 0 0 0 1px var(--color-line), inset 0 -1px 0 var(--color-line);
   font: 500 var(--text-xs) / var(--text-xs--line-height) var(--font-mono); text-align: center;
 }
 .command-palette-hl {
   position: absolute; z-index: 0; inset: 0 0 auto; height: 0;
   border-radius: var(--radius-sm); background: var(--color-hover); opacity: 0; pointer-events: none;
-  transition: translate var(--dur) var(--ease-out), height var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+  transition: translate var(--dur) var(--ease-out), height var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out), background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
 }
 .command-palette-hl[data-on] { opacity: 1; }
-/* The hover tint alone is too faint to find by keyboard (WCAG 2.4.7, 1.4.11): the item Enter runs wears Menu's
-   accent ring, unless the pointer picked it. */
-.command-palette-hl[data-kbd] { box-shadow: inset 0 0 0 2px var(--color-accent); }
-.command-palette-hl[data-jump] { transition-property: opacity, box-shadow; }
+/* The hover tint alone is too faint to find by keyboard (WCAG 2.4.7, 1.4.11): once a key has been pressed, the item
+   Enter runs takes a soft accent wash with a fine accent edge, unless the pointer picked it. Not before the first key:
+   a highlight on the first item the moment the palette opens read as a selection. */
+.command-palette-hl[data-kbd] { background: color-mix(in srgb, var(--color-accent), transparent 86%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent), transparent 50%); }
+.command-palette-hl[data-jump] { transition-property: opacity, background-color, box-shadow; }
 .command-palette-empty { padding: 28px 16px; color: var(--color-text-hint); text-align: center; animation: st-fade-in var(--dur) var(--ease-out); }
 .command-palette-hints {
   display: flex; gap: 16px; flex: none; padding: 8px 16px; border-top: 1px solid var(--color-line);

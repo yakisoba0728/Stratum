@@ -5,6 +5,8 @@ import { Menu, type MenuProps } from "../menu/index.js";
 import { place } from "../popover/place.js";
 
 const LONG_PRESS = 450, SLOP = 10, EDGE = 8;
+/** From a point the menu sits close to the pointer (anchored to an element it keeps place()'s wider gap). */
+const POINT_GAP = 4;
 
 type Area = {
   onContextMenu?: (e: MouseEvent<HTMLElement>) => void;
@@ -51,7 +53,7 @@ export function ContextMenu({ trigger, label = "바로 가기 메뉴", children,
     a.style.width = "0px";
     const at = target ?? a;
     aim.current(at);
-    if (was) place(p, at, "start", true);
+    if (was) place(p, at, "start", true, target ? undefined : POINT_GAP);
     else p.showPopover(); // Menu places it on beforetoggle and moves focus in on toggle
     // From a point it opens toward the inline end (right; left in RTL), and the other way where that has no room
     // (place() itself only clamps sideways). The anchor then spans the panel's own width, so it lands there whichever
@@ -62,7 +64,7 @@ export function ContextMenu({ trigger, label = "바로 가기 메뉴", children,
       const toLeft = getComputedStyle(a).direction === "rtl" ? fitsLeft || !fitsRight : !fitsRight && fitsLeft;
       a.style.left = `${toLeft ? x - w : x}px`;
       a.style.width = `${w}px`;
-      place(p, a, "start", true);
+      place(p, a, "start", true, POINT_GAP);
       p.style.transformOrigin = p.style.transformOrigin.replace(/^(left|right)/, toLeft ? "right" : "left");
     }
     // A button still held (a right-click on macOS, a long press) would light-dismiss the new menu on release: the
