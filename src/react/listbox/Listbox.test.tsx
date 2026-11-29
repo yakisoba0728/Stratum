@@ -88,6 +88,20 @@ describe("Listbox (single)", () => {
     expect(screen.getByText("min")).toBeInTheDocument();
     expect(chosen()).toEqual(["min"]);
   });
+
+  it("a user's onClick and onMouseDown run alongside picking; preventDefault in onClick skips the pick; role and name stay", async () => {
+    const onClick = vi.fn(), onMouseDown = vi.fn();
+    const { rerender } = render(<Listbox label="담당자" options={people} onClick={onClick} onMouseDown={onMouseDown} role="presentation" aria-label="덮어쓴 이름" />);
+    const list = screen.getByRole("listbox", { name: "덮어쓴 이름" });
+    await userEvent.click(opt("이준"));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onMouseDown).toHaveBeenCalledTimes(1);
+    expect(chosen()).toEqual(["jun"]);
+    rerender(<Listbox label="담당자" options={people} onClick={(e) => e.preventDefault()} />);
+    await userEvent.click(opt("최민"));
+    expect(chosen()).toEqual(["jun"]);
+    expect(list).toHaveAttribute("aria-label", "담당자");
+  });
 });
 
 describe("Listbox (multiple)", () => {

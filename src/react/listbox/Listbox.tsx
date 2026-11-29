@@ -46,7 +46,7 @@ const textOf = (o: ListboxOption) => o.textValue ?? (typeof o.label === "string"
  */
 export function Listbox({
   options, selectionMode = "single", value, defaultValue = [], onValueChange, label, orientation = "vertical", name, form, disabled,
-  emptyLabel = "항목이 없습니다", className, onKeyDown, onFocus, ref, ...rest
+  emptyLabel = "항목이 없습니다", className, onKeyDown, onFocus, onClick, onMouseDown, "aria-label": ariaLabel, ref, ...rest
 }: ListboxProps) {
   const ctx = useFieldContext();
   const field = useFieldControl({ id: rest.id, "aria-describedby": rest["aria-describedby"], disabled });
@@ -148,9 +148,12 @@ export function Listbox({
 
   return (
     <div
+      // Native attributes first: the role, state, name and handlers below are the component's own (a user onClick or
+      // onMouseDown is called from them, so it can't turn picking off).
+      {...rest}
       ref={setRoot}
       role="listbox"
-      aria-label={rest["aria-labelledby"] || ctx?.labelId ? undefined : label}
+      aria-label={rest["aria-labelledby"] || ctx?.labelId ? undefined : ariaLabel ?? label}
       aria-labelledby={rest["aria-labelledby"] ?? ctx?.labelId}
       aria-multiselectable={multiple || undefined}
       aria-orientation={orientation === "horizontal" ? "horizontal" : undefined}
@@ -164,6 +167,8 @@ export function Listbox({
         if (v !== undefined && v !== focused) setFocused(v);
       }}
       onClick={(e) => {
+        onClick?.(e);
+        if (e.defaultPrevented) return;
         const el = (e.target as Element).closest<HTMLElement>("[role=option]");
         if (!el || off || el.getAttribute("aria-disabled") === "true") return;
         // A shift-click in a multiple list adds rather than toggles (the pointer's Shift+arrow).
@@ -172,9 +177,9 @@ export function Listbox({
       }}
       // A disabled option isn't focused by a press either (it has a tabindex only to keep the list's focus order).
       onMouseDown={(e) => {
+        onMouseDown?.(e);
         if ((e.target as Element).closest("[role=option][aria-disabled=true]")) e.preventDefault();
       }}
-      {...rest}
       id={field.id}
       aria-describedby={field["aria-describedby"]}
     >
