@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useOpenState } from "../internal/controllable.js";
-import { useAnchored } from "../popover/place.js";
+import { place, useAnchored } from "../popover/place.js";
 import { glide } from "./glide.js";
 
 export interface ComboboxOption {
@@ -11,6 +11,9 @@ export interface ComboboxOption {
   /** A second, quieter line under the label. */
   description?: ReactNode;
   disabled?: boolean;
+  /** The heading of the group it is listed under. Options of one group are listed together, groups in the order they
+   * first appear (ungrouped options first); a group with nothing left after filtering isn't shown. */
+  group?: string;
 }
 
 export const optionText = (o: ComboboxOption) => o.textValue ?? (typeof o.label === "string" ? o.label : o.value);
@@ -34,6 +37,8 @@ export interface ListboxConfig {
   statusLabel: (count: number) => string;
   labelledBy?: string;
   label?: string;
+  /** Several values may be chosen: the listbox is `aria-multiselectable`. */
+  multiple?: boolean;
   /** Controlled: whether the list is wanted open (it still hides while there is nothing to show). */
   open?: boolean;
   defaultOpen?: boolean;
@@ -41,10 +46,33 @@ export interface ListboxConfig {
   onOpenChange?: (open: boolean) => void;
 }
 
+interface Section {
+  group?: string;
+  items: { option: ComboboxOption; index: number }[];
+}
+
+/** The options in the order they are listed (each group gathered where it first appears, ungrouped ones first), and
+ * the sections that list them. */
+function sectionsOf(options: ComboboxOption[]) {
+  const loose: Section = { items: [] };
+  const groups = new Map<string, Section>();
+  for (const option of options) {
+    const g = option.group;
+    if (g == null) loose.items.push({ option, index: 0 });
+    else if (!groups.has(g)) groups.set(g, { group: g, items: [{ option, index: 0 }] });
+    else groups.get(g)!.items.push({ option, index: 0 });
+  }
+  const sections = [loose, ...groups.values()].filter((s) => s.items.length);
+  const ordered: ComboboxOption[] = [];
+  for (const s of sections) for (const it of s.items) it.index = ordered.push(it.option) - 1;
+  return { ordered, sections };
+}
+
 /**
  * The popup half of an editable combobox (WAI-ARIA APG, list autocomplete): a listbox on a manual popover under the
- * anchor, focus kept in the input (aria-activedescendant), one highlight gliding between options. Shared by Combobox
- * and TagInput's suggestions. The caller owns the text and what a pick means.
+ * anchor, focus kept in the input (aria-activedescendant), one highlight gliding between options. Options may be
+ * grouped under headings (`role="group"` named by its heading); the keys and the highlight pass over the headings.
+ * Shared by Combobox and TagInput's suggestions. The caller owns the text and what a pick means.
  */
 export function useListbox(c: ListboxConfig) {
   const [want, setWant] = useOpenState(c.open, c.defaultOpen ?? false, c.onOpenChange);
@@ -63,10 +91,14 @@ export function useListbox(c: ListboxConfig) {
   });
   const listId = `${id}-list`;
   const optionId = (i: number) => `${id}-${i}`;
-  const enabled = c.options.filter((o) => !o.disabled);
+  const { ordered, sections } = sectionsOf(c.options);
+  const enabled = ordered.filter((o) => !o.disabled);
   const current = enabled.find((o) => o.value === active) ?? (c.autoActivate ? enabled[0] : undefined);
-  const at = current ? c.options.indexOf(current) : -1;
+  const at = current ? ordered.indexOf(current) : -1;
   const nothing = !c.loading && !c.options.length && c.emptyLabel == null;
+  // The anchor's height when the list was last placed: a box that grows while it is open (chips wrapping onto a new
+  // row) moves the list with it.
+  const placedFor = useRef(0);
 
   // The popover follows `want` (and closes while there is nothing to show); the highlight follows the active option.
   useLayoutEffect(() => {
@@ -77,6 +109,10 @@ export function useListbox(c: ListboxConfig) {
     if (on !== p.matches(":popover-open")) {
       if (on) p.showPopover();
       else p.hidePopover();
+      if (anchor) placedFor.current = anchor.offsetHeight;
+    } else if (on && anchor && anchor.offsetHeight !== placedFor.current) {
+      placedFor.current = anchor.offsetHeight;
+      place(p, anchor, "start", true);
     }
     const el = at >= 0 && on ? document.getElementById(optionId(at)) : null;
     glide(hl.current, el, list.current);
@@ -116,6 +152,9 @@ export function useListbox(c: ListboxConfig) {
     if ((e.key === "Home" || e.key === "End") && isOpen && nav.current && n) return go(e.key === "Home" ? 0 : n - 1);
     if (e.key === "Enter" && isOpen && current) {
       e.preventDefault();
+      // The list stays open after a pick when several may be chosen: the highlight stays on the picked option, even
+      // as the options around it change (the text cleared).
+      if (c.multiple) setActive(current.value);
       return c.onPick(current);
     }
     if (e.key === "Escape" && isOpen) {
@@ -126,8 +165,10 @@ export function useListbox(c: ListboxConfig) {
   };
 
   const pick = (el: Element | null) => {
-    const o = c.options.find((x) => x.value === el?.closest<HTMLElement>("[role=option]")?.dataset.value);
-    if (o && !o.disabled) c.onPick(o);
+    const o = ordered.find((x) => x.value === el?.closest<HTMLElement>("[role=option]")?.dataset.value);
+    if (!o || o.disabled) return;
+    if (c.multiple) setActive(o.value);
+    c.onPick(o);
   };
 
   const panel = (
@@ -140,6 +181,7 @@ export function useListbox(c: ListboxConfig) {
         aria-labelledby={c.labelledBy}
         aria-label={c.labelledBy ? undefined : c.label}
         aria-busy={c.loading || undefined}
+        aria-multiselectable={c.multiple || undefined}
         className="combobox-options"
         onPointerMove={(e) => {
           const v = (e.target as Element).closest<HTMLElement>("[role=option]:not([aria-disabled=true])")?.dataset.value;
@@ -152,24 +194,34 @@ export function useListbox(c: ListboxConfig) {
         onClick={(e) => pick(e.target as Element)}
       >
         <div ref={hl} className="combobox-hl" aria-hidden />
-        {c.options.map((o, i) => (
-          <div
-            key={o.value}
-            id={optionId(i)}
-            role="option"
-            aria-selected={c.selected(o.value)}
-            aria-disabled={o.disabled || undefined}
-            data-value={o.value}
-            data-active={o === current ? "" : undefined}
-            className="combobox-option"
-          >
-            <span className="combobox-option-text">
-              <span>{o.label}</span>
-              {o.description != null && <span className="combobox-option-description">{o.description}</span>}
-            </span>
-            {CHECK}
-          </div>
-        ))}
+        {sections.map((s, k) => {
+          const items = s.items.map(({ option: o, index: i }) => (
+            <div
+              key={o.value}
+              id={optionId(i)}
+              role="option"
+              aria-selected={c.selected(o.value)}
+              aria-disabled={o.disabled || undefined}
+              data-value={o.value}
+              data-active={o === current ? "" : undefined}
+              className="combobox-option"
+            >
+              <span className="combobox-option-text">
+                <span>{o.label}</span>
+                {o.description != null && <span className="combobox-option-description">{o.description}</span>}
+              </span>
+              {CHECK}
+            </div>
+          ));
+          if (s.group == null) return items;
+          // Keyed by the heading, so a group keeps its nodes (and the highlight its place) while the filter changes.
+          return (
+            <div key={`g:${s.group}`} role="group" aria-labelledby={`${id}-g${k}`} className="combobox-group">
+              <div id={`${id}-g${k}`} role="presentation" className="combobox-group-label">{s.group}</div>
+              {items}
+            </div>
+          );
+        })}
       </div>
       {c.loading ? (
         <div className="combobox-note"><span className="combobox-spinner" aria-hidden />{c.loadingLabel}</div>

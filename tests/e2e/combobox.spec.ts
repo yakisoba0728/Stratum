@@ -228,3 +228,275 @@ test("controlled open: the page's button opens the list under the box and focuse
   await expect(log).toHaveText("open=true · onOpenChange 8번 (마지막 false)");
   await expect(list(page)).toHaveCount(1);
 });
+
+// Option groups, `multiple` and right-to-left (demos appended at the end of the page, so the indices above hold).
+const boxOf = (page: Page, id: string) => page.locator(".combobox").filter({ has: page.getByTestId(id) });
+const chipsOf = (page: Page, id: string) => boxOf(page, id).locator(".combobox-chips .tag-label");
+const removesOf = (page: Page, id: string) => boxOf(page, id).locator(".combobox-chips .tag-remove");
+const statusOf = (page: Page, id: string) => boxOf(page, id).locator("xpath=following-sibling::span[contains(@class, 'combobox-status')][1]");
+const activeOf = (page: Page, id: string) => page.getByTestId(id).evaluate((el) =>
+  document.getElementById(el.getAttribute("aria-activedescendant") ?? "")?.querySelector(".combobox-option-text > :first-child")?.textContent ?? null);
+const optionNames = (page: Page) => list(page).locator(".combobox-option-text > :first-child");
+const optionAt = (page: Page, value: string) => list(page).locator(`.combobox-option[data-value="${value}"]`);
+/** The horizontal extent of an element's text (not its box). */
+const textSpan = (el: Element) => {
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  const t = r.getBoundingClientRect(), b = el.getBoundingClientRect();
+  return { left: t.left - b.left, right: b.right - t.right };
+};
+
+test("option groups: headings name their groups; the keys and the gliding highlight pass over them; filtering drops an empty group", async ({ page }) => {
+  const input = page.getByTestId("group-combo");
+  await input.scrollIntoViewIfNeeded();
+  await input.click();
+  const groups = list(page).getByRole("group");
+  await expect(groups).toHaveCount(2);
+  await expect(list(page).locator(".combobox-group-label")).toHaveText(["외부로 보내기", "연결한 앱"]);
+  for (const g of await groups.all()) {
+    const heading = await g.getAttribute("aria-labelledby");
+    await expect(g.locator(`[id="${heading}"]`)).toHaveCount(1);
+  }
+  await expect(optionNames(page)).toHaveText(["받은 편지함", "이메일", "문자", "휴대폰 알림", "Slack", "Microsoft Teams", "웹훅"]);
+  // From 받은 편지함 down through 외부로 보내기 and over the 연결한 앱 heading onto Slack.
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
+  await expect.poll(() => activeOf(page, "group-combo")).toBe("Slack");
+  await settle(page);
+  // The highlight sits exactly on the option it reached, not offset by the headings.
+  const onActive = async () => {
+    const [hl, opt] = await Promise.all([page.locator(hlSel).boundingBox(), list(page).locator(".combobox-option[data-active]").boundingBox()]);
+    expect(Math.abs(hl!.y - opt!.y)).toBeLessThan(1);
+    expect(Math.abs(hl!.height - opt!.height)).toBeLessThan(1);
+  };
+  await onActive();
+  // Back over the heading: the highlight glides through the gap, mid-flight between the two rows.
+  const from = await hlY(page);
+  await stretch(page);
+  await page.keyboard.press("ArrowUp");
+  const ys = await scrub(page, hlSel, 12, () => hlY(page));
+  await release(page);
+  await settle(page);
+  const to = await hlY(page);
+  expect(to).toBeLessThan(from);
+  expect(ys.some((y) => y < from - 1 && y > to + 1), JSON.stringify(ys)).toBe(true);
+  await onActive();
+  // End skips the disabled 웹훅.
+  await page.keyboard.press("End");
+  await expect.poll(() => activeOf(page, "group-combo")).toBe("Microsoft Teams");
+  await page.keyboard.type("이");
+  await expect(groups).toHaveCount(1);
+  await expect(list(page).locator(".combobox-group-label")).toHaveText(["외부로 보내기"]);
+  await expect(optionNames(page)).toHaveText(["이메일"]);
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("group-log")).toHaveText("채널=email");
+  await expect(input).toHaveValue("이메일");
+});
+
+test("multiple: a pick adds a chip, clears the text and keeps the list open with the option checked; Backspace and × remove", async ({ page }) => {
+  const input = page.getByTestId("multi");
+  const log = page.getByTestId("multi-log");
+  await input.scrollIntoViewIfNeeded();
+  await input.click();
+  await expect(list(page).getByRole("listbox")).toHaveAttribute("aria-multiselectable", "true");
+  await page.keyboard.type("ㅂㅅ");
+  await expect(optionNames(page)).toHaveText(["박서연"]);
+  await page.keyboard.press("Enter");
+  await expect(log).toHaveText('공유=["김민지","박서연"]');
+  await expect(input).toHaveValue("");
+  await expect(list(page)).toHaveCount(1);
+  await expect(list(page).getByRole("option")).toHaveCount(12);
+  await expect.poll(() => activeOf(page, "multi")).toBe("박서연");
+  await expect(chipsOf(page, "multi")).toHaveText(["김민지", "박서연"]);
+  await expect(statusOf(page, "multi")).toContainText("박서연 선택함");
+  const chosen = list(page).locator('.combobox-option[aria-selected="true"]');
+  await expect(chosen.locator(".combobox-option-text > :first-child")).toHaveText(["김민지", "박서연"]);
+  await settle(page);
+  expect(await chosen.first().locator("svg").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  expect(await list(page).locator('.combobox-option[aria-selected="false"] svg').first().evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+  // A click adds another; focus stays in the input and the list stays open.
+  await optionAt(page, "최하준").click();
+  await expect(log).toHaveText('공유=["김민지","박서연","최하준"]');
+  await expect(input).toBeFocused();
+  await expect(list(page)).toHaveCount(1);
+  // A click on a chosen option takes it out again.
+  await optionAt(page, "박서연").click();
+  await expect(log).toHaveText('공유=["김민지","최하준"]');
+  await expect(statusOf(page, "multi")).toContainText("박서연 선택 해제함");
+  await page.keyboard.press("Backspace");
+  await expect(log).toHaveText('공유=["김민지"]');
+  await expect(removesOf(page, "multi")).toHaveAttribute("aria-label", "김민지 선택 해제");
+  await removesOf(page, "multi").click();
+  await expect(log).toHaveText("공유=[]");
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute("placeholder", "이름");
+});
+
+test("multiple: ← walks into the chips, Backspace there removes and moves on, Escape goes back", async ({ page }) => {
+  const input = page.getByTestId("multi");
+  await input.scrollIntoViewIfNeeded();
+  await input.click();
+  for (const name of ["이도윤", "정지우"]) await optionAt(page, name).click();
+  await expect(chipsOf(page, "multi")).toHaveText(["김민지", "이도윤", "정지우"]);
+  await page.keyboard.press("ArrowLeft");
+  await expect(list(page)).toHaveCount(0);
+  await expect(removesOf(page, "multi").nth(2)).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(removesOf(page, "multi").nth(1)).toBeFocused();
+  await page.keyboard.press("Backspace");
+  await expect(chipsOf(page, "multi")).toHaveText(["김민지", "정지우"]);
+  await expect(removesOf(page, "multi").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(input).toBeFocused();
+});
+
+test("multiple: chips wrap onto new rows and the open list moves down with the box", async ({ page }) => {
+  const input = page.getByTestId("multi");
+  await input.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await input.click();
+  const box = boxOf(page, "multi");
+  const h0 = (await box.boundingBox())!.height;
+  for (const name of ["이도윤", "박서연", "최하준", "정지우", "강서준", "조하은", "윤시우", "장예린", "임주원"]) await optionAt(page, name).click();
+  await expect(chipsOf(page, "multi")).toHaveCount(10);
+  await settle(page);
+  const b = (await box.boundingBox())!;
+  expect(b.height).toBeGreaterThan(h0 + 10);
+  const tops = await chipsOf(page, "multi").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBeGreaterThan(1);
+  const panel = (await list(page).boundingBox())!;
+  expect(panel.y).toBeGreaterThanOrEqual(b.y + b.height - 1);
+  expect(Math.abs(panel.width - b.width)).toBeLessThan(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("multiple: past four rows the box scrolls inside itself, and an add scrolls it back to the input", async ({ page }) => {
+  const box = boxOf(page, "multi-many");
+  await box.scrollIntoViewIfNeeded();
+  const m = await box.evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight, sw: el.scrollWidth, cw: el.clientWidth, h: el.getBoundingClientRect().height }));
+  expect(m.sh).toBeGreaterThan(m.ch);
+  expect(m.sw).toBeLessThanOrEqual(m.cw);
+  const chip = (await boxOf(page, "multi-many").locator(".combobox-chips > .tag").first().boundingBox())!.height;
+  expect(m.h).toBeLessThan(chip * 6);
+  await box.evaluate((el) => void (el.scrollTop = 0));
+  await page.getByTestId("multi-many").click();
+  await page.keyboard.type("부천");
+  await page.keyboard.press("Enter");
+  await expect(chipsOf(page, "multi-many")).toHaveCount(25);
+  await expect.poll(() => box.evaluate((el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1)).toBe(true);
+  await expect(page.getByTestId("multi-many")).toBeInViewport();
+});
+
+test("multiple in a form: one value per hidden input, required stops an empty submit, a reset brings back the default", async ({ page }) => {
+  const input = page.getByTestId("multi-form");
+  const sent = page.getByTestId("multi-sent");
+  await input.scrollIntoViewIfNeeded();
+  await page.getByTestId("multi-submit").click();
+  await expect(sent).toHaveText("이도윤");
+  await input.click();
+  await page.keyboard.type("오수");
+  await page.keyboard.press("Enter");
+  await expect(chipsOf(page, "multi-form")).toHaveText(["이도윤", "오수아"]);
+  await page.getByTestId("multi-submit").click();
+  await expect(sent).toHaveText("이도윤, 오수아");
+  await input.click();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Backspace");
+  await expect(chipsOf(page, "multi-form")).toHaveCount(0);
+  await page.getByTestId("multi-submit").click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator(".field").filter({ has: input }).locator(".field-reveal[data-open] [role=alert]")).toHaveText("하나 이상 선택하세요.");
+  await expect(sent).toHaveText("이도윤, 오수아");
+  await page.getByTestId("multi-reset").click();
+  await expect(chipsOf(page, "multi-form")).toHaveText(["이도윤"]);
+  await expect(input).not.toHaveAttribute("aria-invalid");
+  await page.getByTestId("multi-submit").click();
+  await expect(sent).toHaveText("이도윤");
+});
+
+test("multiple: disabled shows the chips but changes nothing", async ({ page }) => {
+  const input = page.getByTestId("multi-disabled");
+  await input.scrollIntoViewIfNeeded();
+  await expect(input).toBeDisabled();
+  await expect(removesOf(page, "multi-disabled")).toHaveCount(2);
+  for (const b of await removesOf(page, "multi-disabled").all()) await expect(b).toBeDisabled();
+  await boxOf(page, "multi-disabled").click({ force: true });
+  await expect(list(page)).toHaveCount(0);
+  await expect(chipsOf(page, "multi-disabled")).toHaveText(["서울", "부산"]);
+});
+
+// CDP drives the composition, so Chromium only (as OTPInput's IME test).
+test("multiple: a Hangul IME composition filters as it goes, and Enter after it picks @chromium", async ({ page }) => {
+  const input = page.getByTestId("multi");
+  await input.scrollIntoViewIfNeeded();
+  await input.click();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.imeSetComposition", { text: "ㅇ", selectionStart: 1, selectionEnd: 1 });
+  await expect(optionNames(page).filter({ hasText: "오수아" })).toHaveCount(1);
+  await expect(optionNames(page).filter({ hasText: "박서연" })).toHaveCount(0);
+  await cdp.send("Input.imeSetComposition", { text: "오", selectionStart: 1, selectionEnd: 1 });
+  await expect(optionNames(page)).toHaveText(["오수아"]);
+  await cdp.send("Input.insertText", { text: "오" });
+  await expect(input).toHaveValue("오");
+  await page.keyboard.press("Enter");
+  await expect(chipsOf(page, "multi")).toHaveText(["김민지", "오수아"]);
+  await expect(input).toHaveValue("");
+  await expect(list(page)).toHaveCount(1);
+});
+
+test("right-to-left: the box, the list, the headings and the chips mirror; → walks into the chips", async ({ page }) => {
+  const single = page.getByTestId("rtl-combo");
+  await single.scrollIntoViewIfNeeded();
+  const sBox = (await boxOf(page, "rtl-combo").boundingBox())!;
+  const chevron = (await boxOf(page, "rtl-combo").locator(".combobox-toggle").boundingBox())!;
+  const field = (await single.boundingBox())!;
+  expect(chevron.x + chevron.width).toBeLessThanOrEqual(field.x + 1); // the chevron at the inline end: the left
+  await single.click();
+  await settle(page);
+  const panel = (await list(page).boundingBox())!;
+  expect(Math.abs(panel.x - sBox.x)).toBeLessThan(1);
+  expect(Math.abs(panel.width - sBox.width)).toBeLessThan(1);
+  // Option text and group headings start at the right edge.
+  const label = await optionNames(page).first().evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    const t = r.getBoundingClientRect(), o = el.closest(".combobox-option")!.getBoundingClientRect();
+    return { left: t.left - o.left, right: o.right - t.right };
+  });
+  expect(label.right).toBeLessThan(label.left);
+  const heading = await list(page).locator(".combobox-group-label").first().evaluate(textSpan);
+  expect(heading.right).toBeLessThan(heading.left);
+  await page.keyboard.press("Escape");
+
+  const multi = page.getByTestId("rtl-multi");
+  const xs = await chipsOf(page, "rtl-multi").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().x));
+  expect(xs[0]!).toBeGreaterThan(xs[1]!); // the first chip on the right
+  expect((await multi.boundingBox())!.x).toBeLessThan(xs[1]!);
+  await multi.click();
+  await page.keyboard.press("ArrowRight");
+  await expect(removesOf(page, "rtl-multi").nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(removesOf(page, "rtl-multi").first()).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(multi).toBeFocused();
+});
+
+test("no axe violations with groups, chips and a multiselectable list @chromium", async ({ page }) => {
+  await page.getByTestId("group-combo").scrollIntoViewIfNeeded();
+  await settle(page);
+  expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
+  await page.getByTestId("group-combo").click();
+  await page.keyboard.press("ArrowDown");
+  await settle(page);
+  expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await page.getByTestId("multi").click();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await settle(page);
+  expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
+  await page.getByTestId("rtl-multi").click();
+  await settle(page);
+  expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
+});

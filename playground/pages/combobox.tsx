@@ -79,7 +79,129 @@ export default function ComboboxPage() {
       </p>
 
       <ControlledOpen />
+      <Groups />
+      <Multiple />
+      <RightToLeft />
     </div>
+  );
+}
+
+const channels: ComboboxOption[] = [
+  { value: "inbox", label: "받은 편지함" },
+  { value: "email", label: "이메일", group: "외부로 보내기", description: "하루 한 번 모아서" },
+  { value: "sms", label: "문자", group: "외부로 보내기" },
+  { value: "slack", label: "Slack", group: "연결한 앱" },
+  { value: "teams", label: "Microsoft Teams", group: "연결한 앱" },
+  { value: "webhook", label: "웹훅", group: "연결한 앱", disabled: true },
+  { value: "push", label: "휴대폰 알림", group: "외부로 보내기" },
+];
+const teamOf: Record<string, string> = { 김민지: "디자인", 이도윤: "개발", 박서연: "개발", 최하준: "기획", 정지우: "디자인", 강서준: "개발", 조하은: "기획", 윤시우: "운영", 장예린: "운영", 임주원: "개발", 한지호: "기획", 오수아: "디자인" };
+const attendees: ComboboxOption[] = people.map((p) => ({ value: p, label: p, group: teamOf[p] }));
+const regions: ComboboxOption[] = [
+  "강남구", "서초구", "송파구", "마포구", "용산구", "성동구", "광진구", "종로구", "중구", "동작구", "관악구", "영등포구", "강서구", "양천구", "구로구",
+  "금천구", "노원구", "도봉구", "강북구", "성북구", "은평구", "서대문구", "동대문구", "중랑구", "강동구", "수원시", "성남시", "고양시", "용인시", "부천시",
+].map((r) => ({ value: r, label: r }));
+const manyRegions = regions.slice(0, 24).map((r) => r.value);
+
+/** Options under headings; filtering drops a heading with nothing left. */
+function Groups() {
+  const [channel, setChannel] = useState<string | null>(null);
+  return (
+    <section className="grid gap-3" aria-labelledby="groups-h">
+      <div>
+        <h2 id="groups-h" className="text-base font-semibold">옵션 그룹</h2>
+        <p className="text-sm text-text-hint">옵션을 제목 아래에 모읍니다. 키는 제목을 건너뛰고, 걸러서 빈 그룹은 숨깁니다.</p>
+      </div>
+      <Field label="알림 받을 곳">
+        <Combobox options={channels} value={channel} onValueChange={setChannel} placeholder="채널" data-testid="group-combo" />
+      </Field>
+      <output className="font-mono text-xs text-text-hint" data-testid="group-log">채널={channel ?? "∅"}</output>
+    </section>
+  );
+}
+
+/** Several values as chips, in a form: one hidden input per value, a native reset brings back the default. */
+function Multiple() {
+  const [picked, setPicked] = useState<string[]>(["김민지"]);
+  const [sent, setSent] = useState("");
+  return (
+    <section className="grid gap-4" aria-labelledby="multi-h">
+      <div>
+        <h2 id="multi-h" className="text-base font-semibold">여러 개 선택</h2>
+        <p className="text-sm text-text-hint">
+          고르면 칩으로 쌓이고 목록은 열린 채로 남습니다. 빈 입력란에서 <kbd>Backspace</kbd>는 마지막 칩을 지우고, <kbd>←</kbd>로 칩에 들어갑니다.
+        </p>
+      </div>
+      <form
+        className="grid gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSent(new FormData(e.currentTarget).getAll("attendees").join(", ") || "(없음)");
+        }}
+        onReset={() => setSent("")}
+      >
+        <Field label="회의 참석자" description="팀별로 묶여 있습니다." required>
+          <Combobox multiple options={attendees} name="attendees" defaultValue={["이도윤"]} placeholder="이름 검색" data-testid="multi-form" />
+        </Field>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" data-testid="multi-submit">보내기</Button>
+          <Button type="reset" variant="secondary" data-testid="multi-reset">되돌리기</Button>
+          <span className="font-mono text-sm text-text-hint" data-testid="multi-sent">{sent}</span>
+        </div>
+      </form>
+      <Field label="공유할 사람">
+        <Combobox multiple options={people.map((p) => ({ value: p, label: p }))} value={picked} onValueChange={setPicked} placeholder="이름" data-testid="multi" />
+      </Field>
+      <output className="font-mono text-xs text-text-hint" data-testid="multi-log">공유={JSON.stringify(picked)}</output>
+      <div style={{ maxWidth: 320 }}>
+        <Field label="배송 가능 지역" description="칩이 많으면 네 줄까지 늘고 그다음은 상자 안에서 스크롤됩니다.">
+          <Combobox multiple options={regions} defaultValue={manyRegions} size="sm" data-testid="multi-many" />
+        </Field>
+      </div>
+      <Field label="잠긴 칸" disabled>
+        <Combobox multiple options={cities} defaultValue={["서울", "부산"]} data-testid="multi-disabled" />
+      </Field>
+    </section>
+  );
+}
+
+/** Mirrored in a right-to-left page: the chevron and the chips' × sit at the start, ← and → swap in the chips. */
+function RightToLeft() {
+  const gulf: ComboboxOption[] = [
+    { value: "cai", label: "القاهرة", group: "مصر" },
+    { value: "alx", label: "الإسكندرية", group: "مصر" },
+    { value: "ruh", label: "الرياض", group: "السعودية" },
+    { value: "jed", label: "جدة", group: "السعودية" },
+    { value: "dxb", label: "دبي", group: "الإمارات" },
+  ];
+  return (
+    <section className="grid gap-3" aria-labelledby="rtl-h">
+      <div>
+        <h2 id="rtl-h" className="text-base font-semibold">오른쪽에서 왼쪽으로</h2>
+        <p className="text-sm text-text-hint"><code>dir="rtl"</code> 안에서는 상자와 목록이 좌우로 뒤집힙니다.</p>
+      </div>
+      <div dir="rtl" lang="ar" className="grid gap-4">
+        <Field label="المدينة">
+          <Combobox options={gulf} placeholder="ابحث" openLabel="فتح القائمة" data-testid="rtl-combo" />
+        </Field>
+        <Field label="المدن">
+          <Combobox
+            multiple
+            options={gulf}
+            defaultValue={["cai", "dxb"]}
+            openLabel="فتح القائمة"
+            listLabel="المدن المختارة"
+            removeLabel={(l) => `إزالة ${l}`}
+            addedMessage={(l) => `تمت إضافة ${l}`}
+            removedMessage={(l) => `تمت إزالة ${l}`}
+            statusLabel={(n) => (n ? `${n} نتائج` : "لا نتائج")}
+            emptyLabel="لا نتائج"
+            loadingLabel="جارٍ التحميل…"
+            data-testid="rtl-multi"
+          />
+        </Field>
+      </div>
+    </section>
   );
 }
 

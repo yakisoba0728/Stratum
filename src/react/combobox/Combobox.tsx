@@ -5,16 +5,15 @@ import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { optionText, useListbox, type ComboboxOption } from "./listbox.js";
-import { matchQuery } from "./match.js";
+import { MultiCombobox } from "./MultiCombobox.js";
+import { CHEVRON, defaultFilter, defaultStatus } from "./parts.js";
 
 export type { ComboboxOption } from "./listbox.js";
 
-export interface ComboboxProps extends Omit<ComponentProps<"input">, "value" | "defaultValue" | "onChange" | "size" | "type" | "children" | "prefix"> {
+/** What single and multiple selection share. */
+export interface ComboboxBaseProps extends Omit<ComponentProps<"input">, "value" | "defaultValue" | "onChange" | "size" | "type" | "children" | "prefix" | "multiple"> {
+  /** The options; give them a `group` to list them under its heading. */
   options: ComboboxOption[];
-  /** The chosen option's value (or, with `allowCustom`, the typed text); null when empty. */
-  value?: string | null;
-  defaultValue?: string | null;
-  onValueChange?: (value: string | null) => void;
   /** The text in the box. Controlled for async search: load options from onInputChange and pass `filter={false}`. */
   inputValue?: string;
   defaultInputValue?: string;
@@ -27,8 +26,6 @@ export interface ComboboxProps extends Omit<ComponentProps<"input">, "value" | "
   emptyLabel?: ReactNode;
   /** The polite announcement of the result count. */
   statusLabel?: (count: number) => string;
-  /** Accept text that matches no option: Enter or leaving the field makes it the value. */
-  allowCustom?: boolean;
   /** Name of the chevron button that opens the list. */
   openLabel?: string;
   size?: "md" | "sm";
@@ -42,24 +39,61 @@ export interface ComboboxProps extends Omit<ComponentProps<"input">, "value" | "
   onOpenChange?: (open: boolean) => void;
 }
 
-const CHEVRON = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
-);
-const defaultFilter = (o: ComboboxOption, q: string) => matchQuery(optionText(o), q);
-const defaultStatus = (n: number) => (n ? `결과 ${n}개` : "결과 없음");
+/** One value (the default). */
+export interface ComboboxSingleProps extends ComboboxBaseProps {
+  multiple?: false;
+  /** The chosen option's value (or, with `allowCustom`, the typed text); null when empty. */
+  value?: string | null;
+  defaultValue?: string | null;
+  onValueChange?: (value: string | null) => void;
+  /** Accept text that matches no option: Enter or leaving the field makes it the value. */
+  allowCustom?: boolean;
+}
+
+/** Several values, shown as removable chips in the box; the list stays open after each pick. */
+export interface ComboboxMultipleProps extends ComboboxBaseProps {
+  multiple: true;
+  /** The chosen options' values, in the order they were picked. */
+  value?: string[];
+  defaultValue?: string[];
+  onValueChange?: (value: string[]) => void;
+  /** Free text is TagInput's job: a multiple Combobox only takes its options. */
+  allowCustom?: never;
+  /** Name of each chip's remove button. */
+  removeLabel?: (label: string) => string;
+  /** Polite announcements of a pick and a removal. */
+  addedMessage?: (label: string) => string;
+  removedMessage?: (label: string) => string;
+  /** Name of the chip list. */
+  listLabel?: string;
+  /** Why the field is invalid while `required` and nothing is chosen. */
+  requiredMessage?: string;
+}
+
+export type ComboboxProps = ComboboxSingleProps | ComboboxMultipleProps;
 
 /**
  * A text box that filters a list as you type and picks one value (WAI-ARIA APG combobox, list autocomplete). Focus
  * stays in the input; ↓/↑ open and move, Home/End jump once in the list, Enter picks, Escape closes (then clears),
- * Alt+↓ opens. Lone Hangul consonants match by initial. `name` submits the value through a hidden input. `readOnly`
- * shows the value but neither opens the list nor clears it. `open`/`defaultOpen`/`onOpenChange` control the list; an
- * open from the parent focuses the input (as the chevron does), never the list.
+ * Alt+↓ opens. Lone Hangul consonants match by initial. Options with a `group` are listed under its heading. `name`
+ * submits the value through a hidden input. `readOnly` shows the value but neither opens the list nor clears it.
+ * `open`/`defaultOpen`/`onOpenChange` control the list; an open from the parent focuses the input (as the chevron
+ * does), never the list.
+ *
+ * `multiple` picks several: each pick toggles an option, clears the text and leaves the list open (the listbox is
+ * multiselectable, chosen options checked); the values show as chips in the box, removed with their × or Backspace in
+ * the empty input. `name` submits one hidden input per value.
  */
-export function Combobox({
+export function Combobox(props: ComboboxProps) {
+  return props.multiple ? <MultiCombobox {...props} /> : <SingleCombobox {...props} />;
+}
+
+function SingleCombobox({
   options, value: valueProp, defaultValue = null, onValueChange, inputValue, defaultInputValue, onInputChange,
   filter = defaultFilter, loading, loadingLabel = "불러오는 중…", emptyLabel = "결과가 없습니다", statusLabel = defaultStatus,
-  allowCustom, openLabel = "목록 열기", size = "md", open, defaultOpen, onOpenChange, name, form, className, style, placeholder, onKeyDown, onBlur, onClick, ref, ...rest
-}: ComboboxProps) {
+  allowCustom, openLabel = "목록 열기", size = "md", open, defaultOpen, onOpenChange, name, form, className, style, placeholder, onKeyDown, onBlur, onClick, ref,
+  multiple: _single, ...rest
+}: ComboboxSingleProps) {
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
   const input = useRef<HTMLInputElement>(null);
