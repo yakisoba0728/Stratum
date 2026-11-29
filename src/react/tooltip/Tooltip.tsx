@@ -1,4 +1,5 @@
-import { Children, cloneElement, useCallback, useEffect, useRef, type HTMLAttributes, type ReactElement, type Ref } from "react";
+import { Children, cloneElement, useCallback, useEffect, useRef, useState, type HTMLAttributes, type ReactElement, type ReactNode, type Ref } from "react";
+import { createPortal } from "react-dom";
 import { cx } from "../internal/cx.js";
 import { isRtl } from "../internal/direction.js";
 import { focusIsQuiet } from "../internal/focus.js";
@@ -9,7 +10,14 @@ import type { OpenProps } from "../popover/place.js";
 /** A side of the anchor. `start`/`end` follow the anchor's writing direction (`end` is right in LTR, left in RTL). */
 export type Placement = "top" | "bottom" | "left" | "right" | "start" | "end";
 type Side = "top" | "bottom" | "left" | "right";
-type Config = { content: string; shortcut?: string; placement: Placement; disabled?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void };
+type Config = {
+  content: ReactNode; shortcut?: string; placement: Placement; disabled?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void;
+  /** Hover delay in ms. */
+  delay?: number;
+  /** Where React renders non-text content; moved into the bubble while it is this anchor's. */
+  holder?: HTMLElement | null;
+};
+const isText = (c: ReactNode): c is string | number => typeof c === "string" || typeof c === "number";
 
 // One shared bubble for every Tooltip. It waits DELAY on first hover; once one has shown, a neighbouring anchor shows
 // at once and the bubble glides there (warm-up) until WARM ms after it last hid. GRACE keeps it up across a gap.
@@ -83,6 +91,25 @@ function settle() {
   shown = false;
   tipFor = null;
   report(was, false);
+  // Controlled `open`: a hide the owner didn't take up (scroll, blur, pointer out, Escape, light dismiss) comes back,
+  // as a refused close does for Popover and Menu. Once the owner has rendered (it may have accepted the false).
+  if (was && configs.get(was)?.current.open) {
+    const t = was;
+    setTimeout(() => {
+      const c = configs.get(t)?.current;
+      if (c?.open && !c.disabled && t.isConnected && !(shown && tipFor === t)) show(t);
+    });
+  }
+}
+
+/** Where the bubble lives: inside the anchor's modal dialog (outside it the dialog makes it inert, so the pointer could
+ *  never rest on it), else the body. */
+function hostOf(t: HTMLElement): HTMLElement {
+  try {
+    return t.closest<HTMLElement>("dialog:modal") ?? document.body;
+  } catch {
+    return document.body; // an engine without :modal
+  }
 }
 
 /** Puts the bubble on its preferred side, flips when that side lacks room, keeps it inside the viewport, and points the arrow at the anchor's centre. */
@@ -118,10 +145,15 @@ function placeTip(t: HTMLElement, placement: Placement) {
 }
 
 function fill(t: HTMLElement, c: Config) {
-  tipText.textContent = c.content;
+  // Text goes in as text; other content is React's, rendered into the anchor's holder, which moves in here.
+  if (isText(c.content)) tipText.textContent = String(c.content);
+  else if (c.holder) tipText.replaceChildren(c.holder);
+  else tipText.textContent = "";
   tipKbd.textContent = c.shortcut ?? "";
-  // Icon buttons are already named by the same text; only a different text is worth announcing.
-  if (c.content !== t.getAttribute("aria-label") && !t.hasAttribute("aria-describedby")) t.setAttribute("aria-describedby", tip!.id);
+  // The anchor is described by the bubble's text (rich content reads as its text). Icon buttons are already named by
+  // the same text; only a different text is worth announcing.
+  const said = (isText(c.content) ? String(c.content) : (c.holder?.textContent ?? "")).trim();
+  if (said && said !== t.getAttribute("aria-label") && !t.hasAttribute("aria-describedby")) t.setAttribute("aria-describedby", tip!.id);
 }
 
 function show(t: HTMLElement, key = false) {
@@ -130,8 +162,13 @@ function show(t: HTMLElement, key = false) {
   const c = configs.get(t)?.current;
   if (!c || c.disabled) return;
   const el = bubble();
-  const wasOpen = shown;
   const was = shown ? tipFor : null;
+  // Into (or out of) a modal dialog: moving a showing popover hides it (without a toggle event), so the bubble starts
+  // over there as a first show. A bubble whose dialog was removed under it comes back to the body the same way.
+  const host = hostOf(t);
+  const moved = el.parentElement !== host;
+  if (moved) host.append(el);
+  const wasOpen = shown && !moved;
   byKey = key;
   // Glide only from an open bubble on the same side; a first show (or a change of side) starts in place.
   el.toggleAttribute("data-glide", wasOpen && !reducedMotion());
@@ -178,7 +215,7 @@ function enter(t: HTMLElement, key: boolean) {
   if (key || warm()) want(t, key);
   else {
     openFor = t;
-    openTimer = window.setTimeout(() => want(t, false), DELAY);
+    openTimer = window.setTimeout(() => want(t, false), configs.get(t)?.current.delay ?? DELAY);
   }
 }
 
@@ -243,8 +280,14 @@ function attach(t: HTMLElement): () => void {
 }
 
 export interface TooltipProps extends Omit<HTMLAttributes<HTMLElement>, "content" | "children">, OpenProps {
-  /** The text shown in the bubble. */
-  content: string;
+  /**
+   * What the bubble shows: usually a short text. Other content (a line with a `<b>`, two lines) is rendered by React into
+   * the bubble; the anchor's accessible description is then its text, so keep it readable as plain text (no icons
+   * without words, nothing interactive: the bubble can't take focus).
+   */
+  content: ReactNode;
+  /** How long a hover waits before showing, in ms (default 500). Keyboard focus shows at once, and so does a warm-up. */
+  delay?: number;
   /** A shortcut hint shown beside the text ("⌘K"). */
   shortcut?: string;
   /** Preferred side; it flips when that side lacks room. `start`/`end` mirror in right-to-left text. */
@@ -265,11 +308,24 @@ export interface TooltipProps extends Omit<HTMLAttributes<HTMLElement>, "content
  * There is one bubble, so one tooltip shows at a time: a controlled `open` tooltip gives way (reporting false) when
  * another one shows.
  */
-export function Tooltip({ content, shortcut, placement = "top", disabled, open, defaultOpen, onOpenChange, children, ref, ...rest }: TooltipProps) {
+export function Tooltip({ content, delay, shortcut, placement = "top", disabled, open, defaultOpen, onOpenChange, children, ref, ...rest }: TooltipProps) {
   const anchor = useRef<HTMLElement | null>(null);
   const bound = useRef<{ el: HTMLElement; off: () => void } | null>(null);
+  // Non-text content renders through a portal into a detached holder; fill() moves it into the bubble. Browser only.
+  const rich = content != null && typeof content !== "boolean" && !isText(content);
+  const [holder, setHolder] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!rich) return;
+    const el = document.createElement("span");
+    el.className = "tooltip-content";
+    setHolder(el);
+    return () => {
+      el.remove();
+      setHolder(null);
+    };
+  }, [rich]);
   const config = useRef<Config>({ content, shortcut, placement });
-  config.current = { content, shortcut, placement, disabled, open, onOpenChange };
+  config.current = { content, shortcut, placement, disabled, open, onOpenChange, delay, holder: rich ? holder : null };
 
   // Listeners follow the child's element: a new element (the child swapped, or re-rendered as another tag) is
   // attached and the old one let go. The merged ref below changes when the child's own ref does (often an inline
@@ -310,7 +366,7 @@ export function Tooltip({ content, shortcut, placement = "top", disabled, open, 
       fill(t, config.current);
       placeTip(t, placement);
     }
-  }, [content, shortcut, placement]);
+  }, [content, shortcut, placement, holder]);
 
   const child = Children.only(children) as ReactElement<Record<string, unknown>>;
   // Props given to Tooltip join the child's own instead of replacing them: both handlers run (the child's first),
@@ -330,5 +386,6 @@ export function Tooltip({ content, shortcut, placement = "top", disabled, open, 
   if (rest.style && own.style) merged.style = { ...(own.style as object), ...rest.style };
   const childRef = useMergedRefs(own.ref as Ref<HTMLElement>, ref, setAnchor);
   // `title` would show the browser's own tooltip on top of this one.
-  return cloneElement(child, { ...merged, title: undefined, ref: childRef });
+  const anchorEl = cloneElement(child, { ...merged, title: undefined, ref: childRef });
+  return rich && holder ? <>{anchorEl}{createPortal(content, holder)}</> : anchorEl;
 }

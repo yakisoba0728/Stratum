@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { IconButton } from "../../src/react";
+import { Button, IconButton } from "../../src/react";
+import { Dialog } from "../../src/react/dialog";
 import { Tooltip } from "../../src/react/tooltip";
 import "./tooltip.css";
 
@@ -64,6 +65,29 @@ export default function TooltipPage() {
             <Tooltip content="알림" placement="left"><IconButton label="알림" icon={icons.bell} data-testid="bell" /></Tooltip>
             <Tooltip content="도움말" shortcut="?" placement="left"><IconButton label="도움말" icon={icons.help} /></Tooltip>
           </div>
+        </div>
+      </section>
+
+      <section className="grid gap-3 rounded-lg bg-surface p-5 ring" aria-labelledby="rich-h">
+        <h2 id="rich-h" className="text-sm font-medium text-text-hint">서식 있는 내용 · 모달 안</h2>
+        <div className="flex items-center gap-3">
+          <Tooltip content={<><b>3명</b>이 이 문서를 보고 있습니다</>} delay={300}>
+            <IconButton label="공유 상태" icon={icons.cloud} data-testid="rich" />
+          </Tooltip>
+          <Dialog trigger={<Button variant="secondary" data-testid="tip-dialog-open">공유 설정 열기</Button>} data-testid="tip-dialog">
+            <Dialog.Body>
+              <Dialog.Title>공유 설정</Dialog.Title>
+              <div className="flex items-center gap-2">
+                <span className="text-sm">링크가 있는 사람 모두 볼 수 있습니다</span>
+                <Tooltip content="팀 밖의 사람도 링크로 열 수 있습니다. 끄면 팀원만 열 수 있습니다.">
+                  <IconButton label="도움말" icon={icons.help} data-testid="dlg-anchor" />
+                </Tooltip>
+              </div>
+            </Dialog.Body>
+            <Dialog.Actions>
+              <Dialog.Close><Button variant="secondary">닫기</Button></Dialog.Close>
+            </Dialog.Actions>
+          </Dialog>
         </div>
       </section>
 

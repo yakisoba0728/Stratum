@@ -184,3 +184,36 @@ test("no axe violations with a tooltip showing @chromium", async ({ page }) => {
   expect(await shown(page)).toBe(true); // still up after the scan, so axe saw it
   expect(r.violations.map((v) => v.id)).toEqual([]);
 });
+
+test("rich content: the bubble renders it, and the anchor is described by its text", async ({ page }) => {
+  await hover(page, "rich");
+  await expect.poll(() => shown(page), { timeout: 1500 }).toBe(true);
+  await expect(tip(page).locator(".tooltip-text b")).toHaveText("3명");
+  await expect(page.getByTestId("rich")).toHaveAccessibleDescription("3명이 이 문서를 보고 있습니다");
+});
+
+test("inside a modal dialog the bubble lives in the dialog, so the pointer can rest on it (WCAG 1.4.13)", async ({ page }) => {
+  await page.getByTestId("tip-dialog-open").click();
+  await settled(page);
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(700); // let any warm-up lapse
+  await hover(page, "dlg-anchor");
+  await expect.poll(() => shown(page), { timeout: 1500 }).toBe(true);
+  expect(await tip(page).evaluate((el) => el.parentElement?.matches("dialog:modal") ?? false)).toBe(true);
+  await settled(page);
+  const t = (await tip(page).boundingBox())!;
+  await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2, { steps: 4 });
+  expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("#st-tooltip"), [t.x + t.width / 2, t.y + t.height / 2])).toBe(true);
+  await page.waitForTimeout(400);
+  expect(await shown(page)).toBe(true);
+  // A bubble that follows the pointer lets Escape through: it goes, and so does the dialog. Next time the bubble is
+  // back in the body.
+  await page.keyboard.press("Escape");
+  await expect.poll(() => shown(page)).toBe(false);
+  await expect(page.getByTestId("tip-dialog")).not.toHaveAttribute("open");
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(700);
+  await hover(page, "bold");
+  await expect.poll(() => shown(page), { timeout: 1500 }).toBe(true);
+  expect(await tip(page).evaluate((el) => el.parentElement === document.body)).toBe(true);
+});

@@ -248,6 +248,81 @@ describe("Tooltip", () => {
     expect(b).toHaveAttribute("data-x", "1");
   });
 
+  it("delay sets how long a hover waits", () => {
+    const now = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 20_000); // past any warm-up
+    onTestFinished(() => now.mockRestore());
+    render(<Tooltip content="보관" delay={150}><button>A</button></Tooltip>);
+    fireEvent.pointerEnter(screen.getByRole("button"), { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(140));
+    expect(shown()).toBe(false);
+    act(() => void vi.advanceTimersByTime(20));
+    expect(shown()).toBe(true);
+  });
+
+  it("rich content renders into the bubble and describes the anchor by its text", async () => {
+    render(
+      <Tooltip content={<><b>3명</b>이 보고 있습니다</>}>
+        <button aria-label="공유 상태">S</button>
+      </Tooltip>,
+    );
+    await act(async () => {}); // the holder is made after mount
+    const b = screen.getByRole("button");
+    fireEvent.focus(b);
+    b.focus();
+    act(() => void b.dispatchEvent(new FocusEvent("focus")));
+    expect(shown()).toBe(true);
+    expect(bubble()!.querySelector(".tooltip-text b")).toHaveTextContent("3명");
+    expect(b).toHaveAccessibleDescription("3명이 보고 있습니다");
+  });
+
+  it("text content stays text, and the bubble's text follows a change while shown", async () => {
+    const { rerender } = render(<Tooltip content="켜기" defaultOpen><button aria-label="알림">N</button></Tooltip>);
+    expect(bubble()!.querySelector(".tooltip-text")).toHaveTextContent("켜기");
+    rerender(<Tooltip content={<span>끄기</span>} defaultOpen><button aria-label="알림">N</button></Tooltip>);
+    await act(async () => {});
+    expect(bubble()!.querySelector(".tooltip-text span")).toHaveTextContent("끄기");
+  });
+
+  it("controlled open={true} comes back after a hide its owner didn't take up (scroll, blur, Escape)", () => {
+    const onOpenChange = vi.fn();
+    render(<Tooltip content="동기화 중" open onOpenChange={onOpenChange}><button>S</button></Tooltip>);
+    expect(shown()).toBe(true);
+    act(() => void window.dispatchEvent(new Event("scroll")));
+    expect(shown()).toBe(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    act(() => void vi.advanceTimersByTime(0));
+    expect(shown()).toBe(true);
+    fireEvent.keyDown(screen.getByRole("button"), { key: "Escape" });
+    act(() => void vi.advanceTimersByTime(0));
+    expect(shown()).toBe(true);
+  });
+
+  it("inside a modal dialog the bubble lives in the dialog (outside it the pointer could never rest on it)", () => {
+    const closest = Element.prototype.closest;
+    const spy = vi.spyOn(Element.prototype, "closest").mockImplementation(function (this: Element, s: string) {
+      return closest.call(this, s === "dialog:modal" ? "dialog[open]" : s);
+    });
+    onTestFinished(() => spy.mockRestore());
+    render(
+      <>
+        <Tooltip content="밖"><button>out</button></Tooltip>
+        <dialog open><Tooltip content="안"><button>in</button></Tooltip></dialog>
+      </>,
+    );
+    const [out, inner] = screen.getAllByRole("button", { hidden: true });
+    act(() => { inner.focus(); inner.dispatchEvent(new FocusEvent("focus")); });
+    expect(shown()).toBe(true);
+    expect(bubble()!.parentElement).toBe(document.querySelector("dialog"));
+    fireEvent.pointerLeave(inner, { pointerType: "mouse" });
+    fireEvent.pointerEnter(bubble()!, { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(200));
+    expect(shown()).toBe(true);
+    act(() => { out.focus(); out.dispatchEvent(new FocusEvent("focus")); });
+    expect(shown()).toBe(true);
+    expect(bubble()!.parentElement).toBe(document.body);
+    expect(bubble()).toHaveTextContent("밖");
+  });
+
   it("uncontrolled defaultOpen shows it on mount and reports a hide", () => {
     const onOpenChange = vi.fn();
     render(<Tooltip content="새 기능" defaultOpen onOpenChange={onOpenChange}><button>?</button></Tooltip>);
