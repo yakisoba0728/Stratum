@@ -1,5 +1,28 @@
 # 변경 기록
 
+## 다음 버전 (미배포)
+
+### 호환성 깨짐
+- **Combobox 타입:** `ComboboxProps`가 `ComboboxSingleProps | ComboboxMultipleProps` 유니언이 됨(단일 선택 사용법은 그대로, `interface X extends ComboboxProps`만 깨짐).
+- **RTL에서 `align="start"`:** Popover·Menu·HoverCard가 RTL에서 트리거의 오른쪽 가장자리에 맞춰짐(LTR은 그대로).
+
+### 오른쪽에서 왼쪽(RTL)
+- `dir="rtl"` 아래에서 여백·위치·모서리가 논리 속성으로 뒤집히고, 가리키는 아이콘과 옆에서 들어오는 움직임(Drawer, 셸 서랍, SplitView 시트, 스위치, Progress, Slider)이 거울처럼 바뀜. OtpInput은 코드라 LTR 유지.
+- ←/→가 방향을 따름: Tabs·Calendar·TagInput·SplitView 손잡이·가로 Slider(오른쪽이 최솟값)·Menu 하위 메뉴·DataTable 셀·Combobox 칩. ContextMenu는 누른 곳 왼쪽으로 열림.
+- Tooltip `placement="start" | "end"`(AppShell 레일 툴팁이 씀).
+
+### 새 기능
+- **Combobox:** 옵션 그룹(`group`, `role="group"`, 걸러서 빈 그룹 숨김)과 여러 개 선택(`multiple`, `value: string[]`: 토글하며 목록은 열린 채, 지울 수 있는 칩, 값마다 hidden input, `required`는 값으로 검사, 폼 reset은 `defaultValue`로, 문구 `removeLabel`·`addedMessage`·`removedMessage`·`listLabel`·`requiredMessage`).
+- **Menu·ContextMenu:** `Menu.CheckboxItem`(`menuitemcheckbox`, 토글해도 열린 채, `closeOnSelect`)과 하위 메뉴 `Menu.Sub`·`SubTrigger`·`SubContent`(→/Enter/Space로 열고 ←/Esc로 닫기, 머물면 열리고 안전 삼각형으로 대각선 이동 유지, 자리 없으면 반대쪽, 폰에서는 '뒤로' 행이 있는 시트). `Menu.RadioItem`에 `closeOnSelect`.
+- **DataTable `keyboardNavigation="cell"`:** WAI-ARIA 데이터 그리드. 표가 Tab 정거장 하나, 화살표·Home/End·Ctrl+Home/End·PageUp/PageDown으로 칸 이동, 머리글에서 Enter/Space로 정렬, Space·Shift+Space·Shift+↑/↓로 선택, 위젯 하나뿐인 칸은 바로 그 위젯, 여럿이면 Enter/F2로 들어가고 Esc로 나옴. 칸을 옮길 때 행을 다시 그리지 않음. 기본 `"row"`는 그대로.
+
+### 고친 것
+- **패널 배치:** 닫힌 패널을 잴 때 주인이 정한 인라인 폭을 잃어, 오른쪽 가장자리로 맞추는 배치(RTL start, LTR end)가 그 차이만큼 어긋나던 것.
+- **DataTable:** 접히는 행을 지우는 대비 타이머가 멈춘 애니메이션의 행을 지우지 않음.
+
+### CI
+- `scripts/ci-e2e.sh --full <spec>`: 새로 만들거나 바꾼 spec만 WebKit·Firefox에서도 전부 돌림. 작업이 러너 한 번에 다 들어가 전체 실행이 25분 남짓에서 12분으로. apt 설치는 dpkg fsync·문서를 빼서 빠르게.
+
 ## 0.3.0
 
 ### 호환성 깨짐
