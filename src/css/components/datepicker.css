@@ -10,7 +10,7 @@
 .calendar-head > .calendar-title ~ .icon-btn { grid-column: 3; }
 .calendar-head > .icon-btn[aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; background: transparent; scale: 1; }
 .calendar-head > .icon-btn:where(:dir(rtl)) > svg { scale: -1 1; }
-.calendar-title { flex: 1; min-width: 0; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.calendar-title { flex: 1; min-width: 0; text-align: center; font-weight: 600; }
 .calendar-clip { overflow: hidden; margin: -4px; padding: 4px; }
 .calendar-grid { border-collapse: collapse; border-spacing: 0; table-layout: fixed; }
 .calendar-grid th { width: var(--calendar-cell); height: 28px; padding: 0; color: var(--color-text-hint); font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 500; }
@@ -27,7 +27,6 @@
 .calendar-day[aria-current="date"] { color: var(--color-accent); font-weight: 600; }
 .calendar-day[aria-current="date"]::after { content: ""; position: absolute; bottom: 4px; width: 4px; height: 4px; border-radius: 999px; background: currentColor; }
 .calendar-day[aria-disabled] { color: var(--color-text-disabled); cursor: default; }
-.calendar-day[aria-disabled]:not([aria-current]) { text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor, transparent 50%); }
 
 /* Chosen: a solid disc (a single day, or a range end). */
 .calendar-grid td[aria-selected="true"]:not([data-range="middle"]) > .calendar-day,
@@ -66,7 +65,7 @@
 @media (max-width: 760px) {
   .datepicker-body { flex-direction: column; gap: 12px; }
   .datepicker-presets { display: flex; gap: 4px; min-width: 0; padding: 0 0 12px; border-inline-end: 0; border-bottom: 1px solid var(--color-line); overflow-x: auto; }
-  .datepicker-preset { width: auto; padding: 4px 10px; background: var(--color-surface-2); border-radius: 999px; }
+  .datepicker-preset { width: auto; padding: 4px 10px; background: var(--color-fill); border-radius: 999px; }
 }
 
 @media (max-width: 520px) {
