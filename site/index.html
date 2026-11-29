@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Stratum 컴포넌트를 직접 만져 보는 탐색기: 미리보기, 조절 패널, 복사할 수 있는 코드, props 요약" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Stratum 컴포넌트 탐색기</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <script>
+      // The saved theme before the first paint, so a dark choice never flashes light.
+      try { var t = localStorage.getItem("stratum-site-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

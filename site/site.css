@@ -1,0 +1,78 @@
+/* The explorer's own chrome: only what Stratum's utility classes can't express. Tokens only, no colours of its own.
+   Classes use the site- prefix; a page that needs more keeps it in pages/<id>.css with site-<id>- classes. */
+
+body { background: var(--color-surface); }
+
+/* The page column: readable width, generous rhythm between sections. */
+.site-content { display: grid; gap: 40px; align-content: start; max-width: 1080px; }
+.site-content > * { min-width: 0; }
+
+/* At ≤900px the shell's top bar has search and theme; the page header doesn't repeat them. */
+@media (max-width: 900px) { .site-header-tools { display: none !important; } }
+.site-search .kbd-group { margin-left: 4px; }
+
+/* An icon in a tile: utilities size boxes, not the <svg> inside them. */
+.site-icon > svg { width: var(--icon); height: var(--icon); }
+
+.site-chip {
+  padding: 1px 6px; border-radius: var(--radius-sm); background: var(--color-surface-2); color: var(--color-text);
+  font: var(--text-xs) / var(--text-xs--line-height) var(--font-mono);
+}
+
+/* ---------- Playground: preview | controls, code across the bottom ---------- */
+.site-play {
+  display: grid; grid-template-columns: minmax(0, 1fr) 280px; min-width: 0; overflow: hidden;
+  border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--color-line); background: var(--color-surface);
+}
+.site-play > .site-stage { border-radius: 0; box-shadow: none; border-right: 1px solid var(--color-line); }
+.site-controls { display: grid; align-content: start; gap: 16px; min-width: 0; padding: 16px; background: var(--color-surface); }
+.site-play-code { grid-column: 1 / -1; border-radius: 0; box-shadow: none; border-top: 1px solid var(--color-line); }
+@media (max-width: 1100px) {
+  .site-play { grid-template-columns: minmax(0, 1fr); }
+  .site-play > .site-stage { border-right: 0; border-bottom: 1px solid var(--color-line); }
+}
+
+/* The preview area: a faint dotted floor so the component reads as "on display". */
+.site-stage {
+  position: relative; display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; min-height: 200px; padding: 32px 24px;
+  border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--color-line);
+  background: radial-gradient(circle, var(--color-line) 1px, transparent 1.5px) 0 0 / 16px 16px, var(--color-surface-1);
+}
+.site-stage[data-stage="center"] { align-items: center; justify-content: center; align-content: center; }
+.site-stage[data-stage="start"] { align-items: flex-start; align-content: flex-start; }
+.site-stage[data-stage="fill"] { display: block; }
+@media (max-width: 640px) { .site-stage { padding: 24px 16px; } }
+
+.site-example { display: grid; min-width: 0; overflow: hidden; border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--color-line); }
+.site-example > .site-stage { border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--color-line); }
+.site-example > .site-code { border-radius: 0; box-shadow: none; }
+
+/* ---------- Code ---------- */
+.site-code { min-width: 0; overflow: hidden; border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--color-line); background: var(--color-surface-1); }
+.site-code-pre {
+  margin: 0; padding: 12px 16px 16px; overflow: auto; max-height: 480px; tab-size: 2;
+  font: var(--text-sm) / 20px var(--font-mono); color: var(--color-text); white-space: pre;
+}
+.site-code-pre:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.site-tok-comment { color: var(--color-text-hint); font-style: italic; }
+.site-tok-string { color: var(--color-success); }
+.site-tok-tag { color: var(--color-accent); }
+.site-tok-attr { color: var(--color-warning); }
+.site-tok-keyword { color: var(--color-danger); }
+
+/* ---------- Props table: a table on wide screens, stacked cards on a phone ---------- */
+.site-props { width: 100%; border-collapse: collapse; font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+.site-props :is(th, td) { padding: 10px 12px; border-bottom: 1px solid var(--color-line); text-align: left; vertical-align: top; }
+.site-props thead th { color: var(--color-text-hint); font-weight: 500; font-size: var(--text-xs); border-bottom-color: var(--color-border-control); }
+.site-props tbody th { white-space: nowrap; font-weight: 500; }
+.site-props code { font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.site-props td:nth-child(2) code { color: var(--color-accent); }
+.site-props-req { margin-left: 6px; color: var(--color-danger); font-size: var(--text-xs); font-weight: 500; }
+@media (max-width: 720px) {
+  .site-props thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .site-props, .site-props tbody, .site-props tr, .site-props :is(th, td) { display: block; }
+  .site-props tr { padding: 10px 0; border-bottom: 1px solid var(--color-line); }
+  .site-props :is(th, td) { padding: 2px 0; border: 0; }
+  .site-props tbody th { white-space: normal; padding-bottom: 4px; }
+  .site-props td::before { content: attr(data-label) " · "; color: var(--color-text-hint); font-size: var(--text-xs); }
+}

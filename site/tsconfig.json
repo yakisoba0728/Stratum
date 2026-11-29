@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@yakihyuk0728/stratum-ui": ["../src/react/index.ts"],
+      "@yakihyuk0728/stratum-ui/stratum.css": ["../src/css/stratum.css"]
+    }
+  },
+  "include": ["."],
+  "exclude": ["dist"]
+}
