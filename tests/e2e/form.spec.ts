@@ -639,7 +639,7 @@ test("Select groups: headings name the groups, the keys walk the listed order pa
   await expect(list.locator(".select-group-label")).toHaveText(["아시아", "유럽", "북미"]);
   const seoul = list.locator('[role=option][data-value="seoul"]');
   await expect(seoul).toHaveAttribute("aria-selected", "true");
-  expect(await seoul.evaluate((el) => document.getElementById(el.getAttribute("aria-describedby")!)?.textContent)).toBe("ap-northeast-2");
+  await expect(seoul).toHaveAccessibleName("서울 ap-northeast-2");
   // ↓ from 서울: 도쿄, then past 싱가포르 (disabled) into the next group.
   const active = () => list.locator("[role=option][data-active]").getAttribute("data-value");
   await page.keyboard.press("ArrowDown");
@@ -670,16 +670,15 @@ test("Select long grouped list: the current group's heading stays at the top whi
   // Scroll into the middle of 유럽: its heading is pinned to the list's top edge, over the options.
   await list.evaluate((el) => {
     const g = [...el.querySelectorAll<HTMLElement>(".select-group")][1];
-    el.scrollTop = g.offsetTop + 60;
+    el.scrollTop += g.getBoundingClientRect().top - el.getBoundingClientRect().top + 60;
   });
   const pinned = await list.evaluate((el) => {
-    const top = el.getBoundingClientRect().top;
     const h = [...el.querySelectorAll<HTMLElement>(".select-group-label")][1];
-    const r = h.getBoundingClientRect();
-    const under = document.elementFromPoint(r.left + 20, r.top + r.height / 2);
-    return { gap: Math.round(r.top - top), text: h.textContent, onTop: under === h || h.contains(under) };
+    const r = h.getBoundingClientRect(), top = el.getBoundingClientRect().top + el.clientTop;
+    const at = (y: number) => { const u = document.elementFromPoint(r.left + 20, y); return !!u && (u === h || h.contains(u)); };
+    return { gap: Math.round(r.top - top), text: h.textContent, edge: at(top + 1), middle: at(r.top + r.height / 2) };
   });
-  expect(pinned).toEqual({ gap: 0, text: "유럽", onTop: true });
+  expect(pinned).toEqual({ gap: 0, text: "유럽", edge: true, middle: true });
   // The keys keep the active option in view under the heading.
   await page.keyboard.press("End");
   await expect.poll(() => list.locator("[role=option][data-active]").getAttribute("data-value")).toBe("오클랜드");

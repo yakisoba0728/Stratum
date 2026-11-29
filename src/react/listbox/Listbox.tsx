@@ -131,16 +131,15 @@ export function Listbox({
         role="option"
         aria-selected={on}
         aria-disabled={o.disabled || off || undefined}
-        aria-labelledby={described ? `${optionId(i)}-l` : undefined}
-        aria-describedby={described ? `${optionId(i)}-d` : undefined}
         tabIndex={o.value === stop ? 0 : -1}
         data-value={o.value}
         className="listbox-option"
       >
         {o.icon != null && <span className="listbox-option-icon">{o.icon}</span>}
         <span className="listbox-option-text">
-          <span id={described ? `${optionId(i)}-l` : undefined}>{o.label}</span>
-          {described && <span id={`${optionId(i)}-d`} className="listbox-option-description">{o.description}</span>}
+          <span>{o.label}</span>
+          {/* Named by all it shows, the description too (WCAG 2.5.3); the space separates the two in the name. */}
+          {described && <>{" "}<span className="listbox-option-description">{o.description}</span></>}
         </span>
         {CHECK}
       </div>

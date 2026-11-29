@@ -33,7 +33,7 @@ describe("Listbox (single)", () => {
     const onValueChange = vi.fn();
     render(<Listbox label="담당자" options={people} onValueChange={onValueChange} />);
     await userEvent.tab();
-    expect(opt("김하늘")).toHaveFocus();
+    expect(opt(/김하늘/)).toHaveFocus();
     expect(onValueChange).not.toHaveBeenCalled(); // focusing alone selects nothing
     await userEvent.keyboard("{ArrowDown}");
     expect(opt("이준")).toHaveFocus();
@@ -73,9 +73,9 @@ describe("Listbox (single)", () => {
     expect(opt("정다은")).toHaveFocus();
   });
 
-  it("a description is the option's description, not part of its name", () => {
+  it("an option is named by all it shows, its description too (WCAG 2.5.3)", () => {
     render(<Listbox label="담당자" options={people} />);
-    expect(opt("김하늘")).toHaveAccessibleDescription("디자이너");
+    expect(opt("김하늘 디자이너").querySelector(".listbox-option-description")).toHaveTextContent("디자이너");
   });
 
   it("controlled: follows value", async () => {

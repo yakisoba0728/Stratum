@@ -206,9 +206,6 @@ export function Select({
       role="option"
       aria-selected={o.value === value}
       aria-disabled={o.disabled || undefined}
-      // The description is read after the name, not as part of it.
-      aria-labelledby={o.description != null ? `${optionId(i)}-l` : undefined}
-      aria-describedby={o.description != null ? `${optionId(i)}-d` : undefined}
       data-value={o.value}
       data-active={o.value === active ? "" : undefined}
       className="select-option"
@@ -216,8 +213,11 @@ export function Select({
       {o.icon != null && <span className="select-option-icon">{o.icon}</span>}
       {o.description != null ? (
         <span className="select-option-label" data-described="">
-          <span id={`${optionId(i)}-l`}>{o.label}</span>
-          <span id={`${optionId(i)}-d`} className="select-option-description">{o.description}</span>
+          <span>{o.label}</span>
+          {/* The space keeps the name "서울 기본 지역", not "서울기본 지역" (the grid drops it from the layout). The name
+              holds the description too: one narrower than the visible text fails WCAG 2.5.3, as in Combobox. */}
+          {" "}
+          <span className="select-option-description">{o.description}</span>
         </span>
       ) : (
         <span className="select-option-label">{o.label}</span>

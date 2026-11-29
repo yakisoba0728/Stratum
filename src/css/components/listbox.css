@@ -34,7 +34,7 @@
 .listbox-group { display: grid; gap: 1px; }
 :is(.listbox-option, .listbox-group) + .listbox-group { margin-block-start: 4px; padding-block-start: 4px; border-block-start: 1px solid var(--color-line); }
 .listbox-group-label {
-  position: sticky; top: 0; z-index: 1; padding-block: 6px 4px; padding-inline: 12px;
+  position: sticky; top: -4px; z-index: 1; padding-block: 6px 4px; padding-inline: 12px; /* -4px: the list's padding */
   background: var(--color-surface); color: var(--color-text-hint);
   font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; cursor: default; user-select: none;
 }

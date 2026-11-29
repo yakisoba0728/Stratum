@@ -57,13 +57,12 @@ describe("Select groups, descriptions and icons", () => {
     expect(onValueChange).toHaveBeenLastCalledWith("tokyo");
   });
 
-  it("a description is a quieter second line, the option's description (not its name); the trigger shows label and icon only", async () => {
+  it("a description is a quieter second line, part of the option's name (as visible); the trigger shows label and icon only", async () => {
     render(<Select aria-label="지역" options={regions} defaultValue="tokyo" />);
     expect(box()).toHaveTextContent(/^도쿄$/);
     expect(box().querySelector(".select-value [data-testid=icon]")).not.toBeNull();
     await userEvent.click(box());
-    const seoul = screen.getByRole("option", { name: "서울" });
-    expect(seoul).toHaveAccessibleDescription("기본 지역");
+    const seoul = screen.getByRole("option", { name: "서울 기본 지역" });
     expect(seoul.querySelector(".select-option-description")).toHaveTextContent("기본 지역");
     const tokyo = screen.getByRole("option", { name: "도쿄" });
     expect(tokyo.querySelector(".select-option-icon [data-testid=icon]")).not.toBeNull();

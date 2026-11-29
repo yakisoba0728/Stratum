@@ -90,6 +90,9 @@ test("it fades in, the highlight glides, and the height eases as the list shrink
   const fade = await scrub(page, "dialog.command-palette", 12, () => dialog(page).evaluate((el) => Number(getComputedStyle(el).opacity)));
   await release(page);
   expect(fade.some((o) => o > 0.02 && o < 0.98), JSON.stringify(fade)).toBe(true);
+  // The first key turns on the keyboard's wash (a colour transition on the highlight); let it land before the glide is
+  // frozen and walked. Seeking that colour-mix() transition, paused, stalls WebKit's frames.
+  await page.keyboard.press("ArrowDown");
   await settle(page);
   await stretch(page);
   await page.keyboard.press("ArrowDown");
@@ -234,6 +237,10 @@ test("entering a page slides the new list in from the end; going back, from the 
   await release(page);
   expect(into.some((f) => f.x > 1 && f.o < 1), JSON.stringify(into)).toBe(true);
   for (const f of into) expect(f.x).toBeGreaterThanOrEqual(-0.5);
+  // A first key turns on the keyboard's wash; let that colour transition land before the next walk (seeking it,
+  // paused, stalls WebKit's frames), so only the page change moves.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
   await settled(page);
   await stretch(page);
   await page.keyboard.press("Backspace");
@@ -245,9 +252,14 @@ test("entering a page slides the new list in from the end; going back, from the 
 
 test("async: the loading row shows while the server works, then its files follow the matching commands; a files page lists only them", async ({ page }) => {
   await openNested(page);
+  // The loading row and aria-busy, read together in the frame the row appears (the pretend server answers in under half
+  // a second: a later separate read can land after it).
+  const busy = page.waitForFunction(() => {
+    const d = document.querySelector("dialog[open]");
+    return d?.querySelector(".command-palette-loading") ? d.querySelector("[role=listbox]")!.getAttribute("aria-busy") ?? "none" : false;
+  }, undefined, { polling: "raf" });
   await page.keyboard.type("보고");
-  await expect(nested(page).locator(".command-palette-loading")).toBeVisible();
-  await expect(nested(page).getByRole("listbox")).toHaveAttribute("aria-busy", "true");
+  expect(await (await busy).jsonValue()).toBe("true");
   await expect(nested(page).locator(".command-palette-loading")).toBeHidden({ timeout: 5000 });
   await expect(nested(page).getByRole("group", { name: "파일" }).getByRole("option")).toHaveText(["보고서_11월.pdf", "보고서_10월.pdf"]);
   await expect(nested(page).getByRole("status")).toHaveText("명령 2개");

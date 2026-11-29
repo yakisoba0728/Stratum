@@ -36,6 +36,7 @@
   box-shadow: inset 0 0 0 1px var(--color-line), inset 0 -1px 0 var(--color-line);
   font: 500 var(--text-xs) / var(--text-xs--line-height) var(--font-mono); text-align: center;
 }
+.command-palette-item[aria-selected="true"] .command-palette-keys kbd { color: var(--color-text); }
 .command-palette-hl {
   position: absolute; z-index: 0; inset: 0 0 auto; height: 0;
   border-radius: var(--radius-sm); background: var(--color-hover); opacity: 0; pointer-events: none;
@@ -100,7 +101,8 @@
   .command-palette-keys, .command-palette-hints { display: none; }
 }
 /* Reduced motion: the tokens zero --drop and --scale-from, so the dialog only fades. */
-:root[data-motion="reduce"] .command-palette-hl { transition-duration: 0s; }
+:root[data-motion="reduce"] .command-palette-item[aria-selected="true"] .command-palette-keys kbd { color: var(--color-text); }
+.command-palette-hl { transition-duration: 0s; }
 
 /* Forced colours: the panel's edge comes from dialog.css. The gliding highlight is a tint and its keyboard ring a
    box-shadow, both lost, so the selected item itself takes the system highlight, with an outline inside it while the

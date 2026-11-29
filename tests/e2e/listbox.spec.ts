@@ -17,7 +17,8 @@ test("single: one Tab stop on the choice; the arrows move it and the choice foll
   await page.keyboard.press("ArrowDown");
   await expect(option(page, "assignee", "min")).toBeFocused(); // 박서연 is on leave
   await expect(page.getByTestId("assignee-log")).toHaveText("min");
-  await page.keyboard.press("ㅈ");
+  // No engine's keyboard has a "ㅈ" key to press: send the keydown a Hangul layout reports.
+  await page.locator(":focus").dispatchEvent("keydown", { key: "ㅈ", bubbles: true, cancelable: true });
   await expect(option(page, "assignee", "daeun")).toBeFocused();
   await expect(page.getByTestId("assignee-log")).toHaveText("daeun");
   await page.keyboard.press("Home");
@@ -59,14 +60,18 @@ test("multiple: Space toggles, Shift+↓ adds, Ctrl+A all and none; a group head
   await expect(option(page, "channels", "chat-release")).toBeFocused();
   await expect(option(page, "channels", "chat-release")).toBeInViewport();
   const list = page.getByTestId("channels");
-  await list.evaluate((el) => (el.scrollTop = [...el.querySelectorAll<HTMLElement>(".listbox-group")][1].offsetTop + 30));
+  // By the box, not offsetTop: the list isn't positioned, so a group's offsetParent is further out.
+  await list.evaluate((el) => {
+    const g = [...el.querySelectorAll<HTMLElement>(".listbox-group")][1];
+    el.scrollTop += g.getBoundingClientRect().top - el.getBoundingClientRect().top - el.clientTop + 30;
+  });
   const pinned = await list.evaluate((el) => {
     const h = [...el.querySelectorAll<HTMLElement>(".listbox-group-label")][1];
     const r = h.getBoundingClientRect(), top = el.getBoundingClientRect().top + el.clientTop;
-    const under = document.elementFromPoint(r.left + 20, r.top + r.height / 2);
-    return { gap: Math.round(r.top - top), text: h.textContent, onTop: under === h };
+    const at = (y: number) => { const u = document.elementFromPoint(r.left + 20, y); return !!u && (u === h || h.contains(u)); };
+    return { gap: Math.round(r.top - top), text: h.textContent, edge: at(top + 1), middle: at(r.top + r.height / 2) };
   });
-  expect(pinned).toEqual({ gap: 0, text: "푸시 알림", onTop: true });
+  expect(pinned).toEqual({ gap: 0, text: "푸시 알림", edge: true, middle: true });
 });
 
 test("transfer: two multiple lists and the buttons between them move the chosen rows across", async ({ page }) => {
