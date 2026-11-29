@@ -63,7 +63,7 @@ export default function AlertPage() {
           code={`<Alert tone="danger">
   <Alert.Title>팀원을 초대하지 못했습니다</Alert.Title>
   <Alert.Description>
-    <ul className="m-0 pl-4">
+    <ul className="m-0 list-disc pl-4">
       <li>haneul@acme 은 올바른 이메일 주소가 아닙니다</li>
       <li>남은 좌석이 없습니다 (24 / 24)</li>
     </ul>
@@ -76,7 +76,7 @@ export default function AlertPage() {
           <Alert tone="danger">
             <Alert.Title>팀원을 초대하지 못했습니다</Alert.Title>
             <Alert.Description>
-              <ul className="m-0 pl-4">
+              <ul className="m-0 list-disc pl-4">
                 <li>haneul@acme 은 올바른 이메일 주소가 아닙니다</li>
                 <li>남은 좌석이 없습니다 (24 / 24)</li>
               </ul>

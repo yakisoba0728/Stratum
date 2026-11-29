@@ -90,7 +90,7 @@ export default function StartPage() {
 
       <section className="grid gap-2" aria-labelledby="start-next">
         <h2 id="start-next" className="text-title font-semibold">다음</h2>
-        <ul className="grid gap-1 pl-5">
+        <ul className="grid list-disc gap-1 pl-5">
           <li><a href="#theme" className="text-accent">테마</a>: <code className="font-mono">--color-accent</code> 하나로 강조색 바꾸기, 라이트·다크.</li>
           <li><a href="#utilities" className="text-accent">유틸리티</a>: 클래스 전체 목록과 반응형 접두사.</li>
         </ul>

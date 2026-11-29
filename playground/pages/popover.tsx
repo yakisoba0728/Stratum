@@ -113,7 +113,7 @@ export default function PopoverPage() {
             content={
               <>
                 <p className="text-sm text-text-hint">링크를 받은 사람이 들어오는 주소의 끝부분입니다. 한 번 공유한 뒤 바꾸면 예전 링크는 열리지 않습니다.</p>
-                <ul className="mt-2 mb-0 text-sm text-text-hint" style={{ paddingLeft: 18 }}>
+                <ul className="mt-2 mb-0 list-disc text-sm text-text-hint" style={{ paddingLeft: 18 }}>
                   <li>영문 소문자, 숫자, 하이픈(-)만</li>
                   <li>3–48자</li>
                 </ul>

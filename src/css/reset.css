@@ -1,5 +1,5 @@
 /* Minimal reset. It covers only what the component CSS relies on, so markup the components don't own keeps its UA look
-   (lists, fieldsets, plain inputs) — a page's own styles or the utility classes decide those.
+   (bare lists, fieldsets, plain inputs) — a page's own styles or the utility classes decide those.
    tests/e2e/theme.spec.ts ("reset: …") checks what the components rely on. */
 *, *::before, *::after, ::backdrop { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; tab-size: 4; -webkit-tap-highlight-color: transparent; }
@@ -13,5 +13,8 @@ img, svg, video, canvas, audio, iframe, embed, object { display: block; vertical
 img, video { max-width: 100%; height: auto; }
 /* A component class with its own display must not show an element its JS hid. */
 [hidden]:where(:not([hidden="until-found"])) { display: none !important; }
+/* A list with a class is a layout (rows, a card grid, chips): no UA indent, margins or markers. A bare <ul>/<ol> in
+   prose keeps its UA look; `list-disc`/`list-decimal` (with a padding utility) bring markers back to a classed one. */
+:where(ul, ol)[class] { margin: 0; padding: 0; list-style: none; }
 /* Firefox fades placeholders to 0.54 on top of the colour the components give them. */
 ::placeholder { opacity: 1; }
