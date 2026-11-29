@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef, useState } from "react";
+import { createRef, useState, type CSSProperties } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { registerModal } from "../internal/layers.js";
@@ -469,6 +469,15 @@ describe("AppShell keys, rail and page header", () => {
     expect(renderLink.mock.calls.length).toBe(calls);
     await userEvent.click(screen.getByRole("button", { name: "이름 바꾸기" }));
     expect(container.querySelector(".shell-bar-title")).toHaveTextContent("파일");
+  });
+
+  it("embedded marks the frame for the CSS (fill the parent, keep the drawer inside); off by default", () => {
+    const { container, rerender } = render(<AppShell sidebar={sidebar}><PageHeader title="홈" /></AppShell>);
+    expect(container.querySelector(".shell")).not.toHaveAttribute("data-embedded");
+    rerender(<AppShell sidebar={sidebar} embedded style={{ "--shell-height": "480px" } as CSSProperties}><PageHeader title="홈" /></AppShell>);
+    const shell = container.querySelector<HTMLElement>(".shell")!;
+    expect(shell).toHaveAttribute("data-embedded", "true");
+    expect(shell.style.getPropertyValue("--shell-height")).toBe("480px");
   });
 
   it("PageHeader's title is an h1 unless `level` says otherwise, and still feeds the phone bar", () => {

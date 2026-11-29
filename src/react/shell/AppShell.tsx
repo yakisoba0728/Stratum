@@ -84,6 +84,12 @@ export interface AppShellProps extends Omit<ComponentProps<"div">, "children"> {
   menuLabel?: string;
   /** ⌘\ / Ctrl+\ toggles the rail (not while typing in a field, nor in the drawer layout). On by default. */
   shortcut?: boolean;
+  /**
+   * A shell inside a page (a preview, a frame) instead of the whole screen: it fills its parent's height (or
+   * `--shell-height`) instead of 100dvh, and the phone drawer, its backdrop, a docked SaveBar and a SplitView sheet stay
+   * inside it. The 900px breakpoint is still the viewport's. Without it, `--shell-height` alone sets the height.
+   */
+  embedded?: boolean;
 }
 
 /**
@@ -93,7 +99,7 @@ export interface AppShellProps extends Omit<ComponentProps<"div">, "children"> {
  */
 export function AppShell({
   sidebar, children, rail: railProp, defaultRail = false, onRailChange, drawerOpen, defaultDrawerOpen = false, onDrawerOpenChange,
-  drawerLabel = "메뉴", barActions, renderLink, mainAs: Main = "main", menuLabel = "메뉴 열기", shortcut = true, className, ref, ...rest
+  drawerLabel = "메뉴", barActions, renderLink, mainAs: Main = "main", menuLabel = "메뉴 열기", shortcut = true, embedded, className, ref, ...rest
 }: AppShellProps) {
   const phone = usePhone();
   const [railInner, setRailInner] = useState(defaultRail);
@@ -278,7 +284,7 @@ export function AppShell({
 
   return (
     <ShellContext value={ctx}>
-      <div ref={rootRef} className={cx("shell", className)} data-rail={rail ? "" : undefined} data-open={open ? "" : undefined} {...rest}>
+      <div ref={rootRef} className={cx("shell", className)} data-rail={rail ? "" : undefined} data-open={open ? "" : undefined} data-embedded={embedded || undefined} {...rest}>
         <div
           ref={side}
           id={sideId}

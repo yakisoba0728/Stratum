@@ -480,3 +480,29 @@ test("a long page description wraps on a wide screen instead of being cut", asyn
   expect(d.sw).toBeLessThanOrEqual(d.cw);
   expect(d.h).toBeGreaterThan(one * 1.5);
 });
+
+test("embedded (data-embedded + --shell-height): the shell is that tall, and the phone drawer and backdrop stay inside it", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  const shell = page.locator(SHELL);
+  // What `embedded` renders, set on the page's shell; a shell in a 480px frame, pushed down the page.
+  await shell.evaluate((el: HTMLElement) => {
+    el.setAttribute("data-embedded", "true");
+    el.style.setProperty("--shell-height", "480px");
+    el.style.marginTop = "120px";
+  });
+  const frame = (await shell.boundingBox())!;
+  expect(frame.height).toBeCloseTo(480, 0);
+  await page.getByRole("button", { name: "메뉴 열기" }).click();
+  await settled(page);
+  const side = (await page.locator(".shell-sidebar").boundingBox())!;
+  expect(side.y).toBeCloseTo(frame.y, 0);
+  expect(side.height).toBeCloseTo(480, 0);
+  expect(side.x).toBeCloseTo(frame.x, 0);
+  expect(side.width).toBeLessThanOrEqual(Math.min(280, frame.width * 0.85) + 0.5);
+  const scrim = (await page.locator(".shell-scrim").boundingBox())!;
+  expect([scrim.x, scrim.y, scrim.width, scrim.height].map(Math.round)).toEqual([frame.x, frame.y, frame.width, frame.height].map(Math.round));
+  await page.keyboard.press("Escape");
+  await settled(page);
+  // Closed, the drawer is clipped to the frame: nothing of it shows to the left of the shell.
+  expect(await shell.evaluate((el) => getComputedStyle(el).contain)).toContain("paint");
+});

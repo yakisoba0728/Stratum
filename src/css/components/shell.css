@@ -12,9 +12,14 @@
 /* ---------- Frame: the column eases between full width and the rail ---------- */
 .shell {
   --nav-w: var(--nav);
-  display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); height: 100dvh; min-height: 0;
+  display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); height: var(--shell-height, 100dvh); min-height: 0;
   transition: grid-template-columns var(--dur-slow) var(--ease-emph);
 }
+/* Embedded (AppShell `embedded`): a shell inside a page (a preview, a frame) fills its parent, or --shell-height, and keeps
+   what is fixed to the screen in the full-page shell (the phone drawer and its backdrop, a docked SaveBar, a SplitView
+   sheet) inside its own box: layout containment makes it their containing block, paint containment clips the drawer
+   while it is off to the side. */
+.shell[data-embedded] { height: var(--shell-height, 100%); contain: layout paint; }
 .shell[data-rail] { --nav-w: var(--rail); }
 .shell[data-still], .shell[data-still] * { transition: none !important; }
 .shell-sidebar { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--color-bg); border-inline-end: 1px solid var(--color-line); }
@@ -150,6 +155,7 @@
 .page-content { padding: 24px 32px 40px; }
 /* A docked SaveBar centres on the main area, so it never covers the sidebar's footer. */
 .shell-main .savebar[data-docked] { inset-inline-start: var(--nav-w); width: min(760px, calc(100vw - var(--nav-w) - 32px)); }
+.shell[data-embedded] .shell-main .savebar[data-docked] { width: min(760px, calc(100% - var(--nav-w) - 32px)); }
 
 /* ---------- ≤ 900px: off-canvas drawer, a top bar, a large title that shrinks into it ---------- */
 @media (max-width: 900px) {
@@ -182,6 +188,8 @@
   .page-tabs { padding: 0 4px; box-shadow: inset 0 -1px 0 var(--color-line); }
   .page-content { padding: 16px 16px 96px; }
   .shell-main .savebar[data-docked] { inset-inline-start: 0; width: min(760px, calc(100vw - 32px)); }
+  .shell[data-embedded] .shell-main .savebar[data-docked] { width: min(760px, calc(100% - 32px)); }
+  .shell[data-embedded] .shell-sidebar { width: min(280px, 85%); }
 }
 
 /* Reduced motion: the highlight and shade are placed at once (they still fade), the column and chevrons snap,
