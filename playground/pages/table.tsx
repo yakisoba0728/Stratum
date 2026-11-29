@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, IconButton } from "../../src/react";
-import { DataTable, SelectionBar, type Column, type RowId } from "../../src/react/table";
+import { DataTable, SelectionBar, type Column, type ColumnSizes, type ColumnVisibility, type RowId, type SortState } from "../../src/react/table";
 import { Menu } from "../../src/react/menu";
 import { Badge } from "../../src/react/badge";
+import { Pagination } from "../../src/react/pagination";
 import "./table.css";
 
 export const title = "Table";
@@ -246,6 +247,7 @@ export default function TablePage() {
       <Files />
       <Todos />
       <Shares />
+      <Invoices />
     </div>
   );
 }
@@ -378,6 +380,93 @@ function Shares() {
       <DataTable aria-labelledby="shares-h" keyboardNavigation="cell" columns={columns} rows={SHARED} getRowId={(s) => s.id} data-testid="shares-table" />
       <div className="data-table-footer">
         <span className="truncate" role="status" data-testid="shares-status">{said || "동작 칸의 ⋯ 버튼에 바로 포커스가 갑니다. Enter로 메뉴를 열고 Esc로 닫습니다."}</span>
+      </div>
+    </section>
+  );
+}
+
+// ---- 청구서 (서버 정렬 · 열 표시 · 열 크기) ---------------------------------------------------------------------------
+type Invoice = { id: string; customer: string; plan: string; amount: number; status: Payment["status"]; at: number };
+const PLANS = ["무료", "팀", "비즈니스", "엔터프라이즈"];
+const INVOICES: Invoice[] = Array.from({ length: 30 }, (_, i) => ({
+  id: `BILL-${String(2400 + ((i * 37) % 97)).padStart(4, "0")}`,
+  customer: CUSTOMERS[(i * 5) % CUSTOMERS.length] + (i >= CUSTOMERS.length ? ` ${Math.floor(i / CUSTOMERS.length) + 1}호점` : ""),
+  plan: PLANS[(i * 3) % PLANS.length],
+  amount: ((i * 7919) % 89) * 1500 + 4900,
+  status: STATUSES[(i * 7) % STATUSES.length],
+  at: NOW - ((i * 53) % 61) * 11 * HOUR,
+}));
+const PAGE = 8;
+/** A stand-in for a server: sorts every invoice, then hands back one page. The table shows the page as it comes. */
+function fetchInvoices(sort: SortState | null, page: number) {
+  const all = [...INVOICES];
+  if (sort) {
+    const dir = sort.direction === "ascending" ? 1 : -1;
+    const k = sort.key as keyof Invoice;
+    all.sort((a, b) => dir * (typeof a[k] === "number" ? (a[k] as number) - (b[k] as number) : String(a[k]).localeCompare(String(b[k]), "ko")));
+  }
+  return all.slice((page - 1) * PAGE, page * PAGE);
+}
+const SORT_WORD: Record<string, string> = { customer: "고객", amount: "금액", at: "청구일" };
+const invoiceColumns: Column<Invoice>[] = [
+  { key: "id", header: "청구 번호", sticky: true, width: 136, resizable: true, minWidth: 112, maxWidth: 240, hideable: false, cell: (v) => <span className="font-mono text-sm text-text-hint">{v.id}</span> },
+  { key: "customer", header: "고객", sortable: true, resizable: true, width: "minmax(180px, 1fr)", minWidth: 120 },
+  { key: "plan", header: "요금제", width: 120, resizable: true },
+  { key: "amount", header: "금액", sortable: true, align: "end", width: 128, resizable: true, minWidth: 96, cell: (v) => <span className="font-mono text-sm">{won.format(v.amount)}</span> },
+  { key: "status", header: "상태", width: 120, cell: (v) => <Badge tone={STATUS[v.status][1]} dot>{STATUS[v.status][0]}</Badge> },
+  { key: "at", header: "청구일", sortable: true, width: 120, cell: (v) => day(v.at) },
+];
+
+/**
+ * Server-side sorting and paging (manualSort: the table shows each page as the "server" sorted it), a columns menu, and
+ * resizable columns (drag the header edges, or focus a handle and use ←/→; a double-click fits the content).
+ */
+function Invoices() {
+  const [sort, setSort] = useState<SortState | null>(null);
+  const [page, setPage] = useState(1);
+  const [visibility, setVisibility] = useState<ColumnVisibility>({ plan: false });
+  const [sizes, setSizes] = useState<ColumnSizes>({});
+  const [cells, setCells] = useState(false);
+  const [rtl, setRtl] = useState(false);
+  const [said, setSaid] = useState("");
+  const rows = useMemo(() => fetchInvoices(sort, page), [sort, page]);
+  const count = Math.ceil(INVOICES.length / PAGE);
+  const asked = `${sort ? `${SORT_WORD[sort.key]} ${sort.direction === "ascending" ? "오름차순" : "내림차순"}` : "기본 순서"} · ${page}/${count}쪽`;
+  return (
+    <section className="data-table-card" aria-labelledby="invoices-h" data-testid="invoices" dir={rtl ? "rtl" : undefined}>
+      <div className="data-table-toolbar">
+        <h2 id="invoices-h" className="pg-table-grow text-base font-semibold">청구서 (서버 정렬 · 열 표시 · 열 크기)</h2>
+        <Button size="sm" variant="secondary" aria-pressed={cells} onClick={() => setCells((v) => !v)} data-testid="invoices-cells">셀 탐색</Button>
+        <Button size="sm" variant="secondary" aria-pressed={rtl} onClick={() => setRtl((v) => !v)} data-testid="invoices-rtl">오른쪽에서 왼쪽</Button>
+        <Button size="sm" variant="secondary" disabled={!Object.keys(sizes).length} onClick={() => setSizes({})} data-testid="invoices-reset">너비 되돌리기</Button>
+        <DataTable.ColumnsMenu columns={invoiceColumns} columnVisibility={visibility} onColumnVisibilityChange={setVisibility} heading="표시할 열" data-testid="invoices-columns-menu" />
+      </div>
+      <DataTable
+        aria-labelledby="invoices-h"
+        density="compact"
+        columns={invoiceColumns}
+        rows={rows}
+        getRowId={(v) => v.id}
+        manualSort
+        sort={sort}
+        onSortChange={(s) => {
+          setSort(s);
+          setPage(1);
+        }}
+        columnVisibility={visibility}
+        columnSizes={sizes}
+        onColumnSizeChange={(next, key) => {
+          setSizes(next);
+          setSaid(`${invoiceColumns.find((c) => c.key === key)!.header} 열을 ${next[key]}px로 맞췄습니다.`);
+        }}
+        keyboardNavigation={cells ? "cell" : "row"}
+        onRowAction={(v) => setSaid(`${v.id} 청구서를 엽니다.`)}
+        data-testid="invoices-table"
+      />
+      <div className="data-table-footer pg-table-wrap">
+        <Pagination aria-label="청구서 쪽" count={count} page={page} onPageChange={setPage} data-testid="invoices-pages" />
+        <span className="font-mono text-xs" data-testid="invoices-asked">서버 요청: {asked}</span>
+        <span className="min-w-0 truncate" role="status" data-testid="invoices-status">{said}</span>
       </div>
     </section>
   );

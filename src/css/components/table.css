@@ -207,3 +207,20 @@
   .data-table-bone { background: GrayText; }
   .selection-bar { border-block-start: 1px solid CanvasText; }
 }
+
+/* Column resizing: a handle on a resizable header's trailing edge (role=separator, focusable), grabbed over 12px. Its
+   line shows faintly while the header is hovered and takes the accent, full height, on its own hover, focus or drag.
+   A drag only writes the root's width variables (--data-table-w<i>), so no row re-renders. */
+.data-table-resizer { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: var(--z-raised); width: 12px; cursor: col-resize; touch-action: none; outline: 0; }
+.data-table-resizer::after {
+  content: ""; position: absolute; inset-block: 10px; inset-inline-end: 0; width: 2px; border-radius: 1px;
+  background: var(--color-border-control); opacity: 0;
+  transition: opacity var(--dur) var(--ease-out), inset-block var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+.data-table-head > .data-table-cell:hover > .data-table-resizer::after { opacity: 1; }
+.data-table-resizer:is(:hover, :focus-visible)::after,
+.data-table[data-resizing] .data-table-resizer:focus::after { inset-block: 0; opacity: 1; background: var(--color-accent); }
+.data-table[data-resizing], .data-table[data-resizing] * { cursor: col-resize; user-select: none; }
+@media (forced-colors: active) {
+  .data-table-resizer:is(:hover, :focus-visible)::after, .data-table[data-resizing] .data-table-resizer:focus::after { background: Highlight; }
+}

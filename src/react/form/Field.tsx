@@ -3,6 +3,7 @@ import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { hasContent } from "../internal/content.js";
 import { useMergedRefs } from "../internal/refs.js";
+import { FormValidationContext, type ValidationErrors } from "./Form.js";
 
 export interface FieldContextValue {
   /** The control's id (the label points at it). */
@@ -93,6 +94,24 @@ const reachable = (el: HTMLElement) => el.tabIndex >= 0 && !el.closest("[aria-hi
 // One submit attempt fires an `invalid` event per bad control; only the first in that pass takes focus. A task (not a
 // microtask) ends the pass: the browser's own validation runs a microtask checkpoint between the events.
 let focusedThisPass = false;
+function focusFirst(el: HTMLElement) {
+  if (focusedThisPass) return;
+  focusedThisPass = true;
+  setTimeout(() => (focusedThisPass = false));
+  focusAndScroll(el);
+}
+
+const isValidatable = (el: Element | null | undefined): el is Validatable =>
+  el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
+const NOT_A_VALUE = /^(button|submit|reset|image)$/;
+/** What a server error for `name` says: one message, or several joined. */
+function serverMessage(errors: ValidationErrors | undefined, name: string | undefined) {
+  const v = name ? errors?.[name] : undefined;
+  return (typeof v === "string" ? v : v?.filter(Boolean).join(" ")) || "";
+}
+
+/** A Field's own message (from `validate`, or a server's), returned with the value it was given. */
+export type FieldValidate = (value: string, values: string[]) => string | false | null | undefined;
 
 export interface FieldProps extends Omit<ComponentProps<"div">, "children"> {
   label?: ReactNode;
@@ -105,19 +124,67 @@ export interface FieldProps extends Omit<ComponentProps<"div">, "children"> {
   disabled?: boolean;
   /** The control's id; generated when omitted. */
   htmlFor?: string;
+  /**
+   * Checks the value after the browser's own constraints pass (required, type, pattern, a control's own checks): return
+   * a message to make the control invalid (`setCustomValidity`), or nothing. The message shows like a native one: after
+   * a blur or a submit, then following the typing. `value` is the control's form value (the first, for controls that
+   * submit several: TagInput, a multiple Combobox, which are all in `values`). Keep it quick: it runs on every change.
+   */
+  validate?: FieldValidate;
+  /**
+   * The name `validationErrors` (from a `Form`) are looked up by, and whose submitted values `validate` gets. Default:
+   * the first `name` among the controls inside. Give it for a control that renders no named input while empty (TagInput,
+   * a multiple Combobox).
+   */
+  name?: string;
   children: ReactNode;
 }
 
 /**
  * A label, a control and the hint/error rows under it, wired with ids and aria. Native constraint validation drives the
  * error: a submit attempt shows each message, shakes each bad box once and focuses (and scrolls to) the first; once
- * shown, a message follows the typing so it clears the moment the value is fixed.
+ * shown, a message follows the typing so it clears the moment the value is fixed. `validate` and a Form's
+ * `validationErrors` join in through a hidden carrier input, so every control in a Field gets them.
  */
-export function Field({ label, description, error, required, disabled, htmlFor, className, children, ref, ...rest }: FieldProps) {
+export function Field({ label, description, error, required, disabled, htmlFor, validate, name, className, children, ref, ...rest }: FieldProps) {
   const uid = useId();
   const id = htmlFor ?? `${uid}c`;
   const root = useRef<HTMLDivElement>(null);
   const rootRef = useMergedRefs(root, ref);
+  // validate's and the server's messages live on a carrier of their own (an unnamed input, after the controls): a
+  // control's own custom validity (a date that doesn't parse, a required TagInput) is left to the control.
+  const errors = useContext(FormValidationContext);
+  const carrier = useRef<HTMLInputElement>(null);
+  const hasCarrier = !!validate || errors !== undefined;
+  const validateRef = useRef(validate);
+  validateRef.current = validate;
+  // The server's message for this Field, and whether it still stands (a change to the value dismisses it).
+  const server = useRef({ message: "", active: false });
+  const submitted = useRef(false);
+  const knownName = useRef(name);
+  const controls = () => (root.current ? [...root.current.querySelectorAll<Validatable>("input, textarea, select")].filter((el) => el !== carrier.current) : []);
+  const nameOf = () => (knownName.current = name ?? controls().find((el) => el.name)?.name ?? knownName.current);
+  const valuesOf = () => {
+    const all = controls().filter((el) => !NOT_A_VALUE.test(el.type));
+    const n = nameOf();
+    const own = document.getElementById(id);
+    const picked = n ? all.filter((el) => el.name === n) : [isValidatable(own) ? own : all[0]].filter(isValidatable);
+    return picked.filter((el) => !(el instanceof HTMLInputElement && /^(checkbox|radio)$/.test(el.type) && !el.checked)).map((el) => el.value);
+  };
+  /** Puts this Field's own message (the standing server error, else validate's once the controls pass) on the carrier. */
+  const sync = () => {
+    const c = carrier.current;
+    if (!c) return;
+    let message = "";
+    if (server.current.active) message = server.current.message;
+    else if (validateRef.current && controls().every((el) => !el.willValidate || el.validity.valid)) {
+      const values = valuesOf();
+      message = validateRef.current(values[0] ?? "", values) || "";
+    }
+    if (c.validationMessage !== message) c.setCustomValidity(message);
+  };
+  const syncRef = useRef(sync);
+  syncRef.current = sync;
   const [aside, setAside] = useState<HTMLElement | null>(null);
   const [native, setNative] = useState("");
   // How a changed native message is announced. A blur or a submit reveals it as an alert; after that it follows the
@@ -131,6 +198,7 @@ export function Field({ label, description, error, required, disabled, htmlFor, 
 
   /** Re-reads the first bad control's message; `reveal` for a blur or a submit, which announce it as an alert. */
   const check = (reveal = false) => {
+    sync();
     const el = root.current && firstInvalid(root.current);
     const message = el ? el.validationMessage : "";
     const f = flawOf(el);
@@ -144,8 +212,10 @@ export function Field({ label, description, error, required, disabled, htmlFor, 
   const nativeRef = useRef(native);
   nativeRef.current = native;
 
-  // A shown native message follows the value, also when it changes from outside (a revert).
+  // The carrier follows each render (the controls have set their own validity by now: their layout effects ran first),
+  // and a shown native message follows the value, also when it changes from outside (a revert).
   useLayoutEffect(() => {
+    sync();
     if (native) check();
   });
 
@@ -156,7 +226,8 @@ export function Field({ label, description, error, required, disabled, htmlFor, 
     // microtask: a microtask runs before React's own input handler, and re-rendering there resets a controlled value.
     const input = () => {
       touched.current = true;
-      if (nativeRef.current) setTimeout(() => checkRef.current());
+      server.current.active = false; // the value the server answered for is gone
+      if (nativeRef.current || carrier.current) setTimeout(() => (nativeRef.current ? checkRef.current() : syncRef.current()));
     };
     const out = (e: FocusEvent) => {
       if (touched.current && !el.contains(e.relatedTarget as Node | null)) checkRef.current(true);
@@ -164,25 +235,51 @@ export function Field({ label, description, error, required, disabled, htmlFor, 
     const bad = (e: Event) => {
       e.preventDefault(); // no browser bubble: the message shows under the box
       const target = e.target as Validatable;
+      // The carrier fails along with a control only for a standing server error: the control's own message goes first.
+      if (target === carrier.current && firstInvalid(el) !== target) return;
       setLive(undefined);
       flaw.current = flawOf(target);
       setNative(target.validationMessage);
       shake(el.querySelector(".field-control"));
-      if (focusedThisPass) return;
-      focusedThisPass = true;
-      setTimeout(() => (focusedThisPass = false));
       // The control that failed (a range picker's end date, not its start); a hidden carrier sends focus to the Field's id.
-      focusAndScroll(reachable(target) ? target : document.getElementById(id) ?? target);
+      focusFirst(reachable(target) ? target : document.getElementById(id) ?? target);
     };
+    // Errors that arrive after a submit are an answer to it, even when they say what they said last time.
+    const form = el.closest("form");
+    const sent = () => void (submitted.current = true);
     el.addEventListener("input", input);
     el.addEventListener("focusout", out);
     el.addEventListener("invalid", bad, true);
+    form?.addEventListener("submit", sent);
     return () => {
       el.removeEventListener("input", input);
       el.removeEventListener("focusout", out);
       el.removeEventListener("invalid", bad, true);
+      form?.removeEventListener("submit", sent);
     };
   }, [id]);
+
+  // validationErrors: a new message for this Field (or the same one again after a submit) shows as a submit's would,
+  // under the box, announced, the box shaken, and the first such Field focused. Errors that only re-render (an inline
+  // object) don't bring back one the user has since dismissed by changing the value.
+  useEffect(() => {
+    if (!hasCarrier) return;
+    const message = serverMessage(errors, nameOf());
+    const again = submitted.current;
+    submitted.current = false;
+    if (!message) {
+      if (!server.current.message) return;
+      server.current = { message: "", active: false };
+      return nativeRef.current ? checkRef.current() : syncRef.current();
+    }
+    if (message === server.current.message && !again) return;
+    server.current = { message, active: true };
+    checkRef.current(true);
+    const el = root.current;
+    shake(el?.querySelector(".field-control"));
+    const target = (el && firstInvalid(el)) || carrier.current;
+    if (target) focusFirst(reachable(target) ? target : document.getElementById(id) ?? target);
+  }, [errors]);
 
   const labelId = `${uid}l`;
   const hintId = hasContent(description) ? `${uid}h` : undefined;
@@ -219,6 +316,19 @@ export function Field({ label, description, error, required, disabled, htmlFor, 
         </label>
       )}
       <FieldContext value={ctx}>{children}</FieldContext>
+      {hasCarrier && (
+        // Unnamed, so it is never submitted; not read-only, so the browser validates it; out of reach, so a failure sends
+        // focus to the Field's control.
+        <input
+          ref={carrier}
+          className="field-validity"
+          tabIndex={-1}
+          aria-hidden
+          autoComplete="off"
+          disabled={disabled}
+          onFocus={() => document.getElementById(id)?.focus()}
+        />
+      )}
       {hasContent(description) && <Reveal open={!invalid} id={hintId}>{description}</Reveal>}
       <Reveal open={invalid} tone="danger" id={errorId} role="alert" live={hasContent(error) ? undefined : live}>{shownError}</Reveal>
     </div>

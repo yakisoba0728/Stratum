@@ -187,8 +187,8 @@ export function Example() {
 | Toast | `toast()`, `toast.promise()`, `Toaster` | 톤 neutral(기본)·success·info·warning·danger·loading, 카드마다 따로 세는 시간, 마우스를 올리면 펼침·멈춤, 숨은 탭에서도 멈춤, 모달 위에 표시, 라이브 영역 읽기(위험은 assertive), Alt+T로 최근 알림에 포커스(`hotkey`). 톤 없는 `handle.update()`는 톤을 유지하되 loading은 neutral로 |
 | Tabs | `Tabs`(+`List`·`Tab`·`Panels`·`Panel`), `SegmentedControl` | 감속 밑줄, 방향 전환, 높이 따라가기 |
 | Selection | `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `Switch` | 네이티브 input 스타일링, 모두 선택 3상태 |
-| Table | `DataTable`, `SelectionBar`, `Badge` | 정렬(FLIP), 범위 선택, 고정 열, 로딩·빈 상태, 개수 배지 `max`("99+") |
-| Form | `Field`, `Input`, `Textarea`, `SearchInput`, `PasswordInput`, `NumberInput`, `Select`, `Fieldset`, `FormSection`, `SaveBar`, `useFormDirty` | 네이티브 제약 검사, 저장 바(⌘S·나가기 확인은 고정 막대만 기본, `docked={false}`면 켜야 함), 섹션 폭으로 쌓이는 FormSection, `.form-row`(아래), Field 밖의 SearchInput은 이름 "검색" |
+| Table | `DataTable`(+`ColumnsMenu`), `DataTableColumnsMenu`, `SelectionBar`, `Badge` | 정렬(FLIP), 서버 정렬(`manualSort`), 열 표시(`columnVisibility` + "열 표시" 메뉴), 열 크기 조절(끌기·키보드, 끝날 때 한 번 `onColumnSizeChange`), 범위 선택, 고정 열, 로딩·빈 상태, 개수 배지 `max`("99+") (아래 "표") |
+| Form | `Field`, `Form`, `FormValidationContext`, `Input`, `Textarea`, `SearchInput`, `PasswordInput`, `NumberInput`, `Select`, `Fieldset`, `FormSection`, `SaveBar`, `useFormDirty` | 네이티브 제약 검사, Field `validate`, 서버 오류 `validationErrors`(아래 "폼 검증"), 저장 바(⌘S·나가기 확인은 고정 막대만 기본, `docked={false}`면 켜야 함), 섹션 폭으로 쌓이는 FormSection, `.form-row`(아래), Field 밖의 SearchInput은 이름 "검색" |
 | Shell | `AppShell`, `Nav`(+`Brand`·`Search`·`List`·`Section`·`Item`·`Footer`·`RailToggle`), `PageHeader`, `Breadcrumb`, `PageTransition` | 레일 접기(⌘\\ / Ctrl+\\, `shortcut={false}`로 끔), 폰 서랍, 라우터와 무관, Nav.Search ⌘K(`shortcut={false}`로 끔: CommandPalette와 함께 쓸 때), PageHeader `level`, 페이지 안에 넣기(`embedded`, `--shell-height`) |
 | SplitView | `SplitView`(+`List`·`Pane`·`PaneHeader`·`PaneBody`·`PaneFooter`·`Status`), `useSplitViewNavigation` | 크기 조절(끝날 때 한 번 `onSizeCommit`), 미저장 확인, J/K 이동(`shortcuts={false}`로 끔), 폰에서는 전체 화면 시트(틀 안에서는 `sheet="never"`로 늘 나란히) |
 | Combobox | `Combobox` | 입력하며 걸러 고르는 단일 선택, 한글 초성·조합 중 매칭, 비동기 로딩·빈 결과, 자유 입력(`allowCustom`) |
@@ -245,6 +245,79 @@ Tooltip `content`는 보통 짧은 글자입니다. ReactNode를 주면 말풍�
 
 강제 색상 모드(Windows 고대비)에서는 가장자리·선택·현재·포커스가 시스템 색 테두리와 Highlight로 그려집니다.
 
+### 표: 서버 정렬, 열 표시, 열 크기
+
+```tsx
+const [sort, setSort] = useState<SortState | null>(null);
+const [visibility, setVisibility] = useState<ColumnVisibility>({ plan: false });
+const [sizes, setSizes] = useState<ColumnSizes>(saved);
+const columns: Column<Invoice>[] = [
+  { key: "id", header: "청구 번호", sticky: true, width: 136, resizable: true, minWidth: 112, hideable: false },
+  { key: "customer", header: "고객", sortable: true, resizable: true },
+  { key: "amount", header: "금액", sortable: true, align: "end", width: 128, resizable: true },
+];
+
+<DataTable.ColumnsMenu columns={columns} columnVisibility={visibility} onColumnVisibilityChange={setVisibility} />
+<DataTable
+  columns={columns} rows={page.rows} getRowId={(r) => r.id}
+  manualSort sort={sort} onSortChange={(s) => { setSort(s); fetchPage(s, 1); }}
+  columnVisibility={visibility}
+  columnSizes={sizes} onColumnSizeChange={(next) => { setSizes(next); save(next); }}
+/>
+```
+
+- **서버 정렬(`manualSort`)**: 표는 받은 행을 다시 정렬하지 않고, 머리글을 누르면 `onSortChange`로 알리고 `aria-sort`만 바꿉니다. 정렬·페이지는 앱(서버)이 하고 그 결과를 `rows`로 줍니다. 순서가 바뀐 행은 그대로 미끄러집니다. 끄면(기본) 전처럼 표가 직접 정렬합니다.
+- **열 표시(`columnVisibility`)**: `{ 열 키: false }`인 열을 머리글·행·열 틀·고정 오프셋·셀 탐색에서 뺍니다(정렬은 숨은 열로도 됩니다). `DataTable.ColumnsMenu`(이름 있는 export는 `DataTableColumnsMenu`)는 같은 객체를 고치는 "열 표시" Menu입니다. 열마다 `Menu.CheckboxItem`이 있고, 고른 뒤에도 메뉴가 열려 있습니다. `hideable: false`인 열과 마지막 남은 열은 끌 수 없습니다. 메뉴는 표 밖(툴바)에 놓이므로 상태는 앱이 들고 둘에 같이 줍니다. `trigger`·`label`·`heading`과 Menu props를 받습니다.
+- **열 크기(`resizable`)**: 머리글 끝 가장자리에 손잡이(`role="separator"`, `aria-valuenow`·`aria-valuemin`·`aria-valuemax`)가 생깁니다.
+  - 끌기: 손잡이가 포인터를 따라갑니다.
+  - 키보드: ←/→는 8px, Shift를 누르면 32px, Home/End는 `minWidth`(기본 80)·`maxWidth`(기본 960)입니다. 오른쪽에서 왼쪽 페이지에서는 화살표가 반대로 동작합니다.
+  - 두 번 누르기: 보이는 셀 중 가장 넓은 내용에 맞춥니다. 끌기 중 Esc는 되돌립니다.
+  - 끄는 동안에는 루트의 CSS 변수(`--data-table-w<i>`) 하나만 바뀌어 행이 다시 그려지지 않습니다. 끝날 때(놓을 때, 키를 뗄 때) 한 번 `onColumnSizeChange(sizes, key)`가 불립니다.
+  - `columnSizes`(제어)·`defaultColumnSizes`(비제어)로 줍니다. 제어하는 앱이 값을 받지 않으면 표는 원래 너비로 돌아갑니다.
+  - 고정 열도 조절됩니다(뒤의 고정 열 오프셋이 같은 변수를 더해 따라옵니다). 손잡이 이름은 `"‹열› 열 너비"`이며, 머리글이 글자가 아니면 `label`을 주고, 문구는 `resizeLabel`로 바꿉니다.
+  - 셀 탐색(`keyboardNavigation="cell"`)에서는 손잡이가 머리글 칸 안의 위젯입니다. F2로 들어가고(정렬하지 않는 열은 Enter로도), 화살표로 조절하고, Esc로 나옵니다. 정렬되는 머리글의 Enter는 그대로 정렬입니다.
+
+### 폼 검증: `validate`와 서버 오류
+
+`Field validate`는 브라우저의 제약 검사(required·type·pattern·컨트롤 자체 검사)를 통과한 뒤 도는 동기 함수입니다. 메시지를 돌려주면 컨트롤이 무효가 되고(`setCustomValidity`), 네이티브 오류와 같은 때(blur, 제출) 같은 모양으로 보입니다. 알림으로 읽히고, 상자가 한 번 흔들리고, 제출 때는 첫 칸으로 포커스가 갑니다. 그 뒤에는 입력을 따라 바뀝니다. `(value, values)`의 `value`는 컨트롤이 제출하는 값이고, 여러 값을 내는 컨트롤(TagInput, 여러 개 Combobox)은 `values`에 모두 들어 있습니다.
+
+`Form validationErrors`(또는 다른 폼 요소를 감싸는 `FormValidationContext`)는 `{ 컨트롤 name: 메시지 | 메시지[] }`인 서버 오류입니다. 같은 이름의 컨트롤이 있는 Field에 제출 오류처럼 보이고, 첫 칸으로 포커스가 갑니다. 그 값을 고치면 사라지고, 다시 보낸 뒤 같은 오류가 오면 다시 보입니다. 이름은 Field 안 컨트롤의 `name`에서 찾습니다. 비어 있으면 이름 있는 input을 그리지 않는 컨트롤(TagInput 등)에는 Field `name`을 줍니다.
+
+두 기능 모두 Field가 따로 가진 숨은 input(이름 없음, 제출되지 않음)에 걸리므로, `useFieldControl`을 쓰는 컨트롤(Input·Textarea·NumberInput·Select·Combobox·TagInput·DatePicker·OtpInput 등)은 그대로 됩니다.
+
+React 19 폼 액션(`useActionState`)과는 이렇게 씁니다.
+
+```tsx
+"use client";
+import { useActionState } from "react";
+import { Button, Field, Form, Input, type ValidationErrors } from "@yakihyuk0728/stratum-ui";
+
+type State = { errors?: ValidationErrors; values?: { email: string } };
+
+async function invite(_: State, data: FormData): Promise<State> {
+  const values = { email: String(data.get("email")) };
+  const res = await fetch("/api/invites", { method: "POST", body: data });
+  if (res.status === 422) return { errors: await res.json(), values }; // { email: "이미 초대한 주소입니다." }
+  return {};
+}
+
+export function InviteForm() {
+  const [state, formAction, pending] = useActionState(invite, {});
+  return (
+    <Form action={formAction} validationErrors={state.errors}>
+      <Field label="이메일" required validate={(v) => (v.endsWith("@example.com") ? null : "회사 메일만 초대할 수 있습니다.")}>
+        <Input name="email" type="email" defaultValue={state.values?.email} />
+      </Field>
+      <Button type="submit" loading={pending}>초대 보내기</Button>
+    </Form>
+  );
+}
+```
+
+- `action`으로 넘긴 폼은 액션이 끝나면 React가 비제어 칸을 기본값으로 되돌립니다. 그래서 보낸 값을 상태로 돌려받아 `defaultValue`에 넣습니다.
+- 입력한 그대로 두려면(Combobox·TagInput처럼 자기 상태가 있는 컨트롤) `onSubmit`에서 `e.preventDefault()` 뒤 `startTransition(() => formAction(new FormData(e.currentTarget)))`로 부릅니다. 플레이그라운드 Form 페이지 맨 아래 "서버 검증" 예가 이 방식입니다.
+- 진행 중에는 `pending`으로 Button `loading`을 켭니다. 저장 바가 있는 폼이면 SaveBar `onSave`가 같은 일을 합니다.
+
 ## 토큰
 
 토큰의 원본은 `scripts/tokens.mjs` 하나입니다. `npm run tokens`를 실행하면 다음 파일이 만들어집니다(직접 고치지 않습니다). `npm run build`는 마지막에 `scripts/bundle-css.mjs`로 `src/css/stratum.css`의 `@import`를 모두 펼쳐 `dist/stratum.css`를 만들고 `tokens.css`·`utilities.css`를 `dist`로 복사합니다. 패키지의 CSS export는 모두 `dist`를 가리킵니다.
@@ -275,7 +348,7 @@ npm run size       # Button 하나만 import한 번들과 전체 번들 크기 �
 
 ## 알려진 한계
 
-- RTL 레이아웃, 가상 스크롤, 서버 정렬(DataTable은 늘 받은 행을 직접 정렬합니다)은 아직 없습니다.
+- RTL 레이아웃, 가상 스크롤은 아직 없습니다. DataTable의 열 순서 바꾸기·펼치는 행도 아직 없습니다.
 - 실제 터치 기기와 스크린리더 낭독은 직접 확인하지 않았습니다. 자동 테스트와 axe 검사만 했습니다.
 - WebKit·Firefox는 `overlay` 전환이 없어 React 컴포넌트(Dialog·Popover·Menu)가 퇴장을 대신 붙잡아 보여 줍니다. CSS만 쓰는 경우, `<form method="dialog">`로 닫는 경우, 그 밖의 팝오버 기반 부품(Select 목록 등)은 여전히 바로 사라집니다. 이 엔진에서 닫히는 Popover·Menu는 잠시 top layer 밖에 그려지고, 휴대폰 시트의 배경막은 그림자로 대신합니다.
 - CSS만 쓰는 `<details name>` Accordion은 Chromium에서만 높이가 움직입니다. WebKit·Firefox에서는 바로 열리고 닫힙니다.

@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { reducedMotion } from "../internal/motion.js";
 import { useDocumentLang } from "../internal/platform.js";
@@ -6,6 +6,8 @@ import { useMergedRefs } from "../internal/refs.js";
 import { canAnimate, focusHere, ms, OUT, play } from "./play.js";
 import { aside, CELL, isRtl, pageSize, reveal, stopOf, widgetsOf, WIDGETS } from "./grid.js";
 import { drop, merge, type Item } from "./rows.js";
+import { columnName } from "./columns.js";
+import { DataTableColumnsMenu } from "./ColumnsMenu.js";
 
 export type RowId = string | number;
 export type SortDirection = "ascending" | "descending";
@@ -33,7 +35,25 @@ export interface Column<T> {
    * leading columns with a fixed `width`.
    */
   sticky?: boolean;
+  /** Plain-text name for the column (the columns menu, the resize handle's name); defaults to `header` when that is text. */
+  label?: string;
+  /** Whether the columns menu may hide the column. Default true. */
+  hideable?: boolean;
+  /**
+   * A resize handle on the header's trailing edge (a focusable `role="separator"`): drag it, or use ←/→ (8px, Shift
+   * 32px, mirrored right to left), Home/End for the narrowest and widest; a double-click fits the content.
+   */
+  resizable?: boolean;
+  /** The narrowest a resize makes the column, in px. Default 80. */
+  minWidth?: number;
+  /** The widest a resize makes the column, in px. Default 960. */
+  maxWidth?: number;
 }
+
+/** Which columns show, by key: `false` hides one; a missing key shows it. */
+export type ColumnVisibility = Record<string, boolean>;
+/** Resized column widths in px, by key. */
+export type ColumnSizes = Record<string, number>;
 
 export interface DataTableProps<T> extends Omit<ComponentProps<"div">, "children"> {
   columns: readonly Column<T>[];
@@ -42,6 +62,24 @@ export interface DataTableProps<T> extends Omit<ComponentProps<"div">, "children
   sort?: SortState | null;
   defaultSort?: SortState | null;
   onSortChange?: (sort: SortState) => void;
+  /**
+   * The rows come sorted (by a server, a page at a time): the table shows them in the order given and only reports a
+   * header click through `onSortChange` (and `aria-sort`). Sort the rows yourself and pass them back.
+   */
+  manualSort?: boolean;
+  /** Hides columns: `{ email: false }`. Pair it with `DataTable.ColumnsMenu`, which edits the same object. */
+  columnVisibility?: ColumnVisibility;
+  /** Widths of resized columns (controlled), in px by column key. */
+  columnSizes?: ColumnSizes;
+  /** Initial widths of resized columns (uncontrolled). */
+  defaultColumnSizes?: ColumnSizes;
+  /**
+   * A resize ended (pointer released, a resize key let go, a double-click fit): all the widths, and the column that
+   * changed. A drag itself doesn't render: the width follows the pointer through a CSS variable.
+   */
+  onColumnSizeChange?: (sizes: ColumnSizes, key: string) => void;
+  /** The resize handle's name. Default: "‹열 이름› 열 너비". */
+  resizeLabel?: (name: string) => string;
   /** Collation for sorting text. Default: the page's `<html lang>`, else "ko". */
   locale?: string | string[];
   /** Shows a checkbox column. Implied by `selected`, `defaultSelected` or `onSelectedChange`. */
@@ -77,7 +115,8 @@ export interface DataTableProps<T> extends Omit<ComponentProps<"div">, "children
    *   selects, Enter acts.
    * - `"cell"`: a data grid (WAI-ARIA APG). The table is one Tab stop; arrow keys move between cells (mirrored right to
    *   left), Home/End to the row's ends, Ctrl+Home/End to the grid's first and last cell, PageUp/PageDown by the rows in
-   *   view. Header cells are reached too: Enter or Space sorts, Space on the select-all cell selects all. Space selects
+   *   view. Header cells are reached too: Enter or Space sorts, Space on the select-all cell selects all; F2 (or Enter on
+   *   a header that doesn't sort) enters a resize handle, whose arrows then resize, and Escape leaves it. Space selects
    *   the row (Shift+Space a range from the last one toggled), Shift+↑/↓ extend the selection, Enter acts on the row.
    *   A cell holding a single button, link or checkbox passes focus straight to it; any other widgets in a cell are
    *   entered with Enter or F2 (Tab cycles through them) and left with Escape or F2.
@@ -102,6 +141,22 @@ function compareValues(collator: Intl.Collator, a: unknown, b: unknown) {
 }
 const track = (w: number | string | undefined, sticky?: boolean) =>
   w === undefined ? (sticky ? "160px" : "minmax(120px, 1fr)") : typeof w === "number" ? `${w}px` : w;
+/** The root's variable holding a resized column's width (by its index among the columns shown). */
+const widthVar = (i: number) => `--data-table-w${i}`;
+const MIN_WIDTH = 80, MAX_WIDTH = 960;
+const limits = <T,>(c: Column<T>) => {
+  const min = c.minWidth ?? MIN_WIDTH;
+  return { min, max: Math.max(min, c.maxWidth ?? MAX_WIDTH) };
+};
+const clampWidth = <T,>(c: Column<T>, w: number) => {
+  const { min, max } = limits(c);
+  return Math.round(Math.min(max, Math.max(min, w)));
+};
+/** A resize handle's value, written directly while a drag or a held key runs (React writes the same once it commits). */
+function showWidth(sep: HTMLElement, w: number) {
+  sep.setAttribute("aria-valuenow", String(w));
+  sep.setAttribute("aria-valuetext", `${w}px`);
+}
 const CHECK = "var(--data-table-check)";
 /** Checkbox.tsx's drawn box: the native input lies invisibly over it (selection.css `.choice-input + .check-box`). */
 const CHECK_BOX = (
@@ -120,7 +175,8 @@ const Arrow = () => (
 );
 
 export function DataTable<T>({
-  columns, rows, getRowId, sort: sortProp, defaultSort = null, onSortChange, locale,
+  columns: allColumns, rows, getRowId, sort: sortProp, defaultSort = null, onSortChange, manualSort = false, locale,
+  columnVisibility, columnSizes: sizesProp, defaultColumnSizes, onColumnSizeChange, resizeLabel = (name) => `${name} 열 너비`,
   selectable, selected: selectedProp, defaultSelected, onSelectedChange, onRowAction,
   empty = "표시할 항목이 없습니다.", loading = false, loadingRows = 6, density,
   rowLabel, selectAllLabel = "모두 선택", selectRowLabel = (name) => `${name} 선택`, keyboardNavigation = "row",
@@ -128,6 +184,13 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   const [ownSort, setOwnSort] = useState(defaultSort);
   const sort = sortProp !== undefined ? sortProp : ownSort;
+  // Hidden columns are left out of everything below (tracks, pins, cell navigation); sorting still knows them all.
+  const columns = useMemo(
+    () => (columnVisibility ? allColumns.filter((c) => columnVisibility[c.key] !== false) : allColumns),
+    [allColumns, columnVisibility],
+  );
+  const [ownSizes, setOwnSizes] = useState<ColumnSizes>(() => ({ ...defaultColumnSizes }));
+  const sizes = sizesProp ?? ownSizes;
   const [ownSelected, setOwnSelected] = useState<ReadonlySet<RowId>>(() => new Set(defaultSelected ?? []));
   const selected = selectedProp ?? ownSelected;
   const checks = selectable ?? (selectedProp !== undefined || defaultSelected !== undefined || onSelectedChange !== undefined);
@@ -140,7 +203,8 @@ export function DataTable<T>({
 
   // Keyed on the sorted column's key and comparator, not the columns array: columns written inline are a new array
   // every render, and re-sorting thousands of rows for that would be wasted.
-  const sortCol = sort ? columns.find((c) => c.key === sort.key) : undefined;
+  // manualSort: the rows come in the order to show.
+  const sortCol = sort && !manualSort ? allColumns.find((c) => c.key === sort.key) : undefined;
   const sortedItems = useMemo(() => {
     let out = rows as readonly T[];
     if (sort && sortCol) {
@@ -552,7 +616,9 @@ export function DataTable<T>({
         if (!loading && live.length) toggleAll();
       } else if (ri < 0) sortAt(ci);
     } else if (e.key === "Enter" || e.key === "F2") {
-      const ws = widgetsOf(cell);
+      // A sortable header keeps Enter for sorting: its resize handle is entered with F2.
+      const sorts = ri < 0 && !!columns[ci - (checks ? 1 : 0)]?.sortable;
+      const ws = widgetsOf(cell).filter((w) => !(e.key === "Enter" && sorts && w.matches(".data-table-resizer")));
       if (ws.length) {
         e.preventDefault();
         ws[0].focus();
@@ -584,15 +650,124 @@ export function DataTable<T>({
   });
 
   // Grid tracks and the cumulative leading offsets of the pinned columns (inset-inline-start, so right to left pins right).
+  // A resizable column's track is a variable on the root (`--data-table-w<i>`, falling back to its own track until it
+  // is resized), so a resize writes one property there: no row renders, and the pins after it, which add it up, follow.
   const pinned = columns.some((c) => c.sticky);
-  const tracks = [checks ? CHECK : null, ...columns.map((c) => track(c.width, c.sticky))].filter(Boolean).join(" ");
+  const trackOf = (c: Column<T>, i: number) => (c.resizable ? `var(${widthVar(i)}, ${track(c.width, c.sticky)})` : track(c.width, c.sticky));
+  const tracks = [checks ? CHECK : null, ...columns.map(trackOf)].filter(Boolean).join(" ");
   const offsets: string[] = checks ? [CHECK] : [];
-  const pins = columns.map((c) => {
+  const pins = columns.map((c, i) => {
     if (!c.sticky) return undefined;
     const start = offsets.length ? `calc(${offsets.join(" + ")})` : "0px";
-    offsets.push(track(c.width, true));
+    offsets.push(trackOf(c, i));
     return { "--data-table-pin": start } as CSSProperties;
   });
+  const widthVars: Record<string, string> = {};
+  columns.forEach((c, i) => {
+    if (c.resizable && sizes[c.key] !== undefined) widthVars[widthVar(i)] = `${clampWidth(c, sizes[c.key])}px`;
+  });
+  // The root's width variables match the widths rendered, after every commit: a drag (or a held key) writes them directly,
+  // and a controlled table that kept its old widths must get those back.
+  const writtenVars = useRef<string[]>([]);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    for (const v of writtenVars.current) if (!(v in widthVars)) el.style.removeProperty(v);
+    for (const [v, w] of Object.entries(widthVars)) if (el.style.getPropertyValue(v) !== w) el.style.setProperty(v, w);
+    writtenVars.current = Object.keys(widthVars);
+    // A handle whose column has no width yet (a flexible track) says how wide it is now.
+    for (const sep of head.current?.querySelectorAll<HTMLElement>(".data-table-resizer:not([aria-valuenow])") ?? []) {
+      const w = Math.round(sep.parentElement!.getBoundingClientRect().width);
+      if (w > 0) showWidth(sep, w);
+    }
+  });
+
+  // ---- Column resizing ------------------------------------------------------------------------------------------------
+  // `i` is the column's index among the columns shown. A drag or a held key writes the root's variable and the handle's
+  // aria values; the end of it commits the width (one render).
+  const drag = useRef<{ i: number; key: string; x: number; w0: number; w: number; dir: number; id: number } | null>(null);
+  const pending = useRef<{ key: string; w: number } | null>(null);
+  const headCell = (i: number) => head.current?.children[i + +checks] as HTMLElement | undefined;
+  const setWidth = (i: number, c: Column<T>, w: number, sep: HTMLElement) => {
+    const px = clampWidth(c, w);
+    root.current?.style.setProperty(widthVar(i), `${px}px`);
+    showWidth(sep, px);
+    return px;
+  };
+  const commitWidth = (key: string, w: number) => {
+    const next = { ...sizes, [key]: w };
+    setOwnSizes(next); // also when controlled: the render puts back whatever `columnSizes` says
+    onColumnSizeChange?.(next, key);
+  };
+  const onResizeDown = (e: PointerEvent<HTMLDivElement>, i: number, c: Column<T>) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); // no text selection
+    e.stopPropagation();
+    const sep = e.currentTarget;
+    sep.setPointerCapture?.(e.pointerId);
+    sep.focus({ preventScroll: true });
+    const w0 = headCell(i)?.getBoundingClientRect().width ?? 0;
+    drag.current = { i, key: c.key, x: e.clientX, w0, w: w0, dir: isRtl(root.current) ? -1 : 1, id: e.pointerId };
+    root.current?.setAttribute("data-resizing", "");
+  };
+  const onResizeMove = (e: PointerEvent<HTMLDivElement>, c: Column<T>) => {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.id) return;
+    d.w = setWidth(d.i, c, d.w0 + (e.clientX - d.x) * d.dir, e.currentTarget);
+  };
+  const endDrag = (cancel = false) => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    root.current?.removeAttribute("data-resizing");
+    if (cancel || Math.abs(d.w - d.w0) < 0.5) {
+      // Put back what was rendered: the committed width, or the column's own track.
+      const was = widthVars[widthVar(d.i)];
+      if (was) root.current?.style.setProperty(widthVar(d.i), was);
+      else root.current?.style.removeProperty(widthVar(d.i));
+      const sep = headCell(d.i)?.querySelector<HTMLElement>(".data-table-resizer");
+      if (sep) showWidth(sep, Math.round(headCell(d.i)!.getBoundingClientRect().width));
+      return;
+    }
+    commitWidth(d.key, Math.round(d.w));
+  };
+  const commitKey = () => {
+    const p = pending.current;
+    pending.current = null;
+    if (p) commitWidth(p.key, p.w);
+  };
+  const onResizeKey = (e: KeyboardEvent<HTMLDivElement>, i: number, c: Column<T>) => {
+    if (e.key === "Escape" && drag.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.currentTarget.releasePointerCapture?.(drag.current.id);
+      return endDrag(true);
+    }
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    // An arrow moves the edge that way: → widens in a left-to-right table, ← in a right-to-left one.
+    const grow = isRtl(root.current) ? "ArrowLeft" : "ArrowRight", shrink = grow === "ArrowRight" ? "ArrowLeft" : "ArrowRight";
+    const step = e.shiftKey ? 32 : 8;
+    const now = pending.current?.key === c.key ? pending.current.w
+      : sizes[c.key] !== undefined ? clampWidth(c, sizes[c.key])
+      : Math.round(headCell(i)?.getBoundingClientRect().width ?? 0);
+    const to = e.key === grow ? now + step : e.key === shrink ? now - step : e.key === "Home" ? -Infinity : e.key === "End" ? Infinity : null;
+    if (to === null) return;
+    e.preventDefault();
+    pending.current = { key: c.key, w: setWidth(i, c, to, e.currentTarget) };
+  };
+  /** Double-click: as wide as the column's widest cell (header and rows shown), within its limits. */
+  const fit = (i: number, c: Column<T>, sep: HTMLElement) => {
+    const el = root.current;
+    if (!el) return;
+    // Each row is its own grid, so a max-content track sizes the column to that row's cell: measure them all at once.
+    el.style.setProperty(widthVar(i), "max-content");
+    let w = 0;
+    for (const row of [head.current, ...els.current.values()]) {
+      const cell = row?.children[i + +checks];
+      if (cell) w = Math.max(w, cell.getBoundingClientRect().width);
+    }
+    commitWidth(c.key, setWidth(i, c, Math.ceil(w), sep));
+  };
   const lastPinned = columns.findLastIndex((c) => c.sticky);
   const cellClass = (c: Column<T>, i: number) =>
     cx("data-table-cell", c.align === "end" && "data-table-end", c.align === "center" && "data-table-center", c.sticky && "data-table-sticky", i === lastPinned && "data-table-edge");
@@ -640,7 +815,7 @@ export function DataTable<T>({
       role={scrollStop && (ariaLabel || ariaLabelledby) ? "group" : undefined}
       aria-label={scrollStop ? ariaLabel : undefined}
       aria-labelledby={scrollStop ? ariaLabelledby : undefined}
-      style={{ ...style, "--data-table-cols": tracks } as CSSProperties}
+      style={{ ...style, ...widthVars, "--data-table-cols": tracks } as CSSProperties}
       onScroll={(e) => {
         const el = e.currentTarget;
         el.toggleAttribute("data-scrolled-x", el.scrollLeft !== 0); // negative right to left
@@ -689,6 +864,40 @@ export function DataTable<T>({
               ) : (
                 <span className="data-table-text">{c.header}</span>
               )}
+              {c.resizable && (() => {
+                const { min, max } = limits(c);
+                const w = sizes[c.key] !== undefined ? clampWidth(c, sizes[c.key]) : typeof c.width === "number" ? c.width : undefined;
+                const resizeKey = (k: string) => k === "ArrowLeft" || k === "ArrowRight" || k === "Home" || k === "End";
+                return (
+                  <div
+                    className="data-table-resizer"
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label={resizeLabel(columnName(c))}
+                    aria-valuenow={w}
+                    aria-valuetext={w === undefined ? undefined : `${w}px`}
+                    aria-valuemin={min}
+                    aria-valuemax={max}
+                    tabIndex={nav ? -1 : 0}
+                    onPointerDown={(e) => onResizeDown(e, i, c)}
+                    onPointerMove={(e) => onResizeMove(e, c)}
+                    onPointerUp={() => endDrag()}
+                    onPointerCancel={() => endDrag(true)}
+                    onLostPointerCapture={() => endDrag()}
+                    onClick={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => fit(i, c, e.currentTarget)}
+                    onKeyDown={(e) => onResizeKey(e, i, c)}
+                    // A flexible column's width moves with the table's: say the current one when it is reached.
+                    onFocus={(e) => {
+                      const now = w === undefined && headCell(i)?.getBoundingClientRect().width;
+                      if (now) showWidth(e.currentTarget, Math.round(now));
+                    }}
+                    // Held keys repeat: the run ends when the key comes up (or focus leaves mid-press).
+                    onKeyUp={(e) => resizeKey(e.key) && commitKey()}
+                    onBlur={commitKey}
+                  />
+                );
+              })()}
             </div>
           ))}
         </div>
@@ -785,3 +994,5 @@ export function DataTable<T>({
     </div>
   );
 }
+
+DataTable.ColumnsMenu = DataTableColumnsMenu;

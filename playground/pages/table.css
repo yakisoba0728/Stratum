@@ -16,3 +16,6 @@
 
 /* Cell navigation demo: the heading takes the toolbar's spare room on its trailing side, in either direction. */
 .pg-table-grow { margin-inline-end: auto; }
+
+/* Invoices demo: the footer holds the pages, the request and a status line; on a phone they wrap. */
+.pg-table-wrap { flex-wrap: wrap; row-gap: 4px; padding-block: 8px; }

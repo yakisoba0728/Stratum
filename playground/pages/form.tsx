@@ -1,7 +1,10 @@
-import { useRef, useState, type ReactNode } from "react";
+import { startTransition, useActionState, useRef, useState, type ReactNode } from "react";
 import { Button } from "../../src/react/button";
 import { Checkbox } from "../../src/react/selection";
-import { Field, Fieldset, FormSection, Input, NumberInput, PasswordInput, SaveBar, SearchInput, Select, Textarea, useFormDirty } from "../../src/react/form";
+import { Field, Fieldset, Form, FormSection, Input, NumberInput, PasswordInput, SaveBar, SearchInput, Select, Textarea, useFormDirty, type ValidationErrors } from "../../src/react/form";
+import { Combobox } from "../../src/react/combobox";
+import { TagInput } from "../../src/react/taginput";
+import { DatePicker } from "../../src/react/datepicker";
 import "./form.css";
 
 export const title = "Form";
@@ -178,7 +181,89 @@ export default function FormPage() {
           </FormSection>
         </div>
       </section>
+
+      <ServerValidation />
     </div>
+  );
+}
+
+// ---- 서버 검증 (Form validationErrors + Field validate + useActionState) ------------------------------------------------
+type InviteState = { errors?: ValidationErrors; done?: string; tries: number };
+const teams = [
+  { value: "design", label: "디자인" },
+  { value: "pay", label: "결제" },
+  { value: "growth", label: "성장" },
+];
+const TAKEN = ["haneul@example.com", "doyun@example.com"];
+/** A stand-in for a server action: it answers after a moment, with errors by field name or a done message. */
+async function invite(prev: InviteState, data: FormData): Promise<InviteState> {
+  await new Promise((r) => setTimeout(r, 700));
+  const errors: ValidationErrors = {};
+  const email = String(data.get("email"));
+  if (TAKEN.includes(email)) errors.email = "이미 초대한 주소입니다.";
+  if (data.get("team") === "pay") errors.team = "결제 팀은 자리가 가득 찼습니다.";
+  if (Number(data.get("seats")) > 5) errors.seats = ["남은 좌석은 5개입니다.", "관리자에게 좌석을 더 요청하세요."];
+  const tries = prev.tries + 1;
+  return Object.keys(errors).length ? { errors, tries } : { done: `${email} 님을 초대했습니다.`, tries };
+}
+const weekend = (iso: string) => {
+  const d = new Date(`${iso}T00:00:00`);
+  return d.getDay() === 0 || d.getDay() === 6;
+};
+
+/**
+ * A form that a "server" checks: the answer's errors land in the matching Fields (the first focused), each clears once
+ * its value changes. Each Field also has its own `validate`, run after the browser's checks with the same timing.
+ */
+function ServerValidation() {
+  const [state, action, pending] = useActionState(invite, { tries: 0 });
+  const bad = state.errors ? Object.keys(state.errors).length : 0;
+  return (
+    <section className="grid gap-3" aria-labelledby="server-h">
+      <h2 id="server-h" className="text-title font-semibold">서버 검증 (useActionState)</h2>
+      <p className="text-sm text-text-hint" style={{ maxWidth: 680 }}>
+        보내면 0.7초 뒤 서버가 칸별 오류를 돌려줍니다(이미 초대한 주소, 가득 찬 팀, 남은 좌석). 오류는 그 칸 아래에 뜨고 첫 칸으로 포커스가 가며, 값을 고치면 사라집니다.
+        회사 메일만, 라벨 3개까지, 주말 시작 불가는 각 Field의 <code>validate</code>가 보내기 전에 막습니다.
+      </p>
+      <Form
+        aria-labelledby="server-h"
+        className="grid gap-5 rounded-lg bg-surface p-5 ring"
+        validationErrors={state.errors}
+        // Keeps what was typed (an `action` prop would reset uncontrolled fields after each answer).
+        onSubmit={(e) => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          startTransition(() => action(data));
+        }}
+        data-testid="invite"
+      >
+        <div className="form-row">
+          <Field label="이메일" required validate={(v) => (v.endsWith("@example.com") ? null : "회사 메일(@example.com)만 초대할 수 있습니다.")}>
+            <Input name="email" type="email" defaultValue="haneul@example.com" autoComplete="off" data-testid="invite-email" />
+          </Field>
+          <Field label="팀">
+            <Combobox name="team" options={teams} defaultValue="pay" data-testid="invite-team" />
+          </Field>
+        </div>
+        <div className="form-row">
+          <Field label="라벨" name="labels" description="3개까지 붙일 수 있습니다." validate={(_, all) => (all.length > 3 ? `라벨이 ${all.length - 3}개 많습니다.` : null)}>
+            <TagInput name="labels" defaultValue={["디자인", "온보딩"]} data-testid="invite-labels" />
+          </Field>
+          <Field label="시작일" validate={(v) => (v && weekend(v) ? "주말에는 시작할 수 없습니다." : null)}>
+            <DatePicker name="start" defaultValue="2026-12-07" data-testid="invite-start" />
+          </Field>
+          <Field label="좌석">
+            <NumberInput name="seats" min={1} max={20} defaultValue={8} suffix="석" data-testid="invite-seats" />
+          </Field>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" loading={pending} data-testid="invite-send">초대 보내기</Button>
+          <p className="text-sm text-text-hint" role="status" data-testid="invite-status">
+            {pending ? "서버가 확인하는 중…" : state.done ?? (bad ? `${state.tries}번째 답: 고칠 칸이 ${bad}개 있습니다.` : "")}
+          </p>
+        </div>
+      </Form>
+    </section>
   );
 }
 

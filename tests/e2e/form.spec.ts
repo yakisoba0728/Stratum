@@ -531,3 +531,81 @@ test("FormSection stacks by its own width: a narrow section on a wide screen put
   expect(wide.headW).toBeLessThan(222);
   expect(wide.bodyLeft).toBeCloseTo(wide.headLeft + wide.headW + 40, 0);
 });
+
+// ---- Server validation: Form validationErrors, Field validate, useActionState (the last section) ---------------------
+/** The error row under a control's Field: its text and whether it is open. */
+const fieldError = (page: Page, id: string) =>
+  page.getByTestId(id).evaluate((el) => {
+    const f = el.closest(".field")!, row = f.querySelector(".field-error")!;
+    return { text: row.textContent ?? "", open: row.closest(".field-reveal")!.hasAttribute("data-open"), invalid: el.getAttribute("aria-invalid") === "true" };
+  });
+const invite = async (page: Page) => {
+  await page.getByTestId("invite").scrollIntoViewIfNeeded();
+  await page.getByTestId("invite-send").click();
+};
+
+test("server errors land in their Fields: announced, the first focused; each clears once its value changes; a new send shows them again", async ({ page }) => {
+  await invite(page);
+  await expect(page.getByTestId("invite-status")).toHaveText("서버가 확인하는 중…");
+  await expect(page.getByTestId("invite-status")).toHaveText("1번째 답: 고칠 칸이 3개 있습니다.");
+  await expect.poll(() => fieldError(page, "invite-email")).toEqual({ text: "이미 초대한 주소입니다.", open: true, invalid: true });
+  expect(await fieldError(page, "invite-team")).toEqual({ text: "결제 팀은 자리가 가득 찼습니다.", open: true, invalid: true });
+  expect(await fieldError(page, "invite-seats")).toEqual({ text: "남은 좌석은 5개입니다. 관리자에게 좌석을 더 요청하세요.", open: true, invalid: true });
+  expect((await fieldError(page, "invite-labels")).open).toBe(false);
+  await expect(page.getByTestId("invite-email")).toBeFocused();
+  // An error is an alert when it arrives (not a quiet row).
+  expect(await page.getByTestId("invite-email").evaluate((el) => el.closest(".field")!.querySelector(".field-error")!.getAttribute("role"))).toBe("alert");
+  // Changing the value dismisses the server's word for it; the others stay.
+  await page.getByTestId("invite-email").fill("minji@example.com");
+  await expect.poll(async () => (await fieldError(page, "invite-email")).invalid).toBe(false);
+  expect((await fieldError(page, "invite-team")).invalid).toBe(true);
+  await page.getByTestId("invite-seats").fill("3");
+  await page.getByTestId("invite-seats").blur();
+  await expect.poll(async () => (await fieldError(page, "invite-seats")).invalid).toBe(false);
+  // The same error again after another send shows again and takes focus (the team is still full).
+  await page.getByTestId("invite-send").click();
+  await expect(page.getByTestId("invite-status")).toHaveText("2번째 답: 고칠 칸이 1개 있습니다.");
+  await expect(page.getByTestId("invite-team")).toBeFocused();
+  expect((await fieldError(page, "invite-team")).open).toBe(true);
+});
+
+test("Field validate: runs after the browser's checks, shows on blur and follows the typing; blocks the send before the server", async ({ page }) => {
+  await page.getByTestId("invite").scrollIntoViewIfNeeded();
+  const email = page.getByTestId("invite-email");
+  await email.fill("minji@gmail.com");
+  expect((await fieldError(page, "invite-email")).open).toBe(false); // not while typing a first time
+  await email.blur();
+  await expect.poll(() => fieldError(page, "invite-email")).toEqual({ text: "회사 메일(@example.com)만 초대할 수 있습니다.", open: true, invalid: true });
+  // The browser's own message comes first: a malformed address is "type" before it is "company".
+  await email.fill("minji@");
+  await expect.poll(async () => (await fieldError(page, "invite-email")).text).not.toContain("회사 메일");
+  await email.fill("minji@example.com");
+  await expect.poll(async () => (await fieldError(page, "invite-email")).invalid).toBe(false);
+  // Controls that only use the Field context get it too: a fourth label, a Saturday.
+  const labels = page.getByTestId("invite-labels");
+  await labels.fill("결제");
+  await labels.press("Enter");
+  await labels.fill("긴급");
+  await labels.press("Enter");
+  await page.getByTestId("invite-start").fill("2026-12-05");
+  await page.getByTestId("invite-start").blur();
+  await expect.poll(async () => (await fieldError(page, "invite-labels")).text).toBe("라벨이 1개 많습니다.");
+  await expect.poll(async () => (await fieldError(page, "invite-start")).text).toBe("주말에는 시작할 수 없습니다.");
+  // A send is refused here: the first bad Field takes focus and nothing reaches the server.
+  await page.getByTestId("invite-send").click();
+  await expect(labels).toBeFocused();
+  await expect(page.getByTestId("invite-status")).toHaveText("");
+});
+
+test("no axe violations: the server form at rest and with its errors showing @chromium", async ({ page }) => {
+  const check = async () => {
+    const r = await new AxeBuilder({ page }).include("[data-testid=invite]").analyze();
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+  };
+  await page.getByTestId("invite").scrollIntoViewIfNeeded();
+  await check();
+  await page.getByTestId("invite-send").click();
+  await expect(page.getByTestId("invite-status")).toHaveText("1번째 답: 고칠 칸이 3개 있습니다.");
+  await settled(page);
+  await check();
+});

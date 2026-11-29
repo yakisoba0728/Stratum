@@ -614,3 +614,233 @@ test("cell navigation with a row Menu: its button is the cell's stop; Escape clo
     return { col: [...row.children].indexOf(cell), title: row.children[0].textContent };
   })).toEqual({ col: 2, title: "3분기 예산안" });
 });
+
+// ---- Server sorting, the columns menu and column resizing (the 청구서 demo) ------------------------------------------
+const INV = "[data-testid=invoices-table]";
+const handle = (page: Page, name: string) => page.locator(`${INV} [role=separator][aria-label="${name} 열 너비"]`);
+/** The width of a handle's column in every row, the header first. */
+const columnWidths = (page: Page, name: string) =>
+  handle(page, name).evaluate((sep) => {
+    const head = sep.parentElement!, i = [...head.parentElement!.children].indexOf(head);
+    const rows = [head.parentElement!, ...head.closest(".data-table-grid")!.querySelectorAll(".data-table-row")];
+    return rows.map((r) => r.children[i].getBoundingClientRect().width);
+  });
+const amounts = (page: Page) =>
+  page.locator(`${INV} .data-table-row`).evaluateAll((rows) => rows.map((r) => Number(r.querySelector(".data-table-end")!.textContent!.replace(/[^\d]/g, ""))));
+const showInvoices = async (page: Page) => {
+  await page.getByTestId("invoices").scrollIntoViewIfNeeded();
+  await expect(page.locator(`${INV} .data-table-row`)).toHaveCount(8);
+};
+const MENU_BUTTON = "[data-testid=invoices] .data-table-toolbar [aria-haspopup=menu]";
+
+test("manual sort: a header click asks the 'server', and each page shows its rows in the order they came", async ({ page }) => {
+  await showInvoices(page);
+  await page.locator(`${INV} .data-table-sort`, { hasText: "금액" }).click();
+  await expect(page.getByTestId("invoices-asked")).toHaveText("서버 요청: 금액 오름차순 · 1/4쪽");
+  await expect(page.locator(`${INV} [role=columnheader][aria-sort=ascending]`)).toHaveText("금액");
+  await settled(page);
+  const first = await amounts(page);
+  expect(first).toEqual([...first].sort((a, b) => a - b));
+  // Sorted across every page, not within this one: the next page carries on where this one stopped.
+  await page.getByTestId("invoices-pages").locator("button", { hasText: /^2$/ }).click();
+  await expect(page.getByTestId("invoices-asked")).toHaveText("서버 요청: 금액 오름차순 · 2/4쪽");
+  await settled(page);
+  const second = await amounts(page);
+  expect(Math.min(...second)).toBeGreaterThanOrEqual(Math.max(...first));
+  // Descending comes back from the server largest first, and the table shows it as it came.
+  await page.locator(`${INV} .data-table-sort`, { hasText: "금액" }).click();
+  await expect(page.getByTestId("invoices-asked")).toHaveText("서버 요청: 금액 내림차순 · 1/4쪽");
+  await settled(page);
+  const down = await amounts(page);
+  expect(down).toEqual([...down].sort((a, b) => b - a));
+  expect(Math.min(...down)).toBeGreaterThanOrEqual(Math.max(...second));
+});
+
+test("columns menu: a checkbox row per column; toggling shows and hides columns and keeps the menu open", async ({ page }) => {
+  await showInvoices(page);
+  const headers = () => page.locator(`${INV} [role=columnheader]`).allTextContents();
+  expect(await headers()).toEqual(["청구 번호", "고객", "금액", "상태", "청구일"]);
+  const trigger = page.locator(MENU_BUTTON);
+  await trigger.click();
+  const menu = page.getByTestId("invoices-columns-menu");
+  await expect(menu).toBeVisible();
+  const row = (name: string) => menu.locator("[role=menuitemcheckbox]", { hasText: name });
+  await expect(row("요금제")).toHaveAttribute("aria-checked", "false");
+  await expect(row("청구 번호")).toBeDisabled(); // hideable: false
+  await row("요금제").click();
+  await expect(row("요금제")).toHaveAttribute("aria-checked", "true");
+  expect(await headers()).toEqual(["청구 번호", "고객", "요금제", "금액", "상태", "청구일"]);
+  await row("상태").click();
+  expect(await headers()).toEqual(["청구 번호", "고객", "요금제", "금액", "청구일"]);
+  await expect(menu).toBeVisible();
+  // Every row follows the header: the same cells, at the same left edges.
+  const lefts = await page.locator(`${INV} .data-table-head, ${INV} .data-table-row`).evaluateAll((rows) =>
+    rows.map((r) => [...r.children].map((c) => Math.round(c.getBoundingClientRect().left)).join(",")));
+  expect(new Set(lefts).size).toBe(1);
+  // Escape closes it back to its button.
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test("resizing by pointer: the edge follows the pointer, every row keeps the width, one commit at the end, limits hold @cross", async ({ page }) => {
+  await showInvoices(page);
+  const sep = handle(page, "고객");
+  const [w0] = await columnWidths(page, "고객");
+  const b = (await sep.boundingBox())!;
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let dx = 10; dx <= 60; dx += 10) await page.mouse.move(x + dx, y);
+  // Mid-drag: the table is marked, the width followed, every row's cell matches the header, nothing committed yet.
+  await expect(page.locator(INV)).toHaveAttribute("data-resizing", "");
+  const mid = await columnWidths(page, "고객");
+  expect(Math.abs(mid[0] - (w0 + 60))).toBeLessThan(1.5);
+  for (const w of mid) expect(Math.abs(w - mid[0])).toBeLessThan(0.5);
+  expect(Number(await sep.getAttribute("aria-valuenow"))).toBe(Math.round(mid[0]));
+  await expect(page.getByTestId("invoices-status")).toHaveText("");
+  // The handle stays under the pointer.
+  const nb = (await sep.boundingBox())!;
+  expect(Math.abs(nb.x + nb.width / 2 - (x + 60))).toBeLessThan(2);
+  await page.mouse.up();
+  await expect(page.locator(INV)).not.toHaveAttribute("data-resizing");
+  const done = Math.round(mid[0]);
+  await expect(page.getByTestId("invoices-status")).toHaveText(`고객 열을 ${done}px로 맞췄습니다.`);
+  await expect(sep).toHaveAttribute("aria-valuenow", String(done));
+  // Far to the left: it stops at the column's minWidth (120).
+  const c = (await sep.boundingBox())!;
+  await page.mouse.move(c.x + c.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(Math.max(1, c.x - 400), y, { steps: 4 });
+  await page.mouse.up();
+  await expect(sep).toHaveAttribute("aria-valuenow", "120");
+  expect(Math.abs((await columnWidths(page, "고객"))[0] - 120)).toBeLessThan(0.5);
+  // A double-click fits the widest cell (the longest name); 너비 되돌리기 puts the flexible track back.
+  await sep.dblclick();
+  const widest = await page.locator(`${INV} .data-table-row`).evaluateAll((rows) => Math.max(...rows.map((r) => {
+    const cell = r.children[1] as HTMLElement, text = cell.querySelector(".data-table-text") as HTMLElement, cs = getComputedStyle(cell);
+    return text.scrollWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  })));
+  await expect.poll(async () => Math.abs((await columnWidths(page, "고객"))[0] - widest)).toBeLessThan(2);
+  await page.getByTestId("invoices-reset").click();
+  await expect.poll(async () => Math.round((await columnWidths(page, "고객"))[0])).toBe(Math.round(w0));
+});
+
+test("resizing by keyboard: Tab reaches the handle; ←/→ by 8px, Shift by 32px, Home/End to the limits; it shows the accent line", async ({ page }) => {
+  await showInvoices(page);
+  const sep = handle(page, "금액");
+  await page.locator(`${INV} .data-table-sort`, { hasText: "금액" }).focus();
+  await page.keyboard.press("Tab"); // after the sort button, its handle
+  await expect(sep).toBeFocused();
+  await settled(page);
+  expect(await sep.evaluate((el) => getComputedStyle(el, "::after").opacity)).toBe("1");
+  const width = async () => Math.round((await columnWidths(page, "금액"))[0]);
+  expect(await width()).toBe(128);
+  await page.keyboard.press("ArrowRight");
+  expect(await width()).toBe(136);
+  await page.keyboard.press("Shift+ArrowRight");
+  expect(await width()).toBe(168);
+  await page.keyboard.press("ArrowLeft");
+  expect(await width()).toBe(160);
+  await expect(page.getByTestId("invoices-status")).toHaveText("금액 열을 160px로 맞췄습니다.");
+  await page.keyboard.press("Home");
+  expect(await width()).toBe(96);
+  await expect(sep).toHaveAttribute("aria-valuenow", "96");
+  await page.keyboard.press("End");
+  expect(await width()).toBe(960);
+  await expect(sep).toHaveAttribute("aria-valuetext", "960px");
+  for (const w of await columnWidths(page, "금액")) expect(Math.abs(w - 960)).toBeLessThan(0.5);
+});
+
+test("resizing a pinned column: the pin keeps its place while scrolling sideways, and the columns after it follow", async ({ page }) => {
+  await showInvoices(page);
+  await handle(page, "청구 번호").focus();
+  await page.keyboard.press("End"); // 240px, its maxWidth
+  await handle(page, "고객").focus();
+  await page.keyboard.press("End"); // wide enough to scroll sideways
+  const boxes = () => page.locator(INV).evaluate((root) => {
+    const s = root.getBoundingClientRect();
+    const row = root.querySelector(".data-table-row")!, head = root.querySelector(".data-table-head")!;
+    const r = (el: Element) => el.getBoundingClientRect();
+    return { left: s.left + root.clientLeft, pin: r(row.children[0]), headPin: r(head.children[0]), next: r(row.children[1]), scrolled: root.scrollLeft };
+  });
+  let b = await boxes();
+  expect(Math.round(b.pin.width)).toBe(240);
+  expect(Math.abs(b.next.left - b.pin.right)).toBeLessThan(0.5);
+  await page.locator(INV).evaluate((el) => el.scrollBy({ left: 160 }));
+  await settled(page);
+  b = await boxes();
+  expect(b.scrolled).toBe(160);
+  // The pinned cells stay at the scroller's leading edge (body and header); the rest slides under them.
+  expect(Math.abs(b.pin.left - b.left)).toBeLessThan(0.5);
+  expect(Math.abs(b.headPin.left - b.left)).toBeLessThan(0.5);
+  expect(Math.abs(b.next.left - (b.left + 240 - 160))).toBeLessThan(0.5);
+});
+
+test("resizing right to left: the handle is on the cell's left edge; dragging left and ← widen", async ({ page }) => {
+  await showInvoices(page);
+  await page.getByTestId("invoices-rtl").click();
+  const sep = handle(page, "고객");
+  const geo = await sep.evaluate((el) => ({ sep: el.getBoundingClientRect().left, cell: el.parentElement!.getBoundingClientRect().left }));
+  expect(Math.abs(geo.sep - geo.cell)).toBeLessThan(1);
+  const [w0] = await columnWidths(page, "고객");
+  const b = (await sep.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 - 40, b.y + b.height / 2, { steps: 4 });
+  await page.mouse.up();
+  const [w1] = await columnWidths(page, "고객");
+  expect(Math.abs(w1 - (w0 + 40))).toBeLessThan(1.5);
+  await sep.focus();
+  await page.keyboard.press("ArrowLeft");
+  expect(Math.round((await columnWidths(page, "고객"))[0])).toBe(Math.round(w1) + 8);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  expect(Math.round((await columnWidths(page, "고객"))[0])).toBe(Math.round(w1) - 8);
+});
+
+test("resizing in cell navigation: Enter on a sortable header sorts, F2 enters its handle, arrows resize, Escape goes back", async ({ page }) => {
+  await showInvoices(page);
+  await page.getByTestId("invoices-cells").click();
+  const grid = page.locator(`${INV} [role=grid]`);
+  await grid.locator("[tabindex='0']").focus(); // the first row's first cell
+  await page.keyboard.press("ArrowUp"); // the header: 청구 번호
+  await page.keyboard.press("ArrowRight"); // 고객
+  const head = page.locator(`${INV} [role=columnheader]`, { hasText: "고객" });
+  await expect(head).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("invoices-asked")).toHaveText("서버 요청: 고객 오름차순 · 1/4쪽");
+  await expect(head).toBeFocused();
+  const sep = handle(page, "고객");
+  await page.keyboard.press("F2");
+  await expect(sep).toBeFocused();
+  const [w0] = await columnWidths(page, "고객");
+  await page.keyboard.press("ArrowRight");
+  await expect(sep).toBeFocused(); // the arrow resized; focus stayed
+  expect(Math.round((await columnWidths(page, "고객"))[0])).toBe(Math.round(w0) + 8);
+  await page.keyboard.press("Escape");
+  await expect(head).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(`${INV} [role=columnheader]`, { hasText: "금액" })).toBeFocused();
+  expect(await grid.locator("[tabindex='0']").count()).toBe(1); // still one Tab stop
+});
+
+test("no axe violations: resizable headers, a focused handle, the columns menu open, right to left @chromium", async ({ page }) => {
+  const check = async () => {
+    const r = await new AxeBuilder({ page }).include("[data-testid=invoices]").analyze();
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+  };
+  await showInvoices(page);
+  await check();
+  await page.locator(`${INV} .data-table-resizer`).first().focus();
+  await page.keyboard.press("ArrowRight");
+  await check();
+  await page.locator(MENU_BUTTON).click();
+  await settled(page);
+  await check();
+  await page.keyboard.press("Escape");
+  await page.getByTestId("invoices-rtl").click();
+  await page.getByTestId("invoices-cells").click();
+  await settled(page);
+  await check();
+});

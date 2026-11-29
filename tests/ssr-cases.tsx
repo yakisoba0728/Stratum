@@ -427,3 +427,28 @@ Object.assign(cases, {
   PricingTable: pricing, PricingPlan: pricing,
   Testimonial: testimonials,
 } satisfies Record<string, ReactElement[]>);
+
+// DataTable phase 1 (manual sort, column visibility and its menu, resizing) and the Form validation API (by S.*).
+const resizable = [
+  { key: "name", header: "이름", sticky: true, width: 140, resizable: true, minWidth: 100 },
+  { key: "owner", header: "담당", sortable: true, resizable: true, hideable: false },
+];
+const columnsMenu = [false, true].map((open) => (
+  <S.DataTableColumnsMenu columns={resizable} columnVisibility={{ name: false }} onColumnVisibilityChange={() => {}} defaultOpen={open} heading="표시할 열" />
+));
+const invite = (
+  <S.Form validationErrors={{ email: "이미 초대한 주소입니다.", team: ["자리가 없습니다."] }} action={() => {}}>
+    <Field label="이메일" validate={(v) => !v.endsWith("@example.com") && "회사 메일만 됩니다."}><Input name="email" defaultValue="a@b.c" /></Field>
+    <Field label="팀" name="team"><TagInput name="team" /></Field>
+  </S.Form>
+);
+cases.DataTable.push(
+  <DataTable aria-label="결제" columns={resizable} rows={rows} getRowId={(r) => r.id} manualSort sort={{ key: "owner", direction: "descending" }} columnVisibility={{ owner: true }} defaultColumnSizes={{ owner: 180 }} keyboardNavigation="cell" />,
+  <DataTable aria-label="결제" columns={resizable} rows={rows} getRowId={(r) => r.id} columnSizes={{ name: 90 }} columnVisibility={{ name: false }} />,
+);
+cases.Field.push(<Field label="별칭" validate={() => null}><Input /></Field>);
+Object.assign(cases, {
+  DataTableColumnsMenu: columnsMenu,
+  Form: [invite, <S.Form />],
+  FormValidationContext: [<S.FormValidationContext value={{ code: "만료된 코드입니다." }}><Field label="코드"><Input name="code" /></Field></S.FormValidationContext>],
+} satisfies Record<string, ReactElement[]>);

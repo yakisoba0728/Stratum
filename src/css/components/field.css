@@ -56,6 +56,8 @@ textarea.field-control { height: auto; min-height: calc(var(--text-base--line-he
 .field-reveal[data-tone="warning"] p { color: var(--color-warning); }
 .field-reveal p.field-swap { animation: st-rise-in var(--dur) var(--ease-out); }
 :root[data-motion="reduce"] .field-reveal { transition-property: opacity; }
+/* The Field's validity carrier (validate, validationErrors): an unnamed input nobody sees or reaches. */
+.field-validity { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; clip-path: inset(50%); }
 
 /* Composite box: adornments, the bare input and small buttons share one control box. */
 .field-box { display: flex; align-items: center; gap: 8px; overflow: hidden; cursor: text; }
