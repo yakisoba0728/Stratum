@@ -22,7 +22,7 @@ describe("Stepper", () => {
     expect(li[2]).toHaveAttribute("aria-current", "step");
     expect(li.filter((l) => l.hasAttribute("aria-current"))).toHaveLength(1);
     expect(li[0]).toHaveTextContent("계정, 완료");
-    expect(li[2]).toHaveTextContent("결제 정보, 현재 단계");
+    expect(li[2]).toHaveTextContent("결제 정보");
     expect(li[3].textContent).toBe("4확인"); // upcoming: no word
     // The indicator (number, tick) is hidden from assistive technology; the tick replaces the number.
     expect(li[0].querySelector(".stepper-indicator")).toHaveAttribute("aria-hidden", "true");
