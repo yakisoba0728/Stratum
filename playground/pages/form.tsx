@@ -196,13 +196,14 @@ const teams = [
   { value: "growth", label: "성장" },
 ];
 const TAKEN = ["haneul@example.com", "doyun@example.com"];
+const FULL = ["pay", "growth"];
 /** A stand-in for a server action: it answers after a moment, with errors by field name or a done message. */
 async function invite(prev: InviteState, data: FormData): Promise<InviteState> {
   await new Promise((r) => setTimeout(r, 700));
   const errors: ValidationErrors = {};
   const email = String(data.get("email"));
   if (TAKEN.includes(email)) errors.email = "이미 초대한 주소입니다.";
-  if (data.get("team") === "pay") errors.team = "결제 팀은 자리가 가득 찼습니다.";
+  if (FULL.includes(String(data.get("team")))) errors.team = "이 팀은 자리가 가득 찼습니다.";
   if (Number(data.get("seats")) > 5) errors.seats = ["남은 좌석은 5개입니다.", "관리자에게 좌석을 더 요청하세요."];
   const tries = prev.tries + 1;
   return Object.keys(errors).length ? { errors, tries } : { done: `${email} 님을 초대했습니다.`, tries };
@@ -223,7 +224,7 @@ function ServerValidation() {
     <section className="grid gap-3" aria-labelledby="server-h">
       <h2 id="server-h" className="text-title font-semibold">서버 검증 (useActionState)</h2>
       <p className="text-sm text-text-hint" style={{ maxWidth: 680 }}>
-        보내면 0.7초 뒤 서버가 칸별 오류를 돌려줍니다(이미 초대한 주소, 가득 찬 팀, 남은 좌석). 오류는 그 칸 아래에 뜨고 첫 칸으로 포커스가 가며, 값을 고치면 사라집니다.
+        보내면 0.7초 뒤 서버가 칸별 오류를 돌려줍니다(이미 초대한 주소, 가득 찬 팀, 남은 좌석). 오류는 그 칸 아래에 뜨고 첫 칸으로 포커스가 가며, 값을 고치면 사라집니다(고치기 전에는 다시 보낼 수 없습니다). 결제·성장 팀은 가득 찼고 디자인 팀은 자리가 있습니다.
         회사 메일만, 라벨 3개까지, 주말 시작 불가는 각 Field의 <code>validate</code>가 보내기 전에 막습니다.
       </p>
       <Form

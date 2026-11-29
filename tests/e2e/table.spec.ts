@@ -261,14 +261,17 @@ test("sticky header and pinned column stay put while scrolling, with edge shadow
   const start = await metrics();
   expect(start.overflowX).toBe(true);
   expect(start.rowH).toBeGreaterThanOrEqual(44);
-  expect(start.headShadow).toBe("none");
+  // At rest the header has only its own hairline (an inset line under it, like every row); the drop shadow comes with
+  // scrolling.
+  expect(start.headShadow).toContain("0px -1px 0px 0px inset");
+  expect(start.headShadow).not.toContain("6px 10px -8px");
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, 240);
   await expect.poll(async () => (await metrics()).scrollY).toBeGreaterThan(100);
   await settled(page);
   const down = await metrics();
   expect(Math.abs(down.headTop - down.top)).toBeLessThan(1);
-  expect(down.headShadow).not.toBe("none");
+  expect(down.headShadow).toContain("0px 6px 10px -8px");
   await page.mouse.wheel(200, 0);
   await expect.poll(async () => (await metrics()).scrollX).toBeGreaterThan(50);
   await settled(page);
@@ -707,11 +710,11 @@ test("resizing by pointer: the edge follows the pointer, every row keeps the wid
   const done = Math.round(mid[0]);
   await expect(page.getByTestId("invoices-status")).toHaveText(`고객 열을 ${done}px로 맞췄습니다.`);
   await expect(sep).toHaveAttribute("aria-valuenow", String(done));
-  // Far to the left: it stops at the column's minWidth (120).
+  // Far to the left (to the window's left edge, further than the column is wide): it stops at its minWidth (120).
   const c = (await sep.boundingBox())!;
   await page.mouse.move(c.x + c.width / 2, y);
   await page.mouse.down();
-  await page.mouse.move(Math.max(1, c.x - 400), y, { steps: 4 });
+  await page.mouse.move(1, y, { steps: 4 });
   await page.mouse.up();
   await expect(sep).toHaveAttribute("aria-valuenow", "120");
   expect(Math.abs((await columnWidths(page, "고객"))[0] - 120)).toBeLessThan(0.5);

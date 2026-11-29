@@ -282,7 +282,7 @@ const columns: Column<Invoice>[] = [
 
 `Field validate`는 브라우저의 제약 검사(required·type·pattern·컨트롤 자체 검사)를 통과한 뒤 도는 동기 함수입니다. 메시지를 돌려주면 컨트롤이 무효가 되고(`setCustomValidity`), 네이티브 오류와 같은 때(blur, 제출) 같은 모양으로 보입니다. 알림으로 읽히고, 상자가 한 번 흔들리고, 제출 때는 첫 칸으로 포커스가 갑니다. 그 뒤에는 입력을 따라 바뀝니다. `(value, values)`의 `value`는 컨트롤이 제출하는 값이고, 여러 값을 내는 컨트롤(TagInput, 여러 개 Combobox)은 `values`에 모두 들어 있습니다.
 
-`Form validationErrors`(또는 다른 폼 요소를 감싸는 `FormValidationContext`)는 `{ 컨트롤 name: 메시지 | 메시지[] }`인 서버 오류입니다. 같은 이름의 컨트롤이 있는 Field에 제출 오류처럼 보이고, 첫 칸으로 포커스가 갑니다. 그 값을 고치면 사라지고, 다시 보낸 뒤 같은 오류가 오면 다시 보입니다. 이름은 Field 안 컨트롤의 `name`에서 찾습니다. 비어 있으면 이름 있는 input을 그리지 않는 컨트롤(TagInput 등)에는 Field `name`을 줍니다.
+`Form validationErrors`(또는 다른 폼 요소를 감싸는 `FormValidationContext`)는 `{ 컨트롤 name: 메시지 | 메시지[] }`인 서버 오류입니다. 같은 이름의 컨트롤이 있는 Field에 제출 오류처럼 보이고, 첫 칸으로 포커스가 갑니다. 그 값을 고치면 사라지고, 다시 보낸 뒤 같은 오류가 오면 다시 보입니다. 고치기 전에는 그 칸이 무효라 폼을 다시 보낼 수 없습니다(보내려 하면 그 칸으로 포커스가 갑니다). 이름은 Field 안 컨트롤의 `name`에서 찾습니다. 비어 있으면 이름 있는 input을 그리지 않는 컨트롤(TagInput 등)에는 Field `name`을 줍니다.
 
 두 기능 모두 Field가 따로 가진 숨은 input(이름 없음, 제출되지 않음)에 걸리므로, `useFieldControl`을 쓰는 컨트롤(Input·Textarea·NumberInput·Select·Combobox·TagInput·DatePicker·OtpInput 등)은 그대로 됩니다.
 

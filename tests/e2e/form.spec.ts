@@ -545,11 +545,18 @@ const invite = async (page: Page) => {
 };
 
 test("server errors land in their Fields: announced, the first focused; each clears once its value changes; a new send shows them again", async ({ page }) => {
+  const status = page.getByTestId("invite-status"), team = page.getByTestId("invite-team");
+  const pickTeam = async (label: string, value: string) => {
+    await team.click();
+    await team.press("ControlOrMeta+a");
+    await page.keyboard.type(label);
+    await page.locator(`.combobox-list:popover-open .combobox-option[data-value="${value}"]`).click();
+  };
   await invite(page);
-  await expect(page.getByTestId("invite-status")).toHaveText("서버가 확인하는 중…");
-  await expect(page.getByTestId("invite-status")).toHaveText("1번째 답: 고칠 칸이 3개 있습니다.");
+  await expect(status).toHaveText("서버가 확인하는 중…");
+  await expect(status).toHaveText("1번째 답: 고칠 칸이 3개 있습니다.");
   await expect.poll(() => fieldError(page, "invite-email")).toEqual({ text: "이미 초대한 주소입니다.", open: true, invalid: true });
-  expect(await fieldError(page, "invite-team")).toEqual({ text: "결제 팀은 자리가 가득 찼습니다.", open: true, invalid: true });
+  expect(await fieldError(page, "invite-team")).toEqual({ text: "이 팀은 자리가 가득 찼습니다.", open: true, invalid: true });
   expect(await fieldError(page, "invite-seats")).toEqual({ text: "남은 좌석은 5개입니다. 관리자에게 좌석을 더 요청하세요.", open: true, invalid: true });
   expect((await fieldError(page, "invite-labels")).open).toBe(false);
   await expect(page.getByTestId("invite-email")).toBeFocused();
@@ -562,11 +569,23 @@ test("server errors land in their Fields: announced, the first focused; each cle
   await page.getByTestId("invite-seats").fill("3");
   await page.getByTestId("invite-seats").blur();
   await expect.poll(async () => (await fieldError(page, "invite-seats")).invalid).toBe(false);
-  // The same error again after another send shows again and takes focus (the team is still full).
+  // A server error stands until its value changes: the send is refused here, and the team takes focus.
   await page.getByTestId("invite-send").click();
-  await expect(page.getByTestId("invite-status")).toHaveText("2번째 답: 고칠 칸이 1개 있습니다.");
-  await expect(page.getByTestId("invite-team")).toBeFocused();
-  expect((await fieldError(page, "invite-team")).open).toBe(true);
+  await expect(team).toBeFocused();
+  expect(await fieldError(page, "invite-team")).toEqual({ text: "이 팀은 자리가 가득 찼습니다.", open: true, invalid: true });
+  await expect(status).toHaveText("1번째 답: 고칠 칸이 3개 있습니다."); // nothing was sent
+  // Another full team: the change dismisses the error, and the same words after the next send show again, focused.
+  await pickTeam("성장", "growth");
+  await expect.poll(async () => (await fieldError(page, "invite-team")).invalid).toBe(false);
+  await page.getByTestId("invite-send").click();
+  await expect(status).toHaveText("2번째 답: 고칠 칸이 1개 있습니다.");
+  await expect(team).toBeFocused();
+  await expect.poll(() => fieldError(page, "invite-team")).toEqual({ text: "이 팀은 자리가 가득 찼습니다.", open: true, invalid: true });
+  // A team with room: the send goes through.
+  await pickTeam("디자인", "design");
+  await page.getByTestId("invite-send").click();
+  await expect(status).toHaveText("minji@example.com 님을 초대했습니다.");
+  expect((await fieldError(page, "invite-team")).invalid).toBe(false);
 });
 
 test("Field validate: runs after the browser's checks, shows on blur and follows the typing; blocks the send before the server", async ({ page }) => {

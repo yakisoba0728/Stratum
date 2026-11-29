@@ -152,6 +152,21 @@ describe("Form validationErrors", () => {
     expect(email).toHaveFocus();
   });
 
+  it("a standing error refuses the submit (focusing its Field) until its value changes", async () => {
+    const onSubmit = vi.fn();
+    render(<Invite errors={{ team: "자리가 없습니다." }} onSubmit={onSubmit} />);
+    await tick(); // the arrival's focus pass ends
+    act(() => box("이름").focus());
+    submit(screen.getByTestId("f") as HTMLFormElement);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole("combobox", { name: "팀 결제" })).toHaveFocus();
+    await userEvent.click(screen.getByRole("combobox", { name: "팀 결제" }));
+    await userEvent.click(screen.getByRole("option", { name: "디자인" }));
+    await tick();
+    submit(screen.getByTestId("f") as HTMLFormElement);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
   it("errors that go away clear the Field", async () => {
     const { rerender } = render(<Invite errors={{ email: "이미 초대한 주소입니다." }} />);
     expect(box("이메일")).toHaveAttribute("aria-invalid", "true");
