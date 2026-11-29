@@ -456,6 +456,11 @@ function MenuCheckboxItem({ checked, defaultChecked = false, onCheckedChange, cl
 
 interface Sub {
   id: string;
+  /** The row's and the rows' ids, which point at each other: ours, or an `id` either was given. */
+  triggerId: string;
+  contentId: string;
+  /** Called by SubTrigger and SubContent with the `id` they were given (undefined: none). */
+  name: (part: "trigger" | "content", id: string | undefined) => void;
   open: boolean;
   setOpen: (open: boolean) => void;
   triggerRef: RefObject<HTMLButtonElement | null>;
@@ -505,7 +510,19 @@ function MenuSub({ children }: { children: ReactNode }) {
     subs.set(t, api);
     return () => void subs.delete(t);
   });
-  return <SubContext value={{ id, open, setOpen, triggerRef, panelRef, rows, api }}>{children}</SubContext>;
+  const [given, setGiven] = useState<{ trigger?: string; content?: string }>({});
+  const [name] = useState(() => (part: "trigger" | "content", v: string | undefined) =>
+    setGiven((g) => (g[part] === v ? g : { ...g, [part]: v })));
+  const triggerId = given.trigger ?? `${id}t`, contentId = given.content ?? id;
+  return <SubContext value={{ id, triggerId, contentId, name, open, setOpen, triggerRef, panelRef, rows, api }}>{children}</SubContext>;
+}
+
+/** Tells the submenu the `id` its row or its rows were given, so the other part points at it. */
+function useGivenId(sub: Sub, part: "trigger" | "content", id: string | undefined) {
+  useLayoutEffect(() => {
+    sub.name(part, id);
+    return () => sub.name(part, undefined);
+  }, [sub.name, part, id]);
 }
 
 export interface MenuSubTriggerProps extends ComponentProps<"button"> {
@@ -514,8 +531,9 @@ export interface MenuSubTriggerProps extends ComponentProps<"button"> {
 }
 
 /** The row that opens a submenu (`aria-haspopup="menu"`); an arrow at its end points where the submenu opens. */
-function MenuSubTrigger({ icon, className, children, onClick, onKeyDown, onPointerDown, ref, ...rest }: MenuSubTriggerProps) {
+function MenuSubTrigger({ icon, className, children, onClick, onKeyDown, onPointerDown, ref, id, ...rest }: MenuSubTriggerProps) {
   const sub = useSub("SubTrigger");
+  useGivenId(sub, "trigger", id);
   const pointer = useRef("");
   const setRef = useMergedRefs(sub.triggerRef, ref);
   return (
@@ -524,12 +542,12 @@ function MenuSubTrigger({ icon, className, children, onClick, onKeyDown, onPoint
       type="button"
       role="menuitem"
       tabIndex={-1}
-      id={`${sub.id}t`}
+      id={id ?? sub.triggerId}
       aria-haspopup="menu"
       aria-expanded={sub.open}
-      aria-controls={sub.id}
+      aria-controls={sub.contentId}
       // An invoker of the submenu: a click on it doesn't light-dismiss the open submenu, and never toggles it shut.
-      popoverTarget={sub.id}
+      popoverTarget={sub.contentId}
       popoverTargetAction="show"
       className={cx("menu-item menu-subtrigger", className)}
       onPointerDown={(e) => {
@@ -569,8 +587,9 @@ export interface MenuSubContentProps extends ComponentProps<"div"> {
 }
 
 /** A submenu's rows: a nested `popover="auto"` menu beside its row, with its own highlight, keys and typeahead. */
-function MenuSubContent({ backLabel = "뒤로", className, children, onKeyDown, ref, ...rest }: MenuSubContentProps) {
+function MenuSubContent({ backLabel = "뒤로", className, children, onKeyDown, ref, id, ...rest }: MenuSubContentProps) {
   const sub = useSub("SubContent");
+  useGivenId(sub, "content", id);
   const tree = useContext(MenuContext);
   const parent = useContext(PanelContext);
   const phone = usePhone();
@@ -653,10 +672,10 @@ function MenuSubContent({ backLabel = "뒤로", className, children, onKeyDown, 
   return (
     <div
       ref={setPanel}
-      id={sub.id}
+      id={id ?? sub.contentId}
       popover="auto"
       role="menu"
-      aria-labelledby={rest["aria-label"] ? undefined : `${sub.id}t`}
+      aria-labelledby={rest["aria-label"] ? undefined : sub.triggerId}
       className={cx("menu menu-sub", className)}
       onKeyDown={keyDown}
       {...rest}

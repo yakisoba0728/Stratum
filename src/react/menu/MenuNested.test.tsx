@@ -173,6 +173,48 @@ describe("Menu.Sub", () => {
     expect(rootMenu().contains(sub)).toBe(true);
   });
 
+  it("keeps the row and its rows pointing at each other when either is given an id", async () => {
+    render(
+      <Menu trigger={<button>파일</button>}>
+        <Menu.Sub>
+          <Menu.SubTrigger id="share-row">공유</Menu.SubTrigger>
+          <Menu.SubContent id="share-menu">
+            <Menu.Item>링크 복사</Menu.Item>
+          </Menu.SubContent>
+        </Menu.Sub>
+        <Menu.Sub>
+          <Menu.SubTrigger>이동</Menu.SubTrigger>
+          <Menu.SubContent id="move-menu">
+            <Menu.Item>보관함</Menu.Item>
+          </Menu.SubContent>
+        </Menu.Sub>
+        <Menu.Sub>
+          <Menu.SubTrigger id="tag-row">태그</Menu.SubTrigger>
+          <Menu.SubContent>
+            <Menu.Item>중요</Menu.Item>
+          </Menu.SubContent>
+        </Menu.Sub>
+      </Menu>,
+    );
+    for (const [name, sub] of [["공유", "share-menu"], ["이동", "move-menu"], ["태그", null]] as const) {
+      const t = subTrigger(name), menu = subMenu(name);
+      expect(menu).not.toBeNull();
+      if (sub) expect(menu.id).toBe(sub);
+      expect(t).toHaveAttribute("popovertarget", menu.id);
+      expect(menu).toHaveAttribute("aria-labelledby", t.id);
+    }
+    expect(subTrigger("공유").id).toBe("share-row");
+    expect(subTrigger("태그").id).toBe("tag-row");
+    // Opened by its row.
+    await userEvent.click(screen.getByRole("button", { name: "파일" }));
+    expect(focused()).toBe("공유");
+    key("ArrowDown");
+    expect(focused()).toBe("이동");
+    key("ArrowRight");
+    expect(isOpen(subMenu("이동"))).toBe(true);
+    expect(subTrigger("이동")).toHaveAttribute("aria-expanded", "true");
+  });
+
   it("ArrowRight, Enter and Space open it on its first row; ArrowLeft closes it back to its row", async () => {
     render(<Share />);
     await openRoot();
