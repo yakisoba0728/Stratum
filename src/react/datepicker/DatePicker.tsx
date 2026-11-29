@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { IconButton } from "../button/index.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
-import { useControllable } from "../internal/controllable.js";
+import { useControllable, useOpenState } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { flushSync } from "react-dom";
 import { useMergedRefs } from "../internal/refs.js";
@@ -52,10 +52,7 @@ interface PickerBase {
  * shows again once allowed; an uncontrolled one stays closed). Each change is reported once, whichever path asks.
  */
 function useOpen(openProp: boolean | undefined, defaultOpen = false, onOpenChange: ((open: boolean) => void) | undefined, blocked: boolean) {
-  const [open, setOwn] = useControllable(blocked ? false : openProp, defaultOpen, onOpenChange);
-  const now = useRef(open);
-  now.current = open;
-  return [open, (o: boolean) => void (o !== now.current && setOwn(o))] as const;
+  return useOpenState(blocked ? false : openProp, defaultOpen, onOpenChange);
 }
 
 /** Text → day: "" for empty, null when it isn't an allowed day. */

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { useControllable } from "../internal/controllable.js";
+import { useOpenState } from "../internal/controllable.js";
 import { useAnchored } from "../popover/place.js";
 import { glide } from "./glide.js";
 
@@ -47,10 +47,7 @@ export interface ListboxConfig {
  * and TagInput's suggestions. The caller owns the text and what a pick means.
  */
 export function useListbox(c: ListboxConfig) {
-  const [want, setOwnWant] = useControllable(c.open, c.defaultOpen ?? false, c.onOpenChange);
-  const wantNow = useRef(want);
-  wantNow.current = want;
-  const setWant = (w: boolean) => void (w !== wantNow.current && setOwnWant(w));
+  const [want, setWant] = useOpenState(c.open, c.defaultOpen ?? false, c.onOpenChange);
   const [active, setActive] = useState<string | null>(null);
   const nav = useRef(false);
   // The active option came from the pointer: the highlight shows without the accent ring keyboard focus gets.

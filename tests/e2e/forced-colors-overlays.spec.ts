@@ -4,7 +4,8 @@ import { test, expect, type Page, type Locator, settled } from "./fixtures";
 // are dropped. Panels whose edge was a shadow ring, buttons whose shape was a fill, and highlights that were a tint or a
 // box-shadow ring must still show. `emulateMedia({ forcedColors })` is Chromium-only, so nothing here is @cross.
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "forced-colors emulation is Chromium-only");
   await page.emulateMedia({ forcedColors: "active" });
 });
 

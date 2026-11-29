@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { useAnchored } from "../popover/place.js";
-import { useControllable } from "../internal/controllable.js";
+import { useControllable, useOpenState } from "../internal/controllable.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import { matchesTypeahead } from "../internal/typeahead.js";
@@ -63,10 +63,7 @@ export function Select({
   // uncontrolled one stays closed). Every open and close reaches setOpen: controlled, it only asks and the panel follows
   // `open`; uncontrolled, the panel toggles as before and its toggle event reports here.
   const controlled = openProp !== undefined || !!field.disabled;
-  const [open, setOwnOpen] = useControllable(field.disabled ? false : openProp, defaultOpen, onOpenChange);
-  const openNow = useRef(open);
-  openNow.current = open;
-  const setOpen = (o: boolean) => void (o !== openNow.current && setOwnOpen(o));
+  const [open, setOpen] = useOpenState(field.disabled ? false : openProp, defaultOpen, onOpenChange);
   const [active, setActive] = useState<string | null>(null);
   // The highlight came from the keyboard: it adds the accent ring (as in Menu), since the hover tint alone barely shows.
   const [kbd, setKbd] = useState(false);
