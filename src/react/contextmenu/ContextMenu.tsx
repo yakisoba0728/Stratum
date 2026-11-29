@@ -18,7 +18,9 @@ type Area = {
   onClickCapture?: (e: MouseEvent<HTMLElement>) => void;
 };
 
-export interface ContextMenuProps extends Omit<MenuProps, "trigger" | "align"> {
+/** Menu's props without its placement: a context menu opens at the pointer (or under the focused element), so side,
+ * offsets and an arrow would mean nothing there. */
+export interface ContextMenuProps extends Omit<MenuProps, "trigger" | "align" | "side" | "sideOffset" | "alignOffset" | "arrow"> {
   /** The area that answers a right-click, a long press, Shift+F10 or the ContextMenu key: one element that takes a ref.
    * Its own handlers still run; one that calls preventDefault on `contextmenu` lets the browser's menu through. */
   trigger: ReactElement;

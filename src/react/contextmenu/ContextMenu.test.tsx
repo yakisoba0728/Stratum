@@ -138,3 +138,15 @@ describe("ContextMenu", () => {
     expect(onPointerDown).toHaveBeenCalled();
   });
 });
+
+// Type-level: placement props are Menu's, not a context menu's (it opens at the pointer); `npm run typecheck` checks these.
+void [
+  // @ts-expect-error side
+  <ContextMenu key="a" trigger={<div />} side="top">{null}</ContextMenu>,
+  // @ts-expect-error sideOffset
+  <ContextMenu key="b" trigger={<div />} sideOffset={8}>{null}</ContextMenu>,
+  // @ts-expect-error alignOffset
+  <ContextMenu key="c" trigger={<div />} alignOffset={8}>{null}</ContextMenu>,
+  // @ts-expect-error arrow
+  <ContextMenu key="d" trigger={<div />} arrow>{null}</ContextMenu>,
+];
