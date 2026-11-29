@@ -59,13 +59,18 @@ textarea.field-textarea { min-height: 0; resize: none; overflow-y: hidden;
 @media (max-width: 520px) { .select-option { min-height: var(--row); padding: 0 16px; } }
 
 /* ---- Layout: a section has its title and hint at the start, fields at the end; stacks when narrow ---- */
-.form-section { display: grid; grid-template-columns: minmax(160px, 220px) minmax(0, 1fr); gap: 16px 40px; padding: 24px; }
+/* Narrow means the section's own width, not the viewport's (inside an AppShell or a dialog the content is narrower than
+   the screen): the head is a 220px column and the fields need 60% of the section, so below about 650px of content the
+   fields wrap under the head and both take the full width. A flex wrap rather than a container query: a query can't
+   restyle the container itself, and containment on the section (or the form) would trap fixed descendants. */
+.form-section { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 40px; padding: 24px; }
+.form-section-head { flex: 1 1 220px; min-width: 0; }
 .form-section + .form-section { box-shadow: 0 -1px 0 var(--color-line); }
 .form-section-title { margin: 0 0 4px; font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 600; }
 .form-section-description { margin: 0; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
-.form-section-body { display: grid; gap: 20px; min-width: 0; align-content: start; }
+.form-section-body { display: grid; gap: 20px; flex: 999 1 0; min-width: 60%; align-content: start; }
 .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: start; gap: 20px 16px; }
-@media (max-width: 760px) { .form-section { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 20px 16px; } }
+@media (max-width: 760px) { .form-section { gap: 12px; padding: 20px 16px; } }
 .fieldset { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .fieldset-legend { margin-bottom: 10px; padding: 0; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 700; }
 

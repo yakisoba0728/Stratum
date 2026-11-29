@@ -163,6 +163,21 @@ export default function FormPage() {
       </form>
 
       <Gallery />
+
+      <section className="grid gap-3" aria-labelledby="narrow-h">
+        <h2 id="narrow-h" className="text-title font-semibold">좁은 자리의 FormSection</h2>
+        <p className="text-sm text-text-hint">화면이 넓어도 섹션 자체가 좁으면(사이드 패널, 대화상자) 제목 아래로 칸이 내려갑니다.</p>
+        <div className="rounded-lg bg-surface ring" style={{ maxWidth: 480 }} data-testid="narrow-sections">
+          <FormSection title="결제 카드" description="영수증에 보이는 이름입니다." data-testid="narrow-section">
+            <Field label="카드 별칭"><Input placeholder="회사 카드" /></Field>
+          </FormSection>
+        </div>
+        <div className="rounded-lg bg-surface ring" style={{ maxWidth: 900 }}>
+          <FormSection title="알림 메일" description="결제 알림을 받을 주소입니다." data-testid="wide-section">
+            <Field label="받는 주소"><Input type="email" placeholder="billing@example.com" /></Field>
+          </FormSection>
+        </div>
+      </section>
     </div>
   );
 }

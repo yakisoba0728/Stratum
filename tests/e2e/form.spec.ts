@@ -512,3 +512,22 @@ test("Select controlled open: the page's button opens it under the trigger, focu
   await expect(log).toHaveText("open=true · onOpenChange 6번 (마지막 false)");
   await expect(list).toHaveCount(1);
 });
+
+test("FormSection stacks by its own width: a narrow section on a wide screen puts the fields under the title", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const parts = (id: string) => page.getByTestId(id).evaluate((el) => {
+    const head = el.querySelector(".form-section-head")!.getBoundingClientRect(), body = el.querySelector(".form-section-body")!.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return { headBottom: head.bottom, headW: head.width, bodyTop: body.top, bodyLeft: body.left, headLeft: head.left, bodyW: body.width, inner: box.width - 48 };
+  });
+  const narrow = await parts("narrow-section");
+  expect(narrow.bodyTop).toBeGreaterThanOrEqual(narrow.headBottom);
+  expect(narrow.bodyLeft).toBeCloseTo(narrow.headLeft, 0);
+  expect(narrow.bodyW).toBeCloseTo(narrow.inner, 0);
+  expect(narrow.headW).toBeCloseTo(narrow.inner, 0);
+  const wide = await parts("wide-section");
+  expect(wide.bodyTop).toBeLessThan(wide.headBottom); // side by side
+  expect(wide.headW).toBeGreaterThanOrEqual(220);
+  expect(wide.headW).toBeLessThan(222);
+  expect(wide.bodyLeft).toBeCloseTo(wide.headLeft + wide.headW + 40, 0);
+});
