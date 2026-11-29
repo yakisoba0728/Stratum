@@ -477,3 +477,28 @@ test('sheet="never": inside a small frame on a narrow screen the pane opens besi
   await row(page, 0).click();
   await expect.poll(() => page.locator(`${INBOX} .splitview-slot`).evaluate((el) => getComputedStyle(el).position)).toBe("fixed");
 });
+
+test('sheet="never" in a narrow frame: the list keeps 40% (not 320px), the pane gets up to 60% and its minimum gives way', async ({ page }) => {
+  const FRAMED = "[data-testid=framed]";
+  const sep = page.locator(FRAMED).getByRole("separator");
+  const frame = page.getByTestId("framed-box");
+  await page.locator(FRAMED).getByRole("button", { name: "시안_v3.fig" }).click();
+  await expect(page.locator(FRAMED)).toHaveAttribute("data-state", "open");
+  // 620px: the list keeps 40% (248), so the pane may take 372; End goes there.
+  await sep.focus();
+  await page.keyboard.press("End");
+  await expect(sep).toHaveAttribute("aria-valuenow", "372");
+  await settled(page);
+  expect(await width(page, `${FRAMED} .splitview-list`)).toBeCloseTo(248, 0);
+  // 300px: 120 / 180. The pane's 200 minimum gives way, so the list isn't squeezed to 100.
+  await frame.evaluate((el) => (el.style.maxWidth = "300px"));
+  await expect(sep).toHaveAttribute("aria-valuemax", "180");
+  await expect(sep).toHaveAttribute("aria-valuemin", "180");
+  await settled(page);
+  expect(await width(page, `${FRAMED} .splitview-slot`)).toBeCloseTo(180, 0);
+  expect(await width(page, `${FRAMED} .splitview-list`)).toBeCloseTo(120, 0);
+  // Wide again: the minimum is back and the stored width (372) returns.
+  await frame.evaluate((el) => (el.style.maxWidth = "620px"));
+  await expect(sep).toHaveAttribute("aria-valuemin", "200");
+  await expect(sep).toHaveAttribute("aria-valuenow", "372");
+});

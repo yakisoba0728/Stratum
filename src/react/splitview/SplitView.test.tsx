@@ -328,6 +328,42 @@ describe("SplitView refs, ids and handlers", () => {
     }
   });
 
+  it("the list keeps 320px of a wide frame, but 40% of a narrow one, where minSize gives way too", () => {
+    let width = 1200;
+    const cw = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("splitview") ? width : 0;
+    });
+    try {
+      const ui = (minSize?: number) => (
+        <SplitView open sheet="never" minSize={minSize} defaultSize={700} data-testid="sv">
+          <SplitView.List><button>항목</button></SplitView.List>
+          <SplitView.Pane aria-label="상세"><p>내용</p></SplitView.Pane>
+        </SplitView>
+      );
+      const sep = () => screen.getByRole("separator");
+      const w = () => screen.getByTestId("sv").style.getPropertyValue("--splitview-w");
+      // 1200px: the list keeps 320, so the pane is at most 880 (700 fits); the minimum is minSize.
+      let view = render(ui());
+      expect(sep()).toHaveAttribute("aria-valuemax", "880");
+      expect(sep()).toHaveAttribute("aria-valuemin", "380");
+      expect(w()).toBe("700px");
+      view.unmount();
+      // 600px: the list keeps 40% (240), the pane up to 360; the 380 minimum gives way to it.
+      width = 600;
+      view = render(ui());
+      expect(sep()).toHaveAttribute("aria-valuemax", "360");
+      expect(sep()).toHaveAttribute("aria-valuemin", "360");
+      expect(w()).toBe("360px");
+      view.unmount();
+      // A smaller minSize stays the minimum where it fits.
+      render(ui(200));
+      expect(sep()).toHaveAttribute("aria-valuemin", "200");
+      expect(sep()).toHaveAttribute("aria-valuemax", "360");
+    } finally {
+      cw.mockRestore();
+    }
+  });
+
   it("a user role and aria-labelledby on the pane are kept outside the phone sheet", () => {
     render(
       <SplitView open>

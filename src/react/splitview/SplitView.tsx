@@ -12,7 +12,10 @@ import { Button, IconButton } from "../button/index.js";
 
 // Same query as splitview.css: at or below it the pane is a full-screen sheet.
 const NARROW = "(max-width: 900px)";
+// The list keeps 320px, or LIST_SHARE of a frame narrower than 800px (so a narrow side-by-side frame splits 40 / 60
+// instead of leaving the pane what 320px leaves; the pane's minSize gives way there too).
 const MIN_LIST = 320;
+const LIST_SHARE = 0.4;
 const STEP = 24;
 const INTERACTIVE = "a, button, input, select, textarea, label, [contenteditable]:not([contenteditable='false'])";
 const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
@@ -180,8 +183,12 @@ export interface SplitViewProps extends ComponentProps<"div"> {
   size?: number;
   /** Default pane width in px; double-clicking the handle returns to it. Defaults to the `--peek-w` token. */
   defaultSize?: number;
+  /** Lower bound in px (default 380). In a frame too narrow for it beside the list it gives way (see `maxSize`). */
   minSize?: number;
-  /** Upper bound in px; the list always keeps at least 320px. */
+  /**
+   * Upper bound in px. The list always keeps 320px, or 40% of a frame narrower than 800px: there the pane gets the
+   * other 60% at most and at least (`minSize` gives way), so a narrow side-by-side frame still has room for both.
+   */
   maxSize?: number;
   /** Every width change, on each pointer move of a drag. */
   onSizeChange?: (size: number) => void;
@@ -201,7 +208,7 @@ export interface SplitViewProps extends ComponentProps<"div"> {
   /**
    * "auto" (default): at ≤900px viewport width the pane is a full-screen sheet, for a SplitView that is the page.
    * "never": always side by side, for a SplitView inside a frame, a panel or a dialog, where the viewport says nothing
-   * about its room (the pane is still kept to a width that leaves the list 320px).
+   * about its room (the pane is still kept to a width that leaves the list 320px, or 40% of a frame under 800px).
    */
   sheet?: "auto" | "never";
 }
@@ -232,8 +239,12 @@ function SplitViewRoot({
   const base = defaultSize ?? fallback;
   const [own, setOwn] = useState<number>();
   const [avail, setAvail] = useState(Infinity);
-  const max = Math.max(minSize, Math.min(maxSize ?? Infinity, avail - MIN_LIST));
-  const clamp = (w: number) => Math.round(Math.min(Math.max(w, minSize), max));
+  // The room the list leaves: 320px of it, or 40% of a frame under 800px. There the pane's minimum gives way too, so a
+  // narrow frame splits 40 / 60 rather than squeezing either side.
+  const room = avail - Math.min(MIN_LIST, Math.round(avail * LIST_SHARE));
+  const min = Math.max(0, Math.min(minSize, room));
+  const max = Math.max(min, Math.min(maxSize ?? Infinity, room));
+  const clamp = (w: number) => Math.round(Math.min(Math.max(w, min), max));
   const width = clamp(size ?? own ?? base);
   // The width a resize started at, and the last one it asked for (state may not have caught up when it ends).
   const resize = useRef<{ from: number; to: number } | null>(null);
@@ -404,7 +415,7 @@ function SplitViewRoot({
 
   const value: Ctx = {
     open, narrow, labels: { ...LABELS, ...labelsProp }, ids: { pane: `${id}-pane`, title: `${id}-title` },
-    width, min: minSize, max, setWidth, setOpen, startResize, commitResize,
+    width, min, max, setWidth, setOpen, startResize, commitResize,
     resetWidth: () => { startResize(); setWidth(base); commitResize(); },
     attempt: ctx.attempt, requestClose: ctx.requestClose, asking, keep: ctx.keep, discard: ctx.discard,
     hasTitle, markTitle: setHasTitle, navigation, refs,
