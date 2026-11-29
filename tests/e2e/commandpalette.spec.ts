@@ -1,4 +1,4 @@
-import { test, expect, type Page, stretch, seek, scrub, release } from "./fixtures";
+import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
@@ -174,5 +174,111 @@ test("no axe violations while open, and with nothing matching @chromium", async 
   expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
   await page.keyboard.type("없는 명령");
   await settle(page);
+  expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
+});
+
+// The second palette: pages, async results and a custom filter (no ⌘K: opened by its button).
+const nested = (page: Page) => page.getByRole("dialog", { name: "작업 팔레트" });
+const nestedSearch = (page: Page) => nested(page).getByRole("combobox");
+const nestedNames = (page: Page) => nested(page).getByRole("option").locator(".command-palette-text > span:first-child");
+const crumbs = (page: Page) => nested(page).locator(".command-palette-crumb");
+const openNested = async (page: Page) => {
+  await page.getByTestId("open-nested").click();
+  await expect(nested(page)).toBeVisible();
+  await expect(nestedSearch(page)).toBeFocused();
+};
+
+test("pages: an item with a chevron opens its own list behind a breadcrumb; Backspace and Escape go back; a leaf runs", async ({ page }) => {
+  await openNested(page);
+  await expect(nested(page).getByRole("option", { name: "담당자 지정" }).locator(".command-palette-more")).toHaveCount(1);
+  await page.keyboard.type("담당");
+  await page.keyboard.press("Enter");
+  await expect(crumbs(page)).toHaveText(["담당자 지정"]);
+  await expect(nestedSearch(page)).toHaveValue("");
+  await expect(nestedNames(page)).toHaveText(["디자인 팀", "개발 팀", "마케팅 팀"]);
+  await expect(nested(page).getByRole("button", { name: "뒤로" })).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(crumbs(page)).toHaveText(["담당자 지정", "개발 팀"]);
+  await expect(nestedNames(page)).toHaveText(["이준", "최민", "한결"]);
+  // The path sits before the search, on one row with it.
+  const [c, s] = [(await crumbs(page).last().boundingBox())!, (await nestedSearch(page).boundingBox())!];
+  expect(c.x + c.width).toBeLessThanOrEqual(s.x + 1);
+  expect(Math.abs(c.y + c.height / 2 - (s.y + s.height / 2))).toBeLessThan(2);
+  await page.keyboard.press("Backspace");
+  await expect(crumbs(page)).toHaveText(["담당자 지정"]);
+  // Back on the item that opened the page just left.
+  await expect.poll(() => nestedSearch(page).evaluate((el) => document.getElementById(el.getAttribute("aria-activedescendant") ?? "")?.dataset.id)).toBe("t:개발");
+  await page.keyboard.press("Escape");
+  await expect(crumbs(page)).toHaveCount(0);
+  await expect(nested(page)).toBeVisible();
+  // A leaf two pages down runs and closes; reopening starts at the top.
+  await nested(page).getByRole("option", { name: "담당자 지정" }).click();
+  await nested(page).getByRole("option", { name: "마케팅 팀" }).click();
+  await nested(page).getByRole("option", { name: "정다은" }).click();
+  await expect(nested(page)).toBeHidden();
+  await expect(page.getByTestId("nested-log")).toHaveText("담당자: 정다은");
+  await expect(page.getByTestId("open-nested")).toBeFocused();
+  await openNested(page);
+  await expect(crumbs(page)).toHaveCount(0);
+});
+
+test("entering a page slides the new list in from the end; going back, from the start", async ({ page }) => {
+  await openNested(page);
+  await settled(page);
+  const x = () => nested(page).locator(".command-palette-list").evaluate((el) => parseFloat(getComputedStyle(el).translate) || 0);
+  const o = () => nested(page).locator(".command-palette-list").evaluate((el) => Number(getComputedStyle(el).opacity));
+  await stretch(page);
+  await nested(page).getByRole("option", { name: "우선순위 바꾸기" }).click();
+  const into = await scrub(page, "dialog.command-palette .command-palette-list", 8, async () => ({ x: await x(), o: await o() }));
+  await release(page);
+  expect(into.some((f) => f.x > 1 && f.o < 1), JSON.stringify(into)).toBe(true);
+  for (const f of into) expect(f.x).toBeGreaterThanOrEqual(-0.5);
+  await settled(page);
+  await stretch(page);
+  await page.keyboard.press("Backspace");
+  const out = await scrub(page, "dialog.command-palette .command-palette-list", 8, x);
+  await release(page);
+  expect(out.some((v) => v < -1), JSON.stringify(out)).toBe(true);
+  for (const v of out) expect(v).toBeLessThanOrEqual(0.5);
+});
+
+test("async: the loading row shows while the server works, then its files follow the matching commands; a files page lists only them", async ({ page }) => {
+  await openNested(page);
+  await page.keyboard.type("보고");
+  await expect(nested(page).locator(".command-palette-loading")).toBeVisible();
+  await expect(nested(page).getByRole("listbox")).toHaveAttribute("aria-busy", "true");
+  await expect(nested(page).locator(".command-palette-loading")).toBeHidden({ timeout: 5000 });
+  await expect(nested(page).getByRole("group", { name: "파일" }).getByRole("option")).toHaveText(["보고서_11월.pdf", "보고서_10월.pdf"]);
+  await expect(nested(page).getByRole("status")).toHaveText("명령 2개");
+  // The files page: nothing static, the server's whole answer.
+  await page.keyboard.press("Escape");
+  await page.keyboard.type("파일 찾");
+  await page.keyboard.press("Enter");
+  await expect(crumbs(page)).toHaveText(["파일 찾기"]);
+  await expect(nestedNames(page)).toHaveCount(7, { timeout: 5000 });
+  await page.keyboard.type("docx");
+  await expect(nestedNames(page)).toHaveText(["회의록_주간.docx", "계약서_초안.docx"], { timeout: 5000 });
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(nested(page)).toBeHidden();
+  await expect(page.getByTestId("nested-log")).toHaveText("계약서_초안.docx 열기");
+});
+
+test("the custom filter lists prefix matches before matches further in", async ({ page }) => {
+  await openNested(page);
+  await page.keyboard.type("파일");
+  // "파일 찾기" starts with it; "새 파일 올리기" only has it as a later word.
+  await expect(nestedNames(page).first()).toHaveText("파일 찾기");
+  await expect(nestedNames(page).nth(1)).toHaveText("새 파일 올리기");
+});
+
+test("no axe violations inside a page with results loading @chromium", async ({ page }) => {
+  await openNested(page);
+  await nested(page).locator('[role=option][data-id="files"]').click();
+  await page.keyboard.type("시안");
+  await expect(nested(page).locator(".command-palette-loading")).toBeVisible();
+  expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
+  await expect(nested(page).locator(".command-palette-loading")).toBeHidden({ timeout: 5000 });
   expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
 });

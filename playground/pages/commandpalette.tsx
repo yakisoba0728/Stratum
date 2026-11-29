@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "../../src/react/button";
-import { CommandPalette, type CommandItem } from "../../src/react/commandpalette";
+import { CommandPalette, type CommandFilter, type CommandItem, type CommandSearchContext } from "../../src/react/commandpalette";
 import { useIsMac } from "../../src/react/internal/platform";
 
 export const title = "CommandPalette";
@@ -49,6 +49,78 @@ export default function CommandPalettePage() {
         <span className="font-mono text-sm text-text-hint" aria-live="polite" data-testid="log">{log}</span>
       </div>
       <CommandPalette items={items} open={open} onOpenChange={setOpen} data-testid="palette" />
+      <NestedPalette />
     </div>
+  );
+}
+
+const Folder = () => <Svg><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></Svg>;
+const Flag = () => <Svg><path d="M4 22V4h12l-2 4 2 4H4" /></Svg>;
+
+const PROJECTS = ["봄 캠페인", "웹사이트 개편", "모바일 앱 2.0", "고객 설문", "연말 행사"];
+const TEAMS: [string, string[]][] = [["디자인", ["김하늘", "박서연"]], ["개발", ["이준", "최민", "한결"]], ["마케팅", ["정다은"]]];
+const FILES = ["보고서_11월.pdf", "회의록_주간.docx", "시안_v3.png", "예산표.xlsx", "보고서_10월.pdf", "계약서_초안.docx", "발표자료.key"];
+
+/** A pretend server: answers after a moment, or not at all once the search moved on (the signal aborts it). */
+const fetchFiles = (q: string, signal: AbortSignal) =>
+  new Promise<string[]>((done, fail) => {
+    const t = setTimeout(() => done(FILES.filter((f) => f.toLowerCase().includes(q.toLowerCase()))), 450);
+    signal.addEventListener("abort", () => { clearTimeout(t); fail(signal.reason); });
+  });
+
+/** Prefix matches first, then word starts, then anywhere in the label or a keyword (a custom `filter`). */
+const ranked: CommandFilter = (item, search) => {
+  const q = search.toLowerCase(), label = item.label.toLowerCase();
+  if (label.startsWith(q)) return 3;
+  if (label.split(/\s+/).some((w) => w.startsWith(q))) return 2;
+  return label.includes(q) || item.keywords?.some((k) => k.includes(q)) ? 1 : 0;
+};
+
+/**
+ * Pages and async results: "프로젝트 열기" and "담당자 지정" open lists of their own (Backspace goes back), "파일 찾기" is a
+ * page filled by the pretend server, and typing at the top also asks it for a few files.
+ */
+function NestedPalette() {
+  const [log, setLog] = useState("");
+  const say = (s: string) => () => setLog(s);
+  const items: CommandItem[] = [
+    { id: "projects", label: "프로젝트 열기", group: "이동", icon: <Folder />, keywords: ["project"], children: PROJECTS.map((p) => ({ id: `p:${p}`, label: p, icon: <Folder />, onSelect: say(`${p} 열기`) })) },
+    { id: "files", label: "파일 찾기", group: "이동", icon: <File />, keywords: ["문서", "file"], children: [] },
+    {
+      id: "assign", label: "담당자 지정", group: "작업", icon: <User />,
+      children: TEAMS.map(([team, people]) => ({ id: `t:${team}`, label: `${team} 팀`, group: "팀", children: people.map((m) => ({ id: `m:${m}`, label: m, icon: <User />, onSelect: say(`담당자: ${m}`) })) })),
+    },
+    {
+      id: "priority", label: "우선순위 바꾸기", group: "작업", icon: <Flag />,
+      children: ["긴급", "높음", "보통", "낮음"].map((x) => ({ id: `pr:${x}`, label: x, onSelect: say(`우선순위: ${x}`) })),
+    },
+    { id: "new-file", label: "새 파일 올리기", group: "작업", icon: <Plus />, onSelect: say("파일 올리기 창을 열었습니다") },
+  ];
+  const onSearch = async (q: string, { page, signal }: CommandSearchContext): Promise<CommandItem[]> => {
+    if (page?.id !== "files" && (page || !q)) return []; // at the top only while typing; inside other pages nothing
+    const found = await fetchFiles(q, signal);
+    return (page ? found : found.slice(0, 3)).map((f) => ({ id: `f:${f}`, label: f, group: page ? undefined : "파일", icon: <File />, onSelect: say(`${f} 열기`) }));
+  };
+  return (
+    <section className="grid gap-3 rounded-lg bg-surface p-5 ring" aria-labelledby="nested-h">
+      <h2 id="nested-h" className="text-base font-semibold">페이지 · 비동기 검색 · 점수 함수</h2>
+      <p className="text-sm text-text-hint">
+        "프로젝트 열기"처럼 끝에 화살표가 있는 항목은 하위 목록으로 들어가고, 입력 앞에 경로가 붙습니다. 빈 입력에서 <kbd>⌫</kbd>나 <kbd>Esc</kbd>로
+        돌아옵니다. "파일 찾기"와 위에서 입력한 검색어는 가짜 서버에 물어보며 그동안 불러오는 줄이 보입니다. 순서는 앞부분이 맞는 명령이 먼저입니다.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <CommandPalette
+          label="작업 팔레트"
+          placeholder="명령이나 파일 검색"
+          shortcut={false}
+          items={items}
+          filter={ranked}
+          onSearch={onSearch}
+          trigger={<Button variant="secondary" data-testid="open-nested">작업 팔레트 열기</Button>}
+          data-testid="nested-palette"
+        />
+        <span className="font-mono text-sm text-text-hint" aria-live="polite" data-testid="nested-log">{log}</span>
+      </div>
+    </section>
   );
 }

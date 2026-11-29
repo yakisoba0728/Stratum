@@ -192,7 +192,7 @@ export function Example() {
 | Shell | `AppShell`, `Nav`(+`Brand`·`Search`·`List`·`Section`·`Item`·`Footer`·`RailToggle`), `PageHeader`, `Breadcrumb`, `PageTransition` | 레일 접기(⌘\\ / Ctrl+\\, `shortcut={false}`로 끔), 폰 서랍, 라우터와 무관, Nav.Search ⌘K(`shortcut={false}`로 끔: CommandPalette와 함께 쓸 때), PageHeader `level`, 페이지 안에 넣기(`embedded`, `--shell-height`) |
 | SplitView | `SplitView`(+`List`·`Pane`·`PaneHeader`·`PaneBody`·`PaneFooter`·`Status`), `useSplitViewNavigation` | 크기 조절(끝날 때 한 번 `onSizeCommit`), 미저장 확인, J/K 이동(`shortcuts={false}`로 끔), 폰에서는 전체 화면 시트(틀 안에서는 `sheet="never"`로 늘 나란히) |
 | Combobox | `Combobox` | 입력하며 걸러 고르는 단일 선택, 한글 초성·조합 중 매칭, 비동기 로딩·빈 결과, 자유 입력(`allowCustom`) |
-| CommandPalette | `CommandPalette` | ⌘K/Ctrl+K 모달(`trigger` 버튼도), 그룹·플랫폼별 단축키·최근 항목, 검색 필터, 실행하면 닫힘 |
+| CommandPalette | `CommandPalette`, 타입 `CommandFilter`·`CommandSearchContext` | ⌘K/Ctrl+K 모달(`trigger` 버튼도), 그룹·플랫폼별 단축키·최근 항목(하위 페이지의 항목도), 검색 필터, 실행하면 닫힘. 하위 페이지(`children`: 입력 앞에 경로 칩과 뒤로 버튼, 빈 입력에서 Backspace·Esc로 뒤로), 사용자 점수 함수(`filter`, `false`면 받은 순서 그대로), 제어형 검색어(`search`·`onSearchChange`), 불러오는 줄(`loading`·`loadingLabel`), 비동기 결과(`onSearch(검색어, { page, signal })`: 입력이 멈춘 뒤 `searchDelay`, 새 검색이 이전 것을 취소, 결과는 맞는 항목 뒤에) |
 | TagInput | `TagInput` | Enter/쉼표/붙여넣기로 추가, Backspace로 삭제, 칩 키보드 이동, 중복 방지, 제안 목록 |
 | DatePicker | `Calendar`, `DatePicker`, `DateRangePicker`, `parseISODate`, `toISODate`, `addDays`, `addMonths`, `todayISO` | ARIA 날짜 그리드, 범위·min/max·비활성 날짜, `Intl` 지역화, YYYY-MM-DD 직접 입력, 폰에서는 아래 시트, Calendar 기본 이름 "날짜 선택"(범위 "기간 선택") |
 | Drawer | `Drawer`(+`Header`·`Title`·`Description`·`Body`·`Footer`·`Close`) | 네 방향 모달 시트(Dialog 기반), 크기 sm·md·lg·full, 아래 시트 끌어 닫기 |

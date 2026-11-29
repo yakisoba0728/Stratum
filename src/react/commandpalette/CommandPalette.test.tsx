@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import userEvent from "@testing-library/user-event";
-import { CommandPalette, type CommandItem } from "./index.js";
+import { CommandPalette, type CommandItem, type CommandSearchContext } from "./index.js";
 
 beforeAll(() => {
   document.documentElement.dataset.motion = "reduce";
@@ -173,5 +174,215 @@ describe("CommandPalette", () => {
     await userEvent.click(screen.getByRole("option", { name: /일정 추가/ }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await vi.waitFor(() => expect(log).toHaveBeenCalledWith("event"));
+  });
+});
+
+describe("CommandPalette pages", () => {
+  const tree = (log: (id: string) => void): CommandItem[] => [
+    { id: "doc", label: "새 문서", group: "만들기", onSelect: () => log("doc") },
+    {
+      id: "project", label: "프로젝트 열기", group: "이동", children: [
+        { id: "p-spring", label: "봄 캠페인", onSelect: () => log("p-spring") },
+        { id: "p-site", label: "웹사이트 개편", keywords: ["홈페이지"], onSelect: () => log("p-site") },
+        {
+          id: "p-more", label: "보관된 프로젝트", children: [
+            { id: "p-old", label: "2025 워크숍", onSelect: () => log("p-old") },
+          ],
+        },
+      ],
+    },
+    { id: "theme", label: "테마 바꾸기", group: "설정", onSelect: () => log("theme") },
+  ];
+  const crumbs = () => [...document.querySelectorAll(".command-palette-crumb")].map((c) => c.textContent);
+
+  it("an item with children opens them as a page with a breadcrumb; it neither runs nor closes", async () => {
+    render(<CommandPalette items={tree(() => {})} defaultOpen />);
+    expect(screen.getByRole("option", { name: "프로젝트 열기" }).querySelector(".command-palette-more")).not.toBeNull();
+    await userEvent.keyboard("프로젝트{Enter}");
+    expect(screen.getByRole("dialog")).toHaveAttribute("open");
+    expect(screen.getByRole("combobox")).toHaveValue("");
+    expect(names()).toEqual(["봄 캠페인", "웹사이트 개편", "보관된 프로젝트"]);
+    expect(crumbs()).toEqual(["프로젝트 열기"]);
+    expect(screen.getByRole("combobox")).toHaveAccessibleDescription("프로젝트 열기");
+    expect(screen.getByRole("listbox")).toHaveAccessibleName("프로젝트 열기");
+    expect(screen.getByRole("status")).toHaveTextContent("프로젝트 열기: 명령 3개");
+    expect(active()).toBe("봄 캠페인");
+    // The search is scoped to the page.
+    await userEvent.keyboard("홈페이지");
+    expect(names()).toEqual(["웹사이트 개편"]);
+    await userEvent.clear(screen.getByRole("combobox"));
+    await userEvent.keyboard("{ArrowUp}{Enter}");
+    expect(crumbs()).toEqual(["프로젝트 열기", "보관된 프로젝트"]);
+    expect(names()).toEqual(["2025 워크숍"]);
+    expect(document.querySelector(".command-palette-hints")).toHaveTextContent("뒤로");
+  });
+
+  it("Backspace in the empty search goes back a page, the highlight on the item that opened it; not with text", async () => {
+    render(<CommandPalette items={tree(() => {})} defaultOpen />);
+    await userEvent.click(screen.getByRole("option", { name: "프로젝트 열기" }));
+    await userEvent.click(screen.getByRole("option", { name: "보관된 프로젝트" }));
+    await userEvent.keyboard("20");
+    await userEvent.keyboard("{Backspace}");
+    expect(crumbs()).toEqual(["프로젝트 열기", "보관된 프로젝트"]);
+    await userEvent.keyboard("{Backspace}{Backspace}");
+    expect(crumbs()).toEqual(["프로젝트 열기"]);
+    expect(active()).toBe("보관된 프로젝트");
+    await userEvent.keyboard("{Backspace}");
+    expect(crumbs()).toEqual([]);
+    expect(active()).toBe("프로젝트 열기");
+    expect(names()).toEqual(["새 문서", "프로젝트 열기", "테마 바꾸기"]);
+    // At the top Backspace does nothing more.
+    await userEvent.keyboard("{Backspace}");
+    expect(screen.getByRole("dialog")).toHaveAttribute("open");
+  });
+
+  it("Escape clears the search, then leaves the page, then closes; the back button goes back too", async () => {
+    render(<CommandPalette items={tree(() => {})} defaultOpen />);
+    await userEvent.click(screen.getByRole("option", { name: "프로젝트 열기" }));
+    await userEvent.keyboard("봄");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("combobox")).toHaveValue("");
+    expect(crumbs()).toEqual(["프로젝트 열기"]);
+    await userEvent.keyboard("{Escape}");
+    expect(crumbs()).toEqual([]);
+    expect(screen.getByRole("dialog")).toHaveAttribute("open");
+    await userEvent.click(screen.getByRole("option", { name: "프로젝트 열기" }));
+    await userEvent.click(screen.getByRole("button", { name: "뒤로" }));
+    expect(crumbs()).toEqual([]);
+    expect(screen.getByRole("combobox")).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "뒤로" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a page's item runs and closes; it joins the recent list, found there from the top next time; reopening starts at the top", async () => {
+    const log = vi.fn();
+    const onRecentChange = vi.fn();
+    render(<CommandPalette items={tree(log)} onRecentChange={onRecentChange} />);
+    ctrlK();
+    await userEvent.click(screen.getByRole("option", { name: "프로젝트 열기" }));
+    await userEvent.keyboard("웹{Enter}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await vi.waitFor(() => expect(log).toHaveBeenCalledWith("p-site"));
+    expect(onRecentChange).toHaveBeenLastCalledWith(["p-site"]);
+    ctrlK();
+    expect(crumbs()).toEqual([]);
+    expect(screen.getByRole("group", { name: "최근" })).toHaveTextContent("웹사이트 개편");
+    // A page never goes into the recent list.
+    await userEvent.click(screen.getByRole("option", { name: "프로젝트 열기" }));
+    ctrlK();
+    ctrlK();
+    expect(crumbs()).toEqual([]);
+    expect(onRecentChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("CommandPalette search, filter and loading", () => {
+  it("filter scores: 0 hides, higher first, ties keep their order; not called without a search", async () => {
+    const filter = vi.fn((it: CommandItem, q: string) => (it.label.startsWith(q) ? 2 : it.label.includes(q) ? 1 : 0));
+    const items: CommandItem[] = [
+      { id: "a", label: "알림 끄기" },
+      { id: "b", label: "새 알림" },
+      { id: "c", label: "알림함" },
+      { id: "d", label: "테마" },
+    ];
+    render(<CommandPalette items={items} filter={filter} defaultOpen />);
+    expect(filter).not.toHaveBeenCalled();
+    expect(names()).toEqual(["알림 끄기", "새 알림", "알림함", "테마"]);
+    await userEvent.keyboard("알림");
+    expect(names()).toEqual(["알림 끄기", "알림함", "새 알림"]);
+    expect(active()).toBe("알림 끄기");
+  });
+
+  it("filter={false} lists the items as given, and `loading` shows the loading row and says so", () => {
+    const items: CommandItem[] = [{ id: "x", label: "서버가 찾은 파일" }];
+    const { rerender } = render(<CommandPalette items={[]} filter={false} search="보고서" loading defaultOpen />);
+    expect(screen.getByRole("listbox")).toHaveAttribute("aria-busy", "true");
+    expect(document.querySelector(".command-palette-loading")).toHaveTextContent("불러오는 중…");
+    expect(screen.getByRole("status")).toHaveTextContent("불러오는 중…");
+    expect(screen.queryByText("일치하는 명령이 없습니다")).toBeNull();
+    rerender(<CommandPalette items={items} filter={false} search="보고서" defaultOpen />);
+    expect(names()).toEqual(["서버가 찾은 파일"]);
+    expect(screen.getByRole("listbox")).not.toHaveAttribute("aria-busy");
+    expect(screen.getByRole("status")).toHaveTextContent("명령 1개");
+  });
+
+  it("controlled search: typing asks onSearchChange; every open asks for an empty search", async () => {
+    function Controlled(props: { onSearchChange: (s: string) => void }) {
+      const [s, setS] = useState("");
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>열기</button>
+          <CommandPalette items={make(() => {})} open={open} onOpenChange={setOpen} search={s} onSearchChange={(v) => { props.onSearchChange(v); setS(v); }} />
+        </>
+      );
+    }
+    const onSearchChange = vi.fn();
+    render(<Controlled onSearchChange={onSearchChange} />);
+    await userEvent.keyboard("ㅇ");
+    expect(onSearchChange).toHaveBeenLastCalledWith("ㅇ");
+    expect(names()).toEqual(["일정 추가", "알림함으로 이동"]);
+    await userEvent.keyboard("{Escape}");
+    expect(onSearchChange).toHaveBeenLastCalledWith("");
+    await userEvent.keyboard("새{Escape}{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    onSearchChange.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "열기" }));
+    expect(screen.getByRole("combobox")).toHaveValue("");
+    expect(onSearchChange.mock.calls).toEqual([]);
+  });
+
+  it("onSearch: async results after the matches, debounced while typing, stale answers dropped, aborted on a new search", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const calls: { q: string; page?: string; signal: AbortSignal; done: (items: CommandItem[]) => void }[] = [];
+      const onSearch = vi.fn((q: string, c: CommandSearchContext) => new Promise<CommandItem[]>((done) => calls.push({ q, page: c.page?.id, signal: c.signal, done })));
+      const items: CommandItem[] = [{ id: "new", label: "새 파일 만들기", group: "명령" }, { id: "files", label: "파일 찾기", children: [] }];
+      render(<CommandPalette items={items} onSearch={onSearch} searchDelay={200} defaultOpen />);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(calls.map((c) => c.q)).toEqual([""]);
+      expect(document.querySelector(".command-palette-loading")).not.toBeNull();
+      await act(async () => calls[0].done([]));
+      expect(document.querySelector(".command-palette-loading")).toBeNull();
+
+      fireEvent.change(screen.getByRole("combobox"), { target: { value: "보" } });
+      fireEvent.change(screen.getByRole("combobox"), { target: { value: "보고" } });
+      await act(() => vi.advanceTimersByTimeAsync(199));
+      expect(calls).toHaveLength(1);
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(calls.map((c) => c.q)).toEqual(["", "보고"]);
+      fireEvent.change(screen.getByRole("combobox"), { target: { value: "파일" } });
+      expect(calls[1].signal.aborted).toBe(true);
+      await act(async () => calls[1].done([{ id: "late", label: "늦게 온 결과" }]));
+      expect(screen.queryByText("늦게 온 결과")).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      await act(async () => calls[2].done([{ id: "r1", label: "보고서.pdf", group: "파일", description: "어제 수정" }, { id: "new", label: "중복" }]));
+      // The matching items first, then the async ones (an id already listed isn't repeated).
+      expect(names()).toEqual(["새 파일 만들기", "파일 찾기", "보고서.pdf"]);
+      expect(screen.getByRole("group", { name: "파일" })).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent("명령 3개");
+
+      // A page: the search is asked with the page, and the top's results don't follow into it.
+      fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      await act(async () => calls.at(-1)!.done([]));
+      act(() => screen.getByRole("option", { name: "파일 찾기" }).click());
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(calls.at(-1)).toMatchObject({ q: "", page: "files" });
+      expect(names()).toEqual([]);
+      await act(async () => calls.at(-1)!.done([{ id: "f1", label: "회의록.docx" }]));
+      expect(names()).toEqual(["회의록.docx"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a failed search lists nothing more and stops loading", async () => {
+    const onSearch = vi.fn(() => Promise.reject(new Error("오프라인")));
+    render(<CommandPalette items={make(() => {})} onSearch={onSearch} searchDelay={0} defaultOpen />);
+    await vi.waitFor(() => expect(onSearch).toHaveBeenCalled());
+    await vi.waitFor(() => expect(document.querySelector(".command-palette-loading")).toBeNull());
+    expect(names()).toEqual(["새 문서", "일정 추가", "알림함으로 이동", "내보내기"]);
   });
 });

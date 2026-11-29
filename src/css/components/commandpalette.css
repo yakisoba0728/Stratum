@@ -55,6 +55,39 @@
 .command-palette-hints > span { display: inline-flex; align-items: center; gap: 3px; }
 .command-palette-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* Pages: inside one, a back button takes the search icon's place and the path sits as chips before the search; an item
+   that opens a page ends in a chevron. A loading row (a spinner and its label) sits under the list while results load. */
+.command-palette-back {
+  display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin-inline-start: -6px; padding: 0;
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-hint); cursor: pointer;
+  transition: background var(--dur) var(--ease-out), color var(--dur);
+}
+.command-palette-back:hover { background: var(--color-hover); color: var(--color-text); }
+.command-palette-back > svg { width: var(--icon); height: var(--icon); }
+.command-palette-back:dir(rtl) > svg, .command-palette-item:dir(rtl) > .command-palette-more { scale: -1 1; }
+.command-palette-crumbs { display: flex; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 50%; }
+.command-palette-crumb {
+  min-width: 0; padding: 2px 8px; overflow: hidden; border-radius: var(--radius-sm); background: var(--color-surface-2);
+  color: var(--color-text); font-size: var(--text-sm); line-height: var(--text-sm--line-height); white-space: nowrap; text-overflow: ellipsis;
+  animation: st-fade-in var(--dur) var(--ease-out);
+}
+.command-palette-crumb:not(:last-child) { flex: 0 2 auto; color: var(--color-text-hint); }
+.command-palette-item > .command-palette-more { width: var(--icon-sm); height: var(--icon-sm); }
+.command-palette-loading {
+  display: flex; align-items: center; gap: 8px; min-height: var(--control-md); padding: 0 10px;
+  color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height);
+  animation: st-fade-in var(--dur) var(--ease-out);
+}
+.command-palette-spinner {
+  width: var(--icon-sm); height: var(--icon-sm); flex: none; border-radius: 50%;
+  border: 2px solid currentColor; border-inline-end-color: transparent;
+  animation: st-spin calc(var(--dur-slow) * 3) linear infinite;
+}
+@media (forced-colors: active) {
+  .command-palette-crumb { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .command-palette-back { color: ButtonText; }
+}
+
 @media (max-width: 520px) {
   .dialog.command-palette {
     --dialog-scale: var(--scale-from); --dialog-enter-y: calc(-1 * var(--drop)); --dialog-exit-y: calc(-1 * var(--drop) / 2);

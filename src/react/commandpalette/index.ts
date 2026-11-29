@@ -1,1 +1,1 @@
-export { CommandPalette, type CommandPaletteProps, type CommandItem } from "./CommandPalette.js";
+export { CommandPalette, type CommandPaletteProps, type CommandItem, type CommandFilter, type CommandSearchContext } from "./CommandPalette.js";
