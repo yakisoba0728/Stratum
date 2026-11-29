@@ -14,13 +14,17 @@ export interface PageHeaderProps extends Omit<ComponentProps<"header">, "title">
   actions?: ReactNode;
   /** A tab row under the header (e.g. a Tabs.List). */
   tabs?: ReactNode;
+  /** Heading level of the title, to fit the page outline (an embedded app, a page under a site header). Default 1. */
+  level?: 1 | 2 | 3 | 4 | 5 | 6;
 }
 
 /**
  * The top of a page: breadcrumb, title, description, actions and an optional tab row. When the title changes the old
  * heading fades up and out while the new one rises in. Inside an AppShell its title also feeds the phone top bar.
+ * The title is an `<h1>` (`level` changes it); a long description wraps.
  */
-export function PageHeader({ title, description, breadcrumb, actions, tabs, className, ref, ...rest }: PageHeaderProps) {
+export function PageHeader({ title, description, breadcrumb, actions, tabs, level = 1, className, ref, ...rest }: PageHeaderProps) {
+  const H = `h${level}` as const;
   const shell = useShell();
   const main = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLDivElement>(null);
@@ -74,7 +78,7 @@ export function PageHeader({ title, description, breadcrumb, actions, tabs, clas
         <div ref={text} className="page-header-text">
           {breadcrumb}
           <div className="page-title-row">
-            <h1 ref={h1} className="page-title">{title}</h1>
+            <H ref={h1} className="page-title">{title}</H>
             {actions && <div className="page-actions">{actions}</div>}
           </div>
           {description && <p className="page-desc">{description}</p>}

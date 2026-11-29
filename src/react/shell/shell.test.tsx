@@ -471,6 +471,16 @@ describe("AppShell keys, rail and page header", () => {
     expect(container.querySelector(".shell-bar-title")).toHaveTextContent("파일");
   });
 
+  it("PageHeader's title is an h1 unless `level` says otherwise, and still feeds the phone bar", () => {
+    const { unmount } = render(<PageHeader title="결제" />);
+    expect(screen.getByRole("heading", { level: 1, name: "결제" })).toHaveClass("page-title");
+    unmount();
+    const { container } = render(<AppShell sidebar={sidebar}><PageHeader title="알림 설정" level={2} description="새 댓글과 일정 변경을 받는 방법입니다." /></AppShell>);
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "알림 설정" })).toHaveClass("page-title");
+    expect(container.querySelector(".shell-bar-title")).toHaveTextContent("알림 설정");
+  });
+
   it("focus under the sticky page header scrolls out from under it; focus in the header doesn't scroll", () => {
     const { container } = render(
       <AppShell sidebar={sidebar}>

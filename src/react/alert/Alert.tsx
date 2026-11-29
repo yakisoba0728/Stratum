@@ -9,6 +9,8 @@ export interface AlertProps extends Omit<ComponentProps<"div">, "title"> {
   tone?: AlertTone;
   /** Bold first line. For more control, put `Alert.Title` in the children instead. */
   title?: ReactNode;
+  /** Makes `title` a heading of this level (to fit the page outline); without it the title is a plain paragraph. */
+  level?: 2 | 3 | 4 | 5 | 6;
   /** An <svg>. Defaults to the tone's icon (the same marks Toast and Dialog use); `null` hides it. */
   icon?: ReactNode;
   /** Buttons or links under the text (`Alert.Actions` in the children does the same). */
@@ -43,7 +45,7 @@ const CLOSE = <Svg><path d="M18 6 6 18" /><path d="m6 6 12 12" /></Svg>;
  * An inline message in the flow of the page: a tone, an icon, an optional bold title, the text and what to do about it.
  * A plain block by default (no live region); `live` makes it announce itself.
  */
-function AlertRoot({ tone = "neutral", title, icon, action, onDismiss, dismissLabel = "닫기", live, className, children, ...rest }: AlertProps) {
+function AlertRoot({ tone = "neutral", title, level, icon, action, onDismiss, dismissLabel = "닫기", live, className, children, ...rest }: AlertProps) {
   const mark = icon === undefined ? ICONS[tone] : icon;
   return (
     <div
@@ -54,7 +56,7 @@ function AlertRoot({ tone = "neutral", title, icon, action, onDismiss, dismissLa
     >
       {hasContent(mark) && <span className="alert-icon" aria-hidden>{mark}</span>}
       <div className="alert-content">
-        {hasContent(title) && <AlertTitle>{title}</AlertTitle>}
+        {hasContent(title) && <AlertTitle level={level}>{title}</AlertTitle>}
         {children}
         {hasContent(action) && <AlertActions>{action}</AlertActions>}
       </div>
@@ -63,9 +65,15 @@ function AlertRoot({ tone = "neutral", title, icon, action, onDismiss, dismissLa
   );
 }
 
+export interface AlertTitleProps extends ComponentProps<"p"> {
+  /** A heading of this level (to fit the page outline); without it a plain paragraph. */
+  level?: 2 | 3 | 4 | 5 | 6;
+}
+
 /** The bold first line. */
-function AlertTitle({ className, ...rest }: ComponentProps<"p">) {
-  return <p className={cx("alert-title", className)} {...rest} />;
+function AlertTitle({ level, className, ...rest }: AlertTitleProps) {
+  const T = level ? (`h${level}` as const) : "p";
+  return <T className={cx("alert-title", className)} {...rest} />;
 }
 
 /** The body text; plain children work too, this just gives a block its own element. */

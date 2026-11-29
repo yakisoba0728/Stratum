@@ -131,7 +131,8 @@
 .page-title { min-width: 0; margin: 0; font-size: var(--text-display); line-height: var(--text-display--line-height); font-weight: 700; letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform-origin: 0 100%; }
 .page-title:where(:dir(rtl)) { transform-origin: 100% 100%; }
 .page-actions { display: flex; gap: 8px; margin-inline-start: auto; flex: none; }
-.page-desc { margin: 0; color: var(--color-text-hint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The description wraps (it used to be cut to one line, hiding the end of a long one); the title stays on one line. */
+.page-desc { margin: 0; color: var(--color-text-hint); text-wrap: pretty; }
 .page-tabs { padding: 0 20px; }
 .page-tabs .tabs-list { box-shadow: none; }
 
@@ -178,7 +179,6 @@
   .page-header-main { padding: 4px 16px 12px; }
   .page-title { scale: calc(1 - var(--shell-p, 0) * 0.22); opacity: calc(1 - var(--shell-p, 0) * 0.9); }
   .shell-main[data-snap] .page-title { scale: 1; opacity: 1; }
-  .page-desc { white-space: normal; }
   .page-tabs { padding: 0 4px; box-shadow: inset 0 -1px 0 var(--color-line); }
   .page-content { padding: 16px 16px 96px; }
   .shell-main .savebar[data-docked] { inset-inline-start: 0; width: min(760px, calc(100vw - 32px)); }

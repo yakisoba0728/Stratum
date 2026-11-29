@@ -471,3 +471,12 @@ test.describe("reduced motion", () => {
     await expect(link(page, /알림/)).toBeFocused();
   });
 });
+
+test("a long page description wraps on a wide screen instead of being cut", async ({ page }) => {
+  const desc = page.locator(".page-desc");
+  const one = await desc.evaluate((el) => el.getBoundingClientRect().height);
+  await desc.evaluate((el) => (el.textContent = "새 정보 구조와 디자인으로 회사 사이트를 바꿉니다. ".repeat(12)));
+  const d = await desc.evaluate((el) => ({ h: el.getBoundingClientRect().height, sw: el.scrollWidth, cw: el.clientWidth }));
+  expect(d.sw).toBeLessThanOrEqual(d.cw);
+  expect(d.h).toBeGreaterThan(one * 1.5);
+});

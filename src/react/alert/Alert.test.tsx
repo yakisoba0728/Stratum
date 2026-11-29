@@ -72,4 +72,12 @@ describe("Alert", () => {
     expect(AlertTitle).toBe(Alert.Title);
     expect(content.querySelector(".alert-title")!.tagName).toBe("P");
   });
+
+  it("a title can be a heading of `level`, from the prop or on Alert.Title", () => {
+    const { unmount } = render(<Alert title="점검 안내" level={2}>12월 7일 새벽에 알림이 늦어질 수 있습니다.</Alert>);
+    expect(screen.getByRole("heading", { level: 2, name: "점검 안내" })).toHaveClass("alert-title");
+    unmount();
+    render(<Alert><Alert.Title level={4}>결제 실패</Alert.Title>카드를 확인해 주세요.</Alert>);
+    expect(screen.getByRole("heading", { level: 4, name: "결제 실패" })).toHaveClass("alert-title");
+  });
 });
