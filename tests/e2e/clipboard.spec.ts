@@ -136,7 +136,7 @@ test("CodeBlock: tokens take the block's colour variables, which follow the them
     const want = (v: string) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
     const got = (sel: string) => getComputedStyle(el.querySelector(sel)!).color;
     const r = {
-      keyword: [got(".tok-keyword"), want("--color-danger")], string: [got(".tok-string"), want("--color-success")],
+      keyword: [got(".tok-keyword"), want("--color-accent")], string: [got(".tok-string"), want("--color-success")],
       tag: [got(".tok-tag"), want("--color-accent")], comment: [got(".tok-comment"), want("--color-text-hint")],
       italic: getComputedStyle(el.querySelector(".tok-comment")!).fontStyle,
     };
@@ -151,6 +151,43 @@ test("CodeBlock: tokens take the block's colour variables, which follow the them
   const dark = await read();
   for (const k of ["keyword", "string", "tag", "comment"] as const) expect(dark[k][0]).toBe(dark[k][1]);
   expect(dark.keyword[0]).not.toBe(light.keyword[0]);
+});
+
+test("CodeBlock: every token colour reads at 4.5:1 or more on the block, light and dark; none is the danger red", async ({ page }) => {
+  // Colours are read back through a canvas pixel, so color-mix() and oklab() values compare as plain sRGB.
+  const read = () => page.evaluate(() => {
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const rgb = (c: string) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)]; };
+    const lum = (c: number[]) => {
+      const [r, g, b] = c.map((v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
+    const probe = document.createElement("i");
+    document.body.append(probe);
+    probe.style.color = "var(--color-danger)";
+    const danger = rgb(getComputedStyle(probe).color);
+    probe.remove();
+    const out: Record<string, { ratio: number; danger: boolean }> = {};
+    for (const block of document.querySelectorAll<HTMLElement>(".code-block")) {
+      const bg = rgb(getComputedStyle(block).backgroundColor);
+      for (const t of block.querySelectorAll<HTMLElement>("[class^='tok-']")) {
+        const c = rgb(getComputedStyle(t).color);
+        out[t.className] = { ratio: Math.min(out[t.className]?.ratio ?? Infinity, ratio(c, bg)), danger: c.join() === danger.join() };
+      }
+    }
+    return out;
+  });
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+    await settled(page);
+    const got = await read();
+    expect(Object.keys(got).length, theme).toBeGreaterThanOrEqual(6);
+    for (const [k, v] of Object.entries(got)) {
+      expect(v.ratio, `${theme} ${k}`).toBeGreaterThanOrEqual(4.5);
+      expect(v.danger, `${theme} ${k}`).toBe(false);
+    }
+  }
 });
 
 test("CodeBlock: the copy button copies the code exactly, without line numbers; numbers sit in a right-aligned gutter", async ({ page }) => {

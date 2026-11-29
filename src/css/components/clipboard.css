@@ -30,17 +30,20 @@
 
 /* ---------- Code block ---------- */
 /* Token colours are variables on the block, so an app can recolour one language part (or all) in one place. They are
-   tokens, so they follow the theme. */
+   tokens, so they follow the theme. A calm set: keywords and tags in the accent, strings green, numbers and literals
+   amber, comments and attributes in the hint colour, names (functions, properties, variables) in the text colour; red
+   is left for errors. Each is at least 4.5:1 on the block's --color-surface-1 in both themes (light: accent 5.4,
+   success 4.8, warning 4.6, hint 5.4; dark: 7.1, 7.0, 7.2, 6.0). */
 .code-block {
   --code-comment: var(--color-text-hint);
-  --code-keyword: var(--color-danger);
+  --code-keyword: var(--color-accent);
   --code-string: var(--color-success);
   --code-number: var(--color-warning);
   --code-tag: var(--color-accent);
-  --code-attr: var(--color-warning);
-  --code-property: var(--color-accent);
-  --code-function: var(--color-accent);
-  --code-variable: var(--color-warning);
+  --code-attr: var(--color-text-hint);
+  --code-property: var(--color-text);
+  --code-function: var(--color-text);
+  --code-variable: var(--color-text);
   --code-line: 20px;
   --code-gap: 16px;
   position: relative; min-width: 0; overflow: hidden;

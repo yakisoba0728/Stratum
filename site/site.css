@@ -30,11 +30,11 @@ body { background: var(--color-surface); }
   font: var(--text-xs) / var(--text-xs--line-height) var(--font-mono);
 }
 
-/* The toasts stand over the page column, not the whole window: with the sidebar showing, the stack's centre moves
-   right by half the sidebar (or half the rail). */
+/* The toasts stand over the page column, not the whole window: with the sidebar showing, the stack is centred in the
+   room beside it (the sidebar or the rail). */
 @media (min-width: 901px) {
-  :root:has(.site-docs > .shell:not([data-rail])) .toaster { left: calc(50% + var(--nav) / 2); }
-  :root:has(.site-docs > .shell[data-rail]) .toaster { left: calc(50% + var(--rail) / 2); }
+  :root:has(.site-docs > .shell:not([data-rail])) { --toaster-inset-inline-start: var(--nav); }
+  :root:has(.site-docs > .shell[data-rail]) { --toaster-inset-inline-start: var(--rail); }
 }
 
 /* ---------- Playground: the preview on top, its controls in a row of columns, the code across the bottom ---------- */
@@ -66,17 +66,10 @@ body { background: var(--color-surface); }
 .site-example > .site-stage { border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--color-line); }
 .site-example > .site-code { border-radius: 0; box-shadow: none; }
 
-/* ---------- Code: the library's CodeBlock, in calmer colours ---------- */
-/* Two hues only (Vercel/Geist style): keywords in the accent, strings in green; names stay in the text colour and
-   attributes recede to the hint. The library's default paints keywords in --color-danger, which reads as an error. */
-.code-block {
-  --code-keyword: var(--color-accent);
-  --code-tag: var(--color-text);
-  --code-attr: var(--color-text-hint);
-  --code-property: var(--color-text);
-  --code-function: var(--color-text);
-  --code-variable: var(--color-text);
-}
+/* ---------- Code: the library's CodeBlock ---------- */
+/* The library's calm palette (accent keywords, green strings, names in the text colour), with JSX tags in the text
+   colour too, so only two hues show (Vercel/Geist style); keywords and tags carry a little weight instead. */
+.code-block { --code-tag: var(--color-text); }
 .code-block .tok-keyword { font-weight: 500; }
 .code-block .tok-tag { font-weight: 500; }
 .site-code { min-width: 0; }
