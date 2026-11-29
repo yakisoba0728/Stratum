@@ -57,8 +57,8 @@ async function openSite(page: Page, route: string, theme: Theme) {
   await page.emulateMedia({ colorScheme: theme });
   await page.addInitScript((t) => { try { localStorage.setItem("stratum-site-theme", t); } catch { /* no storage */ } }, theme);
   await page.goto(`${SITE}/#/${route}`);
-  // Rendered: the page column is there and its lazy page has replaced the loading skeleton.
-  await page.waitForFunction(() => !!document.querySelector(".site-content") && !document.querySelector('[aria-label="페이지를 불러오는 중"]'));
+  // Rendered: the landing page or a docs page column is there and its lazy page has replaced the loading skeleton.
+  await page.waitForFunction(() => !!document.querySelector(".site-home, .site-content") && !document.querySelector('[aria-label="페이지를 불러오는 중"]'));
   await expect(page).not.toHaveTitle(/없는 페이지/);
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }

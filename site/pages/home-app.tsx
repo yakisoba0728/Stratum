@@ -273,12 +273,12 @@ export function MiniApp() {
   };
 
   return (
-    <div className="site-app overflow-hidden rounded-lg bg-surface ring">
+    <div className="site-app min-w-0 bg-surface">
       <header className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
         <span className="grid size-10 place-items-center rounded-md bg-accent-soft text-accent site-icon" aria-hidden>{I.folder}</span>
         <div className="grid min-w-0 flex-1 gap-0.5">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <h3 className="truncate font-semibold">{name}</h3>
+            <p className="truncate font-semibold">{name}</p>
             {archived ? <Badge tone="warning" dot>보관됨</Badge> : <Badge tone="success" dot>진행 중</Badge>}
           </div>
           <p className="truncate text-sm text-text-hint">프로젝트 설정 · 팀원 {members.length}명</p>

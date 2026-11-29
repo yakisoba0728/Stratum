@@ -1,47 +1,30 @@
 import { lazy, StrictMode, Suspense, useEffect, useMemo, useState, type ComponentType, type LazyExoticComponent } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  AppShell, Breadcrumb, Button, CommandPalette, EmptyState, IconButton, Kbd, Menu, Nav, PageHeader, PageTransition, Skeleton, Toaster,
+  AppShell, Breadcrumb, Button, CommandPalette, EmptyState, IconButton, Nav, PageHeader, PageTransition, Skeleton, Toaster,
   type CommandItem,
 } from "@yakihyuk0728/stratum-ui";
 import "@yakihyuk0728/stratum-ui/stratum.css";
 import "./site.css";
+import { REPO, START, SearchButton, THEMES, ThemeMenu, VERSION, goToStart } from "./lib/chrome";
 import { I } from "./lib/icons";
 import { CATEGORIES, PAGES, byId } from "./lib/registry";
-import { href, navigate, setTheme, useRoute, useTheme, type Theme } from "./lib/router";
+import { href, navigate, setTheme, useRoute } from "./lib/router";
 import Home from "./pages/home";
 
-const VERSION = "0.3.0";
-const REPO = "https://github.com/yakisoba0728/Stratum";
+// Two frames: the home page is a full-width landing page under a TopNav (pages/home.tsx); every component page sits in
+// an AppShell with the component list in the sidebar.
 
 // One lazy component per page, made once: only the open page's code loads.
 const views = new Map<string, LazyExoticComponent<ComponentType>>(PAGES.map((p) => [p.id, lazy(p.load)]));
-
-const THEMES: { value: Theme; label: string; icon: typeof I.sun }[] = [
-  { value: "light", label: "라이트", icon: I.sun },
-  { value: "dark", label: "다크", icon: I.moon },
-  { value: "system", label: "시스템 설정", icon: I.monitor },
-];
-
-function ThemeMenu() {
-  const theme = useTheme();
-  const current = THEMES.find((t) => t.value === theme)!;
-  return (
-    <Menu align="end" trigger={<IconButton label={`테마: ${current.label}`} icon={current.icon} />}>
-      <Menu.Label>테마</Menu.Label>
-      <Menu.RadioGroup value={theme} onValueChange={(v) => setTheme(v as Theme)}>
-        {THEMES.map((t) => <Menu.RadioItem key={t.value} value={t.value} icon={t.icon}>{t.label}</Menu.RadioItem>)}
-      </Menu.RadioGroup>
-    </Menu>
-  );
-}
 
 function SiteNav({ route }: { route: string }) {
   return (
     <Nav aria-label="컴포넌트">
       <Nav.Brand href={href("")} mark="S">Stratum</Nav.Brand>
       <Nav.List>
-        <Nav.Item href={href("")} label="소개" icon={I.home} current={route === ""} />
+        <Nav.Item href={href("")} label="홈" icon={I.home} current={route === ""} />
+        <Nav.Item href={START} label="시작하기" icon={I.zap} />
         {CATEGORIES.map((cat) => (
           <Nav.Section key={cat} label={cat}>
             {PAGES.filter((p) => p.category === cat).map((p) => (
@@ -63,7 +46,7 @@ function NotFound({ route }: { route: string }) {
       icon={I.search}
       title="없는 페이지입니다"
       description={`"${route}"라는 컴포넌트 페이지가 없습니다. 검색으로 찾아보세요.`}
-      actions={<Button variant="secondary" onClick={() => navigate("")}>소개로 가기</Button>}
+      actions={<Button variant="secondary" onClick={() => navigate("")}>홈으로 가기</Button>}
     />
   );
 }
@@ -78,18 +61,65 @@ function Loading() {
   );
 }
 
+/** A component page in the docs frame: sidebar, header (breadcrumb, title, summary, exports) and the page. */
+function Docs({ route, onSearch }: { route: string; onSearch: () => void }) {
+  const page = byId.get(route);
+  const View = page ? views.get(page.id)! : null;
+  return (
+    <div className="site-docs">
+      <AppShell
+        sidebar={<SiteNav route={route} />}
+        shortcut={false}
+        barActions={<><IconButton label="컴포넌트 검색" icon={I.search} onClick={onSearch} /><ThemeMenu /></>}
+      >
+        <PageHeader
+          title={page?.title ?? "없는 페이지"}
+          description={page && (
+            <>
+              {page.summary}
+              <span className="site-exports">
+                <span className="site-exports-label">export</span>
+                {page.exports.map((e) => <code key={e} className="site-chip">{e}</code>)}
+              </span>
+            </>
+          )}
+          breadcrumb={page && (
+            <Breadcrumb>
+              <Breadcrumb.Item href={href("")}>홈</Breadcrumb.Item>
+              <Breadcrumb.Item>{page.category}</Breadcrumb.Item>
+              <Breadcrumb.Item current>{page.title}</Breadcrumb.Item>
+            </Breadcrumb>
+          )}
+          // At ≤900px the shell's top bar carries search and theme instead.
+          actions={<span className="site-header-tools flex items-center gap-2"><SearchButton onOpen={onSearch} /><ThemeMenu /></span>}
+        />
+        <PageTransition page={route} className="site-content">
+          <Suspense fallback={<Loading />}>
+            {View ? <View key={route} /> : <NotFound route={route} />}
+          </Suspense>
+        </PageTransition>
+      </AppShell>
+    </div>
+  );
+}
+
 function App() {
   const route = useRoute();
   const [palette, setPalette] = useState(false);
   const page = byId.get(route);
-  const View = page ? views.get(page.id)! : null;
 
   useEffect(() => {
-    document.title = page ? `${page.title} · Stratum` : route ? "없는 페이지 · Stratum" : "Stratum 컴포넌트 탐색기";
+    document.title = page ? `${page.title} · Stratum` : route ? "없는 페이지 · Stratum" : "Stratum · CSS 파일 하나로 완성하는 React 컴포넌트";
   }, [page, route]);
 
+  // The landing page scrolls the document; a docs page scrolls inside its shell. Coming home starts at the top.
+  useEffect(() => {
+    if (!route && !location.hash.includes("#", 1)) window.scrollTo(0, 0);
+  }, [route]);
+
   const commands = useMemo<CommandItem[]>(() => [
-    { id: "home", label: "소개", group: "시작", icon: I.home, keywords: ["홈", "설치", "intro"], onSelect: () => navigate("") },
+    { id: "home", label: "홈", group: "시작", icon: I.home, keywords: ["소개", "intro", "랜딩"], onSelect: () => navigate("") },
+    { id: "start", label: "시작하기: 설치와 첫 컴포넌트", group: "시작", icon: I.zap, keywords: ["설치", "install", "npm"], onSelect: goToStart },
     ...PAGES.map((p) => ({
       id: p.id, label: p.title, group: p.category, description: p.exports.join(", "),
       keywords: [...p.exports, ...(p.keywords ?? [])], onSelect: () => navigate(p.id),
@@ -97,45 +127,10 @@ function App() {
     ...THEMES.map((t) => ({ id: `theme-${t.value}`, label: `테마: ${t.label}`, group: "설정", icon: t.icon, keywords: ["theme", "다크 모드"], onSelect: () => setTheme(t.value) })),
   ], []);
 
-  const search = (
-    <Button variant="secondary" size="sm" icon={I.search} onClick={() => setPalette(true)} aria-keyshortcuts="Meta+K Control+K" className="site-search">
-      <span>컴포넌트 검색</span>
-      <Kbd keys="Mod+K" className="max-sm:hidden" />
-    </Button>
-  );
-
+  const openSearch = () => setPalette(true);
   return (
     <>
-      <AppShell
-        sidebar={<SiteNav route={route} />}
-        shortcut={false}
-        barActions={<><IconButton label="컴포넌트 검색" icon={I.search} onClick={() => setPalette(true)} /><ThemeMenu /></>}
-      >
-        <PageHeader
-          title={page?.title ?? (route ? "없는 페이지" : "Stratum")}
-          description={page?.summary ?? (route ? undefined : "React 19와 CSS 파일 하나로 쓰는 범용 컴포넌트 라이브러리")}
-          breadcrumb={page && (
-            <Breadcrumb>
-              <Breadcrumb.Item href={href("")}>컴포넌트</Breadcrumb.Item>
-              <Breadcrumb.Item>{page.category}</Breadcrumb.Item>
-              <Breadcrumb.Item current>{page.title}</Breadcrumb.Item>
-            </Breadcrumb>
-          )}
-          // At ≤900px the shell's top bar carries search and theme instead.
-          actions={<span className="site-header-tools flex items-center gap-2">{search}<ThemeMenu /></span>}
-        />
-        <PageTransition page={route} className="site-content">
-          {page && (
-            <p className="flex flex-wrap items-center gap-1.5 text-sm text-text-hint">
-              <span>export</span>
-              {page.exports.map((e) => <code key={e} className="site-chip">{e}</code>)}
-            </p>
-          )}
-          <Suspense fallback={<Loading />}>
-            {View ? <View key={route} /> : route ? <NotFound route={route} /> : <Home />}
-          </Suspense>
-        </PageTransition>
-      </AppShell>
+      {route ? <Docs route={route} onSearch={openSearch} /> : <Home onSearch={openSearch} />}
       <CommandPalette items={commands} open={palette} onOpenChange={setPalette} placeholder="컴포넌트나 명령 검색" />
       <Toaster />
     </>
