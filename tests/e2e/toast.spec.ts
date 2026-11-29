@@ -446,10 +446,14 @@ for (const how of ["media", "attr"] as const) {
 }
 
 test("--toaster-inset-inline-start/-end centre the stack in the room beside a sidebar (mirrored in RTL); --toaster-offset lifts it @chromium", async ({ page }) => {
-  const place = () => page.evaluate(() => {
-    const r = document.querySelector(".toaster")!.getBoundingClientRect();
-    return { mid: r.left + r.width / 2, left: r.left, right: r.right, bottom: r.bottom, vw: document.documentElement.clientWidth, vh: innerHeight };
-  });
+  // Read once the motion is over: the band's bottom (and the entering card) ease after every change.
+  const place = async () => {
+    await settled(page);
+    return page.evaluate(() => {
+      const r = document.querySelector(".toaster")!.getBoundingClientRect();
+      return { mid: r.left + r.width / 2, left: r.left, right: r.right, bottom: r.bottom, vw: document.documentElement.clientWidth, vh: innerHeight };
+    });
+  };
   const near = (got: number, want: number) => expect(Math.abs(got - want), `${got} ≈ ${want}`).toBeLessThanOrEqual(1);
   const set = (vars: Record<string, string>) => page.evaluate((v) => { for (const [k, x] of Object.entries(v)) document.documentElement.style.setProperty(k, x); }, vars);
   await set({ "--toaster-inset-inline-start": "240px" });

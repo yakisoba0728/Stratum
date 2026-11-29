@@ -583,7 +583,9 @@ test("regression: a dialog opened from a menu keeps its size and column layout w
   await settle(page);
   const read = () => d.evaluate((el: HTMLDialogElement) => getComputedStyle(el).display === "none" ? null : [el.open ? 1 : 0, Number(getComputedStyle(el).opacity), el.offsetWidth, el.offsetHeight, getComputedStyle(el).flexDirection, el.querySelector<HTMLElement>(".dialog-actions")!.offsetWidth] as [number, number, number, number, string, number]);
   const before = await d.evaluate((el: HTMLDialogElement) => [el.offsetWidth, el.offsetHeight, getComputedStyle(el).flexDirection, el.querySelector<HTMLElement>(".dialog-actions")!.offsetWidth]);
-  await stretch(page);
+  // ×60, not ×20: in WebKit and Firefox a real-time timer as long as the exit ends the held dialog, and 13 seeks on a
+  // loaded host outlast the usual stretch.
+  await stretch(page, 60);
   await page.keyboard.press("Escape");
   const s = await scrub(page, "[data-testid=remove-dialog]", 12, read);
   await release(page);

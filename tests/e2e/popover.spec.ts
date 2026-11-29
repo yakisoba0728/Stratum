@@ -169,10 +169,11 @@ test("on a phone the sheet slides down and its backdrop lifts gradually in every
   await page.getByTestId("view").click();
   await settled(page);
   const top = (await page.getByTestId("view-popover").boundingBox())!.y;
-  await stretch(page);
+  await stretch(page, 60);
   await page.keyboard.press("Escape");
-  // Points through the exit: the ease-out backdrop lifts early, the ease-in sheet travels late. Few of them: where the
-  // exit is held in JS (WebKit, Firefox) a real-time timer ends it.
+  // Points through the exit: the ease-out backdrop lifts early, the ease-in sheet travels late. Few of them, and the
+  // motion stretched further than usual: where the exit is held in JS (WebKit, Firefox) a real-time timer ends it, and a
+  // loaded host spent the usual ×20 before the late points.
   const all: Exit[] = [];
   for (const at of [0.1, 0.15, 0.2, 0.25, 0.3, 0.65, 0.7, 0.75, 0.85, 0.95]) {
     await seek(page, at, "[data-testid=view-popover]");
