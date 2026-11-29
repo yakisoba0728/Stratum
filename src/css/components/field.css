@@ -1,9 +1,11 @@
 /* Field: label above, one bordered control box for every input on every screen (from PgBase forms.css).
    Focus: accent border and a 3px 30% ring that grows out of the edge (reduced motion starts it at full width, so it only
-   fades). Invalid keeps the danger edge; the ring stays accent so focus still shows. Read-only/disabled: quieter fill,
-   muted value. The same box wraps composite controls (`.field-box`: adornments, buttons, the Select trigger). */
-.field { display: grid; gap: 6px; min-width: 0; }
-.field-label { display: flex; align-items: center; gap: 4px; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; transition: color var(--dur) var(--ease-out); }
+   fades). Invalid keeps the danger edge; the ring stays accent so focus still shows. Read-only: a quieter fill, the
+   control edge and a readable value (it is content). Disabled: the same fill, a hairline edge and a faded value (like
+   OtpInput). The same box wraps composite controls (`.field-box`: adornments, buttons, the Select trigger).
+   The rows sit at the top: a Field stretched by a taller neighbour in a grid row (one with a hint) keeps its input level. */
+.field { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.field-label { display: flex; align-items: center; gap: 4px; color: var(--color-text); font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; transition: color var(--dur) var(--ease-out); }
 .field-required { color: var(--color-danger); }
 .field-control {
   display: block; width: 100%; min-width: 0; height: var(--control-md); padding: 0 12px;
@@ -17,8 +19,11 @@
 .field-control:hover:not(:focus-within, :disabled, :is(input, textarea):read-only, :has(> .field-input:is(:read-only, :disabled)), [aria-invalid="true"], :has([aria-invalid="true"])) { border-color: var(--color-text-hint); }
 .field-control:focus-within { border-color: var(--color-accent); outline: 3px solid var(--color-focus-ring); outline-offset: 0; }
 .field-control:is([aria-invalid="true"], :has([aria-invalid="true"])) { border-color: var(--color-danger); }
-.field-control:is(input, textarea):is(:read-only, :disabled), button.field-control:disabled, .field-box:has(> .field-input:is(:read-only, :disabled)) { background-color: var(--color-surface-1); color: var(--color-text-hint); }
+.field-control:is(input, textarea):is(:read-only, :disabled), button.field-control:disabled, .field-box:has(> .field-input:is(:read-only, :disabled)) { background-color: var(--color-surface-1); }
+.field-control:is(input, textarea):disabled, button.field-control:disabled, .field-box:has(> .field-input:disabled) { border-color: var(--color-line); color: var(--color-text-disabled); cursor: not-allowed; }
 .field-control.mono { font-family: var(--font-mono); font-size: var(--text-sm); }
+/* A placeholder is a sentence, often Korean: a monospace fallback spreads it wide. */
+.field-control.mono::placeholder, .field-control.mono .field-input::placeholder { font-family: var(--font-sans); }
 .field-control.control-sm { height: var(--control-sm); padding: 0 8px; border-radius: var(--radius-sm); font-size: var(--text-sm); }
 textarea.field-control { height: auto; min-height: calc(var(--text-base--line-height) * 4 + 16px); padding-block: 8px; resize: vertical; }
 .field-hint, .field-error { font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-text-hint); }
@@ -69,3 +74,9 @@ textarea.field-control { height: auto; min-height: calc(var(--text-base--line-he
 @keyframes field-flash { from { background-color: var(--color-accent-soft); border-color: var(--color-accent); } }
 /* The caps-lock row replaces its text node each time it opens (so it is announced again); the new node still slides in. */
 @starting-style { .field-reveal[data-tone="warning"][data-open] p { translate: 0 calc(-1 * var(--rise)); } }
+
+/* Touch screens: iOS Safari zooms into a focused field whose text is under 16px, so every text field takes 16px there
+   (the box keeps its height). */
+@media (pointer: coarse) {
+  .field-control:is(input, textarea, select), .field-box .field-input { font-size: 16px; }
+}

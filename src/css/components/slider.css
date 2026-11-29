@@ -17,7 +17,7 @@
 
 .slider-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; appearance: none; }
 
-.slider-track { position: absolute; left: 0; right: 0; top: 50%; height: var(--track); margin-top: calc(var(--track) / -2); border-radius: 999px; background: var(--color-border-control); }
+.slider-track { position: absolute; left: 0; right: 0; top: 50%; height: var(--track); margin-top: calc(var(--track) / -2); border-radius: 999px; background: var(--color-fill-strong); }
 .slider-fill {
   position: absolute; top: 0; bottom: 0; inset-inline: var(--lo) calc(100% - var(--hi)); border-radius: inherit; background: var(--color-accent);
   transition: left var(--move) var(--ease-out), right var(--move) var(--ease-out), background var(--dur) var(--ease-out);
@@ -54,7 +54,7 @@
 
 /* Marks: a dot on the track (accent inside the fill), with an optional label under it. */
 .slider-marks { position: absolute; inset: 0; pointer-events: none; }
-.slider-mark { position: absolute; top: 50%; inset-inline-start: var(--p); width: 4px; height: 4px; translate: -50% -50%; border-radius: 50%; background: var(--color-surface-3); transition: background var(--dur) var(--ease-out); }
+.slider-mark { position: absolute; top: 50%; inset-inline-start: var(--p); width: 4px; height: 4px; translate: -50% -50%; border-radius: 50%; background: var(--color-border-control); transition: background var(--dur) var(--ease-out); }
 .slider-mark[data-on] { background: var(--color-accent-text); }
 .slider-mark-label {
   position: absolute; top: calc(var(--thumb) / 2 + 8px); left: 50%; translate: -50% 0;

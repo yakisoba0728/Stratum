@@ -5,13 +5,16 @@
    A code reads left to right in any language, so the row keeps LTR inside right-to-left text (the first box on the left). */
 /* The row is as wide as `length` boxes (44px, 34px small) and gaps, but never wider than its container: then the boxes
    share what there is. Its width is a percentage, so it adds nothing to the container's min-content (a fixed 44px per
-   box made a phone page as wide as eight boxes); the boxes split it evenly instead of sizing to their content. */
+   box made a phone page as wide as eight boxes); the boxes split it evenly instead of sizing to their content.
+   A floor keeps each box at least 28px (24px small): in a parent that shrinks to fit (a centred flex stage) the
+   percentage resolved to 0 and the boxes collapsed into lines. Eight floors still fit a phone. */
 .otp {
-  --otp-box: 44px; --otp-gap: 8px;
+  --otp-box: 44px; --otp-min: 28px; --otp-gap: 8px;
   position: relative; display: inline-flex; justify-self: start; vertical-align: middle; direction: ltr;
   width: min(100%, calc(var(--otp-length, 6) * var(--otp-box) + (var(--otp-length, 6) - 1) * var(--otp-gap)));
+  min-width: calc(var(--otp-length, 6) * var(--otp-min) + (var(--otp-length, 6) - 1) * var(--otp-gap));
 }
-.otp-sm { --otp-box: var(--control-sm); --otp-gap: 6px; }
+.otp-sm { --otp-box: var(--control-sm); --otp-min: 24px; --otp-gap: 6px; }
 .otp-input {
   position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; outline: 0;
   background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent;
@@ -36,8 +39,8 @@
 .otp:hover:not(:focus-within, [data-disabled], [data-readonly], [data-invalid]) .otp-slot { border-color: var(--color-text-hint); }
 .otp-slot[data-active] { z-index: 1; border-color: var(--color-accent); outline: 3px solid var(--color-focus-ring); outline-offset: 0; }
 .otp[data-invalid] .otp-slot { border-color: var(--color-danger); }
-.otp:is([data-disabled], [data-readonly]) .otp-slot { background-color: var(--color-surface-1); color: var(--color-text-hint); }
-.otp[data-disabled] .otp-slot { border-color: var(--color-line); }
+.otp:is([data-disabled], [data-readonly]) .otp-slot { background-color: var(--color-surface-1); }
+.otp[data-disabled] .otp-slot { border-color: var(--color-line); color: var(--color-text-disabled); }
 
 .otp-char { display: block; transition: scale var(--dur-slow) var(--ease-spring), opacity var(--dur-fast) var(--ease-out); }
 @starting-style { .otp-char { scale: 0.6; opacity: 0; } }
