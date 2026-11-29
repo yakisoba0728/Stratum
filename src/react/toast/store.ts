@@ -5,12 +5,19 @@ import type { ReactNode } from "react";
 // with `duration: Infinity`, stays until it is dismissed or updated). No React and no DOM here, so it is testable
 // with fake timers and safe to import on the server.
 
-export type ToastTone = "success" | "info" | "danger" | "loading";
+/**
+ * - `neutral` (default): a plain message, no icon. Say "success" only when something actually succeeded.
+ * - `success`, `info`, `warning`, `danger`: the same marks and colours as Alert's tones.
+ * - `loading`: a spinner and no clock, until it is updated into its result (see `toast.promise`).
+ * Only `danger` is read out assertively; the rest, `warning` included, wait their turn politely.
+ */
+export type ToastTone = "neutral" | "success" | "info" | "warning" | "danger" | "loading";
 export interface ToastAction {
   label: string;
   onClick: () => void;
 }
 export interface ToastOptions {
+  /** Default "neutral" for a new toast; an update without one keeps the toast's current tone. */
   tone?: ToastTone;
   /** A button on the card (실행 취소, 다시 시도…). Clicking it runs `onClick` and closes the toast. */
   action?: ToastAction;
@@ -20,7 +27,8 @@ export interface ToastOptions {
 export interface ToastHandle {
   /** The toast this handle controls. An update after it has gone shows a new toast, and the handle moves to it. */
   id: number;
-  /** Changes the toast in place (a loading toast turning into its result); its clock starts over. */
+  /** Changes the toast in place (a loading toast turning into its result); its clock starts over. Without a `tone` it
+   *  keeps the one it has (a toast already gone comes back as a new, neutral one). */
   update: (message: ReactNode, options?: ToastOptions) => void;
   dismiss: () => void;
 }
@@ -151,7 +159,7 @@ function update(id: number, message: ReactNode, options: ToastOptions = {}): num
 }
 
 function add(message: ReactNode, options: ToastOptions): number {
-  const it: ToastItem = { id: ++seq, message, tone: options.tone ?? "success", action: options.action, duration: options.duration, rev: 0 };
+  const it: ToastItem = { id: ++seq, message, tone: options.tone ?? "neutral", action: options.action, duration: options.duration, rev: 0 };
   items = [...items, it];
   start(it);
   emit();

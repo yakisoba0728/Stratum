@@ -45,9 +45,12 @@ function isHotkey(e: KeyboardEvent, combo: string) {
   return e.key.toLowerCase() === key;
 }
 
+// The same marks as Alert's tones (warning is Dialog's triangle). Neutral has none: the message stands on its own.
 const paths: Record<ToastTone, ReactNode> = {
+  neutral: null,
   success: <><circle cx="12" cy="12" r="10" /><path className="toast-tick" d="m9 12 2 2 4-4" /></>,
   info: <><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></>,
+  warning: <><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></>,
   danger: <><circle cx="12" cy="12" r="10" /><path d="M12 8v4" /><path d="M12 16h.01" /></>,
   loading: <path className="toast-spin" d="M21 12a9 9 0 1 1-6.22-8.56" />,
 };
@@ -60,6 +63,8 @@ const Icon = ({ children }: { children: ReactNode }) => (
  * out only change heights and positions, never line breaks. It is a manual popover (top layer) and moves inside the
  * newest open modal, so toasts stay visible and clickable over a modal dialog. Messages are read out politely (a
  * danger toast assertively) through two live regions inside it; `hotkey` (Alt+T) takes focus to the newest toast.
+ * A warning stays polite: it asks for attention later, not now, and an assertive one would cut off whatever the
+ * screen reader is saying (often the result of the very action that raised it). Something failed: that is `danger`.
  */
 export function Toaster({ label = "알림", closeLabel = "닫기", hotkey = "Alt+T", className, onPointerLeave, onFocus, onBlur, ...rest }: ToasterProps) {
   const items = useSyncExternalStore(subscribe, getItems, getItems);
@@ -340,7 +345,7 @@ export function Toaster({ label = "알림", closeLabel = "닫기", hotkey = "Alt
           onPointerDown={(e) => swipe(e, it)}
         >
           <div className="toast-body">
-            <span className="toast-icon"><Icon>{paths[it.tone]}</Icon></span>
+            {paths[it.tone] && <span className="toast-icon"><Icon>{paths[it.tone]}</Icon></span>}
             <p className="toast-message" title={typeof it.message === "string" ? it.message : undefined}>{it.message}</p>
             {it.action && (
               <button

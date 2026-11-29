@@ -341,6 +341,76 @@ test("no axe violations with toasts showing @chromium", async ({ page }) => {
   expect(r.violations.map((v) => v.id)).toEqual([]);
 });
 
+test("a plain toast() is neutral with no icon; a warning wears Alert's triangle and amber, and is read out politely", async ({ page }) => {
+  await press(page, "neutral");
+  const plain = card(page, "김하늘 님이");
+  await expect(plain).toHaveAttribute("data-tone", "neutral");
+  await expect(plain.locator(".toast-icon")).toHaveCount(0);
+  const polite = page.locator(".toaster-live[aria-live=polite]");
+  await expect(polite).toHaveText("김하늘 님이 일정에 댓글을 남겼습니다.");
+  await press(page, "warning");
+  const warn = card(page, "저장 공간이");
+  await expect(warn).toHaveAttribute("data-tone", "warning");
+  await expect(polite).toContainText("저장 공간이 90% 찼습니다.");
+  await expect(page.locator(".toaster-live[aria-live=assertive]")).toHaveText("");
+  // Colours from tokens only, compared with probes in the same card (so no engine's colour syntax is assumed).
+  const c = await warn.evaluate((el) => {
+    const probe = (css: string) => {
+      const i = el.appendChild(document.createElement("i"));
+      i.style.cssText = css;
+      const cs = getComputedStyle(i);
+      const v = { color: cs.color, bg: cs.backgroundColor };
+      i.remove();
+      return v;
+    };
+    return {
+      path: el.querySelector(".toast-icon path")?.getAttribute("d"),
+      icon: getComputedStyle(el.querySelector(".toast-icon")!).color,
+      iconRef: probe("color: color-mix(in srgb, var(--color-warning), var(--color-text) 30%)").color,
+      bg: getComputedStyle(el).backgroundColor,
+      bgRef: probe("background-color: color-mix(in srgb, var(--color-warning), var(--color-surface-raised) 92%)").bg,
+      line: getComputedStyle(el.querySelector(".toast-time")!).backgroundColor,
+      lineRef: probe("background-color: var(--color-warning)").bg,
+      plainBg: probe("background-color: var(--color-surface-raised)").bg,
+    };
+  });
+  // Dialog's (and Alert's) warning triangle; the mark pulled toward the body colour as in Alert; a faint amber card.
+  expect(c.path).toBe("m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3");
+  expect(c.icon).toBe(c.iconRef);
+  expect(c.bg).toBe(c.bgRef);
+  expect(c.bg).not.toBe(c.plainBg);
+  expect(c.line).toBe(c.lineRef);
+  // The neutral card keeps the plain surface and a grey time line.
+  const p = await plain.evaluate((el) => {
+    const i = el.appendChild(document.createElement("i"));
+    i.style.cssText = "background-color: var(--color-surface-raised); color: var(--color-text-hint)";
+    const ref = { bg: getComputedStyle(i).backgroundColor, hint: getComputedStyle(i).color };
+    i.remove();
+    return { ...ref, bg2: getComputedStyle(el).backgroundColor, line: getComputedStyle(el.querySelector(".toast-time")!).backgroundColor };
+  });
+  expect(p.bg2).toBe(p.bg);
+  expect(p.line).toBe(p.hint);
+});
+
+for (const theme of ["light", "dark"] as const) {
+  test(`neutral and warning toasts, fanned out, pass axe in ${theme} @chromium`, async ({ page }) => {
+    if (theme === "dark") {
+      await page.locator(".pg-nav select").selectOption("dark");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    }
+    await press(page, "neutral");
+    await press(page, "warning");
+    await press(page, "saved");
+    await expect(live(page)).toHaveCount(3);
+    const b = (await live(page).last().boundingBox())!;
+    await page.mouse.move(b.x + 40, b.y + b.height / 2); // hover fans the stack out and holds the clocks
+    await expect(page.locator(".toaster")).toHaveAttribute("data-expanded");
+    await settled(page);
+    const r = await new AxeBuilder({ page }).include(".toaster").analyze();
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+  });
+}
+
 test("the message can be selected with a double-click, and a drag still swipes @cross", async ({ page }) => {
   await press(page, "long");
   await page.waitForTimeout(800);

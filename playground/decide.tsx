@@ -63,6 +63,8 @@ const Info = () => (
   </span>
 );
 const messages = ["저장했습니다.", "초대를 보냈습니다. 수락하면 알려 드릴게요.", "결제에 실패했습니다. 카드 정보를 확인하고 다시 시도하세요. 같은 문제가 계속되면 고객센터로 문의해 주세요."];
+// The tone each sample message is fired with.
+const tones = ["success", "info", "danger"] as const;
 const ToastSample = ({ w }: { w: "fixed" | "fit" }) => (
   <div className="dc-toasts">
     {messages.map((m) => (
@@ -81,7 +83,7 @@ function DeleteDemo({ mode }: { mode: "undo" | "confirm" }) {
   const remove = (name: string) => {
     const at = rows.indexOf(name);
     setRows((r) => r.filter((x) => x !== name));
-    if (mode === "undo") toast(`${name.split(" · ")[0]} 님을 내보냈습니다.`, { action: { label: "실행 취소", onClick: () => setRows((r) => r.includes(name) ? r : [...r.slice(0, at), name, ...r.slice(at)]) } });
+    if (mode === "undo") toast(`${name.split(" · ")[0]} 님을 내보냈습니다.`, { tone: "success", action: { label: "실행 취소", onClick: () => setRows((r) => r.includes(name) ? r : [...r.slice(0, at), name, ...r.slice(at)]) } });
     else toast(`${name.split(" · ")[0]} 님을 내보냈습니다.`, { tone: "success" });
   };
   return (
@@ -125,7 +127,7 @@ function App() {
 
       <Choice d={byId.toast!} pick={picks.toast ?? ""} onPick={pick("toast")} stack>
         {[
-          <><ToastSample w="fixed" /><p className="text-sm text-text-hint">짧은 문구도 같은 폭이라 쌓였을 때 가장자리가 가지런하고, 펼칠 때 줄바꿈이 바뀌지 않습니다. 짧은 알림은 좀 휑해 보입니다.</p><Button size="sm" variant="secondary" style={{ justifySelf: "start" }} onClick={() => messages.forEach((m, i) => setTimeout(() => toast(m), i * 250))}>실제로 3개 띄워 보기</Button></>,
+          <><ToastSample w="fixed" /><p className="text-sm text-text-hint">짧은 문구도 같은 폭이라 쌓였을 때 가장자리가 가지런하고, 펼칠 때 줄바꿈이 바뀌지 않습니다. 짧은 알림은 좀 휑해 보입니다.</p><Button size="sm" variant="secondary" style={{ justifySelf: "start" }} onClick={() => messages.forEach((m, i) => setTimeout(() => toast(m, { tone: tones[i] }), i * 250))}>실제로 3개 띄워 보기</Button></>,
           <><ToastSample w="fit" /><p className="text-sm text-text-hint">짧은 알림은 작게, 긴 알림은 600px까지 넓게. 대신 쌓이면 카드 폭이 제각각이라 뒤 카드가 옆으로 삐져나오고, 맞추려면 쌓임 계산을 다시 만들어야 합니다(지금은 그림으로만 비교).</p></>,
         ]}
       </Choice>

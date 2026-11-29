@@ -108,3 +108,53 @@ for (const how of ["media", "attr"] as const) {
     await expectSlowSpin(page, ".btn-spinner", () => page.getByTestId("busy").click());
   });
 }
+
+test("an icon button is square and as tall as a Button of the same size (md 40px, sm 34px)", async ({ page }) => {
+  const box = (id: string) => page.getByTestId(id).evaluate((el: HTMLElement) => [el.offsetWidth, el.offsetHeight]);
+  expect(await box("icon-md")).toEqual([40, 40]);
+  expect((await box("beside-md"))[1]).toBe(40);
+  expect(await box("icon-sm")).toEqual([34, 34]);
+  expect((await box("beside-sm"))[1]).toBe(34);
+});
+
+test("icon button loading: Button's spinner replaces the icon, size and colour stay, focus stays, presses are ignored", async ({ page }) => {
+  const b = page.getByTestId("icon-busy");
+  // Every press records whether the button was busy when it landed (a capture listener on the button runs before
+  // React's handler), so the count below holds however slow the machine is.
+  await b.evaluate((el) => {
+    const w = window as unknown as { __states: (string | null)[] };
+    w.__states = [];
+    el.addEventListener("click", () => w.__states.push(el.getAttribute("aria-busy")), true);
+  });
+  const read = () =>
+    b.evaluate((el: HTMLElement) => {
+      const cs = getComputedStyle(el);
+      const spinner = el.querySelector<HTMLElement>(".btn-spinner");
+      return {
+        busy: el.getAttribute("aria-busy"), disabled: el.getAttribute("aria-disabled"), focused: el === document.activeElement,
+        spinner: spinner ? [spinner.offsetWidth, spinner.offsetHeight] : null, icon: !!el.querySelector("svg"),
+        size: [el.offsetWidth, el.offsetHeight], color: cs.color, bg: cs.backgroundColor, opacity: cs.opacity,
+      };
+    });
+  await page.mouse.move(5, 5);
+  await b.focus();
+  const before = await read();
+  expect(before).toMatchObject({ busy: null, disabled: null, focused: true, spinner: null, icon: true, size: [40, 40], opacity: "1" });
+  await page.keyboard.press("Enter");
+  // Read in one frame: loading only lasts 1.5s. The spinner is Button's (the icon size), and nothing else changes.
+  await expect.poll(read).toEqual({ ...before, busy: "true", disabled: "true", spinner: [18, 18], icon: false });
+  await page.keyboard.press("Enter");
+  await b.click();
+  await expect(b).not.toHaveAttribute("aria-busy", { timeout: 3000 });
+  await expect(b).toBeFocused();
+  const states = await page.evaluate(() => (window as unknown as { __states: (string | null)[] }).__states);
+  expect(states).toContain("true");
+  await expect(page.getByTestId("synced")).toHaveText(`동기화 ${states.filter((s) => s !== "true").length}번`);
+});
+
+for (const how of ["media", "attr"] as const) {
+  test(`reduced motion (${how}): an icon button's loading spinner keeps turning, at half speed @chromium`, async ({ page }) => {
+    await reduceMotion(page, how);
+    await expectSlowSpin(page, ".icon-btn .btn-spinner", () => page.getByTestId("icon-busy").click());
+  });
+}

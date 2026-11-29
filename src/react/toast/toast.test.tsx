@@ -114,6 +114,22 @@ describe("toast clocks", () => {
     expect(live()).toEqual([]);
   });
 
+  it("a toast without a tone is neutral; update keeps the tone unless it is given one", () => {
+    const tones = () => getItems().filter((it) => !it.leaving).map((it) => it.tone);
+    const plain = toast("김하늘 님이 댓글을 남겼습니다.");
+    const warn = toast("저장 공간이 거의 찼습니다.", { tone: "warning" });
+    expect(tones()).toEqual(["neutral", "warning"]);
+    warn.update("저장 공간이 95% 찼습니다.");
+    plain.update("김하늘 님이 댓글을 고쳤습니다.");
+    expect(tones()).toEqual(["neutral", "warning"]);
+    plain.update("댓글에 답했습니다.", { tone: "success" });
+    expect(tones()).toEqual(["success", "warning"]);
+    // A toast already gone comes back as a new one with the default tone.
+    plain.dismiss();
+    plain.update("다시 열었습니다.");
+    expect(tones()).toEqual(["warning", "neutral"]);
+  });
+
   it("promise: a loading toast dismissed early still shows its result, and the returned handle controls it", async () => {
     let done!: (v: number) => void;
     const t = toast.promise(new Promise<number>((r) => (done = r)), { loading: "백업하는 중…", success: "백업했습니다.", error: "실패" });
@@ -175,6 +191,34 @@ describe("Toaster", () => {
     });
     expect(screen.getByRole("alert", all)).toHaveTextContent("결제에 실패했습니다.");
     expect(screen.getByRole("status", all)).not.toHaveTextContent("결제에 실패했습니다.");
+  });
+
+  it("a neutral toast has no icon; a warning has Alert's triangle and is read out politely", () => {
+    render(<Toaster />);
+    const all = { hidden: true };
+    act(() => {
+      toast("김하늘 님이 댓글을 남겼습니다.");
+      toast("저장 공간이 90% 찼습니다.", { tone: "warning" });
+    });
+    const [plain, warn] = document.querySelectorAll<HTMLElement>(".toast");
+    expect(plain).toHaveAttribute("data-tone", "neutral");
+    expect(plain.querySelector(".toast-icon")).toBeNull();
+    expect(warn).toHaveAttribute("data-tone", "warning");
+    // The same triangle as Alert's warning.
+    expect(warn.querySelector(".toast-icon path")).toHaveAttribute("d", "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3");
+    act(() => void vi.advanceTimersByTime(100));
+    expect(screen.getByRole("status", all)).toHaveTextContent("저장 공간이 90% 찼습니다.");
+    expect(screen.getByRole("alert", all)).toHaveTextContent("");
+    // Turning into a success brings an icon in; back to neutral takes it away.
+    act(() => toast.dismiss());
+    act(() => void vi.advanceTimersByTime(1000));
+    let h!: ReturnType<typeof toast>;
+    act(() => void (h = toast("파일 3개를 골랐습니다.")));
+    expect(document.querySelector(".toast .toast-icon")).toBeNull();
+    act(() => h.update("올렸습니다.", { tone: "success" }));
+    expect(document.querySelector(".toast .toast-icon .toast-tick")).not.toBeNull();
+    act(() => h.update("목록을 새로 고쳤습니다.", { tone: "neutral" }));
+    expect(document.querySelector(".toast .toast-icon")).toBeNull();
   });
 
   it("pointer over a card pauses every clock, leaving resumes", () => {

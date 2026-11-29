@@ -12,12 +12,14 @@ const Refresh = () => (
 
 export default function ButtonPage() {
   const [busy, setBusy] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [synced, setSynced] = useState(0);
   const [count, setCount] = useState(0);
   return (
     <div className="grid gap-8">
       <header className="grid gap-1">
         <h1 className="text-display font-semibold">Button</h1>
-        <p className="text-text-hint">primary · secondary · transparent · danger, md · sm, 로딩·비활성.</p>
+        <p className="text-text-hint">primary · secondary · transparent · danger, md · sm, 로딩·비활성. IconButton은 md · sm(기본) · xs이고, 같은 크기의 Button과 높이가 맞습니다.</p>
       </header>
       {(["md", "sm"] as const).map((size) => (
         <section key={size} className="flex flex-wrap items-center gap-2" aria-label={`size ${size}`}>
@@ -34,6 +36,23 @@ export default function ButtonPage() {
         </Button>
         <IconButton label="새로 고침" icon={<Refresh />} />
         <IconButton label="새로 고침 (작게)" size="xs" icon={<Refresh />} />
+      </section>
+      {(["md", "sm"] as const).map((size) => (
+        <section key={size} className="flex items-center gap-2" aria-label={`icon ${size}`}>
+          <Button size={size} variant="secondary" data-testid={`beside-${size}`}>내보내기</Button>
+          <IconButton size={size} label={`새 일정 (${size})`} icon={<Plus />} data-testid={`icon-${size}`} />
+        </section>
+      ))}
+      <section className="flex items-center gap-2" aria-label="icon loading">
+        <IconButton
+          size="md"
+          label="동기화"
+          icon={<Refresh />}
+          loading={syncing}
+          data-testid="icon-busy"
+          onClick={() => { setSynced((n) => n + 1); setSyncing(true); setTimeout(() => setSyncing(false), 1500); }}
+        />
+        <p className="text-sm text-text-hint" data-testid="synced">동기화 {synced}번</p>
       </section>
       <p className="text-sm text-text-hint" data-testid="count">눌린 횟수 {count}</p>
     </div>

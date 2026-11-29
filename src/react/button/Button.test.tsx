@@ -42,3 +42,48 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "새로 고침" })).toHaveClass("icon-btn", "icon-btn-xs");
   });
 });
+
+describe("IconButton", () => {
+  it("is sm by default (no size class), md and xs add one", () => {
+    render(<><IconButton label="기본" icon={<svg />} /><IconButton label="크게" icon={<svg />} size="md" /></>);
+    expect(screen.getByRole("button", { name: "기본" }).className).toBe("icon-btn");
+    expect(screen.getByRole("button", { name: "크게" })).toHaveClass("icon-btn", "icon-btn-md");
+  });
+
+  it("loading swaps the icon for Button's spinner, stays focusable and ignores clicks", async () => {
+    const onClick = vi.fn();
+    const { rerender } = render(<IconButton label="동기화" icon={<svg data-testid="icon" />} onClick={onClick} />);
+    const b = screen.getByRole("button", { name: "동기화" });
+    await userEvent.click(b);
+    expect(onClick).toHaveBeenCalledOnce();
+    b.focus();
+    rerender(<IconButton label="동기화" icon={<svg data-testid="icon" />} onClick={onClick} loading />);
+    expect(b).toHaveFocus();
+    expect(b).toBeEnabled();
+    expect(b).toHaveAttribute("aria-busy", "true");
+    expect(b).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByTestId("icon")).toBeNull();
+    expect(b.querySelector(".btn-spinner")).toHaveAttribute("aria-hidden", "true");
+    // The name doesn't change while it works.
+    expect(screen.getByRole("button", { name: "동기화" })).toBe(b);
+    await userEvent.click(b);
+    await userEvent.keyboard("{Enter}");
+    expect(onClick).toHaveBeenCalledOnce();
+    rerender(<IconButton label="동기화" icon={<svg data-testid="icon" />} onClick={onClick} />);
+    expect(b).not.toHaveAttribute("aria-busy");
+    expect(b).not.toHaveAttribute("aria-disabled");
+    expect(screen.getByTestId("icon")).toBeInTheDocument();
+  });
+
+  it("a loading submit icon button doesn't submit; disabled wins over aria-disabled", async () => {
+    const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+    const { rerender } = render(<form onSubmit={onSubmit}><IconButton type="submit" label="보내기" icon={<svg />} loading /></form>);
+    const b = screen.getByRole("button", { name: "보내기" });
+    await userEvent.click(b);
+    expect(onSubmit).not.toHaveBeenCalled();
+    rerender(<form onSubmit={onSubmit}><IconButton type="submit" label="보내기" icon={<svg />} loading disabled /></form>);
+    expect(b).toBeDisabled();
+    expect(b).not.toHaveAttribute("aria-disabled");
+    expect(b).toHaveAttribute("aria-busy", "true");
+  });
+});

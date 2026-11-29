@@ -61,7 +61,7 @@ const FILES = ["2026 사업계획.pdf", "회의록-11월.docx", "로고_최종_v
 
 const LONG = "다음 주 일정이 바뀌었습니다. 화요일 회의는 수요일 오후 3시로 옮겨졌고 장소도 7층 큰 회의실로 바뀌었습니다. 참석자에게는 새 초대장이 따로 갑니다.";
 const fire = {
-  refresh: () => toast("목록을 새로 고쳤습니다."),
+  refresh: () => toast("목록을 새로 고쳤습니다.", { tone: "success" }),
   link: () => toast("공유 링크를 복사했습니다.", { tone: "info", action: { label: "열기", onClick: () => toast("새 탭에서 열었습니다.", { tone: "info" }) } }),
   long: () => toast(LONG, { tone: "info" }),
   error: () => toast("결제에 실패했습니다. 카드 정보를 확인하세요.", { tone: "danger" }),
@@ -154,7 +154,7 @@ function ProjectView() {
                 />
                 <div className="data-table-footer"><span>전체 <b className="font-semibold text-text">{MEMBERS.length}</b>명</span></div>
                 <SelectionBar count={selected.size} label="선택한 팀원" unit="명 선택됨" onClear={() => setSelected(new Set())} data-testid="selbar">
-                  <Button size="sm" variant="secondary" onClick={() => toast(`팀원 ${selected.size}명에게 메시지를 보냈습니다.`)} data-testid="message">메시지 보내기</Button>
+                  <Button size="sm" variant="secondary" onClick={() => toast(`팀원 ${selected.size}명에게 메시지를 보냈습니다.`, { tone: "success" })} data-testid="message">메시지 보내기</Button>
                 </SelectionBar>
               </section>
             </Tabs.Panel>
@@ -181,7 +181,7 @@ function ProjectView() {
             e.preventDefault();
             setName(String(new FormData(e.currentTarget).get("name") || name));
             setSettings(false);
-            toast("프로젝트 설정을 저장했습니다.");
+            toast("프로젝트 설정을 저장했습니다.", { tone: "success" });
           }}
         >
           <Dialog.Body>
@@ -207,7 +207,7 @@ function ProjectView() {
             </div>
           </Dialog.Body>
           <Dialog.Actions>
-            <Button type="button" variant="secondary" onClick={() => toast("임시 저장했습니다.")} data-testid="dialog-toast">임시 저장</Button>
+            <Button type="button" variant="secondary" onClick={() => toast("임시 저장했습니다.", { tone: "success" })} data-testid="dialog-toast">임시 저장</Button>
             <Button type="button" variant="secondary" onClick={() => setSettings(false)}>취소</Button>
             <Button type="submit" data-testid="dialog-save">저장</Button>
           </Dialog.Actions>
@@ -220,7 +220,7 @@ function ProjectView() {
         title="프로젝트를 보관할까요?"
         description="보관한 프로젝트는 읽기 전용이 되고, 언제든 다시 꺼낼 수 있습니다."
         confirmLabel="보관하기"
-        onConfirm={() => toast(`‘${name}’ 프로젝트를 보관했습니다.`, { action: { label: "실행 취소", onClick: () => toast("보관을 취소했습니다.", { tone: "info" }) } })}
+        onConfirm={() => toast(`‘${name}’ 프로젝트를 보관했습니다.`, { tone: "success", action: { label: "실행 취소", onClick: () => toast("보관을 취소했습니다.", { tone: "info" }) } })}
         data-testid="archive-dialog"
       />
       <ConfirmDialog
@@ -263,7 +263,7 @@ function SettingsView() {
         <FormSection title="알림 받기" description="결제·일정·파일 공유 알림을 어디로 받을지 정합니다.">
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="secondary" onClick={() => setRules(true)} data-testid="open-rules">알림 규칙 편집</Button>
-            <Button type="button" variant="secondary" onClick={() => toast("테스트 알림을 보냈습니다.", { action: { label: "다시 보내기", onClick: () => toast("테스트 알림을 다시 보냈습니다.") } })} data-testid="settings-toast">테스트 알림 보내기</Button>
+            <Button type="button" variant="secondary" onClick={() => toast("테스트 알림을 보냈습니다.", { tone: "success", action: { label: "다시 보내기", onClick: () => toast("테스트 알림을 다시 보냈습니다.", { tone: "success" }) } })} data-testid="settings-toast">테스트 알림 보내기</Button>
           </div>
         </FormSection>
         <SaveBar
@@ -353,7 +353,7 @@ function InboxView() {
               <SplitView.PaneFooter data-testid="pane-footer">
                 <SplitView.Status state={draft !== saved ? "dirty" : "idle"}>{draft !== saved ? "저장하지 않은 변경 1건" : "저장됨"}</SplitView.Status>
                 <Button variant="secondary" disabled={draft === saved} onClick={() => setDraft(saved)} data-testid="pane-revert">되돌리기</Button>
-                <Button onClick={() => { setNotes((n) => ({ ...n, [current.id]: draft })); toast("메모를 저장했습니다."); }} data-testid="pane-save">저장</Button>
+                <Button onClick={() => { setNotes((n) => ({ ...n, [current.id]: draft })); toast("메모를 저장했습니다.", { tone: "success" }); }} data-testid="pane-save">저장</Button>
               </SplitView.PaneFooter>
             </>
           )}
@@ -398,7 +398,7 @@ export default function IntegrationPage() {
             </Nav.Section>
           </Nav.List>
           <Nav.Footer>
-            <button type="button" className="nav-item" onClick={() => toast("동기화했습니다. 새 요청 2건이 있습니다.", { action: { label: "보기", onClick: () => setView("inbox") } })} data-testid="sync">
+            <button type="button" className="nav-item" onClick={() => toast("동기화했습니다. 새 요청 2건이 있습니다.", { tone: "success", action: { label: "보기", onClick: () => setView("inbox") } })} data-testid="sync">
               <Refresh />
               <span className="nav-label">지금 동기화</span>
             </button>

@@ -41,15 +41,19 @@
 .btn-sm:has(> svg:first-child, > .btn-spinner:first-child) { padding-left: 8px; }
 .btn-block { width: 100%; }
 
-/* Icon button: square, transparent, label goes to aria-label/title. sm (34px) for toolbars, xs (28px) inside controls. */
+/* Icon button: square, transparent, label goes to aria-label/title. sm (34px, default) for toolbars, xs (28px) inside
+   controls, md (40px) to stand beside a md Button. Loading works like Button's: the icon gives way to the same
+   .btn-spinner, colour and size stay, and it is aria-disabled (still focusable), so hover and press ignore it. */
 .icon-btn {
   display: inline-grid; place-items: center; flex: none;
   width: var(--control-sm); height: var(--control-sm); padding: 0;
   border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-hint); cursor: pointer;
   transition: background var(--dur) var(--ease-out), color var(--dur), scale var(--dur-slow) var(--ease-spring);
 }
-.icon-btn > svg { width: var(--icon); height: var(--icon); }
+.icon-btn > svg, .icon-btn > .btn-spinner { width: var(--icon); height: var(--icon); }
+.icon-btn[aria-busy="true"] { cursor: progress; }
+.icon-btn-md { width: var(--control-md); height: var(--control-md); }
 .icon-btn-xs { width: var(--control-xs); height: var(--control-xs); border-radius: var(--radius-sm); }
-.icon-btn:hover, .icon-btn[aria-expanded="true"] { background: var(--color-hover); color: var(--color-text); }
-.icon-btn:is(:active, [data-pressed]):not(:disabled) { background: var(--color-surface-3); scale: var(--press); transition-duration: var(--dur-fast); }
+.icon-btn:not(:disabled, [aria-busy="true"]):hover, .icon-btn[aria-expanded="true"] { background: var(--color-hover); color: var(--color-text); }
+.icon-btn:is(:active, [data-pressed]):not(:disabled, [aria-busy="true"]) { background: var(--color-surface-3); scale: var(--press); transition-duration: var(--dur-fast); }
 .icon-btn:disabled { opacity: var(--disabled-opacity); cursor: default; }

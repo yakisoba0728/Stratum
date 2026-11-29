@@ -31,7 +31,11 @@
 /* Depth: cards further back are a shade darker. */
 .toast::before { content: ""; position: absolute; inset: 0; z-index: var(--z-raised); background: var(--color-text); opacity: 0; pointer-events: none; transition: opacity var(--dur-slow) var(--ease-emph) var(--wait); }
 .toast[data-behind]::before { opacity: calc(var(--depth, 0) * 0.035); }
+/* Tones follow Alert's: info is the accent (the default above), success green, warning amber, danger red. The two that
+   ask for attention, warning and danger, also tint the card. Neutral has no icon and a quiet grey time line. */
+.toast[data-tone="neutral"] { --tone: var(--color-text-hint); }
 .toast[data-tone="success"] { --tone: var(--color-success); }
+.toast[data-tone="warning"] { --tone: var(--color-warning); background: color-mix(in srgb, var(--color-warning), var(--color-surface-raised) 92%); }
 .toast[data-tone="danger"] { --tone: var(--color-danger); background: color-mix(in srgb, var(--color-danger), var(--color-surface-raised) 92%); }
 .toast[data-tone="loading"] { --tone: var(--color-text-hint); }
 .toast[data-hidden] { opacity: 0; pointer-events: none; }
@@ -46,6 +50,8 @@
 .toast[data-behind] .toast-body { opacity: 0; transition-delay: 0s; }
 .toast-icon { display: grid; place-items: center; flex: none; width: var(--icon); height: var(--control-xs); color: var(--tone); }
 .toast-icon svg { width: var(--icon); height: var(--icon); }
+/* Amber on its tinted card is too light; pull the mark toward the body colour, as Alert does. */
+.toast[data-tone="warning"] .toast-icon { color: color-mix(in srgb, var(--tone), var(--color-text) 30%); }
 .toast-spin { transform-origin: 12px 12px; animation: st-spin calc(var(--dur-slow) * 3) linear infinite; }
 .toast-tick { stroke-dasharray: 16; }
 .toast-message {

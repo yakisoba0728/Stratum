@@ -96,8 +96,8 @@ function Preview() {
         <Button size="sm" icon={<Plus />}>팀원 초대</Button>
         <IconButton label="새 항목" icon={<Plus />} />
         <Menu data-testid="menu" trigger={<Button variant="secondary" data-testid="menu-trigger">더 보기<Menu.Chevron /></Button>}>
-          <Menu.Item onSelect={() => toast("복제했습니다.")}>복제</Menu.Item>
-          <Menu.Item onSelect={() => toast("보관했습니다.")}>보관하기</Menu.Item>
+          <Menu.Item onSelect={() => toast("복제했습니다.", { tone: "success" })}>복제</Menu.Item>
+          <Menu.Item onSelect={() => toast("보관했습니다.", { tone: "success" })}>보관하기</Menu.Item>
         </Menu>
         <Popover title="알림 설정" data-testid="popover" trigger={<Button variant="secondary" data-testid="popover-trigger">알림 설정</Button>}
           content={<Switch label="댓글 알림" defaultChecked />} />
