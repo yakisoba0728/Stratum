@@ -53,6 +53,17 @@ function Removable({ onRemove }: { onRemove?: (v: string) => void }) {
   );
 }
 
+describe("Tag: selectable and removable", () => {
+  it("a selectable tag ignores onRemove and warns in development", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<Tag selected onRemove={() => {}}>신상품</Tag>);
+    expect(screen.getByRole("button", { name: "신상품" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(warn.mock.calls[0]![0]).toContain("Tag: a selectable tag can't also be removable");
+    warn.mockRestore();
+  });
+});
+
 describe("TagGroup", () => {
   it("a grid of tag rows with one Tab stop; arrows, Home and End move", async () => {
     render(<><button>앞</button><TagGroup label="과일">{fruits.map((t) => <TagGroup.Item key={t} value={t}>{t}</TagGroup.Item>)}</TagGroup></>);

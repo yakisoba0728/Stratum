@@ -1,12 +1,12 @@
 /* Stepper: .stepper[data-orientation] > ol.stepper-list > li.stepper-item[data-status] (> .stepper-step (button when
    pressable) > .stepper-indicator + .stepper-text (.stepper-title + .stepper-description)) + .stepper-connector; and
-   .stepper-summary (text + a Progress bar) for phones.
+   .stepper-summary (text + a Progress bar) for narrow ones.
    Status: upcoming is a hollow ring with the number, current an accent ring on a soft fill, complete a filled disc with a
    tick that draws itself (a transition from @starting-style, only after the first render), error a danger disc with "!".
    The connector after a step fills (scale, decelerating, from the start edge or the top) as that step completes; lines
    that change together go one after another (--stepper-order), and emptying is faster than filling.
-   Horizontal: steps side by side, a line between them; below 600px the list gives way to the summary ("단계 2/4 · 제목"
-   over a bar). Vertical: steps stacked, the line running down from each indicator to the next.
+   Horizontal: steps side by side, a line between them; narrower than 520px the list gives way to the summary
+   ("단계 2/4 · 제목" over a bar). Vertical: steps stacked, the line running down from each indicator to the next.
    Reduced motion: no transitions. */
 .stepper {
   --stepper-dot: var(--icon-lg);
@@ -37,7 +37,7 @@ button.stepper-step:hover { background: var(--color-hover); }
 .stepper-item[data-status="complete"] .stepper-indicator { background: var(--color-accent); color: var(--color-accent-text); box-shadow: inset 0 0 0 0 var(--color-accent); }
 .stepper-item[data-status="error"] .stepper-indicator { background: var(--color-danger); color: var(--color-danger-text); box-shadow: inset 0 0 0 0 var(--color-danger); }
 .stepper-check path { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset var(--dur-slow) var(--ease-out) calc(var(--dur) * 0.5); }
-@starting-style { .stepper[data-ready] .stepper-check path { stroke-dashoffset: 1; } }
+@starting-style { .stepper-check[data-enter] path { stroke-dashoffset: 1; } }
 
 .stepper-text { display: grid; gap: 2px; min-width: 0; padding-block: calc((var(--stepper-dot) - var(--text-sm--line-height)) / 2); }
 .stepper-title { font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; color: var(--color-text); }
@@ -76,12 +76,15 @@ button.stepper-step:hover { background: var(--color-hover); }
 .stepper[data-orientation="vertical"] .stepper-connector::after { scale: 1 0; transform-origin: center top; }
 .stepper[data-orientation="vertical"] .stepper-connector[data-filled]::after { scale: 1 1; }
 
-/* Phone summary: only for a horizontal stepper below 600px. */
+/* Compact summary: a horizontal stepper narrower than 520px, by its own width (a container query: one in a narrow
+   dialog or side panel collapses too). As an inline-size container it takes its width from its parent, not its steps:
+   give it a block (or a stretched flex/grid item), not a shrink-to-fit box. */
+.stepper[data-orientation="horizontal"] { container: stepper / inline-size; }
 .stepper-summary { display: none; gap: 8px; }
 .stepper-summary-text { margin: 0; font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-text-hint); }
 .stepper-summary-title { color: var(--color-text); font-weight: 600; }
 .stepper-summary[data-status="error"] .stepper-summary-title { color: var(--color-danger); }
-@media (max-width: 599px) {
+@container stepper (max-width: 519px) {
   .stepper[data-orientation="horizontal"] > .stepper-list { display: none; }
   .stepper[data-orientation="horizontal"] > .stepper-summary { display: grid; }
 }

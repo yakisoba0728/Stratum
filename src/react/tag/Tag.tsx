@@ -8,6 +8,16 @@ import { inlineStep } from "../internal/direction.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
 
+// Bundlers replace process.env.NODE_ENV in an app's build; without one (a plain browser) there is no process: no warning.
+declare const process: { env: { NODE_ENV?: string } } | undefined;
+const warned = new Set<string>();
+/** A console warning in development only, once per message. */
+function devWarn(message: string) {
+  if (typeof process === "undefined" || process.env.NODE_ENV === "production" || warned.has(message)) return;
+  warned.add(message);
+  console.warn(`[Stratum] ${message}`);
+}
+
 type Tone = "neutral" | "accent" | "success" | "warning" | "danger";
 
 const X = (
@@ -25,7 +35,7 @@ export interface TagProps extends Omit<ComponentProps<"span">, "onSelect"> {
   /** A leading icon (decorative). */
   icon?: ReactNode;
   size?: "md" | "sm";
-  /** Adds a remove (×) button that calls this. */
+  /** Adds a remove (×) button that calls this. Not with `selected` (a selectable tag is a button): warns in development. */
   onRemove?: () => void;
   /** Name of the remove button. Default: "<text> 삭제" for a text tag, "삭제" otherwise. */
   removeLabel?: string;
@@ -48,6 +58,8 @@ export function Tag({
   className, children, ref, ...rest
 }: TagProps) {
   const selectable = selectedProp !== undefined || defaultSelected !== undefined || onSelectedChange !== undefined;
+  if (selectable && onRemove)
+    devWarn("Tag: a selectable tag can't also be removable (a button can't hold another button), so onRemove is ignored. For chips that do both, use TagGroup with selectionMode and onRemove.");
   const [selected, setSelected] = useControllable(selectedProp, !!defaultSelected, onSelectedChange);
   const classes = cx("tag", toneClass(tone), size === "sm" && "tag-sm", selectable && "tag-selectable", className);
   const label = (

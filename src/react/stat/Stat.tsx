@@ -25,9 +25,9 @@ export interface StatDeltaProps extends ComponentProps<"dd"> {
   trend: "up" | "down" | "flat";
   /**
    * Whether the move is good or bad. By default up is success and down is danger; give `tone="success"` for a fall that
-   * is good (costs, errors, response time) or `tone="danger"` for a rise that is bad.
+   * is good (costs, errors, response time), `tone="danger"` for a rise that is bad, `tone="warning"` for a move to watch.
    */
-  tone?: "success" | "danger" | "neutral";
+  tone?: "success" | "warning" | "danger" | "neutral";
   /** The word read after the change for assistive technology, in place of "증가", "감소" or "변동 없음". "" reads none. */
   trendLabel?: string;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useRef, type ComponentProps, type CSSProperties } from "react";
 import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { cubicBezier } from "./bezier.js";
@@ -44,9 +44,11 @@ export function AnimatedNumber({ value, locale = "ko-KR", format, animation = "r
     return Array.from({ length: 10 }, (_, i) => plain.format(i));
   }, [locale, fmt]);
   const text = fmt.format(value);
-  // A digit added after the first render rolls in from 0 (@starting-style); on the first render nothing moves.
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  // A digit that appears in a later render rolls in from 0 (@starting-style on [data-enter]); the first render's don't.
+  // Marked per digit from the keys the last commit showed, not by a "ready" flag set in a mount effect: React may run
+  // that effect before the browser first styles the digits, and then every digit would roll in on page load.
+  const shownKeys = useRef<Set<string> | null>(null);
+  const before = shownKeys.current;
 
   // Count: the shown text runs from the old value to the new one. The clock is a WAAPI animation with no keyframes (tests
   // can pause and seek it like any other); a frame loop reads its time, applies the token's curve and writes the number.
@@ -81,8 +83,10 @@ export function AnimatedNumber({ value, locale = "ko-KR", format, animation = "r
   }, [value, text, animation, fmt]);
 
   const list = animation === "roll" ? chars(fmt, digits, value) : [];
+  const keys = list.map((c, i) => `${c.kind === "digit" ? "d" : "s"}${list.length - i}`);
+  useLayoutEffect(() => void (shownKeys.current = new Set(keys)));
   return (
-    <span className={cx("animated-number", className)} data-animation={animation} data-ready={ready || undefined} {...rest}>
+    <span className={cx("animated-number", className)} data-animation={animation} {...rest}>
       <span className="animated-number-text">{text}</span>
       {animation === "count" ? (
         <span ref={counter} className="animated-number-visual" aria-hidden="true">{text}</span>
@@ -92,7 +96,7 @@ export function AnimatedNumber({ value, locale = "ko-KR", format, animation = "r
             // Keyed from the end, so the ones stay the ones when the number grows a digit.
             const at = list.length - i;
             return c.kind === "digit" ? (
-              <span key={`d${at}`} className="animated-number-digit" style={{ "--digit": c.digit, "--place": at } as CSSProperties}>
+              <span key={`d${at}`} className="animated-number-digit" data-enter={(before && !before.has(`d${at}`)) || undefined} style={{ "--digit": c.digit, "--place": at } as CSSProperties}>
                 <span className="animated-number-sizer">{c.text}</span>
                 <span className="animated-number-wheel">{digits.map((d, j) => <span key={j}>{d}</span>)}</span>
               </span>

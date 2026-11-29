@@ -2,6 +2,16 @@ import { useId, type ComponentProps, type CSSProperties, type ReactNode } from "
 import { cx } from "../internal/cx.js";
 import { meterTone } from "./tone.js";
 
+// Bundlers replace process.env.NODE_ENV in an app's build; without one (a plain browser) there is no process: no warning.
+declare const process: { env: { NODE_ENV?: string } } | undefined;
+const warned = new Set<string>();
+/** A console warning in development only, once per message. */
+function devWarn(message: string) {
+  if (typeof process === "undefined" || process.env.NODE_ENV === "production" || warned.has(message)) return;
+  warned.add(message);
+  console.warn(`[Stratum] ${message}`);
+}
+
 export interface MeterProps extends Omit<ComponentProps<"div">, "children"> {
   value: number;
   min?: number;
@@ -42,6 +52,7 @@ export function Meter({
   className, style, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, "aria-describedby": ariaDescribedby, ...rest
 }: MeterProps) {
   const max = maxProp > min && Number.isFinite(maxProp) ? maxProp : min + 1;
+  if (max !== maxProp) devWarn(`Meter: max (${maxProp}) must be a number above min (${min}); using ${max}.`);
   const v = Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;
   const ratio = (v - min) / (max - min);
   const tone = meterTone(v, { min, max, low, high, optimum });

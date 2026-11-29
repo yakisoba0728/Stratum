@@ -58,6 +58,16 @@ describe("AnimatedNumber", () => {
     expect(container.querySelector(".animated-number-text")!.textContent).toBe("102");
   });
 
+  it("only a digit that appears in a later render is marked to roll in (none on the first render)", () => {
+    const enter = () => [...document.querySelectorAll(".animated-number-digit")].map((d) => d.hasAttribute("data-enter"));
+    const { rerender } = render(<AnimatedNumber value={98} />);
+    expect(enter()).toEqual([false, false]);
+    rerender(<AnimatedNumber value={102} />);
+    expect(enter()).toEqual([true, false, false]);
+    rerender(<AnimatedNumber value={103} />);
+    expect(enter()).toEqual([false, false, false]);
+  });
+
   it("count: the visual is the formatted text; reduced motion (and jsdom, without WAAPI) lands on the value at once", () => {
     document.documentElement.dataset.motion = "reduce";
     const { container, rerender } = render(<AnimatedNumber animation="count" value={10} format={{ maximumFractionDigits: 0 }} />);

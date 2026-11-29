@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { Meter } from "./Meter.js";
 import { meterTone } from "./tone.js";
@@ -83,5 +83,14 @@ describe("Meter", () => {
   it("aria-labelledby wins over the label", () => {
     render(<><span id="t">CPU</span><Meter value={10} label="사용률" aria-labelledby="t" /></>);
     expect(screen.getByRole("meter", { name: "CPU" })).toBeInTheDocument();
+  });
+
+  it("warns in development (once) when max isn't above min, and counts it as min + 1", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<><Meter value={5} min={10} max={10} aria-label="a" /><Meter value={5} min={10} max={10} aria-label="b" /></>);
+    expect(screen.getByRole("meter", { name: "a" })).toHaveAttribute("aria-valuemax", "11");
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]![0]).toContain("Meter: max (10) must be a number above min (10)");
+    warn.mockRestore();
   });
 });

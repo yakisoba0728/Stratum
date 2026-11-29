@@ -110,7 +110,7 @@ test("vertical, non-linear: any step is a button; an error reads as a word and c
   await expect(page.locator(`${V} .stepper-item:nth-child(1)`)).toHaveAttribute("aria-current", "step");
 });
 
-test("phone: the horizontal stepper collapses to 'step n/total · title' over a bar; vertical stays", async ({ page }) => {
+test("narrow (its own width, a container query): the horizontal stepper collapses to 'step n/total · title' over a bar; vertical stays", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await expect(page.locator(`${H} > .stepper-list`)).toBeHidden();
   const summary = page.locator(`${H} > .stepper-summary`);

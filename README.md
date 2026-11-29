@@ -219,7 +219,7 @@ export function Example() {
 | Testimonial | `Testimonial` | 고객 후기 `figure`(인용·사진·이름·역할), 여러 개는 CSS `.testimonial-grid` |
 | Reveal | `Reveal`, `useReveal` | 스크롤 나타남: 첫 화면 아래 것만 숨겼다가 한 번 떠오름, 자식 차례대로(`stagger`), JS 없이·동작 줄이기에서는 그냥 보임 |
 | 랜딩 블록 | CSS | `.container`, `.section`, `.hero`, `.feature-grid`, `.bento`, `.cta-band`, `.logo-cloud`, `.media`, `.table`, 장식 배경 (위 "랜딩 페이지 블록") |
-| Stepper | `Stepper`(`steps` 배열) | `<ol>` + `aria-current="step"`, 상태 완료·현재·예정·오류를 화면 밖 낱말로, 가로·세로, `onValueChange`면 지나온 단계가 버튼(`linear={false}`면 모두), 연결선이 차례로 차오름, 완료 체크가 그려짐, 폰에서 가로는 "단계 2/4 · 이름" + 막대 |
+| Stepper | `Stepper`(`steps` 배열) | `<ol>` + `aria-current="step"`, 상태 완료·현재·예정·오류를 화면 밖 낱말로, 가로·세로, `onValueChange`면 지나온 단계가 버튼(`linear={false}`면 모두), 연결선이 차례로 차오름, 완료 체크가 그려짐, 폭이 520px보다 좁은 가로는(컨테이너 쿼리) "단계 2/4 · 이름" + 막대 |
 | Tag | `Tag`, `TagGroup`(+`Item`) | TagInput과 같은 칩, Badge와 같은 톤, 지우기(×)·선택(토글 버튼) 칩. TagGroup은 grid 하나의 Tab 정거장: ←/→·↑/↓·Home/End, Space/Enter로 선택(none·single·multiple), Delete/Backspace로 지우고 다음 칩으로 포커스, 지운 칩은 흐려지고 나머지는 미끄러짐 |
 | Stat | `Stat`(+`Label`·`Value`·`Delta`·`Help`·`Chart`), CSS `.stat-grid` | `<dl>` 구조, 변화량은 화살표·톤에 "증가·감소" 낱말(`tone`으로 좋고 나쁨 지정), 스파크라인 자리, `.stat-grid`는 들어가는 만큼 열과 가는 선 |
 | AnimatedNumber | `AnimatedNumber` | `Intl.NumberFormat`(`locale`·`format`), 자리마다 굴러감(`roll`) 또는 세어 올라감(`count`), 보조 기술과 복사에는 최종값만, 서버 렌더는 최종값(하이드레이션 일치), 동작 줄이기에서는 바로 바뀜 |

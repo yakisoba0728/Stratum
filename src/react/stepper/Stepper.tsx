@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 
@@ -38,21 +38,21 @@ export interface StepperProps extends Omit<ComponentProps<"div">, "children" | "
   label?: string;
   /** Words read after each step's title: its status. "" reads nothing for that status. */
   statusLabels?: Partial<Record<StepperStatus, string>>;
-  /** The compact phone summary's position text (a horizontal stepper narrower than 600px shows only that and a bar). */
+  /** The compact summary's position text (a horizontal stepper narrower than 520px shows only that and a bar). */
   summaryLabel?: (step: number, total: number) => string;
 }
 
 // The current step is already announced by aria-current="step"; a word there too would be read twice (statusLabels.current adds one).
 const STATUS_LABELS: Record<StepperStatus, string> = { complete: "완료", current: "", upcoming: "", error: "오류" };
-const CHECK = <svg className="stepper-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" pathLength="1" /></svg>;
+const check = (enter: boolean) => <svg className="stepper-check" data-enter={enter || undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" pathLength="1" /></svg>;
 const ALERT = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden><path d="M12 7v6M12 17h.01" /></svg>;
 
 /**
  * Where the user is in a sequence of steps: an ordered list, the current step marked `aria-current="step"`, each step's
  * status read out as a word after its title. The line between two steps fills as the first one completes (the lines
  * fill one after another when several complete at once, and empty faster going back); a completed step's tick draws
- * itself. With `onValueChange`, steps the user may go to are buttons. Horizontal steppers on a phone collapse to a line
- * of text ("단계 2/4 · 결제 정보") over a bar.
+ * itself. With `onValueChange`, steps the user may go to are buttons. A horizontal stepper narrower than 520px (its own
+ * width: a container query) collapses to a line of text ("단계 2/4 · 결제 정보") over a bar.
  */
 export function Stepper({
   steps, value: valueProp, defaultValue = 0, onValueChange, orientation = "horizontal", linear = true, label = "진행 단계",
@@ -68,15 +68,19 @@ export function Stepper({
   const shown = useRef(value);
   const from = shown.current;
   useEffect(() => void (shown.current = value), [value]);
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
-
   const statusOf = (i: number): StepperStatus => (i === value ? (steps[i]?.status === "error" ? "error" : "current") : steps[i]?.status ?? (i < value ? "complete" : "upcoming"));
+  // A tick that appears in a later render draws itself (@starting-style on [data-enter]); the first render's don't.
+  // Marked from what the last commit showed, not a "ready" flag from a mount effect: React may run that effect before
+  // the browser first styles the ticks, and then every tick would draw on page load.
+  const ticked = useRef<boolean[] | null>(null);
+  const hadTick = ticked.current;
+  const ticks = steps.map((_, i) => statusOf(i) === "complete");
+  useLayoutEffect(() => void (ticked.current = ticks));
   const at = Math.min(value, total - 1);
   const current = steps[at];
 
   return (
-    <div className={cx("stepper", className)} data-orientation={orientation} data-ready={ready || undefined} {...rest}>
+    <div className={cx("stepper", className)} data-orientation={orientation} {...rest}>
       <ol className="stepper-list" aria-label={label}>
         {steps.map((step, i) => {
           const status = statusOf(i);
@@ -86,7 +90,7 @@ export function Stepper({
           const inner = (
             <>
               <span className="stepper-indicator" aria-hidden="true">
-                {status === "complete" ? CHECK : status === "error" ? ALERT : i + 1}
+                {status === "complete" ? check(!!hadTick && !hadTick[i]) : status === "error" ? ALERT : i + 1}
               </span>
               <span className="stepper-text">
                 <span className="stepper-title">

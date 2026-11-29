@@ -19,7 +19,7 @@
   transition: translate calc(var(--dur-slow) * 1.5) var(--ease-out) calc((var(--place, 1) - 1) * var(--dur-fast) / 4);
 }
 @starting-style {
-  .animated-number[data-ready] .animated-number-wheel { translate: 0 0; }
+  .animated-number-digit[data-enter] > .animated-number-wheel { translate: 0 0; }
 }
 
 :root[data-motion="reduce"] .animated-number-wheel { transition: none; }

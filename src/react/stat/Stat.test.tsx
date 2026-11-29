@@ -29,6 +29,7 @@ describe("Stat", () => {
         <Stat.Delta data-testid="down" trend="down">3건</Stat.Delta>
         <Stat.Delta data-testid="cost" trend="down" tone="success">8%</Stat.Delta>
         <Stat.Delta data-testid="flat" trend="flat">0%</Stat.Delta>
+        <Stat.Delta data-testid="watch" trend="up" tone="warning">4%</Stat.Delta>
         <Stat.Delta data-testid="en" trend="up" trendLabel="increase">5%</Stat.Delta>
         <Stat.Delta data-testid="none" trend="up" trendLabel="">5%</Stat.Delta>
       </dl>,
@@ -42,6 +43,7 @@ describe("Stat", () => {
     expect(screen.getByTestId("cost")).toHaveAttribute("data-tone", "success");
     expect(screen.getByTestId("flat")).toHaveTextContent(/^0% 변동 없음$/);
     expect(screen.getByTestId("flat")).toHaveAttribute("data-tone", "neutral");
+    expect(screen.getByTestId("watch")).toHaveAttribute("data-tone", "warning");
     expect(screen.getByTestId("en")).toHaveTextContent(/^5% increase$/);
     expect(screen.getByTestId("none")).toHaveTextContent(/^5%$/);
   });

@@ -105,4 +105,14 @@ describe("Stepper", () => {
     rerender(<Stepper steps={steps} value={0} />);
     expect(order()).toEqual(["2", "1", "0"]); // from past the end: the last line still goes first
   });
+
+  it("only a tick that appears in a later render is marked to draw itself (none on the first render)", () => {
+    const { container, rerender } = render(<Stepper steps={steps} value={2} />);
+    const enter = () => [...container.querySelectorAll(".stepper-check")].map((c) => c.hasAttribute("data-enter"));
+    expect(enter()).toEqual([false, false]);
+    rerender(<Stepper steps={steps} value={3} />);
+    expect(enter()).toEqual([false, false, true]);
+    rerender(<Stepper steps={steps} value={3} label="다시 그림" />);
+    expect(enter()).toEqual([false, false, false]);
+  });
 });
