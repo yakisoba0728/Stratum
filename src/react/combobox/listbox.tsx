@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useControllable } from "../internal/controllable.js";
 import { useAnchored } from "../popover/place.js";
 import { glide } from "./glide.js";
 
@@ -33,6 +34,11 @@ export interface ListboxConfig {
   statusLabel: (count: number) => string;
   labelledBy?: string;
   label?: string;
+  /** Controlled: whether the list is wanted open (it still hides while there is nothing to show). */
+  open?: boolean;
+  defaultOpen?: boolean;
+  /** Called once per change of the wanted state, from any path (typing, keys, a pick, Escape, Tab, blur). */
+  onOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -41,7 +47,10 @@ export interface ListboxConfig {
  * and TagInput's suggestions. The caller owns the text and what a pick means.
  */
 export function useListbox(c: ListboxConfig) {
-  const [want, setWant] = useState(false);
+  const [want, setOwnWant] = useControllable(c.open, c.defaultOpen ?? false, c.onOpenChange);
+  const wantNow = useRef(want);
+  wantNow.current = want;
+  const setWant = (w: boolean) => void (w !== wantNow.current && setOwnWant(w));
   const [active, setActive] = useState<string | null>(null);
   const nav = useRef(false);
   // The active option came from the pointer: the highlight shows without the accent ring keyboard focus gets.
@@ -175,6 +184,8 @@ export function useListbox(c: ListboxConfig) {
 
   return {
     open,
+    /** Wanted open (the controllable state); `open` is whether the list is on screen. */
+    want,
     show: () => setWant(true),
     hide: () => setWant(false),
     /** Typing starts over: no option is active (or the first, with autoActivate). */

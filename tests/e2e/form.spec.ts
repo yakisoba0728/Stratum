@@ -465,3 +465,50 @@ for (const how of ["media", "attr"] as const) {
     await expectSlowSpin(page, ".savebar-spin", () => page.keyboard.press("ControlOrMeta+s"));
   });
 }
+
+test("Select controlled open: the page's button opens it under the trigger, focus on the trigger; each change reports once; a refusing page keeps it shut", async ({ page }) => {
+  const trigger = page.getByTestId("open-select");
+  const list = page.locator(".select-list:popover-open");
+  const log = page.getByTestId("open-select-log");
+  await trigger.scrollIntoViewIfNeeded();
+  await page.getByTestId("open-select-show").click();
+  await expect(list).toHaveCount(1);
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await settled(page);
+  // Placed as on a click: beside the trigger (below unless there is no room), at its start edge, at least as wide.
+  const t = (await trigger.boundingBox())!, p = (await list.boundingBox())!;
+  expect(p.y >= t.y + t.height - 1 || p.y + p.height <= t.y + 1).toBe(true);
+  expect(Math.abs(p.x - t.x)).toBeLessThan(1);
+  expect(p.width).toBeGreaterThanOrEqual(t.width - 1);
+  // An open made through `open` isn't reported back.
+  await expect(log).toHaveText("open=true · onOpenChange 0번");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(list).toHaveCount(0);
+  await expect(log).toHaveText("open=false · onOpenChange 1번 (마지막 false)");
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(list).toHaveCount(1);
+  await expect(log).toHaveText("open=true · onOpenChange 2번 (마지막 true)");
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  await expect(log).toHaveText("open=false · onOpenChange 3번 (마지막 false)");
+  // Refused: the click and the keys only ask; the list stays shut.
+  await page.getByTestId("open-select-lock").check();
+  await trigger.click();
+  await expect(log).toHaveText("open=false · onOpenChange 4번 (마지막 true)");
+  await settled(page);
+  await expect(list).toHaveCount(0);
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("ArrowDown");
+  await expect(log).toHaveText("open=false · onOpenChange 5번 (마지막 true)");
+  await settled(page);
+  await expect(list).toHaveCount(0);
+  // The page's own open still works while it refuses the user's.
+  await page.getByTestId("open-select-show").click();
+  await expect(list).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(log).toHaveText("open=true · onOpenChange 6번 (마지막 false)");
+  await expect(list).toHaveCount(1);
+});

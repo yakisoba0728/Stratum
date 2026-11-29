@@ -174,3 +174,57 @@ for (const how of ["media", "attr"] as const) {
     await expectSlowSpin(page, ".combobox-spinner", () => page.keyboard.type("서"));
   });
 }
+
+test("controlled open: the page's button opens the list under the box and focuses the input; each change reports once; a refusing page keeps it shut", async ({ page }) => {
+  const input = page.getByTestId("open-combo");
+  const log = page.getByTestId("open-combo-log");
+  await input.scrollIntoViewIfNeeded();
+  await page.getByTestId("open-combo-show").click();
+  await expect(list(page)).toHaveCount(1);
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute("aria-expanded", "true");
+  await expect(list(page).getByRole("option")).toHaveCount(13);
+  await settle(page);
+  const box = (await page.locator(".combobox").filter({ has: input }).boundingBox())!;
+  const panel = (await list(page).boundingBox())!;
+  // Placed as on a click: beside the box (below unless there is no room), at its width.
+  expect(panel.y >= box.y + box.height - 1 || panel.y + panel.height <= box.y + 1).toBe(true);
+  expect(Math.abs(panel.x - box.x)).toBeLessThan(1);
+  expect(Math.abs(panel.width - box.width)).toBeLessThan(1);
+  // An open made through `open` isn't reported back.
+  await expect(log).toHaveText("open=true · onOpenChange 0번");
+  await page.keyboard.press("Escape");
+  await expect(list(page)).toHaveCount(0);
+  await expect(log).toHaveText("open=false · onOpenChange 1번 (마지막 false)");
+  // Typing opens once, however many keys.
+  await page.keyboard.type("ㅈㅈ");
+  await expect(list(page).getByRole("option")).toHaveText(["전주", "제주"]);
+  await expect(log).toHaveText("open=true · onOpenChange 2번 (마지막 true)");
+  await page.keyboard.press("Enter");
+  await expect(input).toHaveValue("전주");
+  await expect(list(page)).toHaveCount(0);
+  await expect(log).toHaveText("open=false · onOpenChange 3번 (마지막 false)");
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect(list(page)).toHaveCount(1);
+  await expect(log).toHaveText("open=true · onOpenChange 4번 (마지막 true)");
+  // Tab closes on the key and the blur that follows finds it closed: one report.
+  await page.keyboard.press("Tab");
+  await expect(list(page)).toHaveCount(0);
+  await expect(log).toHaveText("open=false · onOpenChange 5번 (마지막 false)");
+  // Refused: the click and the keys only ask; the list stays shut.
+  await page.getByTestId("open-combo-lock").check();
+  await input.click();
+  await expect(log).toHaveText("open=false · onOpenChange 6번 (마지막 true)");
+  await page.keyboard.press("ArrowDown");
+  await expect(log).toHaveText("open=false · onOpenChange 7번 (마지막 true)");
+  await settle(page);
+  await expect(list(page)).toHaveCount(0);
+  await expect(input).toHaveAttribute("aria-expanded", "false");
+  // The page's own open still works while it refuses the user's, and Escape can't close it then.
+  await page.getByTestId("open-combo-show").click();
+  await expect(list(page)).toHaveCount(1);
+  await expect(input).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(log).toHaveText("open=true · onOpenChange 8번 (마지막 false)");
+  await expect(list(page)).toHaveCount(1);
+});
