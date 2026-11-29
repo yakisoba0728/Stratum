@@ -1,6 +1,6 @@
 # 변경 기록
 
-## 다음 버전 (미배포)
+## 0.4.0
 
 ### 호환성 깨짐
 - **Combobox 타입:** `ComboboxProps`가 `ComboboxSingleProps | ComboboxMultipleProps` 유니언이 됨(단일 선택 사용법은 그대로, `interface X extends ComboboxProps`만 깨짐).
@@ -57,7 +57,7 @@
 - **DataTable:** 접히는 행을 지우는 대비 타이머가 멈춘 애니메이션의 행을 지우지 않음.
 
 ### 사이트·시험
-- 탐색 사이트(`npm run site`): 랜딩 홈(TopNav·히어로·실제 동작하는 미니 앱·벤토·코드·CTA·Footer)과 모든 컴포넌트 페이지, 새 기능 반영.
+- 탐색 사이트(`npm run site`): 랜딩 홈(TopNav·히어로·실제 동작하는 미니 앱·벤토·코드·CTA·Footer)과 모든 컴포넌트 페이지. 새 컴포넌트 16종 페이지를 더하고 기존 페이지를 새 API로 갱신.
 - `scripts/ci-visual.sh`: CI에서 사이트·플레이그라운드 전 페이지를 데스크톱·폰, 라이트·다크로 찍어 내려받음(열린 오버레이·애니메이션 프레임 포함).
 
 ### CI
