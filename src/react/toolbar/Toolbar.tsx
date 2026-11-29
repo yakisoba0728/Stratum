@@ -61,13 +61,13 @@ function usesKey(el: HTMLElement, key: string, step: number, horizontal: boolean
  * multi-line field keeps them. Put Buttons, IconButtons, Toggles,
  * ToggleGroups and Menu triggers inside, grouped with Toolbar.Group and split with Toolbar.Separator.
  */
-function ToolbarRoot({ orientation = "horizontal", loop = true, className, children, ref, onKeyDown, onFocus, ...rest }: ToolbarProps) {
+function ToolbarRoot({ orientation = "horizontal", loop = true, className, children, ref, onKeyDown, onFocus, onPointerDown, ...rest }: ToolbarProps) {
   const root = useRef<HTMLDivElement>(null);
   const refs = useMergedRefs(root, ref);
   const last = useRef<HTMLElement | null>(null);
 
   // The tab stop is written on the controls themselves (they are the app's elements, not rendered here): 0 on the
-  // last-focused control (else the first), -1 on the rest. Redone after every render and whenever controls come, go
+  // control focused or pressed last (else the first), -1 on the rest. Redone after every render and whenever controls come, go
   // or change their disabled state without the toolbar rendering.
   const sync = () => {
     const el = root.current;
@@ -78,6 +78,12 @@ function ToolbarRoot({ orientation = "horizontal", loop = true, className, child
       const want = it === stop ? "0" : "-1";
       if (it.getAttribute("tabindex") !== want) it.setAttribute("tabindex", want);
     }
+  };
+  /** Makes `t` the stop if it is one of this toolbar's controls (not one in a popup or a nested toolbar). */
+  const remember = (bar: HTMLElement, t: HTMLElement) => {
+    if (!items(bar).includes(t)) return;
+    last.current = t;
+    sync();
   };
   useLayoutEffect(sync);
   useEffect(() => {
@@ -99,11 +105,14 @@ function ToolbarRoot({ orientation = "horizontal", loop = true, className, child
       aria-label={label}
       onFocus={(e) => {
         onFocus?.(e);
-        const t = e.target as HTMLElement;
-        if (items(e.currentTarget).includes(t)) {
-          last.current = t;
-          sync();
-        }
+        remember(e.currentTarget, e.target as HTMLElement);
+      }}
+      // A pressed control takes the stop too: Safari (WebKit) doesn't focus a button that is clicked, so focus alone
+      // would leave the stop where it was and Tab would come back to a control the user didn't last use.
+      onPointerDown={(e) => {
+        onPointerDown?.(e);
+        const t = (e.target as Element).closest<HTMLElement>(CANDIDATES);
+        if (t) remember(e.currentTarget, t);
       }}
       onKeyDown={(e) => {
         onKeyDown?.(e);

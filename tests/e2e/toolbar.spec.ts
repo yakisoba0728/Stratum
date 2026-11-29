@@ -104,11 +104,21 @@ test("coming back with Tab lands on the control focused last; a mouse click move
   await page.keyboard.press("Tab");
   await page.keyboard.press("Shift+Tab");
   await expect(by(page, "링크")).toBeFocused();
+  // A click moves the stop even where it doesn't focus the button (WebKit, like Safari). Where focus is after the click
+  // differs by engine, so Tab comes in from the control before the toolbar.
   await page.getByTestId("tb-save").click();
   await expect(page.getByTestId("saved")).toHaveText("저장 1번");
-  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByTestId("tb-save")).toHaveAttribute("tabindex", "0");
+  await expect(by(page, "링크")).toHaveAttribute("tabindex", "-1");
+  await page.locator('[data-testid="channels-form"] button[type="reset"]').focus();
   await page.keyboard.press("Tab");
   await expect(page.getByTestId("tb-save")).toBeFocused();
+  // The same for a ToggleGroup item clicked inside the toolbar.
+  await by(page, "양쪽 정렬").click();
+  await expect(by(page, "양쪽 정렬")).toHaveAttribute("tabindex", "0");
+  await page.locator('[data-testid="channels-form"] button[type="reset"]').focus();
+  await page.keyboard.press("Tab");
+  await expect(by(page, "양쪽 정렬")).toBeFocused();
 });
 
 test("RTL: ← moves to the next control (to the left), → to the previous", async ({ page }) => {

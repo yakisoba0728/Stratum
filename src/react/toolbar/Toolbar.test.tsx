@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { Toolbar, ToolbarGroup, ToolbarSeparator } from "./Toolbar.js";
@@ -166,6 +166,19 @@ describe("Toolbar", () => {
     );
     expect(screen.getByRole("button", { name: "이름", hidden: true })).not.toHaveAttribute("tabindex");
     expect(screen.getByRole("button", { name: "필터" })).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("a pointer press moves the stop even when the press doesn't focus (Safari doesn't focus clicked buttons)", () => {
+    render(<Editor />);
+    // pointerdown only: no focus event, as in WebKit.
+    fireEvent.pointerDown(screen.getByRole("button", { name: "저장" }));
+    expect(stops()).toEqual(["-1", "-1", "-1", "-1", "-1", "0"]);
+    // A press on an icon inside the control counts for the control.
+    fireEvent.pointerDown(screen.getByRole("button", { name: "링크" }).querySelector("svg")!);
+    expect(screen.getByRole("button", { name: "링크" })).toHaveAttribute("tabindex", "0");
+    // A click on a ToggleGroup item (no focus) makes it the stop as well.
+    fireEvent.pointerDown(screen.getByRole("button", { name: "왼쪽 정렬" }));
+    expect(screen.getByRole("button", { name: "왼쪽 정렬" })).toHaveAttribute("tabindex", "0");
   });
 
   it("the stop moves off a control that becomes disabled", async () => {

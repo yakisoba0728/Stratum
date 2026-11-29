@@ -214,7 +214,8 @@ function ToggleGroupItem({ value, icon, label, disabled, className, children, ty
       className={toggleClass(group.size, iconOnly, className)}
       {...rest}
       onFocus={(e) => { onFocus?.(e); group.focused(value); }}
-      onClick={(e) => { onClick?.(e); if (!e.defaultPrevented) group.toggle(value); }}
+      // Pressed is "used last" too: Safari (WebKit) doesn't focus a clicked button, so focus alone wouldn't move the stop.
+      onClick={(e) => { onClick?.(e); group.focused(value); if (!e.defaultPrevented) group.toggle(value); }}
     >
       {icon}
       {children}

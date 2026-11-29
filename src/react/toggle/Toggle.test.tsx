@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { useState } from "react";
@@ -135,6 +135,18 @@ describe("ToggleGroup single", () => {
     await userEvent.tab({ shift: true });
     expect(justify).toHaveFocus();
     expect([left, center, right, justify].map((b) => b!.tabIndex)).toEqual([-1, -1, -1, 0]);
+  });
+
+  it("a click moves the stop even without focus (Safari doesn't focus clicked buttons)", () => {
+    render(<ToggleGroup type="multiple" aria-label="서식" defaultValue={["a"]}>
+      <ToggleGroup.Item value="a">A</ToggleGroup.Item>
+      <ToggleGroup.Item value="b">B</ToggleGroup.Item>
+      <ToggleGroup.Item value="c">C</ToggleGroup.Item>
+    </ToggleGroup>);
+    // fireEvent.click: a click with no focus event, as in WebKit. Unpressing C still leaves it the stop.
+    fireEvent.click(screen.getByRole("button", { name: "C" }));
+    fireEvent.click(screen.getByRole("button", { name: "C" }));
+    expect(screen.getAllByRole("button").map((b) => b.tabIndex)).toEqual([-1, -1, 0]);
   });
 
   it("with nothing pressed the first enabled item is the stop, also in the server's HTML", () => {
