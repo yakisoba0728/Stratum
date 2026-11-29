@@ -97,7 +97,7 @@
 .field-box.combobox-multi:has(> .field-input:is(:read-only, :disabled)) { --chips-cover: var(--color-surface-1); }
 .field-box.combobox-multi.control-sm { min-height: var(--control-sm); padding-block: 3px; padding-inline: 4px; }
 .combobox-chips { display: contents; }
-@starting-style { .combobox-multi[data-ready] .combobox-chips > .tag { opacity: 0; scale: 0.6; } }
+@starting-style { .combobox-chips > .tag[data-enter] { opacity: 0; scale: 0.6; } }
 .combobox-multi > .field-input { flex: 1 0 96px; align-self: center; height: var(--chip); padding-block: 0; padding-inline: 6px; }
 .field-box.combobox-multi > .combobox-toggle.icon-btn { align-self: center; margin-inline-end: 0; }
 

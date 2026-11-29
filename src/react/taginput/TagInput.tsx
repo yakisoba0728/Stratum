@@ -81,8 +81,10 @@ export function TagInput({
   const focusAfter = useRef<number | "input" | null>(null);
   const before = useRef<Map<string, DOMRect> | null>(null);
   const changed = useRef(false);
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  // The chips the last commit showed: only a chip that wasn't there pops in (data-enter), so a page load or a
+  // Suspense retry doesn't pop every chip (an effect-set "ready" flag can land before the first style pass).
+  const lastChips = useRef<Set<string> | null>(null);
+  useEffect(() => void (lastChips.current = new Set(tags)));
 
   const chip = (tag: string) => box.current?.querySelector<HTMLElement>(`.tag-input-list > [data-tag="${CSS.escape(tag)}"]`);
   const chips = () => [...(box.current?.querySelectorAll<HTMLElement>(".tag-input-list .tag-remove") ?? [])];
@@ -242,7 +244,6 @@ export function TagInput({
         ref={boxRef}
         className={cx("field-control field-box tag-input", size === "sm" && "control-sm", className)}
         style={style}
-        data-ready={ready || undefined}
         onMouseDown={(e) => {
           if ((e.target as Element).closest("input, button")) return;
           e.preventDefault();
@@ -252,7 +253,7 @@ export function TagInput({
         {tags.length > 0 && (
           <ul className="tag-input-list" aria-label={listLabel}>
             {tags.map((t, i) => (
-              <li key={t} className="tag" data-tag={t}>
+              <li key={t} className="tag" data-tag={t} data-enter={(lastChips.current && !lastChips.current.has(t)) || undefined}>
                 <span className="tag-label">{t}</span>
                 <button
                   type="button"

@@ -15,7 +15,7 @@
   font-size: var(--text-sm); line-height: var(--text-sm--line-height); white-space: nowrap;
   transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring), background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
 }
-@starting-style { .tag-input[data-ready] .tag-input-list > .tag { opacity: 0; scale: 0.6; } }
+@starting-style { .tag-input-list > .tag[data-enter] { opacity: 0; scale: 0.6; } }
 .tag-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tag-remove {
   display: grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 0;

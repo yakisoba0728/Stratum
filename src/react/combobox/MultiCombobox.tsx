@@ -60,9 +60,10 @@ export function MultiCombobox({
   const before = useRef<Map<string, DOMRect> | null>(null);
   const changed = useRef(false);
   const grew = useRef(false);
-  // Chips pop in only after the first render, so a page load doesn't pop every chip.
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  // The chips the last commit showed: only a chip that wasn't there pops in (data-enter), so a page load or a
+  // Suspense retry doesn't pop every chip (an effect-set "ready" flag can land before the first style pass).
+  const lastChips = useRef<Set<string> | null>(null);
+  useEffect(() => void (lastChips.current = new Set(values)));
 
   const chip = (v: string) => box.current?.querySelector<HTMLElement>(`.combobox-chips > [data-value="${CSS.escape(v)}"]`);
   const chips = () => [...(box.current?.querySelectorAll<HTMLElement>(".combobox-chips .tag-remove") ?? [])];
@@ -213,7 +214,6 @@ export function MultiCombobox({
         ref={boxRef}
         className={cx("field-control field-box combobox combobox-multi", size === "sm" && "control-sm", className)}
         style={style}
-        data-ready={ready || undefined}
         onMouseDown={(e) => {
           if ((e.target as Element).closest("input, button")) return;
           e.preventDefault();
@@ -225,7 +225,7 @@ export function MultiCombobox({
             {values.map((v, i) => {
               const l = labelOf(v);
               return (
-                <li key={v} className="tag" data-value={v}>
+                <li key={v} className="tag" data-value={v} data-enter={(lastChips.current && !lastChips.current.has(v)) || undefined}>
                   <span className="tag-label">{l}</span>
                   <button
                     type="button"
