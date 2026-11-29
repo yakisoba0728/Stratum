@@ -95,7 +95,8 @@ test("vertical, non-linear: any step is a button; an error reads as a word and c
   const third = page.locator(`${V} .stepper-item:nth-child(3)`);
   await expect(third).toHaveAttribute("data-status", "error");
   await expect(third).toHaveAttribute("aria-current", "step");
-  await expect(third).toContainText("배송 중, 현재 단계, 오류");
+  // The current step has no word of its own by default (aria-current already says it), only the status.
+  await expect(third).toContainText("배송 중, 오류");
   // The line runs down from under one indicator to the next one.
   const [dot, line, next] = await page.locator(V).evaluate((el) =>
     [el.querySelector(".stepper-item:nth-child(1) .stepper-indicator")!, el.querySelector(".stepper-item:nth-child(1) .stepper-connector")!, el.querySelector(".stepper-item:nth-child(2) .stepper-indicator")!]

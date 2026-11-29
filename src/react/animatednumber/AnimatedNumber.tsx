@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
+import { cubicBezier } from "./bezier.js";
 
 export interface AnimatedNumberProps extends Omit<ComponentProps<"span">, "children"> {
   value: number;
@@ -47,8 +48,9 @@ export function AnimatedNumber({ value, locale = "ko-KR", format, animation = "r
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
 
-  // Count: the shown text runs from the old value to the new one on a WAAPI animation of a registered property (its
-  // progress takes the token's curve, and tests can pause and seek it); a frame loop writes the number for each moment.
+  // Count: the shown text runs from the old value to the new one. The clock is a WAAPI animation with no keyframes (tests
+  // can pause and seek it like any other); a frame loop reads its time, applies the token's curve and writes the number.
+  // (Animating a registered property instead loses the end: an unfilled animation past its end reads the initial 0.)
   const counter = useRef<HTMLSpanElement>(null);
   const shown = useRef(value);
   useLayoutEffect(() => {
@@ -59,10 +61,8 @@ export function AnimatedNumber({ value, locale = "ko-KR", format, animation = "r
       if (el) el.textContent = text;
       return;
     }
-    const a = animateOnce(el, "count", [{ "--animated-number-t": 0 } as Keyframe, { "--animated-number-t": 1 } as Keyframe], {
-      duration: duration("--dur-slow") * 3,
-      easing: easing("--ease-out"),
-    });
+    const a = animateOnce(el, "count", [], { duration: duration("--dur-slow") * 3 });
+    const curve = cubicBezier(easing("--ease-out"));
     let frame = 0;
     const tick = () => {
       if (!a || a.playState === "finished" || a.playState === "idle") {
@@ -70,9 +70,10 @@ export function AnimatedNumber({ value, locale = "ko-KR", format, animation = "r
         el.textContent = text;
         return;
       }
-      const t = parseFloat(getComputedStyle(el).getPropertyValue("--animated-number-t")) || 0;
+      const length = Number(a.effect?.getComputedTiming().duration) || 1;
+      const t = curve(Math.min(1, Math.max(0, Number(a.currentTime ?? 0) / length)));
       shown.current = from + (value - from) * t;
-      el.textContent = fmt.format(shown.current);
+      el.textContent = t >= 1 ? text : fmt.format(shown.current);
       frame = requestAnimationFrame(tick);
     };
     tick();

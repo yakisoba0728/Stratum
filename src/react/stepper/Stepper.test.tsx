@@ -56,10 +56,10 @@ describe("Stepper", () => {
       return <Stepper steps={steps} value={v} onValueChange={(i) => (onValueChange(i), setV(i))} />;
     }
     render(<Demo />);
-    // Named by title and status; the description describes.
-    const first = screen.getByRole("button", { name: "계정, 완료" });
+    // Named by its content (label in name): title, status word, description. No aria-labelledby.
+    const first = screen.getByRole("button", { name: "계정, 완료 이메일과 비밀번호" });
     expect(screen.getAllByRole("button")).toEqual([first, screen.getByRole("button", { name: "팀 초대, 완료" })]);
-    expect(first).toHaveAccessibleDescription("이메일과 비밀번호");
+    expect(first).not.toHaveAttribute("aria-labelledby");
     await userEvent.click(first);
     expect(onValueChange).toHaveBeenLastCalledWith(0);
     expect(items()[0]).toHaveAttribute("aria-current", "step");

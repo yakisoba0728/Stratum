@@ -3,10 +3,8 @@
    roll: each digit is a .animated-number-digit, sized and aligned on the baseline by an invisible copy of its digit
    (.animated-number-sizer); a 0–9 wheel (.animated-number-wheel) sits over it, clipped to the digit's box, and slides to
    --digit on a decelerating transition, the ones first and each place a stagger later. A digit that appears after the
-   first render rolls in from 0. count: the visual text is rewritten each frame by the component.
+   first render rolls in from 0. count: the visual text is rewritten each frame by the component (keyframe-less WAAPI clock).
    Tabular figures, so the width holds while digits change. Reduced motion: no transition (the value changes at once). */
-@property --animated-number-t { syntax: "<number>"; inherits: false; initial-value: 0; }
-
 .animated-number { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .animated-number-text {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;

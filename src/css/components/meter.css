@@ -37,8 +37,10 @@
 .meter-ring:where(:dir(rtl)) > svg { scale: 1 -1; }
 .meter-ring-track { stroke: var(--meter-track); }
 .meter-ring-bar {
-  stroke: var(--meter-tone); stroke-linecap: round; stroke-dasharray: 100;
-  stroke-dashoffset: calc(100 * (1 - var(--meter, 0)));
+  stroke: var(--meter-tone); stroke-linecap: round; stroke-dasharray: 100px;
+  /* A length, not a bare number: Firefox drops a calc() that comes out as a number here (the arc showed full). The ring
+     has pathLength 100, so 100px is its whole length. */
+  stroke-dashoffset: calc(100px * (1 - var(--meter, 0)));
   transition: stroke-dashoffset var(--dur-slow) var(--ease-out), stroke var(--dur) var(--ease-out);
 }
 /* A round cap would show a dot at 0: no stroke at all there. */

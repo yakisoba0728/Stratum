@@ -106,7 +106,10 @@ test("single selection: the selected tag is the Tab stop; Space selects, disable
   await expect(page.locator(`${S} [data-value="m"]`)).toHaveAttribute("aria-selected", "false");
   await page.keyboard.press("ArrowRight"); // XL is disabled: stays on L
   expect(await focusedValue(page)).toBe("l");
-  await page.locator(`${S} [data-value="xl"]`).click();
+  // Playwright won't click an aria-disabled element (not "enabled"): press the real mouse on it instead.
+  const xl = (await page.locator(`${S} [data-value="xl"]`).boundingBox())!;
+  await page.mouse.click(xl.x + xl.width / 2, xl.y + xl.height / 2);
+  expect(await focusedValue(page)).toBe("l"); // a disabled tag doesn't take focus from a click either
   await expect(page.getByTestId("single-value")).toHaveText("고른 사이즈: l");
   await page.locator(`${S} [data-value="s"]`).click();
   await expect(page.getByTestId("single-value")).toHaveText("고른 사이즈: s");
@@ -119,7 +122,8 @@ test("multiple selection: a tick pops in on a spring next to the label", async (
   await stretch(page);
   await page.locator(`${M} [data-value="photo"]`).click();
   const check = `${M} [data-value="photo"] .tag-check`;
-  const scale = () => page.locator(check).evaluate((el) => parseFloat(getComputedStyle(el).scale));
+  // At rest the tick has no scale of its own: the computed value is "none" (1).
+  const scale = () => page.locator(check).evaluate((el) => { const s = getComputedStyle(el).scale; return s === "none" ? 1 : parseFloat(s); });
   const frames = await scrub(page, check, 12, scale);
   await release(page);
   expect(frames[0]!).toBeLessThan(0.6);

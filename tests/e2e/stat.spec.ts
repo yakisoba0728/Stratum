@@ -10,12 +10,15 @@ const go = async (page: Page, query = "") => {
 };
 test.beforeEach(async ({ page }) => go(page));
 
-/** Each roll digit's wheel position, in digits (0–9), from its translate and height. */
+/**
+ * Each roll digit's wheel position, in digits (0–9): how far the wheel's top sits above its digit's box, in rows. Read
+ * from the boxes, not the computed `translate`: that keeps the percentage ("0px -80%"), which isn't a distance.
+ */
 const wheels = (page: Page, selector: string) =>
   page.locator(selector).evaluate((el) =>
-    [...el.querySelectorAll<HTMLElement>(".animated-number-wheel")].map((w) => {
-      const y = parseFloat(getComputedStyle(w).translate.split(" ")[1] ?? "0") || 0;
-      return Math.round((-y / (w.getBoundingClientRect().height / 10)) * 100) / 100;
+    [...el.querySelectorAll<HTMLElement>(".animated-number-digit")].map((d) => {
+      const box = d.getBoundingClientRect(), wheel = d.querySelector(".animated-number-wheel")!.getBoundingClientRect();
+      return Math.round(((box.top - wheel.top) / (wheel.height / 10)) * 100) / 100 || 0;
     }),
   );
 const finalText = (page: Page, selector: string) => page.locator(`${selector} .animated-number-text`).textContent();

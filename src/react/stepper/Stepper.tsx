@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 
@@ -72,7 +72,6 @@ export function Stepper({
   useEffect(() => setReady(true), []);
 
   const statusOf = (i: number): StepperStatus => (i === value ? (steps[i]?.status === "error" ? "error" : "current") : steps[i]?.status ?? (i < value ? "complete" : "upcoming"));
-  const uid = useId();
   const at = Math.min(value, total - 1);
   const current = steps[at];
 
@@ -90,11 +89,12 @@ export function Stepper({
                 {status === "complete" ? CHECK : status === "error" ? ALERT : i + 1}
               </span>
               <span className="stepper-text">
-                <span className="stepper-title" id={`${uid}${i}t`}>
+                <span className="stepper-title">
                   {step.title}
                   {words && <span className="stepper-status">, {words}</span>}
                 </span>
-                {step.description != null && <span className="stepper-description" id={`${uid}${i}d`}>{step.description}</span>}
+                {/* The space keeps title and description apart in the button name (a grid ignores it in layout). */}
+                {step.description != null && <>{" "}<span className="stepper-description">{step.description}</span></>}
               </span>
             </>
           );
@@ -106,8 +106,9 @@ export function Stepper({
           return (
             <li key={step.id ?? i} className="stepper-item" data-status={status} aria-current={isCurrent ? "step" : undefined}>
               {pressable ? (
-                // Named by the title and status; the description is a description, not part of the name.
-                <button type="button" className="stepper-step" aria-labelledby={`${uid}${i}t`} aria-describedby={step.description != null ? `${uid}${i}d` : undefined} onClick={() => setValue(i)}>{inner}</button>
+                // Named by its content (title, status word, description): an aria-labelledby that left out visible text
+                // would fail WCAG 2.5.3 (label in name).
+                <button type="button" className="stepper-step" onClick={() => setValue(i)}>{inner}</button>
               ) : (
                 <div className="stepper-step" data-disabled={step.disabled || undefined}>{inner}</div>
               )}

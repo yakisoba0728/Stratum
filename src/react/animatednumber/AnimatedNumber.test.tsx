@@ -1,6 +1,20 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
 import { AnimatedNumber } from "./AnimatedNumber.js";
+import { cubicBezier } from "./bezier.js";
+
+describe("cubicBezier (the count's curve)", () => {
+  it("reads a token as written or minified, and named easings", () => {
+    const out = cubicBezier("cubic-bezier(.22,1,.36,1)");
+    expect(out(0)).toBe(0);
+    expect(out(1)).toBe(1);
+    expect(out(0.25)).toBeGreaterThan(0.7); // decelerating: most of the way early
+    for (let x = 0.05; x < 1; x += 0.05) expect(out(x)).toBeGreaterThanOrEqual(out(x - 0.05));
+    expect(cubicBezier("cubic-bezier(0.22, 1, 0.36, 1)")(0.25)).toBeCloseTo(out(0.25), 6);
+    expect(cubicBezier("linear")(0.3)).toBeCloseTo(0.3, 5);
+    expect(cubicBezier("")(0.5)).toBeCloseTo(cubicBezier("ease")(0.5), 6);
+  });
+});
 
 afterEach(() => void delete document.documentElement.dataset.motion);
 
