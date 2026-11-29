@@ -182,7 +182,17 @@ test("href: a disabled link looks disabled, has no href, ignores presses and is 
   await expect(off).not.toHaveAttribute("href");
   await expect(off).toHaveAttribute("aria-disabled", "true");
   await expect(off).toHaveAttribute("role", "link");
-  expect(Number(await off.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(1);
+  // The disabled look of a filled button: the neutral fill and the disabled text colour, at full opacity.
+  const token = (name: string) => page.evaluate((name) => {
+    const i = document.body.appendChild(document.createElement("i"));
+    i.style.backgroundColor = `var(${name})`;
+    i.style.color = `var(${name})`;
+    const s = getComputedStyle(i), c = [s.backgroundColor, s.color] as const;
+    i.remove();
+    return c;
+  }, name);
+  const look = () => off.evaluate((el) => { const s = getComputedStyle(el); return [s.backgroundColor, s.color, s.opacity]; });
+  expect(await look()).toEqual([(await token("--color-fill"))[0], (await token("--color-text-disabled"))[1], "1"]);
   expect(await off.evaluate((el) => getComputedStyle(el).cursor)).toBe("default");
   // No hover fill under the pointer.
   const bg = await off.evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -196,7 +206,9 @@ test("href: a disabled link looks disabled, has no href, ignores presses and is 
   await page.getByTestId("toggle-link").click();
   await expect(off).toHaveAttribute("href", "#button");
   await expect(off).not.toHaveAttribute("aria-disabled");
-  expect(await off.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  // Back to the primary look (the colours ease over, so wait for the end rather than read mid-transition).
+  await settled(page);
+  expect(await look()).toEqual([(await token("--color-accent"))[0], (await token("--color-accent-text"))[1], "1"]);
 });
 
 test("href: a loading link keeps keyboard focus and its colour, and Enter does nothing until it is done", async ({ page }) => {
