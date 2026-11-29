@@ -103,6 +103,12 @@ function compareValues(collator: Intl.Collator, a: unknown, b: unknown) {
 const track = (w: number | string | undefined, sticky?: boolean) =>
   w === undefined ? (sticky ? "160px" : "minmax(120px, 1fr)") : typeof w === "number" ? `${w}px` : w;
 const CHECK = "var(--data-table-check)";
+/** Checkbox.tsx's drawn box: the native input lies invisibly over it (selection.css `.choice-input + .check-box`). */
+const CHECK_BOX = (
+  <span className="check-box" aria-hidden>
+    <svg viewBox="0 0 18 18"><path className="check-tick" pathLength={1} d="M5 9.4 7.7 12 13 6.2" /><path className="check-bar" d="M5.5 9h7" /></svg>
+  </span>
+);
 /** The selection column's key in cell navigation (column keys are the user's strings). */
 const CHECK_KEY = "\u0000check";
 const INTERACTIVE = "a, button, input, select, textarea, label, [contenteditable]";
@@ -660,7 +666,8 @@ export function DataTable<T>({
           {checks && (
             <div className={checkClass} role="columnheader" tabIndex={nav ? -1 : undefined} aria-colindex={nav ? 1 : undefined}>
               <label className="data-table-check">
-                <input ref={allBox} type="checkbox" tabIndex={nav ? -1 : undefined} aria-label={selectAllLabel} checked={all} disabled={loading || !live.length} onChange={toggleAll} />
+                <input ref={allBox} type="checkbox" className="choice-input" tabIndex={nav ? -1 : undefined} aria-label={selectAllLabel} checked={all} disabled={loading || !live.length} onChange={toggleAll} />
+                {CHECK_BOX}
               </label>
             </div>
           )}
@@ -739,6 +746,7 @@ export function DataTable<T>({
                       >
                         <input
                           type="checkbox"
+                          className="choice-input"
                           tabIndex={-1}
                           aria-label={selectRowLabel(nameOf(it.row))}
                           checked={on}
@@ -748,6 +756,7 @@ export function DataTable<T>({
                             toggle(it.id, e.currentTarget.checked, range);
                           }}
                         />
+                        {CHECK_BOX}
                       </label>
                     </div>
                   )}

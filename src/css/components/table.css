@@ -37,6 +37,12 @@
 .data-table[data-density="compact"] { --data-table-row: var(--control-md); }
 .data-table-grid { min-width: min-content; font-variant-numeric: tabular-nums; }
 .data-table-head, .data-table-row, .data-table-skel { display: grid; grid-template-columns: var(--data-table-cols); }
+/* Every row paints its own tint and hairline under its cells, so when fixed-width columns add up to less than the
+   table, the divider and the hover / selected tint still run to the far edge. */
+.data-table-head, .data-table-row, .data-table-skel {
+  background: linear-gradient(var(--data-table-tint), var(--data-table-tint)), var(--color-surface);
+  box-shadow: inset 0 -1px 0 var(--color-line);
+}
 
 .data-table-cell {
   position: relative; display: flex; align-items: center; min-width: 0; height: var(--data-table-row); padding: 0 16px;
@@ -61,7 +67,7 @@
 
 /* Header */
 .data-table-head { position: sticky; inset-block-start: 0; z-index: var(--z-sticky); transition: box-shadow var(--dur) var(--ease-out); }
-.data-table[data-scrolled-y] .data-table-head { box-shadow: 0 6px 10px -8px var(--color-shadow-far); }
+.data-table[data-scrolled-y] .data-table-head { box-shadow: inset 0 -1px 0 var(--color-line), 0 6px 10px -8px var(--color-shadow-far); }
 .data-table-head > .data-table-cell { height: var(--data-table-head); color: var(--color-text-hint); font-size: var(--text-sm); font-weight: 500; }
 .data-table-sort {
   display: inline-flex; align-items: center; gap: 4px; min-width: 0; height: 28px; margin: 0 -6px; padding: 0 6px;
@@ -80,10 +86,14 @@
 [aria-sort] > .data-table-sort > svg { opacity: 1; color: var(--color-accent); }
 [aria-sort="descending"] > .data-table-sort > svg { rotate: 180deg; }
 
-/* Selection checkbox: the whole cell is the hit area. Native input for now; the shared Checkbox can replace it. */
-.data-table-check { display: grid; place-items: center; width: 100%; height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.data-table-check > input { width: var(--check); height: var(--check); margin: 0; accent-color: var(--color-accent); cursor: inherit; }
-.data-table-check > input:disabled { cursor: default; opacity: var(--disabled-opacity); }
+/* Selection checkbox: the whole cell is the hit area. Checkbox's drawn box (selection.css: tick, indeterminate bar,
+   focus ring, disabled fade) with the native input invisibly over it, centred in the cell. */
+.data-table-check { position: relative; display: grid; place-items: center; width: 100%; height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.data-table-check > .choice-input { inset: 0; margin: auto; cursor: inherit; }
+.data-table-check > .choice-input:disabled { cursor: default; }
+.data-table-check > .check-box { margin: 0; }
+.data-table-check:hover > .choice-input:not(:disabled, :checked, :indeterminate) + .check-box { border-color: var(--color-text-hint); }
+.data-table-check:hover > .choice-input:not(:disabled):is(:checked, :indeterminate) + .check-box { border-color: var(--color-accent-hover); background: var(--color-accent-hover); }
 
 /* Rows */
 .data-table-body { position: relative; }
@@ -114,7 +124,7 @@
 /* Loading: skeleton rows on the same tracks, a slow sheen passing over them in step. */
 .data-table-bone {
   display: block; width: var(--w, 60%); height: 12px; border-radius: var(--radius-sm);
-  background: linear-gradient(90deg, var(--color-surface-2) 0 40%, var(--color-surface-1) 50%, var(--color-surface-2) 60% 100%) 0 0 / 300% 100% fixed;
+  background: linear-gradient(90deg, var(--color-fill-strong) 0 40%, var(--color-fill) 50%, var(--color-fill-strong) 60% 100%) 0 0 / 300% 100% fixed;
   animation: data-table-sheen calc(var(--dur-slow) * 4.5) linear infinite;
 }
 .data-table-checkcell > .data-table-bone { width: 16px; height: 16px; }
