@@ -433,7 +433,8 @@ test("multiple: a Hangul IME composition filters as it goes, and Enter after it 
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Input.imeSetComposition", { text: "ㅇ", selectionStart: 1, selectionEnd: 1 });
   await expect(optionNames(page).filter({ hasText: "오수아" })).toHaveCount(1);
-  await expect(optionNames(page).filter({ hasText: "박서연" })).toHaveCount(0);
+  // 최하준 has no syllable starting with ㅇ (박서연 does: 연).
+  await expect(optionNames(page).filter({ hasText: "최하준" })).toHaveCount(0);
   await cdp.send("Input.imeSetComposition", { text: "오", selectionStart: 1, selectionEnd: 1 });
   await expect(optionNames(page)).toHaveText(["오수아"]);
   await cdp.send("Input.insertText", { text: "오" });

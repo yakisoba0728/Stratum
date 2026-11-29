@@ -110,6 +110,9 @@ export function useListbox(c: ListboxConfig) {
       if (on) p.showPopover();
       else p.hidePopover();
       if (anchor) placedFor.current = anchor.offsetHeight;
+      // Opening placed it by a measured copy, which drops the inline width set above; placed again at its real width
+      // (the anchor's), which lines it up with the anchor's right edge in RTL too.
+      if (on && anchor) place(p, anchor, "start", true);
     } else if (on && anchor && anchor.offsetHeight !== placedFor.current) {
       placedFor.current = anchor.offsetHeight;
       place(p, anchor, "start", true);

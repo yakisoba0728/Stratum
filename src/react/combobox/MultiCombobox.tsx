@@ -3,6 +3,7 @@ import { IconButton } from "../button/index.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
+import { inlineStep } from "../internal/direction.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
@@ -163,10 +164,6 @@ export function MultiCombobox({
     if (lb.want && input.current && document.activeElement !== input.current) input.current.focus({ preventScroll: true });
   }, [lb.want]);
 
-  // ← walks back into the chips, → forward; mirrored in a right-to-left page.
-  const rtl = () => input.current?.closest("[dir]")?.getAttribute("dir") === "rtl";
-  const back = () => (rtl() ? "ArrowRight" : "ArrowLeft");
-
   const inputKey = (e: KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(e);
     if (e.defaultPrevented || readOnly) return;
@@ -183,7 +180,8 @@ export function MultiCombobox({
     } else if (e.key === "Backspace" && !text && values.length) {
       e.preventDefault();
       remove(values.length - 1, "input");
-    } else if (e.key === back() && atStart && values.length) {
+    } else if (inlineStep(e.key, el) < 0 && atStart && values.length) {
+      // ← (→ in RTL, where the chips run right to left) walks back into the chips.
       e.preventDefault();
       chips().at(-1)?.focus();
     }
@@ -196,9 +194,8 @@ export function MultiCombobox({
       if (j === "input" || j > last) input.current?.focus();
       else chips()[Math.max(0, j)]?.focus();
     };
-    const prev = back();
-    if (e.key === prev) to(i - 1);
-    else if (e.key === (prev === "ArrowLeft" ? "ArrowRight" : "ArrowLeft")) to(i + 1);
+    const step = inlineStep(e.key, e.currentTarget); // ←/→ mirrored in RTL
+    if (step) to(i + step);
     else if (e.key === "Home") to(0);
     else if (e.key === "End" || e.key === "Escape") to("input");
     else if (e.key === "Backspace" || e.key === "Delete") {

@@ -28,6 +28,34 @@ const activeText = (input: HTMLElement) => document.getElementById(input.getAttr
 const chipNames = () => [...document.querySelectorAll(".combobox-chips .tag-label")].map((c) => c.textContent);
 const headingOf = (g: HTMLElement) => document.getElementById(g.getAttribute("aria-labelledby")!)!;
 
+describe("Combobox placement", () => {
+  // jsdom has no layout: the box spans 100–400px; the list is as wide as its inline width (else a narrower 50px, as a
+  // measured copy without that width would be).
+  it("lines the list up under the box in RTL too, at the box's width", async () => {
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("combobox") ? DOMRect.fromRect({ x: 100, y: 20, width: 300, height: 36 }) : DOMRect.fromRect();
+    });
+    const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("combobox")) return 300;
+      if (this.classList.contains("combobox-list")) return parseFloat(this.style.width) || 50;
+      return 0;
+    });
+    try {
+      for (const dir of ["ltr", "rtl"]) {
+        const { unmount } = render(<div dir={dir}><Combobox aria-label="도시" options={cities} /></div>);
+        await userEvent.click(screen.getByRole("combobox"));
+        expect(isOpen()).toBe(true);
+        expect(list().style.width).toBe("300px");
+        expect(list().style.left).toBe("100px");
+        unmount();
+      }
+    } finally {
+      rect.mockRestore();
+      width.mockRestore();
+    }
+  });
+});
+
 describe("Combobox option groups", () => {
   it("lists each group under a heading that names it; ungrouped options come first", async () => {
     render(<Combobox aria-label="팀" options={teams} />);
