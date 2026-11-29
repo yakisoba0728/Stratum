@@ -42,6 +42,7 @@ function useUrlPage(key: string) {
 export default function PaginationPage() {
   const files = useUrlPage("files");
   const [page, setPage] = useState(1);
+  const [own, setOwn] = useState(1);
   const per = 5;
   const count = Math.ceil(notices.length / per);
   return (
@@ -82,6 +83,15 @@ export default function PaginationPage() {
           renderItem={(props) => <RouterLink {...props} />}
         />
         <p className="font-mono text-sm text-text-hint" data-testid="router-page">파일 {files}쪽</p>
+      </section>
+
+      <section className="grid gap-3" aria-labelledby="own-h">
+        <h2 id="own-h" className="text-title font-semibold">링크 모드 + onPageChange</h2>
+        <p className="text-sm text-text-hint">
+          <code>onPageChange</code>를 함께 주면 앱이 직접 옮기므로 그냥 누르면 주소가 바뀌지 않습니다. Ctrl/⌘·가운데 클릭은 그대로 새 탭으로 엽니다.
+        </p>
+        <Pagination data-testid="own" aria-label="일정 페이지" count={9} page={own} onPageChange={setOwn} getHref={(p) => linkTo("plan", p)} />
+        <p className="font-mono text-sm text-text-hint" data-testid="own-page">일정 {own}쪽</p>
       </section>
     </div>
   );

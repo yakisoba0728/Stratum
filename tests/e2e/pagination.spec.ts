@@ -101,3 +101,20 @@ test("link mode: no axe violations @chromium", async ({ page }) => {
   const r = await new AxeBuilder({ page }).include('[aria-labelledby="links-h"]').analyze();
   expect(r.violations.map((v) => v.id)).toEqual([]);
 });
+
+test("link mode with onPageChange: a plain click stays put and reports; Ctrl/⌘-click still opens a new tab", async ({ page, context }) => {
+  const nav = page.getByTestId("own");
+  const url = page.url();
+  await nav.locator("a.pagination-item", { hasText: /^3$/ }).click();
+  await expect(page.getByTestId("own-page")).toHaveText("일정 3쪽");
+  await expect(nav.locator('a[aria-current="page"]')).toHaveText("3");
+  expect(page.url()).toBe(url);
+  const popup = context.waitForEvent("page");
+  await nav.locator("a.pagination-item", { hasText: /^5$/ }).click({ modifiers: ["ControlOrMeta"] });
+  const tab = await popup;
+  await tab.waitForLoadState("domcontentloaded");
+  expect(tab.url()).toMatch(/plan=5#pagination$/);
+  await tab.close();
+  await expect(page.getByTestId("own-page")).toHaveText("일정 3쪽");
+  expect(page.url()).toBe(url);
+});

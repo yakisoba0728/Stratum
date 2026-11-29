@@ -16,6 +16,11 @@ export interface PaginationProps extends Omit<ComponentProps<"nav">, "onChange">
   /** The current page, 1-based. */
   page?: number;
   defaultPage?: number;
+  /**
+   * Called with the page a click asks for. In link mode, giving it means you navigate yourself (hash or state routing):
+   * an unmodified left click then doesn't follow the href. Ctrl/⌘/Shift/Alt and middle clicks still open the link the
+   * browser's way (a new tab or window). Without it, a plain click follows the href (or a router Link's own handler).
+   */
   onPageChange?: (page: number) => void;
   /** Pages shown on each side of the current one. */
   siblings?: number;
@@ -34,7 +39,8 @@ export interface PaginationProps extends Omit<ComponentProps<"nav">, "onChange">
 /**
  * Page numbers between previous/next, with ellipses for long ranges. On a phone it narrows to "3 / 12" between the
  * arrows. The arrows stay focusable at the ends (aria-disabled), so holding a key never drops focus. With `getHref` the
- * items are links (a plain click still calls `onPageChange`; modified and middle clicks are left to the browser).
+ * items are links: a plain click calls `onPageChange` and, when there is one, stays on the page (the app navigates);
+ * modified and middle clicks are left to the browser.
  */
 export function Pagination({
   count, page: pageProp, defaultPage = 1, onPageChange, siblings = 1, boundaries = 1,
@@ -48,6 +54,9 @@ export function Pagination({
     // A link opened in a new tab or window (the current page's too) is the browser's; a disabled end has no href.
     if (getHref && !off && (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
     if (off || p === page) return e.preventDefault();
+    // onPageChange given: the app moves to the page itself, so following the href too would navigate twice (a hash
+    // router would see the href rewrite location.hash under it).
+    if (getHref && onPageChange) e.preventDefault();
     setPage(p);
   };
   const item = (p: number, props: { className: string; children: ReactNode; "aria-label"?: string; "aria-current"?: "page"; "aria-disabled"?: true }) => {

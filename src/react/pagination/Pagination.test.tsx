@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Pagination, pageItems } from "./index.js";
 
@@ -99,6 +99,28 @@ describe("Pagination", () => {
     expect(click({ metaKey: true })).toBe(true);
     expect(click({ shiftKey: true })).toBe(true);
     expect(click({})).toBe(false);
+  });
+
+  it("link mode with onPageChange: a plain left click stays on the page; modified and middle clicks are the browser's", () => {
+    const onPageChange = vi.fn();
+    render(<Pagination count={5} defaultPage={1} getHref={(p) => `#page=${p}`} onPageChange={onPageChange} />);
+    const link = (name: string) => screen.getByRole("link", { name });
+    const click = (el: Element, init: MouseEventInit = {}) => fireEvent.click(el, init);
+    expect(click(link("3"))).toBe(false); // prevented: the app navigates
+    expect(onPageChange).toHaveBeenLastCalledWith(3);
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+      expect(click(link("4"), init)).toBe(true); // a new tab or window, left alone
+    }
+    expect(onPageChange).toHaveBeenCalledTimes(1);
+    expect(click(link("다음 페이지"))).toBe(false);
+    expect(onPageChange).toHaveBeenLastCalledWith(4);
+  });
+
+  it("link mode without onPageChange: a plain click follows the href", () => {
+    render(<Pagination count={5} defaultPage={1} getHref={(p) => `#page=${p}`} />);
+    const three = screen.getByRole("link", { name: "3" });
+    expect(fireEvent.click(three)).toBe(true);
+    expect(screen.getByRole("link", { name: "3" })).toHaveAttribute("aria-current", "page");
   });
 
   it("renderItem puts a router's Link in, with every prop it needs", async () => {
