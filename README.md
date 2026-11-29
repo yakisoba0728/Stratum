@@ -40,11 +40,11 @@ JS에서 불러와도 됩니다(`import "@yakihyuk0728/stratum-ui/stratum.css";`
 - **간격은 4px 격자:** `p-1` = 4px, `gap-2.5` = 10px. 단계는 0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16. `p px py pt pr pb pl`, `m mx my mt mr mb ml`(+`-auto`), `gap gap-x gap-y`.
 - **고정 크기도 4px 격자:** `h-*`, `w-*`, `min-h-*`, `min-w-*`의 단계는 4, 5, 6, 8, 10, 11, 12, 14, 15, 16(16·20·24·32·40·44·48·56·60·64px). 정사각형은 `size-4|5|6|8|10|12`.
 - **색은 토큰 이름 그대로:** `text-*`, `bg-*`, `border-*` 뒤에 색 토큰 이름이 붙습니다. `text-text-hint`, `bg-surface-2`, `border-accent`, `bg-danger-soft`.
-- **글자:** `text-xs|sm|base|title|display`(12·13·14·18·24px, 줄 높이 포함), `font-medium`, `font-mono`, `leading-4|5|6|7`(16·20·24·28px), `leading-none|tight`, `tracking-wide|wider`(0.025·0.05em), `underline`, `no-underline`, `truncate`, `text-ellipsis`, `list-none` 등.
+- **글자:** `text-xs|sm|base|title|display`(12·13·14·18·24px, 줄 높이 포함), `font-medium`, `font-mono`, `leading-4|5|6|7`(16·20·24·28px), `leading-none|tight`, `tracking-wide|wider`(0.025·0.05em), `underline`, `no-underline`, `truncate`, `text-ellipsis`, `list-none` 등. 랜딩 페이지용 유동 크기 `text-hero|headline|lead`(화면 너비에 따라 40→64·28→40·18→20px, 줄 높이·자간 포함, 토큰 `--text-hero` 등)와 줄바꿈 `text-balance|pretty`.
 - **모양:** `rounded-xs|sm|md|lg|full`, `shadow-1|2`, `border`(1px `--color-line`, 변마다 `border-t|r|b|l`), `border-dashed`, `ring`, `divide-y`. `border border-accent`처럼 색을 함께 주면 색이 이깁니다. `border-dashed`는 네 변 `border`와 함께 씁니다(reset이 테두리 두께를 0으로 두지 않아 한 변만 그은 요소에서는 나머지 변이 기본 두께로 보입니다).
 - **`ring`과 `shadow-*`는 둘 다 `box-shadow`라 함께 쓰면 뒤에 생성된 `shadow-*`만 남습니다.** 둘 다 필요하면 자기 CSS에서 한 `box-shadow`로 합칩니다.
-- **레이아웃:** `flex`, `grid`, `grid-cols-1…6|12`, `col-span-*`, `items-*`, `justify-*`, `justify-self-start|center|end`, `justify-items-start|center`, `place-items-center`, `content-start`, `w-full`, `max-w-xs…5xl`(320…1024px), `size-*`, `relative`, `sticky`, `overflow-*`, `overscroll-contain`, `sr-only` 등.
-- **반응형 접두사는 레이아웃 계열에만:** `sm:`(640px 이상), `md:`(768px 이상), `lg:`(1024px 이상), `max-sm:`(640px 미만), `max-md:`(768px 미만). 붙는 클래스는 display, flex 방향·줄바꿈·늘이기, `items-*`·`justify-start|center|end|between`·`self-*`, `grid-cols-*`·`col-span-*`, `gap-*`, `p|px|py-0|2|3|4|6|8`, `w-full|auto`, `text-left|center|right`입니다.
+- **레이아웃:** `flex`, `grid`, `grid-cols-1…6|12`, `col-span-*`, `items-*`, `justify-*`, `justify-self-start|center|end`, `justify-items-start|center`, `place-items-center`, `content-start`, `w-full`, `max-w-xs…7xl`(320…1280px), `aspect-auto|square|video|4/3|3/2`, `size-*`, `relative`, `sticky`, `overflow-*`, `overscroll-contain`, `sr-only` 등.
+- **반응형 접두사는 레이아웃 계열에만:** `sm:`(640px 이상), `md:`(768px 이상), `lg:`(1024px 이상), `xl:`(1280px 이상), `max-sm:`(640px 미만), `max-md:`(768px 미만). 붙는 클래스는 display, flex 방향·줄바꿈·늘이기, `items-*`·`justify-start|center|end|between`·`self-*`, `grid-cols-*`·`col-span-*`, `gap-*`, `p|px|py-0|2|3|4|6|8`, `w-full|auto`, `text-left|center|right`입니다.
 - **없는 것:** 임의값(`p-[13px]`)과 상태 변형(`hover:`, `focus:`, `dark:`)은 없습니다. 모든 클래스가 파일에 미리 들어 있어(빌드·purge 없음) 이런 것은 만들 수 없습니다. 자기 CSS나 `style`로 씁니다. 상태는 컴포넌트 클래스가 이미 처리합니다.
 
 ### 레이어 순서
@@ -85,6 +85,52 @@ OS의 "동작 줄이기"(`prefers-reduced-motion: reduce`)에서는 이동·확�
 ```html
 <div class="my-loader" data-motion-exempt>…</div>
 ```
+
+### 랜딩 페이지 블록
+
+앱 화면뿐 아니라 소개·랜딩 페이지도 같은 토큰으로 만듭니다. 아래는 모두 CSS 클래스라 React 없이도 씁니다(움직임이 있는 `Reveal`만 스크립트가 필요합니다). 플레이그라운드의 "마케팅 블록"과 "랜딩 페이지 (조합)" 페이지에서 볼 수 있습니다.
+
+| 클래스 | 내용 |
+| --- | --- |
+| `.container`(`-sm\|md\|lg\|full`) | 가운데 정렬, 최대 폭(기본 1200px, 720·960·1440px, 또는 `--container-w`)과 좌우 여백 16·24·32px(640·1024px부터) |
+| `.section`(`-sm\|lg`), `.section-header`(`-start`) > `.section-title` + `.section-description` | 띠 사이 세로 간격(화면에 따라 56→96px), 띠 머리(가운데 또는 시작 쪽) |
+| `.eyebrow`(`-pill`) | 제목 위 작은 강조색 라벨(라틴 문자는 대문자) |
+| `.hero`(`.hero-split`) > `.hero-content`(> `.eyebrow` + `.hero-title` + `.hero-lead` + `.hero-actions`) + `.hero-media` | 가운데 정렬 히어로, 또는 1024px부터 글·미디어 나란히. 폰에서는 버튼이 한 줄씩 꽉 참 |
+| `.feature-grid`(`-2\|3\|4`) > `.feature`(`.feature-card`) > `.icon-tile`(`-sm\|lg\|solid`) + `.feature-title` + `.feature-description` | 기능 격자(맞는 만큼 또는 고정 열 수), 안의 svg 크기를 맞추는 아이콘 타일 |
+| `.bento`(`-3`) > `.bento-cell`(`.bento-wide\|tall\|lg`, `.bento-cell-accent`) | 크기가 다른 카드 격자(1·2·4열), 자리가 있을 때만 두 칸 차지 |
+| `.cta-band`(`-split\|accent`) > `.cta-band-content` + `.cta-band-actions` | 마무리 행동 유도 띠. `accent`는 강조색으로 채우고 버튼을 반전 |
+| `ul.logo-cloud` > `li` | 고객·협력사 로고 줄(28px, 힌트 색, 이미지는 흑백) |
+| `.media`(`-contain\|elevated`) + `aspect-video\|square\|4/3` | 둥근 틀에 꽉 차는 이미지·동영상·iframe, 가장자리 선 |
+| `.table`(`-zebra\|hover\|compact`), `.table-num`, `.table-wrap` | 정적 표(비교표, props 표). 넓으면 `.table-wrap`(가로 스크롤, `tabindex="0"`·`role="region"`·이름) |
+| `.bg-grid`, `.bg-dots`, `.bg-glow` | 장식 배경: 위에서 흐려지는 격자·점, 부드러운 강조색 빛. 테마를 따르고 강제 색상에서는 사라짐(`--bg-size`, `--bg-mask`) |
+| `.reveal`, `.reveal-group` | 스크롤 나타남. 스크립트가 `data-reveal="hidden"`을 붙인 것만 숨고 `"shown"`에서 떠오름(`--reveal-i`, `--reveal-stagger` 시차). `Reveal`·`useReveal`이 붙여 줌 |
+
+```tsx
+<TopNav menuFooter={<Button href="/signup" block>무료로 시작</Button>}>
+  <TopNav.Brand href="/" mark={<Logo />}>스트라텀</TopNav.Brand>
+  <TopNav.Links>
+    <TopNav.Link href="/features" current>기능</TopNav.Link>
+    <TopNav.Link href="/pricing">요금</TopNav.Link>
+    <TopNav.Group label="자료"><TopNav.Link href="/docs">문서</TopNav.Link><TopNav.Link href="/blog">블로그</TopNav.Link></TopNav.Group>
+  </TopNav.Links>
+  <TopNav.Actions><Button href="/signup" size="sm">시작하기</Button></TopNav.Actions>
+</TopNav>
+<section className="hero container bg-grid bg-glow">
+  <div className="hero-content">
+    <p className="eyebrow">새 기능</p>
+    <h1 className="hero-title">팀의 일정과 파일을 한곳에서</h1>
+    <p className="hero-lead">필요한 것이 필요한 순간에 보이도록 정리해 드립니다.</p>
+    <div className="hero-actions"><Button href="/signup">무료로 시작하기</Button></div>
+  </div>
+</section>
+<Reveal stagger as="ul" className="feature-grid feature-grid-3 container">…</Reveal>
+<PricingTable defaultBilling="monthly">
+  <PricingTable.Plan name="팀" price={{ monthly: "₩12,000", yearly: "₩120,000" }} highlighted features={["무제한 프로젝트", { label: "감사 기록", included: false }]} cta={<Button href="/signup">시작하기</Button>} />
+</PricingTable>
+```
+
+- `TopNav.Links`는 `TopNav`의 직접 자식이어야 합니다(좁은 화면의 서랍에 같은 링크를 다시 그립니다). 접히는 너비는 `collapse="sm|md|lg"`(기본 md, 768px). `TopNav.Group`의 항목은 메뉴 항목(버튼)이라 `onNavigate`(기본 `location.assign`)로 이동합니다.
+- `.container`와 `.table`은 Tailwind에도 같은 이름이 있습니다(함께 쓰면 겹칩니다).
 
 ### Tailwind와 함께 써야 한다면
 
@@ -133,7 +179,7 @@ export function Example() {
 
 | 묶음 | export | 비고 |
 | --- | --- | --- |
-| Button | `Button`, `IconButton` | primary·secondary·transparent·danger, md·sm(IconButton은 md·sm·xs), 로딩(포커스 유지) |
+| Button | `Button`, `IconButton` | primary·secondary·transparent·danger, md·sm(IconButton은 md·sm·xs), 로딩(포커스 유지), `href`를 주면 같은 모양의 링크 `<a>`(비활성이면 href 없는 비활성 링크) |
 | Dialog | `Dialog`(+`Title`·`Description`·`Body`·`Actions`·`Icon`·`Close`), `ConfirmDialog` | 네이티브 `<dialog>`, 문구 입력 확인, 비동기 작업 중 상태, 폰에서는 아래 시트 |
 | Menu | `Menu`(+`Item`·`Label`·`Separator`·`RadioGroup`·`RadioItem`) | 버튼마다 popover, 미끄러지는 강조, 한글 초성 찾기 |
 | Popover | `Popover` | 비모달 패널, 폰에서는 아래 시트 |
@@ -167,6 +213,12 @@ export function Example() {
 | Link | CSS `.link` | 본문 속 링크: 강조색, 밑줄 간격, 포인터 위 진해짐, 키보드 포커스 링 (`<a>`·`<button>` 모두) |
 | OtpInput | `OtpInput`, `cleanOtp` | 인증 코드 칸(네이티브 input 하나: 붙여넣기·문자 자동 완성 `one-time-code`·IME·폼 제출), 숫자·영숫자, 전각 숫자 정리, 가리기, Field 연동 |
 | RelativeTime | `RelativeTime`, `formatRelative`, `formatAbsolute` | `<time>`에 "방금·3분 전·어제", 제목에 전체 날짜, 기준 넘으면 날짜로, 타이머 하나로 갱신, 하이드레이션 안전(`now`), `formatRelative`는 서버에서도 |
+| TopNav | `TopNav`(+`Brand`·`Links`·`Link`·`Group`·`Actions`) | 사이트 위쪽 막대: 위에 붙음(`--z-sticky`), 스크롤되면 반투명 흐림(`data-scrolled`), 현재 링크 `aria-current`, 좁은 화면에서 메뉴 버튼 + Drawer(같은 링크), 묶은 링크는 Menu, 라우터 링크(`renderLink`) |
+| Footer | `Footer`(+`Columns`·`Column`·`Link`·`Bottom`) | `<footer>`, 제목으로 이름 붙은 nav 열, 브랜드 소개(`.footer-brand`), 아래 줄(저작권·약관) |
+| PricingTable | `PricingTable`(+`Plan`), `PricingPlan` | 요금제 카드 목록, 포함·제외 기능, 추천 배지, 월간·연간 전환(`billing`·`onBillingChange`), 카드 사이 가격·버튼 줄 맞춤 |
+| Testimonial | `Testimonial` | 고객 후기 `figure`(인용·사진·이름·역할), 여러 개는 CSS `.testimonial-grid` |
+| Reveal | `Reveal`, `useReveal` | 스크롤 나타남: 첫 화면 아래 것만 숨겼다가 한 번 떠오름, 자식 차례대로(`stagger`), JS 없이·동작 줄이기에서는 그냥 보임 |
+| 랜딩 블록 | CSS | `.container`, `.section`, `.hero`, `.feature-grid`, `.bento`, `.cta-band`, `.logo-cloud`, `.media`, `.table`, 장식 배경 (위 "랜딩 페이지 블록") |
 
 하위 부품은 점 접근(`Tabs.List`)과 이름 있는 export(`TabsList`, `MenuItem`, `NavItem`, `AccordionItem`, `PopoverClose`, `BreadcrumbItem`, `ContextMenuItem` 등) 둘 다 됩니다. Next.js 서버 컴포넌트에서는 이름 있는 export를 쓰세요(점 접근은 클라이언트 경계를 넘지 못합니다). `"use client"`는 React를 쓰는 모듈에만 붙어서, `formatBytes`·`pageItems`·`toISODate`·`parseISODate`·`addDays`·`addMonths`·`reducedMotion` 같은 순수 함수는 서버에서도 부를 수 있습니다(`todayISO`는 서버의 시간대를 따르니 브라우저에서 부르세요).
 
