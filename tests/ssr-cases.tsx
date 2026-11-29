@@ -328,9 +328,17 @@ const footer = (
     <S.FooterBottom><p>© 2026 스트라텀</p></S.FooterBottom>
   </S.Footer>
 );
+const pricing = [
+  <S.PricingTable defaultBilling="yearly">
+    <S.PricingTable.Plan name="무료" price="₩0" description="혼자 쓰기" features={["프로젝트 3개", { label: "팀 공유", included: false }]} cta={<Button href="/signup" variant="secondary">시작하기</Button>} />
+    <S.PricingTable.Plan name="팀" price={{ monthly: "₩12,000", yearly: "₩120,000" }} highlighted features={["무제한 프로젝트"]} cta={<Button href="/signup">팀 만들기</Button>} />
+  </S.PricingTable>,
+  <S.PricingTable><S.PricingPlan name="기업" price="문의" period={null} badge="맞춤" level={2} /></S.PricingTable>,
+];
 Object.assign(cases, {
   Reveal: [<S.Reveal>나타나는 내용</S.Reveal>, <S.Reveal stagger as="ul" threshold={0.3}><li>일정</li><li>파일</li></S.Reveal>],
   useReveal: [<Hook use={() => S.useReveal()} />],
   TopNav: topNav, TopNavBrand: [topNavNamed], TopNavLinks: [topNavNamed], TopNavLink: [topNavNamed], TopNavGroup: [topNavNamed], TopNavActions: [topNavNamed],
   Footer: [footer], FooterColumns: [footer], FooterColumn: [footer], FooterLink: [footer], FooterBottom: [footer],
+  PricingTable: pricing, PricingPlan: pricing,
 } satisfies Record<string, ReactElement[]>);

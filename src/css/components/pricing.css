@@ -1,0 +1,61 @@
+/* PricingTable: .pricing > .pricing-billing (a SegmentedControl) + ul.pricing-plans > li.plan[data-highlighted] >
+   .plan-header (> .plan-name + .badge.plan-badge) + .plan-description + .plan-price (> .plan-amount + .plan-period) +
+   .plan-cta + ul.plan-features > li.plan-feature[data-included="false"] (> svg + text).
+   As many columns as fit (each at least 260px), cards stretched to one height with the call to action lined up under
+   the prices. The highlighted plan has an accent edge and the raised shadow. An excluded feature is in the hint colour
+   with a dash. */
+.pricing { display: grid; justify-items: center; gap: 32px; }
+.pricing-billing { display: flex; justify-content: center; }
+.pricing-plans {
+  display: grid; gap: 0 24px; width: 100%; margin: 0 0 -24px; padding: 0; list-style: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+/* Each card's parts are spaced by margins (no gap), so a part that is left out leaves no space behind. Cards are
+   spaced by their bottom margin (the list takes back the last one): a row gap would also open between a card's rows. */
+.plan {
+  position: relative; display: flex; flex-direction: column; min-width: 0; margin-block-end: 24px;
+  padding: 28px 24px; border: 1px solid var(--color-line); border-radius: calc(var(--radius-lg) * 1.5);
+  background: var(--color-surface); text-align: start;
+}
+.plan[data-highlighted] { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent), var(--shadow-2); }
+.plan-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.plan-name { margin: 0; font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 600; }
+.plan-description { margin: 8px 0 0; color: var(--color-text-hint); text-wrap: pretty; }
+.plan-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin: 20px 0 0; }
+.plan-amount {
+  display: inline-block;
+  font-size: var(--text-headline); line-height: var(--text-headline--line-height); letter-spacing: var(--text-headline--tracking);
+  font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.plan-period { color: var(--color-text-hint); }
+.plan-cta { display: grid; margin-block-start: 20px; }
+.plan-cta > :is(.btn, a, button) { width: 100%; }
+.plan-features {
+  display: grid; align-content: start; gap: 10px; margin: 24px 0 0; padding: 20px 0 0; list-style: none;
+  border-block-start: 1px solid var(--color-line);
+}
+.plan > :not(.plan-header, .plan-description, .plan-price, .plan-cta, .plan-features) { margin-block-start: 16px; }
+/* The features take the rest of the card. */
+.plan > .plan-features { flex: 1; }
+/* Lined up across the cards of a row: each card is a subgrid of six rows (header, description, price, call to action,
+   features, anything else), so a description that wraps to two lines in one card moves every card's price and button
+   down with it. Where subgrid is missing, each card stacks on its own. */
+@supports (grid-template-rows: subgrid) {
+  .plan { display: grid; grid-row: span 6; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+  .plan > .plan-header { grid-row: 1; }
+  .plan > .plan-description { grid-row: 2; }
+  .plan > .plan-price { grid-row: 3; }
+  .plan > .plan-cta { grid-row: 4; }
+  .plan > .plan-features { grid-row: 5; }
+  .plan > :not(.plan-header, .plan-description, .plan-price, .plan-cta, .plan-features) { grid-row: 6; }
+}
+.plan-feature { display: flex; align-items: flex-start; gap: 10px; }
+.plan-feature > svg { flex: none; width: var(--icon-sm); height: var(--icon-sm); margin-block-start: 3px; color: var(--color-accent); }
+.plan-feature[data-included="false"] { color: var(--color-text-hint); }
+.plan-feature[data-included="false"] > svg { color: var(--color-text-disabled); }
+
+/* Forced colours (Windows High Contrast): every card keeps its forced edge; the highlighted one draws it in the highlight
+   colour, twice as thick (its accent ring is a shadow, which is dropped). */
+@media (forced-colors: active) {
+  .plan[data-highlighted] { border: 2px solid Highlight; }
+}
