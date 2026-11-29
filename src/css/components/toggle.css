@@ -1,0 +1,66 @@
+/* Toggle: a button that stays pressed (.toggle[aria-pressed]). md (40px, Button's md), sm (34px), xs (28px);
+   .toggle-icon makes it square (icon-only). Pressed is the soft accent, like the current page in Pagination.
+   ToggleGroup (.toggle-group) lines toggles up; in single mode (data-type="single") one background, the group's
+   ::before, glides to the pressed item. JS sets its box (--toggle-x/-y/-w/-h) from the item and marks the group
+   data-thumb; until then (the server's HTML) the pressed item paints its own background. */
+.toggle {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none;
+  height: var(--control-md); padding: 0 14px; border: 0; border-radius: var(--radius-md);
+  background: transparent; color: var(--color-text-hint); font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
+}
+.toggle > svg { width: var(--icon); height: var(--icon); flex: none; }
+.toggle-sm { height: var(--control-sm); padding: 0 10px; gap: 6px; font-size: var(--text-sm); }
+.toggle-xs { height: var(--control-xs); padding: 0 8px; gap: 4px; border-radius: var(--radius-sm); font-size: var(--text-xs); }
+.toggle-icon { width: var(--control-md); padding: 0; }
+.toggle-icon.toggle-sm { width: var(--control-sm); }
+.toggle-icon.toggle-xs { width: var(--control-xs); }
+.toggle:hover:not(:disabled) { background: var(--color-hover); color: var(--color-text); }
+.toggle[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent); }
+.toggle[aria-pressed="true"]:hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent-soft), var(--color-accent) 8%); color: var(--color-accent); }
+/* Pressing gives a little and springs back, like Button. */
+.toggle:active:not(:disabled) { scale: var(--press); transition-duration: var(--dur), var(--dur), var(--dur-fast); }
+.toggle:disabled { opacity: var(--disabled-opacity); cursor: default; }
+
+/* ---------- Group ---------- */
+.toggle-group { --toggle-radius: var(--radius-md); position: relative; display: inline-flex; gap: 2px; isolation: isolate; }
+.toggle-group[data-size="xs"] { --toggle-radius: var(--radius-sm); }
+.toggle-group[data-orientation="vertical"] { flex-direction: column; align-items: stretch; }
+.toggle-group[data-orientation="vertical"] .toggle:not(.toggle-icon) { justify-content: flex-start; }
+.toggle-group .toggle { position: relative; z-index: var(--z-raised); }
+/* The gliding background. left/top are physical on purpose: the offsets it reads are, in RTL too. It decelerates into
+   place (a highlight doesn't bounce); fading out is quicker than fading in. */
+.toggle-group[data-thumb]::before {
+  content: ""; position: absolute; z-index: 0; left: 0; top: 0; pointer-events: none;
+  width: var(--toggle-w); height: var(--toggle-h); translate: var(--toggle-x) var(--toggle-y);
+  border-radius: var(--toggle-radius); background: var(--color-accent-soft);
+  transition:
+    translate var(--dur-slow) var(--ease-out), width var(--dur-slow) var(--ease-out), height var(--dur-slow) var(--ease-out),
+    opacity var(--dur) var(--ease-out);
+}
+.toggle-group[data-thumb][data-empty]::before { opacity: 0; transition-duration: var(--dur-slow), var(--dur-slow), var(--dur-slow), var(--dur-fast); transition-timing-function: var(--ease-out), var(--ease-out), var(--ease-out), var(--ease-in); }
+.toggle-group[data-thumb] .toggle[aria-pressed="true"] { background: transparent; }
+.toggle-group[data-thumb] .toggle[aria-pressed="true"]:hover:not(:disabled) { background: var(--color-hover); }
+/* Placing without travel: "all" (first paint, resize) changes nothing over time; "place" (back from no pressed item)
+   puts it there and lets it fade in. transition-property, not duration: the reduced-motion rule forces durations. */
+.toggle-group[data-jump="all"]::before { transition-property: none; }
+.toggle-group[data-jump="place"]::before { transition-property: opacity; }
+
+/* Reduced motion: no glide and no squeeze; the background only fades (the OS setting stops every transition in
+   base.css). */
+:root[data-motion="reduce"] .toggle-group::before { transition-property: opacity; }
+:root[data-motion="reduce"] .toggle:active:not(:disabled) { scale: none; }
+@media (prefers-reduced-motion: reduce) {
+  .toggle:active:not(:disabled) { scale: none; }
+}
+
+/* Forced colours (Windows High Contrast): fills are forced to Canvas, so every toggle draws a ButtonText edge and a
+   pressed one (or the gliding background) is Highlight under HighlightText; disabled is GrayText at full opacity. */
+@media (forced-colors: active) {
+  .toggle { border: 1px solid ButtonText; }
+  .toggle:hover:not(:disabled) { border-color: Highlight; }
+  .toggle[aria-pressed="true"], .toggle-group[data-thumb]::before { background-color: Highlight; }
+  .toggle[aria-pressed="true"], .toggle[aria-pressed="true"]:hover:not(:disabled) { border-color: Highlight; color: HighlightText; }
+  .toggle-group[data-thumb] .toggle[aria-pressed="true"], .toggle-group[data-thumb] .toggle[aria-pressed="true"]:hover:not(:disabled) { background-color: transparent; }
+  .toggle:disabled { border-color: GrayText; color: GrayText; opacity: 1; }
+}

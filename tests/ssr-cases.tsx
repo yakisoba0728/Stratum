@@ -338,6 +338,7 @@ export const cases: Record<string, ReactElement[]> = {
     <S.Meter value={64} variant="circle" label="배터리" low={20} high={50} optimum={100} />,
     <S.Meter value={0} aria-label="CPU" />,
   // Clipboard (by S.*: added after the destructuring above).
+  // Clipboard, toggles and toolbar (by S.*: added after the destructuring above).
   CopyButton: [
     <S.CopyButton value="npm install @yakihyuk0728/stratum-ui" />,
     <S.CopyButton value={() => "초대 링크"} showLabel label="링크 복사" size="md" variant="primary" />,
@@ -347,6 +348,29 @@ export const cases: Record<string, ReactElement[]> = {
     <S.CodeBlock code="npm run build" language="sh" wrap copy={false} />,
     <S.CodeBlock code={".card { color: var(--color-accent); }"} language="css" startLine={10} lineNumbers maxHeight={200} />,
   ],
+  Toggle: [<S.Toggle>알림 고정</S.Toggle>, <S.Toggle icon={<svg aria-hidden />} label="굵게" defaultPressed size="xs" />],
+  ToggleGroup: [
+    <S.ToggleGroup type="single" aria-label="보기" defaultValue="grid" name="view">
+      <S.ToggleGroup.Item value="list">목록</S.ToggleGroup.Item>
+      <S.ToggleGroup.Item value="grid">격자</S.ToggleGroup.Item>
+    </S.ToggleGroup>,
+    <S.ToggleGroup type="multiple" aria-label="서식" orientation="vertical" value={["bold"]} onValueChange={() => {}}>
+      <S.ToggleGroupItem value="bold" icon={<svg aria-hidden />} label="굵게" />
+      <S.ToggleGroupItem value="italic" icon={<svg aria-hidden />} label="기울임" disabled />
+    </S.ToggleGroup>,
+  ],
+  ToggleGroupItem: [<S.ToggleGroup type="single" aria-label="정렬"><S.ToggleGroupItem value="left">왼쪽</S.ToggleGroupItem></S.ToggleGroup>],
+  Toolbar: [
+    <S.Toolbar aria-label="서식">
+      <S.Toolbar.Group aria-label="글자"><S.Toggle icon={<svg aria-hidden />} label="굵게" /></S.Toolbar.Group>
+      <S.Toolbar.Separator />
+      <S.ToggleGroup type="single" aria-label="정렬" defaultValue="left"><S.ToggleGroupItem value="left">왼쪽</S.ToggleGroupItem></S.ToggleGroup>
+      <Button size="sm">저장</Button>
+    </S.Toolbar>,
+    <S.Toolbar orientation="vertical"><IconButton label="링크" icon={<svg aria-hidden />} /></S.Toolbar>,
+  ],
+  ToolbarGroup: [<S.Toolbar><S.ToolbarGroup><Button>복제</Button></S.ToolbarGroup><S.ToolbarSeparator /></S.Toolbar>],
+  ToolbarSeparator: [<S.ToolbarSeparator />],
 };
 
 // Landing-page blocks (appended: by S.*). The top bar renders its drawer closed and open; Button with href renders a link.

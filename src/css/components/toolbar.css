@@ -1,0 +1,21 @@
+/* Toolbar: a bar of controls (.toolbar[role="toolbar"]) with groups (.toolbar-group) and separators
+   (.toolbar-separator). Horizontal (default) wraps onto more rows when narrow; vertical is a column as wide as its
+   widest control. */
+.toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; padding: 4px;
+  border-radius: var(--radius-lg); background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.toolbar[aria-orientation="vertical"] { display: inline-flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+.toolbar-group { display: flex; align-items: center; gap: 2px; }
+.toolbar[aria-orientation="vertical"] .toolbar-group { flex-direction: column; align-items: stretch; }
+/* The separator stands across the bar: a short upright line in a row, a short level line in a column. */
+.toolbar-separator { flex: none; align-self: center; width: 1px; height: 20px; margin-inline: 4px; background: var(--color-line); }
+.toolbar[aria-orientation="vertical"] .toolbar-separator { width: 20px; height: 1px; margin-inline: 0; margin-block: 4px; }
+
+/* Forced colours: the bar's hairline (a box-shadow) is dropped, so it gets an inset CanvasText outline; the separator's
+   fill would be forced to Canvas, so it is CanvasText. */
+@media (forced-colors: active) {
+  .toolbar { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .toolbar-separator { background-color: CanvasText; }
+}

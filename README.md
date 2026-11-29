@@ -225,6 +225,8 @@ export function Example() {
 | AnimatedNumber | `AnimatedNumber` | `Intl.NumberFormat`(`locale`·`format`), 자리마다 굴러감(`roll`) 또는 세어 올라감(`count`), 보조 기술과 복사에는 최종값만, 서버 렌더는 최종값(하이드레이션 일치), 동작 줄이기에서는 바로 바뀜 |
 | Meter | `Meter`, `meterTone` | `role="meter"` + `aria-valuetext`, `low`·`high`·`optimum`(HTML `<meter>` 규칙)으로 success·warning·danger, 막대·원형(Progress와 같은 모양), 이름·값 글자, `meterTone`은 서버에서도 |
 | Clipboard | `CopyButton`, `CodeBlock`, `copyText`, CSS `.code` | 클립보드 API(안 되면 copy 명령), 아이콘이 체크로 바뀌었다 돌아옴, 결과·실패를 polite 라이브 영역으로(이름은 그대로), 아이콘만·글자 모양. 코드 블록은 제목·언어·모서리 복사·줄 번호(복사·선택 안 됨)·줄바꿈·`maxHeight`, 의존성 없는 색칠(tsx·ts·js·css·sh·json·html, 색은 블록의 `--code-*` 변수), 넘치면 이름 있는 포커스 영역. 본문 속 코드는 `.code` |
+| Toggle | `Toggle`, `ToggleGroup`(+`Item`) | 눌린 상태가 남는 버튼(`aria-pressed`), 아이콘만·글자, md·sm·xs. 묶음은 하나(눌린 배경이 미끄러짐, `deselectable`)·여러 개, Tab 정거장 하나에 화살표(RTL 반대)·Home/End, 세로, 비활성 항목, `name`이면 폼 제출·reset |
+| Toolbar | `Toolbar`(+`Group`·`Separator`) | APG 도구 모음: Tab 정거장 하나, 화살표·Home/End로 버튼·토글·ToggleGroup 항목·메뉴 트리거를 오감(마지막 위치 기억), 입력란은 캐럿이 끝에 닿아야 넘어가고 select는 화살표를 그대로 씀, 기본 이름 "도구 모음", 세로 |
 
 하위 부품은 점 접근(`Tabs.List`)과 이름 있는 export(`TabsList`, `MenuItem`, `NavItem`, `AccordionItem`, `PopoverClose`, `BreadcrumbItem`, `ContextMenuItem` 등) 둘 다 됩니다. Next.js 서버 컴포넌트에서는 이름 있는 export를 쓰세요(점 접근은 클라이언트 경계를 넘지 못합니다). `"use client"`는 React를 쓰는 모듈에만 붙어서, `formatBytes`·`pageItems`·`toISODate`·`parseISODate`·`addDays`·`addMonths`·`reducedMotion` 같은 순수 함수는 서버에서도 부를 수 있습니다(`todayISO`는 서버의 시간대를 따르니 브라우저에서 부르세요).
 
