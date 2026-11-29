@@ -218,6 +218,8 @@ test("href: a loading link keeps keyboard focus and its colour, and Enter does n
   await page.keyboard.press("Enter");
   // Read together: loading lasts 1.5s.
   await expect.poll(() => l.evaluate((el) => [el.getAttribute("aria-busy"), el.getAttribute("href"), el === document.activeElement, getComputedStyle(el).opacity])).toEqual(["true", null, true, "1"]);
+  // Once any colour transition has landed (mid-way Chromium serialises the colour in the interpolation space, oklab).
+  await settled(page);
   expect(await l.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(bg);
   await expect(l).not.toHaveAttribute("aria-busy", { timeout: 3000 });
   await expect(l).toBeFocused();

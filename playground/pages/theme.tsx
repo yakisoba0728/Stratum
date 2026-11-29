@@ -51,6 +51,10 @@ const USES: Record<string, string> = {
   "tooltip-text": "툴팁 글자",
   "tooltip-hint": "툴팁 보조 글자",
   "tooltip-kbd": "툴팁 단축키 배경",
+  fill: "중립 채움: 칩·키캡·개수·secondary 버튼 (반투명이라 어느 면 위에서나 보임)",
+  "fill-strong": "중립 채움 hover·누름",
+  "accent-fill": "반투명 강조 채움: 현재 페이지, 키보드 하이라이트",
+  "line-overlay": "떠 있는 패널의 가장자리 고리 (shadow-2)",
 };
 
 // Light and dark values per preset, so the accent keeps its contrast with --color-accent-text in both schemes.
