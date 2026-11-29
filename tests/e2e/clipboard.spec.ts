@@ -1,0 +1,231 @@
+import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
+import AxeBuilder from "@axe-core/playwright";
+
+// CopyButton and CodeBlock. Copying goes through the real Clipboard API (Chromium, permission granted) and the result is
+// read back with readText. Nothing here differs between engines (the fallback path is covered by unit tests), so it
+// runs in Chromium only.
+test.describe.configure({ timeout: 60_000 });
+
+test.beforeEach(async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/#clipboard");
+  await page.evaluate(() => document.fonts.ready);
+});
+
+const clipboardText = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+const live = (testId: string) => `[data-testid="${testId}"] + .copy-btn-live`;
+/** Opacity and scale of each of a copy button's three icons. */
+const icons = (page: Page, testId: string) =>
+  page.getByTestId(testId).evaluate((b) =>
+    Object.fromEntries(["copy", "check", "failed"].map((k) => {
+      const cs = getComputedStyle(b.querySelector(`.copy-btn-${k}`)!);
+      return [k, { o: Number(cs.opacity), s: cs.scale === "none" ? 1 : Number(cs.scale.split(" ")[0]) }];
+    })) as Record<"copy" | "check" | "failed", { o: number; s: number }>,
+  );
+
+test("copies with a real click, morphs to a check, reads the result, and comes back", async ({ page }) => {
+  const b = page.getByTestId("copy-icon");
+  await expect(b).toHaveAccessibleName("초대 코드 복사");
+  await b.click();
+  await expect(b).toHaveAttribute("data-state", "copied");
+  expect(await clipboardText(page)).toBe("TEAM-2026-ALPHA");
+  await expect(page.locator(live("copy-icon"))).toHaveText("복사했습니다");
+  await expect(page.getByTestId("copies")).toContainText("복사 1번");
+  // The name never changes while the check shows.
+  await expect(b).toHaveAccessibleName("초대 코드 복사");
+  await settled(page);
+  const on = await icons(page, "copy-icon");
+  expect(on.check).toEqual({ o: 1, s: 1 });
+  expect(on.copy.o).toBe(0);
+  // Back to the copy icon after the timeout (1.5s).
+  await expect(b).toHaveAttribute("data-state", "idle", { timeout: 4000 });
+});
+
+test("the icon morph: the copy icon shrinks out while the check pops in (spring), mid-way both are partial", async ({ page }) => {
+  await stretch(page);
+  await page.getByTestId("copy-icon").click();
+  await expect(page.getByTestId("copy-icon")).toHaveAttribute("data-state", "copied");
+  const s = await scrub(page, '[data-testid="copy-icon"]', 10, () => icons(page, "copy-icon"));
+  await release(page);
+  // The check grows from small and fades in; somewhere it overshoots its size a little (the spring).
+  expect(s[0]!.check.s).toBeLessThan(0.8);
+  expect(s.some((x) => x.check.o > 0.05 && x.check.o < 0.95)).toBe(true);
+  expect(Math.max(...s.map((x) => x.check.s))).toBeGreaterThan(1);
+  // The copy icon leaves faster than the check arrives: it is gone while the check is still coming.
+  const gone = s.findIndex((x) => x.copy.o === 0);
+  expect(gone).toBeGreaterThan(0);
+  expect(s[gone]!.check.s).not.toBe(1);
+  expect(s.at(-1)!.check).toEqual({ o: 1, s: 1 });
+});
+
+test("rapid presses never stack: one check, one message, and the check stays for the timeout after the last press", async ({ page }) => {
+  const b = page.getByTestId("copy-icon");
+  for (let i = 0; i < 4; i++) await b.click();
+  await expect(b).toHaveAttribute("data-state", "copied");
+  await expect(page.locator(live("copy-icon"))).toHaveText("복사했습니다");
+  await settled(page);
+  const on = await icons(page, "copy-icon");
+  expect([on.copy.o, on.check.o, on.failed.o]).toEqual([0, 1, 0]);
+  await expect(b).toHaveAttribute("data-state", "idle", { timeout: 4000 });
+});
+
+test("the labelled form keeps its width while the label switches, and copies a fresh value each time", async ({ page }) => {
+  const b = page.getByTestId("copy-text");
+  const w = (await b.boundingBox())!.width;
+  await b.click();
+  await expect(b.locator(".copy-btn-labels > [data-current]")).toHaveText("복사했습니다");
+  expect((await b.boundingBox())!.width).toBeCloseTo(w, 0);
+  expect(await clipboardText(page)).toBe("https://example.com/invite/1");
+  await expect(b).toHaveAttribute("data-state", "idle", { timeout: 4000 });
+  await b.click();
+  await expect.poll(() => clipboardText(page)).toBe("https://example.com/invite/2");
+});
+
+test("a failure shows the warning mark, says what to do, and puts it in the title", async ({ page }) => {
+  const b = page.getByTestId("copy-fail");
+  await b.click();
+  await expect(b).toHaveAttribute("data-state", "failed");
+  await expect(page.locator(live("copy-fail"))).toHaveText("복사하지 못했습니다. 직접 선택해 복사하세요");
+  await expect(b).toHaveAttribute("title", "복사하지 못했습니다. 직접 선택해 복사하세요");
+  await settled(page);
+  expect((await icons(page, "copy-fail")).failed.o).toBe(1);
+});
+
+test("keyboard: Enter and Space copy, and focus stays on the button", async ({ page }) => {
+  await page.getByTestId("copy-icon").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("copy-icon")).toHaveAttribute("data-state", "copied");
+  expect(await clipboardText(page)).toBe("TEAM-2026-ALPHA");
+  await page.evaluate(() => navigator.clipboard.writeText(""));
+  await expect(page.getByTestId("copy-icon")).toHaveAttribute("data-state", "idle", { timeout: 4000 });
+  await page.keyboard.press("Space");
+  await expect(page.getByTestId("copy-icon")).toHaveAttribute("data-state", "copied");
+  expect(await clipboardText(page)).toBe("TEAM-2026-ALPHA");
+  // Focus never left the button.
+  await expect(page.getByTestId("copy-icon")).toBeFocused();
+});
+
+test("CodeBlock: tokens take the block's colour variables, which follow the theme", async ({ page }) => {
+  const block = page.getByTestId("code-tsx");
+  const read = () => block.evaluate((el) => {
+    const probe = document.createElement("i");
+    el.append(probe);
+    const want = (v: string) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+    const got = (sel: string) => getComputedStyle(el.querySelector(sel)!).color;
+    const r = {
+      keyword: [got(".tok-keyword"), want("--color-danger")], string: [got(".tok-string"), want("--color-success")],
+      tag: [got(".tok-tag"), want("--color-accent")], comment: [got(".tok-comment"), want("--color-text-hint")],
+      italic: getComputedStyle(el.querySelector(".tok-comment")!).fontStyle,
+    };
+    probe.remove();
+    return r;
+  });
+  const light = await read();
+  for (const k of ["keyword", "string", "tag", "comment"] as const) expect(light[k][0]).toBe(light[k][1]);
+  expect(light.italic).toBe("italic");
+  await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+  await settled(page);
+  const dark = await read();
+  for (const k of ["keyword", "string", "tag", "comment"] as const) expect(dark[k][0]).toBe(dark[k][1]);
+  expect(dark.keyword[0]).not.toBe(light.keyword[0]);
+});
+
+test("CodeBlock: the copy button copies the code exactly, without line numbers; numbers sit in a right-aligned gutter", async ({ page }) => {
+  const block = page.getByTestId("code-tsx");
+  await block.getByRole("button", { name: "코드 복사" }).click();
+  const text = await clipboardText(page);
+  expect(text.startsWith('import { Button, toast } from "@yakihyuk0728/stratum-ui";\n\n// 결제 수단을')).toBe(true);
+  expect(text).not.toMatch(/^\s*\d+\s*import/);
+  // Selecting the whole block doesn't pick up the numbers either.
+  const selected = await block.locator("code").evaluate((code) => {
+    const r = document.createRange();
+    r.selectNodeContents(code);
+    getSelection()!.removeAllRanges();
+    getSelection()!.addRange(r);
+    return getSelection()!.toString();
+  });
+  expect(selected.split("\n")[0]).toBe('import { Button, toast } from "@yakihyuk0728/stratum-ui";');
+  // Line 9's number ends where line 10's does (right-aligned), and the code starts after the gutter on every line.
+  const g = await block.evaluate((el) => {
+    const lines = [...el.querySelectorAll<HTMLElement>(".code-line")];
+    const num = (i: number) => { const cs = getComputedStyle(lines[i]!, "::before"); return { content: cs.content, right: parseFloat(cs.left) + parseFloat(cs.width) }; };
+    return { n9: num(8), n10: num(9), pad: parseFloat(getComputedStyle(lines[0]!).paddingLeft), count: lines.length };
+  });
+  expect(g.n9.right).toBe(g.n10.right);
+  expect(g.pad).toBeGreaterThan(16);
+  expect(g.count).toBe(15);
+});
+
+test("CodeBlock: a block that scrolls is a named, focusable region a keyboard can scroll", async ({ page }) => {
+  const long = page.getByTestId("code-long").locator("pre");
+  await expect(long).toHaveAttribute("role", "region");
+  await expect(long).toHaveAttribute("aria-label", "회의실 예약 기록");
+  expect((await long.boundingBox())!.height).toBeLessThanOrEqual(241);
+  await long.focus();
+  await page.keyboard.press("PageDown");
+  await expect.poll(() => long.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+});
+
+test("CodeBlock: wrap keeps long lines inside; without it the block scrolls sideways and becomes a region", async ({ page }) => {
+  const pre = page.getByTestId("code-json").locator("pre");
+  const over = () => pre.evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(await over()).toBeLessThanOrEqual(1);
+  // A wrapped line's continuation stays clear of the gutter.
+  const line = page.getByTestId("code-json").locator(".code-line").nth(-2);
+  expect((await line.boundingBox())!.height).toBeGreaterThan(30);
+  await page.getByTestId("wrap").uncheck({ force: true });
+  await expect.poll(over).toBeGreaterThan(50);
+  await expect(pre).toHaveAttribute("role", "region");
+  await expect(pre).toHaveAttribute("tabindex", "0");
+});
+
+test("CodeBlock without a bar: the copy button sits in the top end corner and the code keeps clear of it", async ({ page }) => {
+  const block = page.getByTestId("code-sh");
+  const b = (await block.getByRole("button", { name: "코드 복사" }).boundingBox())!;
+  const box = (await block.boundingBox())!;
+  expect(box.x + box.width - (b.x + b.width)).toBeCloseTo(6, 0);
+  expect(b.y - box.y).toBeCloseTo(6, 0);
+  const pad = await block.locator("pre").evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
+  expect(pad).toBeGreaterThanOrEqual(b.width);
+});
+
+test("RTL: the code stays left to right; the bar's copy button moves to the left end", async ({ page }) => {
+  await page.goto("/?dir=rtl#clipboard");
+  await page.evaluate(() => document.fonts.ready);
+  const block = page.getByTestId("code-tsx");
+  expect(await block.locator("pre").evaluate((el) => getComputedStyle(el).direction)).toBe("ltr");
+  const b = (await block.getByRole("button", { name: "코드 복사" }).boundingBox())!;
+  const title = (await block.locator(".code-block-title").boundingBox())!;
+  expect(b.x).toBeLessThan(title.x);
+  // Numbers still on the left of the code.
+  const pad = await block.locator(".code-line").first().evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
+  expect(pad).toBeGreaterThan(16);
+});
+
+test("reduced motion: the icons cross-fade without changing size", async ({ page }) => {
+  await page.evaluate(() => (document.documentElement.dataset.motion = "reduce"));
+  await stretch(page);
+  await page.getByTestId("copy-icon").click();
+  await seek(page, 0.5, '[data-testid="copy-icon"]');
+  const mid = await icons(page, "copy-icon");
+  await release(page);
+  expect(mid.check.s).toBe(1);
+  expect(mid.copy.s).toBe(1);
+});
+
+test("inline .code: mono, tinted, and a long identifier breaks instead of overflowing", async ({ page }) => {
+  const code = page.getByTestId("inline-code");
+  const r = await code.evaluate((el) => ({ font: getComputedStyle(el).fontFamily, bg: getComputedStyle(el).backgroundColor, rects: el.getClientRects().length, parent: el.parentElement!.getBoundingClientRect().right, right: Math.max(...[...el.getClientRects()].map((x) => x.right)) }));
+  expect(r.font).toMatch(/mono/i);
+  expect(r.bg).not.toBe("rgba(0, 0, 0, 0)");
+  expect(r.right).toBeLessThanOrEqual(r.parent + 1);
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect(await code.evaluate((el) => el.getClientRects().length)).toBeGreaterThan(1);
+});
+
+test("no axe violations on the page @chromium", async ({ page }) => {
+  await page.getByTestId("copy-icon").click();
+  await settled(page);
+  const r = await new AxeBuilder({ page }).include("main").analyze();
+  expect(r.violations.map((v) => v.id)).toEqual([]);
+});

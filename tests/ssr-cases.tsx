@@ -337,6 +337,15 @@ export const cases: Record<string, ReactElement[]> = {
     <S.Meter value={18.4} max={50} label="저장 공간" low={30} high={45} optimum={0} valueText={(v) => `${v} GB / 50 GB`} />,
     <S.Meter value={64} variant="circle" label="배터리" low={20} high={50} optimum={100} />,
     <S.Meter value={0} aria-label="CPU" />,
+  // Clipboard (by S.*: added after the destructuring above).
+  CopyButton: [
+    <S.CopyButton value="npm install @yakihyuk0728/stratum-ui" />,
+    <S.CopyButton value={() => "초대 링크"} showLabel label="링크 복사" size="md" variant="primary" />,
+  ],
+  CodeBlock: [
+    <S.CodeBlock code={'import { Button } from "@yakihyuk0728/stratum-ui";\n\n<Button>저장</Button>\n'} language="tsx" title="App.tsx" lineNumbers />,
+    <S.CodeBlock code="npm run build" language="sh" wrap copy={false} />,
+    <S.CodeBlock code={".card { color: var(--color-accent); }"} language="css" startLine={10} lineNumbers maxHeight={200} />,
   ],
 };
 

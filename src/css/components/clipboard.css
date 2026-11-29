@@ -1,0 +1,110 @@
+/* Clipboard: the copy button (.copy-btn on .icon-btn or .btn), the code block (.code-block) and inline code (.code).
+   The copy button's three icons share one grid cell; the one for the current state (data-state) is shown. */
+
+/* ---------- Copy button ---------- */
+.copy-btn-icon { display: inline-grid; flex: none; width: var(--icon); height: var(--icon); }
+/* The icon leaving shrinks and fades quickly; the one arriving pops in with a little spring (a small pop: the spring's
+   place). */
+.copy-btn-icon > svg {
+  grid-area: 1 / 1; width: 100%; height: 100%; opacity: 0; scale: 0.5;
+  transition: opacity var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in);
+}
+.copy-btn[data-state="idle"] .copy-btn-copy,
+.copy-btn[data-state="copied"] .copy-btn-check,
+.copy-btn[data-state="failed"] .copy-btn-failed {
+  opacity: 1; scale: 1;
+  transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
+}
+.copy-btn-check { color: var(--color-success); }
+.copy-btn-failed { color: var(--color-danger); }
+/* On a filled (primary) button the marks keep the button's text colour: green or red on the accent is unreadable. */
+.copy-btn.btn:not(.btn-secondary, .btn-transparent) .copy-btn-icon > svg { color: inherit; }
+/* The labelled form: the icon leads like Button's, and every label sits in one cell so the width never changes. */
+.copy-btn.btn { padding-inline-start: 16px; }
+.copy-btn.btn-sm { padding-inline-start: 8px; }
+.copy-btn-labels { display: inline-grid; }
+.copy-btn-labels > span { grid-area: 1 / 1; visibility: hidden; }
+.copy-btn-labels > [data-current] { visibility: visible; }
+/* The result is read from here: visually hidden, never in the layout (absolute, so no flex gap either). */
+.copy-btn-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Code block ---------- */
+/* Token colours are variables on the block, so an app can recolour one language part (or all) in one place. They are
+   tokens, so they follow the theme. */
+.code-block {
+  --code-comment: var(--color-text-hint);
+  --code-keyword: var(--color-danger);
+  --code-string: var(--color-success);
+  --code-number: var(--color-warning);
+  --code-tag: var(--color-accent);
+  --code-attr: var(--color-warning);
+  --code-property: var(--color-accent);
+  --code-function: var(--color-accent);
+  --code-variable: var(--color-warning);
+  --code-line: 20px;
+  --code-gap: 16px;
+  position: relative; min-width: 0; overflow: hidden;
+  border-radius: var(--radius-lg); background: var(--color-surface-1); color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.code-block-header {
+  display: flex; align-items: center; gap: 8px; min-height: calc(var(--control-xs) + 8px);
+  padding-block: 4px; padding-inline: 16px 4px; border-bottom: 1px solid var(--color-line);
+  font: var(--text-xs) / var(--text-xs--line-height) var(--font-mono);
+}
+.code-block-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); font-weight: 500; }
+.code-block-language { flex: none; color: var(--color-text-hint); }
+.code-block-header > .code-block-copy { margin-inline-start: auto; }
+/* Without a bar the copy button sits in the top corner, over its own patch of the block's colour, and the code keeps
+   clear of it. */
+.code-block > .code-block-copy { position: absolute; z-index: var(--z-raised); inset-block-start: 6px; inset-inline-end: 6px; background: var(--color-surface-1); }
+.code-block:has(> .code-block-copy) > .code-block-pre { padding-inline-end: calc(var(--control-xs) + 16px); }
+
+/* Code reads left to right in an RTL page too. */
+.code-block-pre {
+  margin: 0; padding: 12px 16px; overflow: auto; max-height: var(--code-max-height, none);
+  direction: ltr; text-align: left; unicode-bidi: isolate;
+  font: var(--text-sm) / var(--code-line) var(--font-mono); tab-size: 2; white-space: pre;
+  scrollbar-width: thin; overscroll-behavior-x: contain;
+}
+.code-block-pre:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.code-block-pre > code { display: block; width: max-content; min-width: 100%; font: inherit; counter-reset: code-line; }
+.code-line { display: block; min-height: var(--code-line); }
+.code-block[data-wrap] .code-block-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.code-block[data-wrap] .code-block-pre > code { width: auto; }
+/* Line numbers: generated content (not selected, not copied; the alt text after "/" keeps screen readers off it). A
+   wrapped line keeps its continuation clear of the gutter. */
+.code-block[data-line-numbers] .code-line { position: relative; padding-inline-start: calc(var(--code-gutter, 2ch) + var(--code-gap)); counter-increment: code-line; }
+.code-block[data-line-numbers] .code-line::before {
+  content: counter(code-line); content: counter(code-line) / "";
+  position: absolute; inset-inline-start: 0; width: var(--code-gutter, 2ch); text-align: end;
+  color: var(--color-text-hint); user-select: none; -webkit-user-select: none; pointer-events: none;
+}
+.code-block .tok-comment { color: var(--code-comment); font-style: italic; }
+.code-block .tok-keyword { color: var(--code-keyword); }
+.code-block .tok-string { color: var(--code-string); }
+.code-block .tok-number { color: var(--code-number); }
+.code-block .tok-tag { color: var(--code-tag); }
+.code-block .tok-attr { color: var(--code-attr); }
+.code-block .tok-property { color: var(--code-property); }
+.code-block .tok-function { color: var(--code-function); }
+.code-block .tok-variable { color: var(--code-variable); }
+
+/* ---------- Inline code ---------- */
+.code {
+  padding: 0.125em 0.375em; border-radius: var(--radius-xs);
+  background: var(--color-surface-2); color: var(--color-text);
+  font-family: var(--font-mono); font-size: 0.875em; overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+
+/* Reduced motion: the icons only cross-fade (the OS setting already stops every transition in base.css). */
+:root[data-motion="reduce"] .copy-btn-icon > svg { scale: none; }
+
+/* Forced colours (Windows High Contrast): the block's hairline (a box-shadow) and the inline code's fill are gone, so
+   both draw a CanvasText edge; token colours are forced to the text colour by the system (comments stay italic). */
+@media (forced-colors: active) {
+  .code-block { border: 1px solid CanvasText; }
+  .code-block-header { border-bottom-color: CanvasText; }
+  .code { outline: 1px solid CanvasText; outline-offset: -1px; }
+}

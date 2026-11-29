@@ -44,3 +44,4 @@ export * from "./tag/index.js";
 export * from "./stat/index.js";
 export * from "./animatednumber/index.js";
 export * from "./meter/index.js";
+export * from "./clipboard/index.js";
