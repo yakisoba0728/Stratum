@@ -6,14 +6,15 @@ import { ctl, Example, Examples, Playground, Props, PropsTable } from "../lib/do
 const controls = {
   variant: ctl.radio("variant", ["text", "rect", "circle"], "text"),
   width: ctl.select("너비 (className)", [{ value: "w-full", label: "w-full" }, { value: "max-w-xs", label: "max-w-xs" }, { value: "w-16", label: "w-16" }], "w-full", { when: (v) => v.variant !== "circle" }),
-  height: ctl.number("높이 (style, px)", 120, { min: 16, max: 320, step: 8, when: (v) => v.variant === "rect" }),
-  size: ctl.number("지름 (style, px)", 48, { min: 16, max: 128, step: 4, when: (v) => v.variant === "circle" }),
+  avatar: ctl.select("size (Avatar 크기)", [{ value: "", label: "(없음: 직접)" }, "sm", "md", "lg", "xl"], "", { when: (v) => v.variant !== "text", description: "정사각형 24·32·40·56px. 아바타·아이콘 타일 자리." }),
+  height: ctl.number("높이 (style, px)", 120, { min: 16, max: 320, step: 8, when: (v) => v.variant === "rect" && !v.avatar }),
+  size: ctl.number("지름 (style, px)", 48, { min: 16, max: 128, step: 4, when: (v) => v.variant === "circle" && !v.avatar }),
 };
 
 function MemberRow({ loading, name, role }: { loading: boolean; name: string; role: string }) {
   return (
     <div className="flex items-center gap-3 py-2">
-      {loading ? <Skeleton variant="circle" style={{ width: 32 }} /> : <Avatar name={name} />}
+      {loading ? <Skeleton variant="circle" size="md" /> : <Avatar name={name} />}
       <div className="grid min-w-0 flex-1">
         {loading ? <><Skeleton className="max-w-xs" /><Skeleton style={{ width: "40%" }} /></> : <><span className="font-medium">{name}</span><span className="text-sm text-text-hint">{role}</span></>}
       </div>
@@ -45,13 +46,14 @@ export default function SkeletonPage() {
           <div className="w-full">
             <Skeleton
               variant={v.variant}
-              className={v.variant === "circle" ? undefined : v.width}
-              style={v.variant === "rect" ? { height: v.height } : v.variant === "circle" ? { width: v.size } : undefined}
+              size={v.variant !== "text" && v.avatar ? v.avatar : undefined}
+              className={v.variant === "circle" || (v.variant === "rect" && v.avatar) ? undefined : v.width}
+              style={v.avatar && v.variant !== "text" ? undefined : v.variant === "rect" ? { height: v.height } : v.variant === "circle" ? { width: v.size } : undefined}
             />
           </div>
         )}
         code={(v) =>
-          snippet(["Skeleton"], jsx("Skeleton", {
+          snippet(["Skeleton"], jsx("Skeleton", v.variant !== "text" && v.avatar ? { variant: v.variant, size: v.avatar } : {
             variant: unless(v.variant, "text"),
             className: v.variant === "circle" ? undefined : v.width,
             style: v.variant === "rect" ? raw(`{ height: ${v.height} }`) : v.variant === "circle" ? raw(`{ width: ${v.size} }`) : undefined,
@@ -66,7 +68,7 @@ export default function SkeletonPage() {
           code={`<div aria-busy={loading} role="list" aria-label="팀원 목록">
   {members.map((m) => (
     <div role="listitem" key={m.id} className="flex items-center gap-3 py-2">
-      {loading ? <Skeleton variant="circle" style={{ width: 32 }} /> : <Avatar name={m.name} />}
+      {loading ? <Skeleton variant="circle" size="md" /> : <Avatar name={m.name} />}
       <div className="grid min-w-0 flex-1">
         {loading ? (
           <>
@@ -112,6 +114,7 @@ export default function SkeletonPage() {
           note="<span aria-hidden>을 그립니다. 크기는 className·style(width, height)로 정합니다. 동작 줄이기에서는 멈춥니다."
           rows={[
             { name: "variant", type: '"text" | "rect" | "circle"', default: '"text"', description: "text: 둘레 글자 한 줄 높이(너비 100%). rect: 직접 크기를 준 상자. circle: 기본 지름 2em의 원(width로 조절)." },
+            { name: "size", type: '"sm" | "md" | "lg" | "xl"', description: "circle·rect를 Avatar 크기의 정사각형으로(24·32·40·56px): 아바타·아이콘 타일 자리. text는 무시합니다." },
           ]}
         />
       </Props>

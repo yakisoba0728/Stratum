@@ -1,5 +1,7 @@
-import { useState, type ComponentProps } from "react";
-import { Button, Field, Input, PasswordInput, SearchInput, Textarea, toast, useFieldContext } from "@yakihyuk0728/stratum-ui";
+import { startTransition, useActionState, useState, type ComponentProps } from "react";
+import {
+  Button, Field, Form, Input, NumberInput, PasswordInput, SearchInput, Select, Textarea, toast, useFieldContext, type ValidationErrors,
+} from "@yakihyuk0728/stratum-ui";
 import { jsx, snippet, unless } from "../lib/code";
 import { ctl, Example, Examples, Playground, Props, PropsTable } from "../lib/docs";
 
@@ -127,6 +129,80 @@ function ColorExample() {
   );
 }
 
+const RESERVED = ["admin", "help", "www"];
+
+function ValidateExample() {
+  return (
+    <form
+      className="grid w-full max-w-md gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        toast(`acme.example/${new FormData(e.currentTarget).get("slug")} 주소를 만들었습니다`, { tone: "success" });
+      }}
+    >
+      <Field
+        label="공개 주소"
+        required
+        description="영문 소문자·숫자·하이픈, 3자 이상."
+        validate={(v) => (RESERVED.includes(v) ? `"${v}"는 예약된 주소입니다.` : v.startsWith("-") ? "하이픈으로 시작할 수 없습니다." : null)}
+      >
+        <Input name="slug" prefix="acme.example/" pattern="[a-z0-9-]+" minLength={3} defaultValue="admin" autoComplete="off" />
+      </Field>
+      <Button type="submit" className="justify-self-start">주소 만들기</Button>
+    </form>
+  );
+}
+
+type InviteState = { errors?: ValidationErrors; done?: string; tries: number };
+const TAKEN = ["haneul@example.com", "doyun@example.com"];
+const TEAMS = [{ value: "design", label: "디자인" }, { value: "pay", label: "결제" }, { value: "growth", label: "성장" }];
+
+/** Stands in for a server action: answers after a moment with errors by field name, or a done message. */
+async function invite(prev: InviteState, data: FormData): Promise<InviteState> {
+  await new Promise((r) => setTimeout(r, 700));
+  const errors: ValidationErrors = {};
+  const email = String(data.get("email"));
+  if (TAKEN.includes(email)) errors.email = "이미 초대한 주소입니다.";
+  if (data.get("team") === "pay") errors.team = "결제 팀은 자리가 가득 찼습니다.";
+  if (Number(data.get("seats")) > 5) errors.seats = ["남은 좌석은 5개입니다.", "관리자에게 좌석을 더 요청하세요."];
+  const tries = prev.tries + 1;
+  return Object.keys(errors).length ? { errors, tries } : { done: `${email} 님을 초대했습니다.`, tries };
+}
+
+function ServerExample() {
+  const [state, action, pending] = useActionState(invite, { tries: 0 });
+  const bad = state.errors ? Object.keys(state.errors).length : 0;
+  return (
+    <Form
+      aria-label="팀원 초대"
+      className="grid w-full max-w-md gap-4"
+      validationErrors={state.errors}
+      // Keeps what was typed: an `action` prop would reset uncontrolled fields after each answer.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+    >
+      <Field label="이메일" required validate={(v) => (v.endsWith("@example.com") ? null : "회사 메일(@example.com)만 초대할 수 있습니다.")}>
+        <Input name="email" type="email" defaultValue="haneul@example.com" autoComplete="off" />
+      </Field>
+      <Field label="팀">
+        <Select name="team" options={TEAMS} defaultValue="pay" />
+      </Field>
+      <Field label="좌석">
+        <NumberInput name="seats" min={1} max={20} defaultValue={8} suffix="석" />
+      </Field>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" loading={pending}>초대 보내기</Button>
+        <p className="text-sm text-text-hint" role="status">
+          {pending ? "서버가 확인하는 중…" : state.done ?? (bad ? `${state.tries}번째 답: 고칠 칸이 ${bad}개 있습니다.` : "")}
+        </p>
+      </div>
+    </Form>
+  );
+}
+
 export default function FieldPage() {
   return (
     <>
@@ -229,6 +305,62 @@ const hits = members.filter((m) => m.includes(q.trim()));
         >
           <ColorExample />
         </Example>
+
+        <Example
+          title="자기 검사: Field validate"
+          description="validate(value, values)는 브라우저 제약(required, pattern, minLength …)이 통과한 뒤에 돌아 메시지를 돌려주면 칸이 invalid가 됩니다. 보이는 때는 네이티브 메시지와 같습니다: blur나 제출 뒤, 그다음엔 입력을 따라갑니다. 값을 바꿀 때마다 도니 빠르게 끝나는 검사만 둡니다. 'admin'을 고치지 않고 제출해 보세요."
+          code={`const reserved = ["admin", "help", "www"];
+
+<Field
+  label="공개 주소"
+  required
+  description="영문 소문자·숫자·하이픈, 3자 이상."
+  validate={(v) => (reserved.includes(v) ? \`"\${v}"는 예약된 주소입니다.\` : v.startsWith("-") ? "하이픈으로 시작할 수 없습니다." : null)}
+>
+  <Input name="slug" prefix="acme.example/" pattern="[a-z0-9-]+" minLength={3} />
+</Field>`}
+        >
+          <ValidateExample />
+        </Example>
+
+        <Example
+          title="서버 오류: Form validationErrors와 useActionState"
+          description="Form은 validationErrors({ 컨트롤 name: 메시지 | 메시지[] })를 안의 Field에 나눠 줍니다. 서버 오류는 제출 오류처럼 칸 아래에 뜨고(알림·한 번 흔들림), 첫 칸으로 포커스가 가며, 값을 고치면 사라집니다. 다시 보내서 같은 오류가 오면 다시 보입니다. 이 예는 0.7초 뒤 답하는 가짜 서버로, 이미 초대한 주소·가득 찬 팀·남은 좌석을 오류로 돌려줍니다."
+          code={`import { startTransition, useActionState } from "react";
+import { Button, Field, Form, Input, NumberInput, Select, type ValidationErrors } from "@yakihyuk0728/stratum-ui";
+
+type State = { errors?: ValidationErrors; done?: string };
+
+async function invite(_: State, data: FormData): Promise<State> {
+  const res = await fetch("/api/invites", { method: "POST", body: data });
+  if (res.status === 422) return { errors: await res.json() }; // { email: "이미 초대한 주소입니다.", seats: ["…", "…"] }
+  return { done: "초대했습니다." };
+}
+
+function InviteForm() {
+  const [state, action, pending] = useActionState(invite, {});
+  return (
+    <Form
+      validationErrors={state.errors}
+      // action={action}도 되지만, 그러면 React가 답을 받은 뒤 비제어 칸을 기본값으로 되돌립니다.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+    >
+      <Field label="이메일" required validate={(v) => (v.endsWith("@example.com") ? null : "회사 메일만 초대할 수 있습니다.")}>
+        <Input name="email" type="email" />
+      </Field>
+      <Field label="팀"><Select name="team" options={teams} /></Field>
+      <Field label="좌석"><NumberInput name="seats" min={1} max={20} suffix="석" /></Field>
+      <Button type="submit" loading={pending}>초대 보내기</Button>
+    </Form>
+  );
+}`}
+        >
+          <ServerExample />
+        </Example>
       </Examples>
 
       <Props>
@@ -242,7 +374,16 @@ const hits = members.filter((m) => m.includes(q.trim()));
             { name: "required", type: "boolean", description: "레이블에 * 표시를 하고 컨트롤에 required를 넘깁니다." },
             { name: "disabled", type: "boolean", description: "컨트롤에 disabled를 넘깁니다." },
             { name: "htmlFor", type: "string", default: "자동 생성", description: "컨트롤의 id." },
+            { name: "validate", type: "(value: string, values: string[]) => string | false | null | undefined", description: "브라우저 제약이 통과한 뒤의 자기 검사. 메시지를 돌려주면 invalid(Field의 숨은 input에 setCustomValidity라 어떤 컨트롤에도 됨). value는 첫 폼 값, values는 모두(TagInput, 여러 개 Combobox)." },
+            { name: "name", type: "string", default: "안 컨트롤의 첫 name", description: "validationErrors를 찾고 validate의 값을 모으는 이름. 비어 있을 때 이름 있는 input을 그리지 않는 컨트롤(TagInput, 여러 개 Combobox)에 줍니다." },
             { name: "children", type: "ReactNode", required: true, description: "컨트롤 하나(또는 useFieldContext를 읽는 자기 컨트롤)." },
+          ]}
+        />
+        <PropsTable
+          title="Form"
+          note="<form>의 속성을 모두 받습니다(React 19 action={fn} 포함). 다른 폼 요소(라우터의 <Form>)를 쓸 때는 FormValidationContext를 직접 감싸 같은 오류 객체를 줍니다."
+          rows={[
+            { name: "validationErrors", type: "ValidationErrors", description: "{ [name]: string | readonly string[] | null | undefined }. 이름이 같은 컨트롤이 든 Field에 제출 오류처럼 보이고 첫 칸으로 포커스. 값을 바꾸면 사라지고, 다시 보낸 뒤 같은 오류는 다시 보입니다. 빈 값은 오류가 아닙니다." },
           ]}
         />
         <PropsTable
@@ -266,7 +407,7 @@ const hits = members.filter((m) => m.includes(q.trim()));
         />
         <PropsTable
           title="SearchInput"
-          note="Input의 props(prefix·suffix·type 제외)를 받습니다. 레이블이 없으면 aria-label을 주세요."
+          note="Input의 props(prefix·suffix·type 제외)를 받습니다. Field 밖에서 aria-label·aria-labelledby·<label>이 모두 없으면 이름은 &quot;검색&quot;입니다(placeholder는 이름이 아닙니다). 읽기 전용이면 지우기 버튼과 Esc가 값을 지우지 않습니다."
           rows={[
             { name: "shortcut", type: "boolean", default: "false", description: "⌘K / Ctrl+K와 (입력란 밖의) /로 이 칸에 포커스. 한 페이지에 하나만 켭니다." },
             { name: "clearLabel", type: "string", default: '"검색어 지우기"', description: "지우기 버튼의 이름." },

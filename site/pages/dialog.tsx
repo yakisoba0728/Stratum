@@ -299,7 +299,7 @@ export default function DialogPage() {
             { name: "title", type: "ReactNode", required: true, description: "묻는 문장." },
             { name: "description", type: "ReactNode", description: "결과 설명." },
             { name: "children", type: "ReactNode", description: "설명과 버튼 사이의 추가 내용(바뀌는 것 목록 등)." },
-            { name: "tone", type: '"default" | "danger" | "warning"', default: '"default"', description: "danger·warning은 제목 위 아이콘, danger는 확인 버튼도 danger." },
+            { name: "tone", type: '"default" | "danger" | "warning"', default: '"default"', description: "danger·warning은 제목 위에 톤 아이콘을 둡니다. 확인 버튼은 danger면 danger, warning(되돌릴 수 있지만 주의할 동작)이면 primary." },
             { name: "confirmLabel", type: "ReactNode", default: '"확인"', description: "확인 버튼 문구." },
             { name: "cancelLabel", type: "ReactNode", default: '"취소"', description: "취소 버튼 문구." },
             { name: "busyLabel", type: "ReactNode", description: "onConfirm의 Promise가 도는 동안의 확인 버튼 문구(기본은 confirmLabel)." },

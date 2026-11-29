@@ -10,6 +10,7 @@ const controls = {
   value: ctl.number("value", 64, { min: 0, max: 100, step: 1, when: (v) => v.kind === "progress" && !v.indeterminate }),
   max: ctl.number("max", 100, { min: 1, step: 1, when: (v) => v.kind === "progress" }),
   size: ctl.radio("size", ["sm", "md", "lg"], "md", { when: (v) => v.kind === "spinner" }),
+  ringSize: ctl.radio("size", ["sm", "md", "lg"], "lg", { when: (v) => v.kind === "progress" && v.variant === "circle", description: "고리 크기(Spinner와 같은 16·18·24px)." }),
   label: ctl.text("label", "업로드 진행률"),
 };
 
@@ -47,7 +48,7 @@ export default function ProgressPage() {
             <Spinner size={v.size} label={v.label} />
           ) : (
             <div className={v.variant === "linear" ? "w-full max-w-sm" : undefined}>
-              <Progress variant={v.variant} value={v.indeterminate ? null : v.value} max={v.max} label={v.label} />
+              <Progress variant={v.variant} value={v.indeterminate ? null : v.value} max={v.max} label={v.label} size={v.variant === "circle" ? v.ringSize : undefined} />
             </div>
           )
         }
@@ -58,6 +59,7 @@ export default function ProgressPage() {
                 variant: unless(v.variant, "linear"),
                 value: v.indeterminate ? undefined : v.value,
                 max: unless(v.max, 100),
+                size: v.variant === "circle" ? unless(v.ringSize, "lg") : undefined,
                 label: unless(v.label, "진행률"),
               }))
         }
@@ -80,12 +82,14 @@ export default function ProgressPage() {
 
         <Example
           title="원형 진행과 크기"
-          description="원형은 기본 24px입니다. 크기는 CSS 변수 --progress-size로 바꿉니다."
-          code={`<Progress variant="circle" value={30} label="저장 공간" />
+          description="원형은 기본 24px(lg)이고 size=&quot;sm&quot;·&quot;md&quot;면 Spinner와 같은 16·18px입니다. 그 밖의 크기는 CSS 변수 --progress-size로."
+          code={`<Progress variant="circle" size="sm" value={45} label="동기화" />
+<Progress variant="circle" value={30} label="저장 공간" />
 <Progress variant="circle" value={72} label="온보딩" style={{ "--progress-size": "40px" } as CSSProperties} />
 <Progress variant="circle" label="동기화 중" />`}
         >
           <div className="flex items-center gap-6">
+            <Progress variant="circle" size="sm" value={45} label="동기화" />
             <Progress variant="circle" value={30} label="저장 공간" />
             <Progress variant="circle" value={72} label="온보딩" style={{ "--progress-size": "40px" } as CSSProperties} />
             <Progress variant="circle" label="동기화 중" />
@@ -114,6 +118,7 @@ export default function ProgressPage() {
             { name: "max", type: "number", default: "100", description: "최댓값. 0 이하이면 1로 셉니다(<progress>와 같음)." },
             { name: "variant", type: '"linear" | "circle"', default: '"linear"', description: "너비를 채우는 막대 또는 고리." },
             { name: "label", type: "string", default: '"진행률"', description: "접근 가능한 이름. aria-labelledby가 있으면 쓰지 않습니다." },
+            { name: "size", type: '"sm" | "md" | "lg"', default: '"lg"', description: "고리(circle)의 크기: Spinner와 같은 16·18·24px. 막대는 무시합니다." },
           ]}
         />
         <PropsTable

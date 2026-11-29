@@ -38,6 +38,7 @@ const controls = {
   guard: ctl.bool("dirty 보호", true, { description: "고친 채 닫거나 옮기면 바닥에서 묻습니다." }),
   minSize: ctl.number("minSize", 380, { min: 280, max: 600, step: 20 }),
   defaultSize: ctl.number("defaultSize", 460, { min: 320, max: 800, step: 20 }),
+  sheet: ctl.radio("sheet", ["auto", "never"], "auto", { description: "auto: 화면 900px 이하에서 전체 화면 시트. never: 틀·패널·대화상자 안이라 늘 나란히." }),
 };
 
 function TaskList({ tasks, currentId, onPick }: { tasks: Task[]; currentId: string | null; onPick: (id: string) => void }) {
@@ -62,7 +63,7 @@ function TaskList({ tasks, currentId, onPick }: { tasks: Task[]; currentId: stri
   );
 }
 
-function Preview({ v }: { v: { navigation: boolean; shortcuts: boolean; guard: boolean; minSize: number; defaultSize: number } }) {
+function Preview({ v }: { v: { navigation: boolean; shortcuts: boolean; guard: boolean; minSize: number; defaultSize: number; sheet: "auto" | "never" } }) {
   const [tasks, setTasks] = useState(TASKS);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Task | null>(null);
@@ -84,6 +85,7 @@ function Preview({ v }: { v: { navigation: boolean; shortcuts: boolean; guard: b
         onDiscard={() => setDraft(current)}
         minSize={v.minSize}
         defaultSize={v.defaultSize}
+        sheet={v.sheet}
       >
         <SplitView.List>
           <TaskList tasks={tasks} currentId={currentId} onPick={(id) => (v.navigation ? nav.go(id) : select(id))} />
@@ -209,7 +211,7 @@ export default function SplitViewPage() {
       <Playground
         controls={controls}
         stage="fill"
-        description="행을 눌러 상세 칸을 엽니다. 가장자리를 끌어 너비를 바꾸고, 제목을 고친 채 닫아 보세요. 900px 이하에서는 전체 화면 시트입니다."
+        description="행을 눌러 상세 칸을 엽니다. 가장자리를 끌어 너비를 바꾸고, 제목을 고친 채 닫아 보세요. 화면이 900px 이하면 전체 화면 시트입니다(sheet=&quot;never&quot;면 틀 안에서 늘 나란히)."
         render={(v) => <Preview key={`${v.minSize}-${v.defaultSize}`} v={v} />}
         code={(v) =>
           snippet(["SplitView", "useSplitViewNavigation", "Button"], `const [currentId, setCurrentId] = useState<string | null>(null);
@@ -219,7 +221,7 @@ ${jsx("SplitView", {
             open: raw("!!current"), onOpenChange: raw("(open) => !open && setCurrentId(null)"),
             navigation: v.navigation ? raw("nav") : undefined, shortcuts: v.shortcuts ? undefined : raw("false"),
             dirty: v.guard ? raw("changed") : undefined, onDiscard: v.guard ? raw("revert") : undefined,
-            minSize: unless(v.minSize, 380), defaultSize: v.defaultSize,
+            minSize: unless(v.minSize, 380), defaultSize: v.defaultSize, sheet: unless(v.sheet, "auto"),
           }, [
             `<SplitView.List>
   {tasks.map((t) => (
@@ -314,6 +316,7 @@ ${jsx("SplitView", {
             { name: "onDiscard", type: "() => void", description: "변경을 버리기로 했을 때, 닫기·이동 직전." },
             { name: "navigation", type: "SplitViewNavigation", description: "useSplitViewNavigation의 결과." },
             { name: "labels", type: "Partial<SplitViewLabels>", description: "close·back·prev·next·resize·keepEditing·discard*·ask* 문구." },
+            { name: "sheet", type: '"auto" | "never"', default: '"auto"', description: "auto: 화면 폭 900px 이하에서 상세 칸이 전체 화면 시트(페이지 전체인 SplitView). never: 늘 나란히(틀·패널·대화상자 안처럼 화면 폭이 자리를 말해 주지 않을 때). 그래도 목록은 320px를 남깁니다." },
           ]}
         />
         <PropsTable

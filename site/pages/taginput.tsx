@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Field, TagInput, toast } from "@yakihyuk0728/stratum-ui";
 import { jsx, raw, snippet, unless } from "../lib/code";
 import { ctl, Example, Examples, Playground, Props, PropsTable } from "../lib/docs";
+import { Dir, dirCode, rtlControl } from "../lib/rtl";
 
 const skills = ["디자인", "디자인 시스템", "데이터 분석", "마케팅", "번역", "사진", "영상 편집", "일정 관리", "고객 응대", "회계"];
 const email = (v: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) || `${v}: 이메일 주소 형식이 아닙니다.`;
@@ -14,6 +15,7 @@ const controls = {
   required: ctl.bool("required"),
   readOnly: ctl.bool("readOnly"),
   disabled: ctl.bool("disabled"),
+  rtl: rtlControl,
 };
 
 function InviteExample() {
@@ -41,26 +43,28 @@ export default function TagInputPage() {
         controls={controls}
         stage="start"
         render={(v) => (
-          <Field label="라벨" description="Enter나 쉼표로 추가, 빈 칸에서 Backspace로 마지막 칩 삭제." className="w-full max-w-md">
-            <TagInput
-              key={`${v.readOnly}-${v.disabled}`}
-              size={v.size}
-              placeholder={v.placeholder}
-              suggestions={v.suggestions ? skills : undefined}
-              max={v.max || undefined}
-              required={v.required}
-              readOnly={v.readOnly}
-              disabled={v.disabled}
-              defaultValue={["긴급", "문서"]}
-            />
-          </Field>
+          <Dir rtl={v.rtl}>
+            <Field label="라벨" description="Enter나 쉼표로 추가, 빈 칸에서 Backspace로 마지막 칩 삭제." className="w-full max-w-md">
+              <TagInput
+                key={`${v.readOnly}-${v.disabled}`}
+                size={v.size}
+                placeholder={v.placeholder}
+                suggestions={v.suggestions ? skills : undefined}
+                max={v.max || undefined}
+                required={v.required}
+                readOnly={v.readOnly}
+                disabled={v.disabled}
+                defaultValue={["긴급", "문서"]}
+              />
+            </Field>
+          </Dir>
         )}
         code={(v) =>
-          snippet(["Field", "TagInput"], jsx("Field", { label: "라벨" }, jsx("TagInput", {
+          snippet(["Field", "TagInput"], dirCode(v.rtl, jsx("Field", { label: "라벨" }, jsx("TagInput", {
             value: raw("tags"), onValueChange: raw("setTags"), size: unless(v.size, "md"), placeholder: v.placeholder || undefined,
             suggestions: v.suggestions ? raw('["디자인", "마케팅", "번역"]') : undefined, max: v.max || undefined,
             required: v.required, readOnly: v.readOnly, disabled: v.disabled,
-          })))
+          }))))
         }
       />
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Field, Slider, toast } from "@yakihyuk0728/stratum-ui";
 import { jsx, raw, snippet, unless } from "../lib/code";
 import { ctl, Example, Examples, Playground, Props, PropsTable } from "../lib/docs";
+import { Dir, dirCode, rtlControl } from "../lib/rtl";
 
 const FORMATS = {
   none: undefined,
@@ -20,6 +21,7 @@ const controls = {
   marks: ctl.bool("marks (step마다 눈금)"),
   bubble: ctl.bool("bubble", true),
   disabled: ctl.bool("disabled"),
+  rtl: rtlControl,
 };
 type V = { [K in keyof typeof controls]: (typeof controls)[K]["default"] };
 
@@ -99,17 +101,17 @@ export default function SliderPage() {
     <>
       <Playground
         controls={controls}
-        description="네이티브 range 입력 위에 그려, 키보드·스크린리더·폼 제출이 그대로입니다. 트랙을 누르면 가까운 손잡이가 미끄러져 옵니다."
-        render={(v) => <Demo key={`${v.mode}${v.min}${v.max}${v.step}`} {...v} />}
+        description="네이티브 range 입력 위에 그려, 키보드·스크린리더·폼 제출이 그대로입니다. 트랙을 누르면 가까운 손잡이가 미끄러져 옵니다. RTL에서는 오른쪽이 최솟값이고 ←/→도 뒤집힙니다."
+        render={(v) => <Dir rtl={v.rtl}><Demo key={`${v.mode}${v.min}${v.max}${v.step}`} {...v} /></Dir>}
         code={(v) => {
           const range = v.mode === "range";
-          return snippet(["Field", "Slider"], jsx("Field", { label: range ? "가격 범위" : "음량", disabled: v.disabled }, jsx("Slider", {
+          return snippet(["Field", "Slider"], dirCode(v.rtl, jsx("Field", { label: range ? "가격 범위" : "음량", disabled: v.disabled }, jsx("Slider", {
             defaultValue: raw(range ? `[${at(v, 0.2)}, ${at(v, 0.7)}]` : String(at(v, 0.4))),
             min: unless(v.min, 0), max: unless(v.max, 100), step: unless(v.step, 1),
             format: FORMAT_CODE[v.format] ? raw(FORMAT_CODE[v.format]!) : undefined,
             orientation: unless(v.orientation, "horizontal"), marks: v.marks, bubble: v.bubble ? undefined : raw("false"),
             thumbLabels: range ? raw('["최소 가격", "최대 가격"]') : undefined,
-          })));
+          }))));
         }}
       />
 

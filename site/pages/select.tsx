@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Badge, Button, Field, Select, Switch, toast, type SelectOption } from "@yakihyuk0728/stratum-ui";
 import { jsx, raw, snippet, unless } from "../lib/code";
 import { ctl, Example, Examples, Playground, Props, PropsTable } from "../lib/docs";
+import { I } from "../lib/icons";
 
 const ROLES: SelectOption[] = [
   { value: "owner", label: "소유자" },
@@ -11,7 +12,17 @@ const ROLES: SelectOption[] = [
   { value: "billing", label: "결제 담당 (Team 요금제 필요)", disabled: true },
 ];
 
+// Groups, a second line and an icon per option (the icon also shows on the trigger once chosen).
+const ROLES_RICH: SelectOption[] = [
+  { value: "owner", label: "소유자", description: "결제와 삭제를 포함한 모든 권한", icon: I.settings, group: "관리" },
+  { value: "admin", label: "관리자", description: "팀원 초대와 권한 변경", icon: I.users, group: "관리" },
+  { value: "editor", label: "편집자", description: "프로젝트를 만들고 고침", icon: I.edit, group: "참여" },
+  { value: "viewer", label: "보기 전용", description: "읽고 댓글만", icon: I.user, group: "참여" },
+  { value: "billing", label: "결제 담당", description: "Team 요금제 필요", icon: I.file, group: "참여", disabled: true },
+];
+
 const controls = {
+  options: ctl.radio("options", [{ value: "plain", label: "기본" }, { value: "rich", label: "그룹·설명·아이콘" }], "plain"),
   label: ctl.text("label", "역할"),
   description: ctl.text("description", "편집자는 프로젝트를 만들고 고칠 수 있습니다."),
   placeholder: ctl.text("placeholder", "선택하세요"),
@@ -20,6 +31,8 @@ const controls = {
   error: ctl.text("error", ""),
   required: ctl.bool("required"),
   disabled: ctl.bool("disabled"),
+  fitContent: ctl.bool("fitContent", false, { description: "트리거가 필드 폭이 아니라 가장 긴 옵션의 폭." }),
+  matchTriggerWidth: ctl.bool("matchTriggerWidth", true, { description: "끄면 목록이 내용 폭(트리거보다 좁을 수 있음)." }),
 };
 
 function InviteExample() {
@@ -78,6 +91,32 @@ const STATUS: SelectOption[] = [
   { value: "done", textValue: "완료", label: <span className="flex items-center gap-2"><Badge dot tone="success">완료</Badge></span> },
 ];
 
+const PLAIN_CODE = `const roles = [
+  { value: "owner", label: "소유자" },
+  { value: "admin", label: "관리자" },
+  { value: "editor", label: "편집자" },
+  { value: "viewer", label: "보기 전용" },
+  { value: "billing", label: "결제 담당 (Team 요금제 필요)", disabled: true },
+];`;
+const RICH_CODE = `const roles = [
+  { value: "owner", label: "소유자", description: "결제와 삭제를 포함한 모든 권한", icon: <SettingsIcon />, group: "관리" },
+  { value: "admin", label: "관리자", description: "팀원 초대와 권한 변경", icon: <UsersIcon />, group: "관리" },
+  { value: "editor", label: "편집자", description: "프로젝트를 만들고 고침", icon: <EditIcon />, group: "참여" },
+  { value: "viewer", label: "보기 전용", description: "읽고 댓글만", icon: <UserIcon />, group: "참여" },
+  { value: "billing", label: "결제 담당", description: "Team 요금제 필요", icon: <FileIcon />, group: "참여", disabled: true },
+];`;
+
+const TIMEZONES: SelectOption[] = [
+  { value: "Asia/Seoul", label: "서울", group: "아시아" },
+  { value: "Asia/Tokyo", label: "도쿄", group: "아시아" },
+  { value: "Asia/Singapore", label: "싱가포르", group: "아시아" },
+  { value: "Europe/London", label: "런던", group: "유럽" },
+  { value: "Europe/Berlin", label: "베를린", group: "유럽" },
+  { value: "America/New_York", label: "뉴욕", group: "아메리카" },
+  { value: "America/Los_Angeles", label: "로스앤젤레스", group: "아메리카" },
+];
+const PAGE_SIZES: SelectOption[] = [10, 25, 50, 100].map((n) => ({ value: String(n), label: `${n}개씩` }));
+
 export default function SelectPage() {
   return (
     <>
@@ -86,7 +125,7 @@ export default function SelectPage() {
         description="버튼에 포커스를 두고 ↑/↓로 열고, 글자를 치면 맞는 항목으로 갑니다(ㄱ처럼 초성 하나도 됩니다). 닫힌 채로 글자를 치면 값이 바로 바뀝니다."
         render={(v) => (
           <Field
-            key={v.defaultValue}
+            key={`${v.defaultValue}${v.options}`}
             label={v.label || undefined}
             description={v.description || undefined}
             error={v.error || undefined}
@@ -94,13 +133,23 @@ export default function SelectPage() {
             disabled={v.disabled}
             className="w-full max-w-xs"
           >
-            <Select options={ROLES} defaultValue={v.defaultValue} placeholder={v.placeholder} size={v.size} />
+            <Select
+              options={v.options === "rich" ? ROLES_RICH : ROLES}
+              defaultValue={v.defaultValue}
+              placeholder={v.placeholder}
+              size={v.size}
+              fitContent={v.fitContent}
+              matchTriggerWidth={v.matchTriggerWidth}
+            />
           </Field>
         )}
         code={(v) =>
-          snippet(["Field", "Select"], `const roles = [\n  { value: "owner", label: "소유자" },\n  { value: "admin", label: "관리자" },\n  { value: "editor", label: "편집자" },\n  { value: "viewer", label: "보기 전용" },\n  { value: "billing", label: "결제 담당 (Team 요금제 필요)", disabled: true },\n];\n\n${jsx("Field", {
+          snippet(["Field", "Select"], `${v.options === "rich" ? RICH_CODE : PLAIN_CODE}\n\n${jsx("Field", {
             label: v.label || undefined, description: v.description || undefined, error: v.error || undefined, required: v.required, disabled: v.disabled,
-          }, jsx("Select", { options: raw("roles"), defaultValue: v.defaultValue || undefined, placeholder: unless(v.placeholder, "선택하세요"), size: unless(v.size, "md") }))}`)
+          }, jsx("Select", {
+            options: raw("roles"), defaultValue: v.defaultValue || undefined, placeholder: unless(v.placeholder, "선택하세요"), size: unless(v.size, "md"),
+            fitContent: v.fitContent, matchTriggerWidth: v.matchTriggerWidth ? undefined : false,
+          }))}`)
         }
       />
 
@@ -167,6 +216,52 @@ const [locked, setLocked] = useState(false);
             <Select options={STATUS} defaultValue="doing" size="sm" />
           </Field>
         </Example>
+
+        <Example
+          title="그룹, 설명, 아이콘"
+          description={<>group이 같은 옵션은 머리글 아래 함께 놓입니다(role=&quot;group&quot;, 그룹은 처음 나온 순서, 그룹 없는 옵션이 먼저). 목록을 스크롤해도 머리글이 위에 붙어 있고, 키·글자 찾기는 보이는 순서를 따릅니다. description은 이름이 아니라 설명으로 읽히는 둘째 줄이고, icon은 목록과 고른 값의 트리거에 함께 보입니다.</>}
+          code={`const timezones = [
+  { value: "Asia/Seoul", label: "서울", group: "아시아" },
+  { value: "Asia/Tokyo", label: "도쿄", group: "아시아" },
+  { value: "Europe/London", label: "런던", group: "유럽" },
+  { value: "America/New_York", label: "뉴욕", group: "아메리카" },
+];
+
+<Field label="시간대">
+  <Select options={timezones} defaultValue="Asia/Seoul" />
+</Field>
+<Field label="기본 역할">
+  <Select options={roles} defaultValue="editor" /> {/* 위 플레이그라운드의 그룹·설명·아이콘 옵션 */}
+</Field>`}
+        >
+          <div className="grid w-full max-w-xs gap-4">
+            <Field label="시간대"><Select options={TIMEZONES} defaultValue="Asia/Seoul" /></Field>
+            <Field label="기본 역할"><Select options={ROLES_RICH} defaultValue="editor" /></Field>
+          </div>
+        </Example>
+
+        <Example
+          title="내용 폭: fitContent와 matchTriggerWidth"
+          description="fitContent면 트리거가 필드 폭을 채우지 않고 가장 긴 옵션의 폭이 됩니다(네이티브 select처럼, 고를 때마다 폭이 바뀌지 않음). 표 바닥의 '쪽당 개수' 같은 자리에 맞습니다. matchTriggerWidth={false}면 목록이 트리거보다 좁아질 수 있습니다. 어느 쪽이든 패널은 트리거 폭을 --anchor-width로 받습니다."
+          code={`<div className="flex items-center gap-2">
+  <span id="per-page">쪽당</span>
+  <Select aria-labelledby="per-page" size="sm" fitContent options={pageSizes} defaultValue="25" />
+</div>
+
+<Field label="정렬">
+  <Select matchTriggerWidth={false} options={[{ value: "new", label: "최신" }, { value: "old", label: "오래된" }]} defaultValue="new" />
+</Field>`}
+        >
+          <div className="grid w-full max-w-xs gap-4">
+            <div className="flex items-center gap-2 text-sm">
+              <span id="sel-per-page" className="text-text-hint">쪽당</span>
+              <Select aria-labelledby="sel-per-page" size="sm" fitContent options={PAGE_SIZES} defaultValue="25" />
+            </div>
+            <Field label="정렬">
+              <Select matchTriggerWidth={false} options={[{ value: "new", label: "최신" }, { value: "old", label: "오래된" }]} defaultValue="new" />
+            </Field>
+          </div>
+        </Example>
       </Examples>
 
       <Props>
@@ -174,7 +269,7 @@ const [locked, setLocked] = useState(false);
           title="Select"
           note="버튼(<button>)의 속성을 받습니다. Field 안에 두면 레이블·힌트·오류가 이어집니다."
           rows={[
-            { name: "options", type: "SelectOption[]", required: true, description: "{ value: string; label: ReactNode; textValue?: string; disabled?: boolean }의 목록." },
+            { name: "options", type: "SelectOption[]", required: true, description: "옵션 목록(아래 SelectOption 표)." },
             { name: "value", type: "string", description: "제어 값. 아무것도 고르지 않은 상태는 \"\"." },
             { name: "defaultValue", type: "string", default: '""', description: "비제어 첫 값." },
             { name: "onValueChange", type: "(value: string) => void", description: "고를 때마다." },
@@ -187,6 +282,20 @@ const [locked, setLocked] = useState(false);
             { name: "open", type: "boolean", description: "제어 열림. disabled 동안은 열리지 않습니다." },
             { name: "defaultOpen", type: "boolean", default: "false", description: "비제어: 처음부터 열림." },
             { name: "onOpenChange", type: "(open: boolean) => void", description: "사용자가(또는 브라우저가) 열고 닫을 때마다 한 번. open prop으로 바꾼 것은 알리지 않습니다." },
+            { name: "matchTriggerWidth", type: "boolean", default: "true", description: "목록이 적어도 트리거만큼 넓습니다. false면 내용 폭. 어느 쪽이든 패널에 --anchor-width." },
+            { name: "fitContent", type: "boolean", default: "false", description: "트리거가 필드 폭 대신 가장 긴 옵션의 폭(모든 이름을 보이지 않게 한 칸에 겹쳐 잽니다)." },
+          ]}
+        />
+        <PropsTable
+          title="SelectOption"
+          rows={[
+            { name: "value", type: "string", required: true, description: "값." },
+            { name: "label", type: "ReactNode", required: true, description: "보이는 이름." },
+            { name: "textValue", type: "string", default: "글자인 label", description: "글자 찾기가 맞춰 보는 글자." },
+            { name: "disabled", type: "boolean", description: "고를 수 없음." },
+            { name: "group", type: "string", description: "이 머리글 아래 함께 놓입니다(Combobox와 같은 모양). 그룹 없는 옵션이 먼저." },
+            { name: "description", type: "ReactNode", description: "목록에서만 보이는 둘째 줄(설명으로 읽힘). 트리거는 label만." },
+            { name: "icon", type: "ReactNode", description: "앞쪽 아이콘(<svg>). 목록과, 고른 뒤 트리거에." },
           ]}
         />
       </Props>

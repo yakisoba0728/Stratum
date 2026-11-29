@@ -3,6 +3,7 @@ import { Avatar, Badge, Button, Checkbox, CheckboxGroup, Drawer, Field, RadioGro
 import { jsx, raw, snippet, unless } from "../lib/code";
 import { ctl, Example, Examples, Playground, Props, PropsTable, type Values } from "../lib/docs";
 import { I } from "../lib/icons";
+import { Dir, dirCode, rtlControl } from "../lib/rtl";
 
 const controls = {
   side: ctl.radio("side", ["start", "end", "top", "bottom"], "end"),
@@ -10,6 +11,7 @@ const controls = {
   dismissible: ctl.bool("dismissible", true, { description: "끄면 Esc·바깥 클릭·닫기 버튼을 거절합니다. 저장 버튼으로 닫아 보세요." }),
   closeButton: ctl.bool("머리의 닫기 버튼", true, { description: "Drawer.Header closeLabel={false}로 뺍니다." }),
   footer: ctl.bool("Drawer.Footer", true),
+  rtl: { ...rtlControl, description: "start·end가 오른쪽·왼쪽으로 뒤바뀌고 미끄러지는 방향도 거울처럼 바뀝니다." },
 };
 type V = Values<typeof controls>;
 
@@ -55,7 +57,7 @@ function DrawerDemo({ v }: { v: V }) {
 }
 
 const code = (v: V) =>
-  snippet(["Button", "Drawer"], `const [open, setOpen] = useState(false);\n\n${jsx("Drawer", {
+  snippet(["Button", "Drawer"], `const [open, setOpen] = useState(false);\n\n${dirCode(v.rtl, jsx("Drawer", {
     open: raw("open"), onOpenChange: raw("setOpen"), side: unless(v.side, "end"), size: unless(v.size, "md"),
     dismissible: v.dismissible ? undefined : raw("false"), trigger: raw("<Button variant=\"secondary\">활동 보기</Button>"),
   }, [
@@ -68,7 +70,7 @@ const code = (v: V) =>
       "<Drawer.Close><Button variant=\"secondary\">닫기</Button></Drawer.Close>",
       "<Button onClick={() => { setOpen(false); save(); }}>저장</Button>",
     ]),
-  ])}`);
+  ]))}`);
 
 function FilterDrawer() {
   const [open, setOpen] = useState(false);
@@ -128,7 +130,7 @@ export default function DrawerPage() {
       <Playground
         controls={controls}
         description="Drawer는 Dialog 위에 만든 모달입니다. 같은 모달 쌓기, 스크롤 잠금, 포커스 가두기와 복귀를 따릅니다."
-        render={(v) => <DrawerDemo v={v} />}
+        render={(v) => <Dir rtl={v.rtl}><DrawerDemo v={v} /></Dir>}
         code={code}
       />
 

@@ -4,7 +4,10 @@ import { ctl, Example, Examples, Playground, Props, PropsTable } from "../lib/do
 import { I } from "../lib/icons";
 
 const controls = {
-  align: ctl.radio("align", ["start", "end"], "start"),
+  side: ctl.select("side", ["bottom", "top", "start", "end", "left", "right"], "bottom", { description: "자리가 모자라면 반대쪽으로 뒤집힙니다." }),
+  align: ctl.radio("align", ["start", "center", "end"], "start"),
+  sideOffset: ctl.number("sideOffset", 8, { min: 0, max: 32 }),
+  arrow: ctl.bool("arrow", false),
   openDelay: ctl.number("openDelay (ms)", 500, { min: 0, max: 2000, step: 100 }),
   closeDelay: ctl.number("closeDelay (ms)", 300, { min: 0, max: 2000, step: 100 }),
 };
@@ -40,7 +43,7 @@ export default function HoverCardPage() {
         render={(v) => (
           <p className="max-w-sm text-center">
             이번 주 디자인 리뷰는{" "}
-            <HoverCard align={v.align} openDelay={v.openDelay} closeDelay={v.closeDelay} content={<Profile name="김하늘" role="관리자" email="haneul@acme.example" />}>
+            <HoverCard side={v.side} align={v.align} sideOffset={v.sideOffset} arrow={v.arrow} openDelay={v.openDelay} closeDelay={v.closeDelay} content={<Profile name="김하늘" role="관리자" email="haneul@acme.example" />}>
               <a className="link" href="#/hovercard">@김하늘</a>
             </HoverCard>{" "}
             님이 진행합니다.
@@ -48,7 +51,7 @@ export default function HoverCardPage() {
         )}
         code={(v) =>
           snippet(["HoverCard"], `<p>\n  이번 주 디자인 리뷰는{" "}\n${jsx("HoverCard", {
-            align: unless(v.align, "start"), openDelay: unless(v.openDelay, 500), closeDelay: unless(v.closeDelay, 300),
+            side: unless(v.side, "bottom"), align: unless(v.align, "start"), sideOffset: unless(v.sideOffset, 8), arrow: v.arrow, openDelay: unless(v.openDelay, 500), closeDelay: unless(v.closeDelay, 300),
             content: raw("<ProfileCard user={haneul} />"),
           }, '<a className="link" href="/people/haneul">@김하늘</a>').split("\n").map((l) => `  ${l}`).join("\n")}{" "}\n  님이 진행합니다.\n</p>`)
         }
@@ -131,7 +134,11 @@ export default function HoverCardPage() {
           rows={[
             { name: "children", type: "ReactElement", required: true, description: "ref를 받는 트리거 하나(링크, 버튼). 자기 핸들러는 그대로 실행됩니다." },
             { name: "content", type: "ReactNode", required: true, description: "카드 내용. 링크와 버튼을 담을 수 있습니다." },
-            { name: "align", type: '"start" | "end"', default: '"start"', description: "트리거의 어느 가장자리에 맞출지." },
+            { name: "side", type: '"top" | "bottom" | "start" | "end" | "left" | "right"', default: '"bottom"', description: "트리거의 어느 쪽에 보일지. 자리가 모자라면 반대쪽으로 뒤집힙니다. start·end는 RTL에서 뒤바뀝니다." },
+            { name: "align", type: '"start" | "center" | "end"', default: '"start"', description: "트리거의 어느 가장자리(또는 가운데)에 맞출지. 화면 밖으로 나가면 안으로 밀립니다." },
+            { name: "sideOffset", type: "number", default: "8", description: "트리거와 카드 사이(px)." },
+            { name: "alignOffset", type: "number", default: "0", description: "맞춘 가장자리에서 트리거 안쪽으로 옮기는 거리(px)." },
+            { name: "arrow", type: "boolean", default: "false", description: "트리거 가운데를 가리키는 작은 화살표." },
             { name: "openDelay", type: "number", default: "500", description: "포인터(또는 키보드 포커스)가 머문 뒤 열리기까지 ms." },
             { name: "closeDelay", type: "number", default: "300", description: "떠난 뒤 닫히기까지 ms. 카드로 건너갈 시간." },
             { name: "open / defaultOpen / onOpenChange", type: "boolean / boolean / (open: boolean) => void", default: "defaultOpen=false", description: "제어·비제어 열림." },

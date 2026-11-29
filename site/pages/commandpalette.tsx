@@ -10,6 +10,7 @@ const controls = {
   shortcuts: ctl.bool("shortcut 표시", true),
   descriptions: ctl.bool("description", false),
   disabled: ctl.bool("비활성 항목", false),
+  pages: ctl.bool("children(하위 페이지)", true, { description: "‘테마 바꾸기…’를 고르면 그 안의 목록으로 들어갑니다." }),
   recent: ctl.bool("defaultRecent(최근)", true),
   hints: ctl.bool("hints(아래 키 안내)", true),
   placeholder: ctl.text("placeholder", "명령 검색"),
@@ -30,25 +31,34 @@ function items(v: V): CommandItem[] {
     { id: "export", label: "데이터 내보내기", group: "작업 공간", icon_: "download", description: "Team 요금제부터 쓸 수 있습니다", disabled: v.disabled, onSelect: run("내보내기를 시작했습니다") },
     { id: "logout", label: "로그아웃", group: "작업 공간", icon_: "logout", onSelect: run("로그아웃했습니다") },
   ];
-  return base.map(({ icon_, ...it }) => ({
+  const list: CommandItem[] = base.map(({ icon_, ...it }) => ({
     ...it,
     group: v.groups ? it.group : undefined,
     icon: v.icons ? I[icon_] : undefined,
     shortcut: v.shortcuts ? it.shortcut : undefined,
     description: v.descriptions ? it.description : undefined,
   }));
+  if (v.pages) {
+    list.splice(6, 0, {
+      id: "theme", label: "테마 바꾸기…", group: v.groups ? "작업 공간" : undefined, icon: v.icons ? I.sun : undefined, keywords: ["다크 모드", "theme"],
+      description: v.descriptions ? "라이트·다크·시스템" : undefined,
+      children: [
+        { id: "theme-light", label: "라이트", icon: v.icons ? I.sun : undefined, onSelect: run("라이트 테마로 바꿨습니다") },
+        { id: "theme-dark", label: "다크", icon: v.icons ? I.moon : undefined, onSelect: run("다크 테마로 바꿨습니다") },
+        { id: "theme-system", label: "시스템 설정", icon: v.icons ? I.monitor : undefined, onSelect: run("시스템 설정을 따릅니다") },
+      ],
+    });
+  }
+  return list;
 }
 
 function Demo({ v }: { v: V }) {
-  const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="secondary" icon={I.search} onClick={() => setOpen(true)}>명령 팔레트 열기</Button>
       <CommandPalette
         key={String(v.recent)}
         items={items(v)}
-        open={open}
-        onOpenChange={setOpen}
+        trigger={<Button variant="secondary" icon={I.search}>명령 팔레트 열기</Button>}
         shortcut={false}
         defaultRecent={v.recent ? ["invite", "billing"] : undefined}
         hints={v.hints ? undefined : null}
@@ -65,10 +75,15 @@ function code(v: V) {
     `{ id: "invite", label: "팀원 초대"${v.groups ? ', group: "만들기"' : ""}${v.icons ? ", icon: <UsersIcon />" : ""}${v.shortcuts ? ', shortcut: "Mod+I"' : ""}, onSelect: openInvite },`,
     `{ id: "billing", label: "결제와 요금제"${v.groups ? ', group: "이동"' : ""}${v.icons ? ", icon: <CardIcon />" : ""}, keywords: ["청구서"], onSelect: () => navigate("/billing") },`,
     `{ id: "export", label: "데이터 내보내기"${v.groups ? ', group: "작업 공간"' : ""}${v.disabled ? ", disabled: true" : ""}, onSelect: exportData },`,
+    v.pages && `{ id: "theme", label: "테마 바꾸기…", children: [
+    { id: "theme-light", label: "라이트", onSelect: () => setTheme("light") },
+    { id: "theme-dark", label: "다크", onSelect: () => setTheme("dark") },
+  ] },`,
     "// …",
-  ];
-  return snippet(["Button", "CommandPalette", "type CommandItem"], `const items: CommandItem[] = [\n${lines.map((l) => `  ${l}`).join("\n")}\n];\n\nconst [open, setOpen] = useState(false);\n\n<Button onClick={() => setOpen(true)}>명령 팔레트 열기</Button>\n${jsx("CommandPalette", {
-    items: raw("items"), open: raw("open"), onOpenChange: raw("setOpen"),
+  ].filter(Boolean) as string[];
+  return snippet(["Button", "CommandPalette", "type CommandItem"], `const items: CommandItem[] = [\n${lines.map((l) => `  ${l}`).join("\n")}\n];\n\n${jsx("CommandPalette", {
+    items: raw("items"),
+    trigger: raw("<Button variant=\"secondary\">명령 팔레트 열기</Button>"),
     shortcut: raw("false"),
     defaultRecent: v.recent ? raw('["invite", "billing"]') : undefined,
     hints: v.hints ? undefined : raw("null"),
@@ -120,17 +135,98 @@ function RememberedRecent() {
   );
 }
 
+/** A pretend server: answers after a short wait, unless a newer search aborted it. */
+const DOCS = ["배포 설정", "도메인 연결", "환경 변수", "팀 권한", "결제 수단 바꾸기", "API 토큰", "웹훅", "감사 로그", "SSO 설정", "데이터 내보내기"];
+function searchDocs(q: string, signal: AbortSignal): Promise<CommandItem[]> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => resolve(
+      DOCS.filter((d) => d.includes(q)).map((d) => ({ id: `doc-${d}`, label: d, group: "문서", icon: I.file, onSelect: () => toast(`'${d}' 문서를 엽니다`) })),
+    ), 700);
+    signal.addEventListener("abort", () => { clearTimeout(t); reject(signal.reason); });
+  });
+}
+const LOCAL: CommandItem[] = [
+  { id: "go-dash", label: "대시보드로 이동", group: "이동", icon: I.home, onSelect: run("대시보드로 이동합니다") },
+  { id: "go-settings", label: "설정으로 이동", group: "이동", icon: I.settings, onSelect: run("설정으로 이동합니다") },
+];
+
+function AsyncSearch() {
+  return (
+    <CommandPalette
+      items={LOCAL}
+      trigger={<Button variant="secondary" icon={I.file}>문서 검색</Button>}
+      shortcut={false}
+      label="문서 검색"
+      placeholder="문서 제목 (예: 설정)"
+      onSearch={(q, { signal }) => (q ? searchDocs(q, signal) : [])}
+      searchDelay={250}
+      loadingLabel="문서를 찾는 중…"
+    />
+  );
+}
+
+const SCORED: CommandItem[] = ["프로젝트 만들기", "프로젝트 보관", "보관함 열기", "팀 만들기", "프로필 편집"].map((label, i) => ({
+  id: `s${i}`, label, onSelect: run(`'${label}' 실행`),
+}));
+/** Starts-with beats contains; hidden otherwise. */
+const prefixFirst = (item: CommandItem, q: string) => (item.label.startsWith(q) ? 2 : item.label.includes(q) ? 1 : 0);
+
+function ScoredSearch() {
+  return (
+    <CommandPalette
+      items={SCORED}
+      filter={prefixFirst}
+      trigger={<Button variant="secondary" icon={I.filter}>점수로 정렬</Button>}
+      shortcut={false}
+      placeholder="‘보관’을 쳐 보세요"
+      hints={null}
+    />
+  );
+}
+
 export default function CommandPalettePage() {
   return (
     <>
       <Playground
         controls={controls}
-        description={<>이 사이트의 검색(<Kbd keys="Mod+K" />)이 실제로 쓰는 CommandPalette입니다. 여기 데모는 그것과 겹치지 않게 shortcut={"{false}"}로 두고 버튼으로 엽니다.</>}
+        description={<>이 사이트의 검색(<Kbd keys="Mod+K" />)이 실제로 쓰는 CommandPalette입니다. 여기 데모는 그것과 겹치지 않게 shortcut={"{false}"}로 두고 trigger 버튼으로 엽니다. 하위 페이지 안에서는 빈 검색란의 Backspace나 Esc가 뒤로 갑니다.</>}
         render={(v) => <Demo v={v} />}
         code={code}
       />
 
       <Examples>
+        <Example
+          title="서버 검색: onSearch"
+          description="onSearch(검색어, { page, signal })가 돌려준 항목은 맞는 항목 뒤에 그대로 붙습니다. 입력이 searchDelay만큼 멈춘 뒤 부르고, 기다리는 동안 불러오는 줄을 보이며 이전 결과를 유지합니다. 새 검색은 이전 것을 signal로 취소하고, 늦은 답과 실패는 버립니다."
+          code={`<CommandPalette
+  items={localCommands}
+  trigger={<Button variant="secondary">문서 검색</Button>}
+  shortcut={false}
+  label="문서 검색"
+  onSearch={async (q, { signal }) => {
+    if (!q) return [];
+    const res = await fetch(\`/api/docs?q=\${encodeURIComponent(q)}\`, { signal });
+    const docs: { id: string; title: string }[] = await res.json();
+    return docs.map((d) => ({ id: d.id, label: d.title, group: "문서", onSelect: () => open(d) }));
+  }}
+  searchDelay={250}
+  loadingLabel="문서를 찾는 중…"
+/>`}
+        >
+          <AsyncSearch />
+        </Example>
+
+        <Example
+          title="점수로 거르기: filter"
+          description="filter는 항목마다 점수를 돌려줍니다. 0이나 false면 숨기고, 높을수록 위, 같으면 원래 순서. 여기서는 앞에서 맞는 것이 가운데에서 맞는 것보다 위입니다. filter={false}면 걸러 내지 않고 items를 받은 그대로 보여 줍니다(서버가 이미 찾았을 때, loading과 함께)."
+          code={`const prefixFirst: CommandFilter = (item, q) =>
+  item.label.startsWith(q) ? 2 : item.label.includes(q) ? 1 : 0;
+
+<CommandPalette items={commands} filter={prefixFirst} trigger={<Button variant="secondary">점수로 정렬</Button>} />`}
+        >
+          <ScoredSearch />
+        </Example>
+
         <Example
           title="최근 항목을 기억하는 팀원 찾기"
           description="recent를 제어하면 실행한 항목을 브라우저에 저장해 다음 방문에도 보여 줄 수 있습니다. 한글 초성으로도 찾습니다."
@@ -189,11 +285,19 @@ export default function CommandPalettePage() {
       <Props>
         <PropsTable
           title="CommandPalette"
-          note="Dialog(size=&quot;lg&quot;) 위에 만든 모달입니다. Dialog처럼 trigger는 받지 않으니 open으로 열거나 단축키를 씁니다. 다른 <dialog> 속성은 그대로 전달됩니다."
+          note="Dialog(size=&quot;lg&quot;) 위에 만든 모달입니다. trigger로 열거나, open으로 제어하거나, 단축키를 씁니다. 다른 <dialog> 속성은 그대로 전달됩니다."
           rows={[
             { name: "items", type: "CommandItem[]", required: true, description: "명령 목록. 같은 group끼리 처음 나온 순서대로 묶입니다." },
             { name: "open / defaultOpen / onOpenChange", type: "boolean / boolean / (open: boolean) => void", default: "defaultOpen=false", description: "제어·비제어 열림." },
-            { name: "shortcut", type: "boolean", default: "true", description: "어디서든 ⌘K / Ctrl+K로 열고 닫습니다. 페이지에 하나만 켜 두세요." },
+            { name: "trigger", type: "ReactElement | ((props: TriggerProps) => ReactNode)", description: "여는 버튼(Dialog와 같은 모양). aria-haspopup=\"dialog\"·aria-expanded, shortcut이 켜져 있으면 aria-keyshortcuts가 붙고 닫으면 포커스가 돌아옵니다. open 없이 쓰면 열림을 스스로 가집니다." },
+            { name: "shortcut", type: "boolean", default: "true", description: "어디서든 ⌘K / Ctrl+K로 열고 닫습니다. 페이지에 하나만 켜 두세요. 다른 곳에서 이미 처리한(defaultPrevented) ⌘K는 건드리지 않습니다." },
+            { name: "search / onSearchChange", type: "string / (search: string) => void", description: "검색어 제어. 열 때마다 빈 검색에서 시작합니다(비어 있지 않았으면 onSearchChange(\"\"))." },
+            { name: "filter", type: "CommandFilter | false", default: "이름·keywords 부분 일치 + 초성", description: "(item, search) => number | boolean. 0·false면 숨기고 높을수록 위, 같으면 원래 순서. false면 거르지 않고 items 그대로." },
+            { name: "loading", type: "boolean", description: "목록 아래 불러오는 줄을 보이고 loadingLabel을 읽습니다(aria-busy)." },
+            { name: "loadingLabel", type: "string", default: '"불러오는 중…"', description: "불러오는 줄의 문구." },
+            { name: "onSearch", type: "(search: string, context: CommandSearchContext) => Promise<CommandItem[]> | CommandItem[]", description: "비동기 결과. 검색어(빈 것 포함)나 페이지가 바뀔 때 부르고, 돌려준 항목을 맞는 항목 뒤에 붙입니다. context는 { page, signal }: 새 검색이 signal로 이전 것을 취소합니다." },
+            { name: "searchDelay", type: "number", default: "200", description: "입력이 멈춘 뒤 onSearch를 부르기까지 ms." },
+            { name: "backLabel", type: "string", default: '"뒤로"', description: "하위 페이지 안 뒤로 버튼의 이름." },
             { name: "recent / defaultRecent", type: "string[]", default: "defaultRecent=[]", description: "최근 실행한 항목 id(최신 먼저). 검색어가 비었을 때 맨 위에 보입니다." },
             { name: "onRecentChange", type: "(ids: string[]) => void", description: "항목을 실행해 최근 목록이 바뀔 때." },
             { name: "recentLimit", type: "number", default: "5", description: "최근 항목 수." },
@@ -202,7 +306,7 @@ export default function CommandPalettePage() {
             { name: "placeholder", type: "string", default: '"명령 검색"', description: "검색란 자리 문구." },
             { name: "emptyLabel", type: "ReactNode", default: '"일치하는 명령이 없습니다"', description: "결과가 없을 때." },
             { name: "statusLabel", type: "(count: number) => string", default: "n ? `명령 ${n}개` : \"결과 없음\"", description: "결과 수를 정중하게(polite) 읽어 주는 문구." },
-            { name: "hints", type: "ReactNode", default: "↑↓ 이동 · ↵ 실행 · esc 닫기", description: "목록 아래 키 안내. null이면 숨깁니다." },
+            { name: "hints", type: "ReactNode", default: "↑↓ 이동 · ↵ 실행 · esc 닫기", description: "목록 아래 키 안내(하위 페이지에서는 ⌫ 뒤로). null이면 숨깁니다." },
           ]}
         />
         <PropsTable
@@ -217,6 +321,7 @@ export default function CommandPalettePage() {
             { name: "icon", type: "ReactNode", description: "앞쪽 아이콘(18px)." },
             { name: "disabled", type: "boolean", description: "보이지만 고를 수 없습니다." },
             { name: "onSelect", type: "() => void", description: "팔레트가 닫히고 포커스가 돌아간 뒤 실행됩니다." },
+            { name: "children", type: "CommandItem[]", description: "이 항목이 여는 하위 페이지의 항목. 고르면 onSelect 대신 그 목록으로 들어가고 이름이 검색란 앞의 경로 칩이 됩니다. 빈 검색란의 Backspace나 Esc로 돌아옵니다. 최근 목록은 하위 페이지의 실행 항목도 찾습니다." },
           ]}
         />
       </Props>

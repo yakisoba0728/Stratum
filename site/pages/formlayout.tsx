@@ -99,8 +99,6 @@ function InlineExample() {
       </div>
       <SaveBar
         docked={false}
-        shortcut={false}
-        warnOnUnload={false}
         count={f.count}
         onRevert={() => f.revert()}
         onSave={async () => {
@@ -183,16 +181,14 @@ const leave = () => (f.count ? setGuard((g) => g + 1) : goToList());
 
         <Example
           title="카드 안의 저장 바"
-          description="docked={false}면 바가 자기 자리에 놓이고, 바뀐 것이 없을 때는 사라집니다. 한 페이지에 docked 바는 하나만 두고, 나머지는 shortcut={false}로 ⌘S를 양보합니다."
+          description="docked={false}면 바가 자기 자리에 놓이고, 바뀐 것이 없을 때는 사라집니다. 한 페이지에 여러 개 둘 수 있게 인라인 바는 ⌘S(shortcut)와 떠날 때 확인(warnOnUnload)이 기본으로 꺼져 있습니다. 이 바 하나만 있는 화면이면 둘 다 켜 주세요."
           code={`const f = useFormDirty({ mention: true, weekly: false, billing: true });
 
 <Switch labelPosition="start" label="나를 언급하면 알림" checked={f.values.mention} onCheckedChange={(c) => f.set("mention", c)} />
 <Switch labelPosition="start" label="주간 요약 메일" checked={f.values.weekly} onCheckedChange={(c) => f.set("weekly", c)} />
 <Switch labelPosition="start" label="결제 실패 알림" checked={f.values.billing} onCheckedChange={(c) => f.set("billing", c)} />
 <SaveBar
-  docked={false}
-  shortcut={false}
-  warnOnUnload={false}
+  docked={false} // 인라인 바: ⌘S·떠날 때 확인은 기본 꺼짐(켜려면 shortcut, warnOnUnload)
   count={f.count}
   onRevert={() => f.revert()}
   onSave={async () => { await savePrefs(f.values); f.commit(); }}
@@ -230,9 +226,9 @@ const leave = () => (f.count ? setGuard((g) => g + 1) : goToList());
             { name: "guard", type: "number", default: "0", description: "저장 안 한 채 떠나려다 막힐 때마다 1씩 올립니다: 바가 알리고 흔들리며 onDiscard를 내놓습니다." },
             { name: "onDiscard", type: "() => void", description: "\"버리고 이동\": 변경을 버리고 계속 갑니다." },
             { name: "form", type: "string", description: "바가 폼 밖에 있을 때 그 폼의 id." },
-            { name: "shortcut", type: "boolean", default: "true", description: "⌘S / Ctrl+S로 저장(붙어 있는 동안 브라우저 저장 창을 막음)." },
-            { name: "docked", type: "boolean", default: "true", description: "화면 아래에 고정. AppShell 안에서는 본문 가운데에 맞춥니다." },
-            { name: "warnOnUnload", type: "boolean", default: "true", description: "변경이 있는 동안 페이지를 떠나면 브라우저가 묻습니다." },
+            { name: "docked", type: "boolean", default: "true", description: "화면 아래에 고정. AppShell 안에서는 본문 가운데에 맞춥니다. false면 자기 자리에 놓이는 인라인 바." },
+            { name: "shortcut", type: "boolean", default: "docked일 때 true, 인라인은 false", description: "⌘S / Ctrl+S로 저장(붙어 있는 동안 브라우저 저장 창을 막음)." },
+            { name: "warnOnUnload", type: "boolean", default: "docked일 때 true, 인라인은 false", description: "변경이 있는 동안 페이지를 떠나면 브라우저가 묻습니다." },
             { name: "messages", type: "Partial<SaveBarMessages>", description: "문구 바꾸기: dirty, guard, saving, saved, error, save, retry, revert, discard, region." },
           ]}
         />

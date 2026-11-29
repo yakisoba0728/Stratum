@@ -7,6 +7,7 @@ import { I } from "../lib/icons";
 const controls = {
   tone: ctl.select("tone", ["neutral", "info", "success", "warning", "danger"], "warning"),
   title: ctl.text("title", "결제 카드가 곧 만료됩니다"),
+  level: ctl.select("level", [{ value: "", label: "(없음: <p>)" }, "2", "3", "4", "5", "6"], "", { description: "title을 이 수준의 머리글로." }),
   text: ctl.text("내용", "12월 1일 결제 전에 새 카드를 등록하지 않으면 Team 요금제가 일시 정지됩니다."),
   icon: ctl.radio("icon", [{ value: "tone", label: "톤 기본" }, { value: "custom", label: "직접" }, { value: "none", label: "null" }], "tone"),
   action: ctl.bool("action"),
@@ -35,6 +36,7 @@ export default function AlertPage() {
             key={v.live}
             tone={v.tone}
             title={v.title || undefined}
+            level={v.level ? (Number(v.level) as 2 | 3 | 4 | 5 | 6) : undefined}
             icon={v.icon === "none" ? null : v.icon === "custom" ? I.card : undefined}
             action={v.action ? <><Button size="sm">카드 등록</Button><Button size="sm" variant="transparent">나중에</Button></> : undefined}
             onDismiss={v.dismiss ? () => {} : undefined}
@@ -47,6 +49,7 @@ export default function AlertPage() {
           snippet(["Alert", ...(v.action ? ["Button"] : [])], jsx("Alert", {
             tone: unless(v.tone, "neutral"),
             title: v.title || undefined,
+            level: v.level ? Number(v.level) : undefined,
             icon: v.icon === "none" ? raw("null") : v.icon === "custom" ? raw("<CardIcon />") : undefined,
             action: v.action ? raw(`<>\n  <Button size="sm">카드 등록</Button>\n  <Button size="sm" variant="transparent">나중에</Button>\n</>`) : undefined,
             onDismiss: v.dismiss ? raw("() => setShown(false)") : undefined,
@@ -120,10 +123,11 @@ export default function AlertPage() {
       <Props>
         <PropsTable
           title="Alert"
-          note="<div>의 속성도 받습니다. 하위 부품 Alert.Title(<p>), Alert.Description(<div>), Alert.Actions(<div>)는 className 등 네이티브 속성만 받습니다."
+          note="<div>의 속성도 받습니다. 하위 부품 Alert.Title(<p>, level을 주면 머리글), Alert.Description(<div>), Alert.Actions(<div>)는 그 밖에 className 등 네이티브 속성을 받습니다."
           rows={[
             { name: "tone", type: '"neutral" | "info" | "success" | "warning" | "danger"', default: '"neutral"', description: "색과 기본 아이콘." },
             { name: "title", type: "ReactNode", description: "굵은 첫 줄. 더 세밀하게는 children에 Alert.Title." },
+            { name: "level", type: "2 | 3 | 4 | 5 | 6", description: "title을 이 수준의 머리글(h2–h6)로(문서 개요에 맞출 때). 없으면 <p>. Alert.Title도 같은 prop을 받습니다." },
             { name: "icon", type: "ReactNode", default: "톤의 아이콘", description: "직접 줄 <svg>. null이면 아이콘을 숨깁니다." },
             { name: "action", type: "ReactNode", description: "내용 아래의 버튼·링크(Alert.Actions와 같음)." },
             { name: "onDismiss", type: "() => void", description: "주면 닫기 버튼이 생깁니다. 숨기는 일은 여기서 직접 합니다." },

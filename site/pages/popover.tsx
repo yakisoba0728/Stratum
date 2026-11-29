@@ -3,12 +3,18 @@ import { Badge, Button, Field, IconButton, Input, Popover, RelativeTime, Switch,
 import { jsx, raw, snippet, unless } from "../lib/code";
 import { ctl, Example, Examples, Playground, Props, PropsTable, type Values } from "../lib/docs";
 import { I } from "../lib/icons";
+import { Dir, dirCode, rtlControl } from "../lib/rtl";
 
 const controls = {
-  align: ctl.radio("align", ["start", "end"], "end"),
+  side: ctl.select("side", ["bottom", "top", "start", "end", "left", "right"], "bottom", { description: "자리가 모자라면 반대쪽으로 뒤집힙니다." }),
+  align: ctl.radio("align", ["start", "center", "end"], "end"),
+  sideOffset: ctl.number("sideOffset", 8, { min: 0, max: 32 }),
+  alignOffset: ctl.number("alignOffset", 0, { min: -40, max: 40 }),
+  arrow: ctl.bool("arrow", false),
   title: ctl.bool("title(제목 줄과 닫기 버튼)", true),
   footer: ctl.bool("footer", true),
   closeLabel: ctl.text("closeLabel", "닫기", { when: (v) => !!v.title }),
+  rtl: rtlControl,
 };
 type V = Values<typeof controls>;
 
@@ -18,7 +24,11 @@ function PopoverDemo({ v }: { v: V }) {
     <Popover
       open={open}
       onOpenChange={setOpen}
+      side={v.side}
       align={v.align}
+      sideOffset={v.sideOffset}
+      alignOffset={v.alignOffset}
+      arrow={v.arrow}
       title={v.title ? "일정 알림" : undefined}
       aria-label={v.title ? undefined : "일정 알림"}
       closeLabel={v.closeLabel}
@@ -41,14 +51,15 @@ function PopoverDemo({ v }: { v: V }) {
 }
 
 const code = (v: V) =>
-  snippet(["Button", "Popover", "Switch"], `const [open, setOpen] = useState(false);\n\n${jsx("Popover", {
-    open: raw("open"), onOpenChange: raw("setOpen"), align: unless(v.align, "end"),
+  snippet(["Button", "Popover", "Switch"], `const [open, setOpen] = useState(false);\n\n${dirCode(v.rtl, jsx("Popover", {
+    open: raw("open"), onOpenChange: raw("setOpen"), side: unless(v.side, "bottom"), align: unless(v.align, "end"),
+    sideOffset: unless(v.sideOffset, 8), alignOffset: unless(v.alignOffset, 0), arrow: v.arrow,
     title: v.title ? "일정 알림" : undefined, "aria-label": v.title ? undefined : "일정 알림",
     closeLabel: v.title ? unless(v.closeLabel, "닫기") : undefined,
     trigger: raw("<Button variant=\"secondary\">알림 설정</Button>"),
     content: raw(`\n  <div className="grid gap-3">\n    <Switch label="시작 10분 전" defaultChecked />\n    <Switch label="하루 전 오전 9시" />\n  </div>\n`),
     footer: v.footer ? raw(`\n  <>\n    <Popover.Close><Button size="sm" variant="secondary">취소</Button></Popover.Close>\n    <Button size="sm" onClick={() => { setOpen(false); save(); }}>저장</Button>\n  </>\n`) : undefined,
-  })}`);
+  }))}`);
 
 function Rename() {
   const [name, setName] = useState("웹사이트 개편");
@@ -116,17 +127,49 @@ function Inbox() {
   );
 }
 
+function Hint() {
+  return (
+    <div className="flex items-center gap-1 text-sm">
+      <span>월간 활성 사용자</span>
+      <Popover
+        side="end"
+        align="center"
+        arrow
+        aria-label="월간 활성 사용자란"
+        trigger={<IconButton size="xs" label="월간 활성 사용자란" icon={I.info} />}
+        content={<p className="max-w-xs text-sm">지난 30일 동안 한 번 이상 로그인한 사람 수입니다. 같은 사람이 여러 기기로 들어와도 한 번만 셉니다.</p>}
+      />
+    </div>
+  );
+}
+
 export default function PopoverPage() {
   return (
     <>
       <Playground
         controls={controls}
         description="Popover는 모달이 아닙니다. 바깥을 누르거나 Esc를 누르면 닫히고, 포커스는 열 때 패널로 들어갔다 닫을 때 트리거로 돌아옵니다."
-        render={(v) => <PopoverDemo v={v} />}
+        render={(v) => <Dir rtl={v.rtl}><PopoverDemo v={v} /></Dir>}
         code={code}
       />
 
       <Examples>
+        <Example
+          title="옆에 붙는 도움말: side·align·arrow"
+          description="side=&quot;end&quot;는 트리거의 끝쪽(LTR 오른쪽, RTL 왼쪽)에 열고, align=&quot;center&quot;로 가운데를 맞추며, arrow가 트리거를 가리킵니다. 오른쪽에 자리가 없으면(폰 등) 반대쪽으로 뒤집히고 폰에서는 아래 시트가 됩니다."
+          code={`<span>월간 활성 사용자</span>
+<Popover
+  side="end"
+  align="center"
+  arrow
+  aria-label="월간 활성 사용자란"
+  trigger={<IconButton size="xs" label="월간 활성 사용자란" icon={<InfoIcon />} />}
+  content={<p className="max-w-xs text-sm">지난 30일 동안 한 번 이상 로그인한 사람 수입니다.</p>}
+/>`}
+        >
+          <Hint />
+        </Example>
+
         <Example
           title="그 자리에서 이름 바꾸기"
           description="content 안의 폼을 footer의 submit 버튼이 form 속성으로 가리킵니다. data-autofocus가 열릴 때 포커스를 받습니다."
@@ -191,7 +234,11 @@ export default function PopoverPage() {
             { name: "content", type: "ReactNode", required: true, description: "패널 본문. 열 때 포커스를 받을 요소에 data-autofocus를 붙입니다(없으면 패널 자체)." },
             { name: "title", type: "ReactNode", description: "닫기 버튼이 있는 제목 줄. 패널의 이름도 됩니다. 없으면 aria-label을 주세요(그것도 없으면 트리거가 이름)." },
             { name: "footer", type: "ReactNode", description: "본문 아래 동작 줄. Popover.Close로 감싼 버튼은 패널을 닫습니다." },
-            { name: "align", type: '"start" | "end"', default: '"end"', description: "트리거의 어느 가장자리에 맞출지. 자리가 없으면 뒤집힙니다." },
+            { name: "side", type: '"top" | "bottom" | "start" | "end" | "left" | "right"', default: '"bottom"', description: "트리거의 어느 쪽에 열지. 그쪽에 자리가 모자라면 반대쪽으로 뒤집힙니다. start·end는 논리 방향(RTL에서 뒤바뀜), left·right는 물리 방향." },
+            { name: "align", type: '"start" | "center" | "end"', default: '"end"', description: "트리거의 어느 가장자리(또는 가운데)에 맞출지. 화면 밖으로 나가면 안으로 밀립니다. RTL에서 start는 트리거의 오른쪽 가장자리." },
+            { name: "sideOffset", type: "number", default: "8", description: "트리거와 패널 사이(px). arrow가 있으면 트리거와 화살표 끝 사이." },
+            { name: "alignOffset", type: "number", default: "0", description: "맞춘 가장자리에서 트리거 안쪽으로 옮기는 거리(px). center면 끝쪽으로." },
+            { name: "arrow", type: "boolean", default: "false", description: "트리거 가운데를 가리키는 작은 화살표. 폰 시트에서는 숨습니다." },
             { name: "closeLabel", type: "string", default: '"닫기"', description: "제목 줄 닫기 버튼의 이름." },
             { name: "open / defaultOpen / onOpenChange", type: "boolean / boolean / (open: boolean) => void", description: "제어·비제어 열림. onOpenChange는 사용자가(또는 브라우저가 바깥 클릭·Esc로) 바꿀 때만 불립니다." },
           ]}

@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import {
-  Badge, Button, DataTable, Pagination, SearchInput, SelectionBar, toast,
-  type Column, type RowId, type SortState,
+  Badge, Button, DataTable, IconButton, Menu, Pagination, SearchInput, SelectionBar, toast,
+  type Column, type ColumnSizes, type ColumnVisibility, type RowId, type SortState,
 } from "@yakihyuk0728/stratum-ui";
 import { jsx, raw, snippet, unless } from "../lib/code";
 import { ctl, Example, Examples, Playground, Props, PropsTable } from "../lib/docs";
+import { I } from "../lib/icons";
+import { Dir, dirCode, rtlControl } from "../lib/rtl";
 
 /* ---------- Data ---------- */
 
@@ -19,14 +21,14 @@ const ROLES: Member["role"][] = ["owner", "admin", "editor", "editor", "viewer",
 const MEMBERS: Member[] = NAMES.map((name, i) => ({ id: `m${i + 1}`, name, role: ROLES[i]!, email: `${LOGINS[i]}@example.com`, projects: (i * 7) % 11 }));
 const byRole = (a: Member, b: Member) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role);
 
-const memberColumns = (sticky: boolean, sortable: boolean): Column<Member>[] => [
-  { key: "name", header: "이름", sortable, sticky, width: 140, cell: (m) => <span className="font-medium">{m.name}</span> },
-  { key: "role", header: "역할", sortable, width: 112, sort: byRole, cell: (m) => <Badge tone={ROLE[m.role][1]}>{ROLE[m.role][0]}</Badge> },
-  { key: "email", header: "이메일", sortable, width: "minmax(220px, 1fr)", cell: (m) => <span className="text-text-hint">{m.email}</span> },
-  { key: "projects", header: "프로젝트", sortable, align: "end", width: 104 },
+const memberColumns = (sticky: boolean, sortable: boolean, resizable = false): Column<Member>[] => [
+  { key: "name", header: "이름", sortable, sticky, resizable, width: 140, hideable: false, cell: (m) => <span className="font-medium">{m.name}</span> },
+  { key: "role", header: "역할", sortable, resizable, width: 112, sort: byRole, cell: (m) => <Badge tone={ROLE[m.role][1]}>{ROLE[m.role][0]}</Badge> },
+  { key: "email", header: "이메일", sortable, resizable, width: "minmax(220px, 1fr)", minWidth: 160, cell: (m) => <span className="text-text-hint">{m.email}</span> },
+  { key: "projects", header: "프로젝트", sortable, resizable, align: "end", width: 104 },
 ];
-// Built once per (sticky, sortable): a new comparator every render would re-sort the rows each time.
-const COLUMN_SETS = new Map([true, false].flatMap((s) => [true, false].map((o) => [`${s}${o}`, memberColumns(s, o)] as const)));
+// Built once per (sticky, sortable, resizable): a new comparator every render would re-sort the rows each time.
+const COLUMN_SETS = new Map([true, false].flatMap((s) => [true, false].flatMap((o) => [true, false].map((r) => [`${s}${o}${r}`, memberColumns(s, o, r)] as const))));
 
 type Invoice = { id: string; customer: string; amount: number; status: "paid" | "pending" | "refunded" | "failed"; issued: string };
 const STATUS: Record<Invoice["status"], [string, "success" | "warning" | "neutral" | "danger"]> = {
@@ -40,12 +42,22 @@ const INVOICES: Invoice[] = CUSTOMERS.map((customer, i) => ({
 }));
 const won = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW" });
 const invoiceColumns: Column<Invoice>[] = [
-  { key: "id", header: "청구서", sticky: true, width: 148, cell: (p) => <span className="font-mono text-sm text-text-hint">{p.id}</span> },
-  { key: "customer", header: "고객", sortable: true, width: "minmax(160px, 1fr)" },
-  { key: "amount", header: "금액", sortable: true, align: "end", width: 128, cell: (p) => <span className="font-mono text-sm">{won.format(p.amount)}</span> },
+  { key: "id", header: "청구서", sticky: true, width: 148, resizable: true, minWidth: 120, maxWidth: 240, hideable: false, cell: (p) => <span className="font-mono text-sm text-text-hint">{p.id}</span> },
+  { key: "customer", header: "고객", sortable: true, resizable: true, width: "minmax(160px, 1fr)", minWidth: 120 },
+  { key: "amount", header: "금액", sortable: true, resizable: true, align: "end", width: 128, minWidth: 96, cell: (p) => <span className="font-mono text-sm">{won.format(p.amount)}</span> },
   { key: "status", header: "상태", width: 120, cell: (p) => <Badge tone={STATUS[p.status][1]} dot>{STATUS[p.status][0]}</Badge> },
   { key: "issued", header: "발행일", sortable: true, width: 120 },
 ];
+
+/** A pretend server: sorts the whole list and returns one page (the table shows it as given: manualSort). */
+function fetchInvoices(sort: SortState | null, page: number, per: number) {
+  const all = [...INVOICES];
+  if (sort) {
+    const col = sort.key as keyof Invoice, dir = sort.direction === "descending" ? -1 : 1;
+    all.sort((a, b) => (a[col] < b[col] ? -1 : a[col] > b[col] ? 1 : 0) * dir);
+  }
+  return all.slice((page - 1) * per, page * per);
+}
 
 /* ---------- Playground ---------- */
 
@@ -57,22 +69,36 @@ const controls = {
   loading: ctl.bool("loading"),
   empty: ctl.bool("rows 비우기", false, { description: "empty 슬롯이 보입니다." }),
   rowAction: ctl.bool("onRowAction", true, { description: "행 클릭·Enter." }),
+  keyboardNavigation: ctl.radio("keyboardNavigation", ["row", "cell"], "row", { description: "cell이면 표가 Tab 정거장 하나인 데이터 그리드(화살표로 칸 이동)." }),
+  resizable: ctl.bool("resizable (열)", false, { description: "머리글 끝의 손잡이를 끌거나 ←/→. 두 번 누르면 내용에 맞춤." }),
+  columnsMenu: ctl.bool("DataTable.ColumnsMenu", false, { description: "툴바에 \"열 표시\" 메뉴(columnVisibility)." }),
+  rtl: rtlControl,
 };
 
-function Preview({ v }: { v: { selectable: boolean; sortable: boolean; sticky: boolean; density: "comfortable" | "compact"; loading: boolean; empty: boolean; rowAction: boolean } }) {
+type PreviewValues = {
+  selectable: boolean; sortable: boolean; sticky: boolean; density: "comfortable" | "compact"; loading: boolean; empty: boolean; rowAction: boolean;
+  keyboardNavigation: "row" | "cell"; resizable: boolean; columnsMenu: boolean; rtl: boolean;
+};
+
+function Preview({ v }: { v: PreviewValues }) {
   const [selected, setSelected] = useState<ReadonlySet<RowId>>(new Set());
+  const [visibility, setVisibility] = useState<ColumnVisibility>({});
   const rows = v.empty ? [] : MEMBERS;
   const shown = rows.filter((m) => selected.has(m.id)).length;
+  const columns = COLUMN_SETS.get(`${v.sticky}${v.sortable}${v.resizable}`)!;
   return (
     <section className="data-table-card w-full" aria-labelledby="dt-play-h">
       <div className="data-table-toolbar">
-        <h3 id="dt-play-h" className="mr-auto font-semibold">팀원</h3>
+        <h3 id="dt-play-h" className="font-semibold" style={{ marginInlineEnd: "auto" }}>팀원</h3>
+        {v.columnsMenu && <DataTable.ColumnsMenu columns={columns} columnVisibility={visibility} onColumnVisibilityChange={setVisibility} />}
         <Button size="sm" variant="secondary" onClick={() => toast("팀원 초대 창을 엽니다")}>팀원 초대</Button>
       </div>
       <DataTable
         aria-labelledby="dt-play-h"
         style={{ maxHeight: 360 }}
-        columns={COLUMN_SETS.get(`${v.sticky}${v.sortable}`)!}
+        columns={columns}
+        columnVisibility={v.columnsMenu ? visibility : undefined}
+        keyboardNavigation={v.keyboardNavigation}
         rows={rows}
         getRowId={(m) => m.id}
         selectable={v.selectable}
@@ -101,26 +127,31 @@ function InvoicesExample() {
   const [sort, setSort] = useState<SortState | null>({ key: "issued", direction: "descending" });
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<ReadonlySet<RowId>>(new Set());
-  // Sort the whole list, then cut the page: the table only ever sees one page (and sorts within it, the same way).
-  const sorted = useMemo(() => {
-    if (!sort) return INVOICES;
-    const col = sort.key as keyof Invoice, dir = sort.direction === "descending" ? -1 : 1;
-    return [...INVOICES].sort((a, b) => (a[col] < b[col] ? -1 : a[col] > b[col] ? 1 : 0) * dir);
-  }, [sort]);
-  const count = Math.ceil(sorted.length / PER_PAGE);
-  const rows = sorted.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const [visibility, setVisibility] = useState<ColumnVisibility>({});
+  const [sizes, setSizes] = useState<ColumnSizes>({});
+  // The "server" sorts everything and sends one page; manualSort shows it in that order.
+  const rows = useMemo(() => fetchInvoices(sort, page, PER_PAGE), [sort, page]);
+  const count = Math.ceil(INVOICES.length / PER_PAGE);
   const total = INVOICES.filter((i) => selected.has(i.id)).reduce((n, i) => n + i.amount, 0);
   return (
     <section className="data-table-card w-full" aria-labelledby="dt-inv-h">
-      <div className="data-table-toolbar"><h4 id="dt-inv-h" className="font-semibold">청구서</h4></div>
+      <div className="data-table-toolbar">
+        <h4 id="dt-inv-h" className="font-semibold" style={{ marginInlineEnd: "auto" }}>청구서</h4>
+        <Button size="sm" variant="transparent" disabled={!Object.keys(sizes).length} onClick={() => setSizes({})}>너비 되돌리기</Button>
+        <DataTable.ColumnsMenu columns={invoiceColumns} columnVisibility={visibility} onColumnVisibilityChange={setVisibility} heading="표시할 열" />
+      </div>
       <DataTable
         aria-labelledby="dt-inv-h"
         density="compact"
         columns={invoiceColumns}
         rows={rows}
         getRowId={(i) => i.id}
+        manualSort
         sort={sort}
         onSortChange={(s) => { setSort(s); setPage(1); }}
+        columnVisibility={visibility}
+        columnSizes={sizes}
+        onColumnSizeChange={(next) => setSizes(next)}
         selected={selected}
         onSelectedChange={setSelected}
         rowLabel={(i) => i.id}
@@ -152,7 +183,7 @@ function SearchExample() {
       <DataTable
         aria-labelledby="dt-search-h"
         style={{ maxHeight: 320 }}
-        columns={COLUMN_SETS.get("truetrue")!}
+        columns={COLUMN_SETS.get("truetruefalse")!}
         rows={rows}
         getRowId={(m) => m.id}
         selected={selected}
@@ -184,25 +215,60 @@ function SearchExample() {
   );
 }
 
+type Share = { id: string; file: string; owner: string; access: "보기" | "편집" };
+const SHARES: Share[] = [
+  { id: "s1", file: "2026 예산안.xlsx", owner: "김하늘", access: "편집" },
+  { id: "s2", file: "브랜드 가이드.pdf", owner: "박서연", access: "보기" },
+  { id: "s3", file: "출시 일정.md", owner: "이도윤", access: "편집" },
+  { id: "s4", file: "고객 인터뷰 요약.docx", owner: "정유나", access: "보기" },
+];
+const shareColumns: Column<Share>[] = [
+  { key: "file", header: "파일", width: "minmax(180px, 1fr)", sortable: true, cell: (s) => <a className="link" href="#/datatable" onClick={(e) => { e.preventDefault(); toast(`${s.file}을(를) 엽니다`); }}>{s.file}</a> },
+  { key: "owner", header: "소유자", width: 112, sortable: true },
+  { key: "access", header: "권한", width: 96, cell: (s) => <Badge tone={s.access === "편집" ? "accent" : "neutral"}>{s.access}</Badge> },
+  {
+    key: "actions", header: "동작", width: 72, align: "end",
+    cell: (s) => (
+      <Menu align="end" trigger={<IconButton size="xs" label={`${s.file} 동작`} icon={I.more} />}>
+        <Menu.Item onSelect={() => toast(`${s.file} 링크를 복사했습니다`)}>링크 복사</Menu.Item>
+        <Menu.Item onSelect={() => toast(`${s.file} 공유를 멈췄습니다`)}>공유 중지</Menu.Item>
+      </Menu>
+    ),
+  },
+];
+
+function CellsExample() {
+  return (
+    <section className="data-table-card w-full" aria-labelledby="dt-cell-h">
+      <div className="data-table-toolbar"><h4 id="dt-cell-h" className="font-semibold">공유한 파일</h4></div>
+      <DataTable aria-labelledby="dt-cell-h" keyboardNavigation="cell" columns={shareColumns} rows={SHARES} getRowId={(s) => s.id} />
+    </section>
+  );
+}
+
 export default function DataTablePage() {
   return (
     <>
       <Playground
         controls={controls}
         stage="fill"
-        render={(v) => <Preview key={`${v.selectable}`} v={v} />}
+        render={(v) => <Dir rtl={v.rtl}><Preview key={`${v.selectable}`} v={v} /></Dir>}
         code={(v) =>
-          snippet(["DataTable", "SelectionBar", "Badge", "Button", "type Column"], `const columns: Column<Member>[] = [
-  { key: "name", header: "이름"${v.sortable ? ", sortable: true" : ""}${v.sticky ? ", sticky: true" : ""}, width: 140 },
-  { key: "role", header: "역할"${v.sortable ? ", sortable: true" : ""}, width: 112, cell: (m) => <Badge tone="success">{m.role}</Badge> },
-  { key: "email", header: "이메일"${v.sortable ? ", sortable: true" : ""}, width: "minmax(220px, 1fr)" },
-  { key: "projects", header: "프로젝트"${v.sortable ? ", sortable: true" : ""}, align: "end", width: 104 },
+          snippet(["DataTable", "SelectionBar", "Badge", "Button", "type Column", ...(v.columnsMenu ? ["type ColumnVisibility"] : [])], `const columns: Column<Member>[] = [
+  { key: "name", header: "이름"${v.sortable ? ", sortable: true" : ""}${v.sticky ? ", sticky: true" : ""}${v.resizable ? ", resizable: true" : ""}, width: 140${v.columnsMenu ? ", hideable: false" : ""} },
+  { key: "role", header: "역할"${v.sortable ? ", sortable: true" : ""}${v.resizable ? ", resizable: true" : ""}, width: 112, cell: (m) => <Badge tone="success">{m.role}</Badge> },
+  { key: "email", header: "이메일"${v.sortable ? ", sortable: true" : ""}${v.resizable ? ", resizable: true, minWidth: 160" : ""}, width: "minmax(220px, 1fr)" },
+  { key: "projects", header: "프로젝트"${v.sortable ? ", sortable: true" : ""}${v.resizable ? ", resizable: true" : ""}, align: "end", width: 104 },
 ];
-
-<section className="data-table-card" aria-labelledby="members-h">
-  <div className="data-table-toolbar"><h3 id="members-h">팀원</h3></div>
+${v.columnsMenu ? "const [visibility, setVisibility] = useState<ColumnVisibility>({});\n" : ""}
+${dirCode(v.rtl, `<section className="data-table-card" aria-labelledby="members-h">
+  <div className="data-table-toolbar">
+    <h3 id="members-h" className="mr-auto">팀원</h3>${v.columnsMenu ? `
+    <DataTable.ColumnsMenu columns={columns} columnVisibility={visibility} onColumnVisibilityChange={setVisibility} />` : ""}
+  </div>
 ${jsx("DataTable", {
-            "aria-labelledby": "members-h", columns: raw("columns"), rows: raw(v.empty ? "[]" : "members"), getRowId: raw("(m) => m.id"),
+            "aria-labelledby": "members-h", columns: raw("columns"), columnVisibility: v.columnsMenu ? raw("visibility") : undefined,
+            keyboardNavigation: unless(v.keyboardNavigation, "row"), rows: raw(v.empty ? "[]" : "members"), getRowId: raw("(m) => m.id"),
             selected: v.selectable ? raw("selected") : undefined, onSelectedChange: v.selectable ? raw("setSelected") : undefined,
             density: unless(v.density, "comfortable"), loading: v.loading, rowLabel: raw("(m) => m.name"),
             onRowAction: v.rowAction ? raw("(m) => openProfile(m)") : undefined, empty: "아직 팀원이 없습니다.",
@@ -211,30 +277,47 @@ ${jsx("DataTable", {
   <SelectionBar count={selected.size} unit="명 선택됨" onClear={() => setSelected(new Set())}>
     <Button size="sm" variant="secondary">내보내기</Button>
   </SelectionBar>` : ""}
-</section>`)
+</section>`)}`)
         }
       />
 
       <Examples>
         <Example
-          title="청구서: 제어되는 정렬과 쪽 나누기"
-          description="sort·onSortChange로 정렬을 쥐고 전체를 정렬한 뒤 한 쪽만 넘깁니다. 선택은 제어하므로 쪽을 넘겨도 남고, SelectionBar가 카드 아래에서 올라옵니다."
+          title="청구서: 서버 정렬, 열 표시, 열 크기"
+          description={<>manualSort면 표는 받은 순서대로 그리고 머리글 클릭은 onSortChange·aria-sort로만 알립니다. 서버가 정렬한 한 쪽을 넘기세요. DataTable.ColumnsMenu는 columnVisibility를 고치는 &quot;열 표시&quot; 메뉴이고(hideable: false인 열과 마지막 열은 끌 수 없음), resizable 열은 머리글 끝을 끌거나 손잡이에서 ←/→로 넓힙니다. 선택은 제어하므로 쪽을 넘겨도 남습니다.</>}
           stage="fill"
-          code={`const [sort, setSort] = useState<SortState | null>({ key: "issued", direction: "descending" });
+          code={`const columns: Column<Invoice>[] = [
+  { key: "id", header: "청구서", sticky: true, width: 148, resizable: true, minWidth: 120, maxWidth: 240, hideable: false },
+  { key: "customer", header: "고객", sortable: true, resizable: true, width: "minmax(160px, 1fr)", minWidth: 120 },
+  { key: "amount", header: "금액", sortable: true, resizable: true, align: "end", width: 128 },
+  { key: "status", header: "상태", width: 120, cell: (i) => <Badge tone="success" dot>{i.status}</Badge> },
+  { key: "issued", header: "발행일", sortable: true, width: 120 },
+];
+
+const [sort, setSort] = useState<SortState | null>({ key: "issued", direction: "descending" });
 const [page, setPage] = useState(1);
-const [selected, setSelected] = useState<ReadonlySet<RowId>>(new Set());
-const rows = sortInvoices(invoices, sort).slice((page - 1) * 6, page * 6);
+const [visibility, setVisibility] = useState<ColumnVisibility>({});
+const [sizes, setSizes] = useState<ColumnSizes>({}); // 저장해 두면 다음 방문에도 같은 너비
+const { rows, pageCount } = useInvoices({ sort, page }); // 서버가 정렬·쪽 나누기
 
 <section className="data-table-card" aria-labelledby="inv-h">
-  <div className="data-table-toolbar"><h4 id="inv-h">청구서</h4></div>
+  <div className="data-table-toolbar">
+    <h4 id="inv-h" className="mr-auto">청구서</h4>
+    <Button size="sm" variant="transparent" onClick={() => setSizes({})}>너비 되돌리기</Button>
+    <DataTable.ColumnsMenu columns={columns} columnVisibility={visibility} onColumnVisibilityChange={setVisibility} heading="표시할 열" />
+  </div>
   <DataTable
     aria-labelledby="inv-h"
     density="compact"
-    columns={invoiceColumns}
+    columns={columns}
     rows={rows}
     getRowId={(i) => i.id}
+    manualSort
     sort={sort}
     onSortChange={(s) => { setSort(s); setPage(1); }}
+    columnVisibility={visibility}
+    columnSizes={sizes}
+    onColumnSizeChange={(next) => setSizes(next)}
     selected={selected}
     onSelectedChange={setSelected}
   />
@@ -281,18 +364,48 @@ toast(\`\${n}명을 프로젝트에서 뺐습니다\`, { action: { label: "실�
         >
           <SearchExample />
         </Example>
+
+        <Example
+          title="칸 탐색(데이터 그리드)"
+          description={<>keyboardNavigation=&quot;cell&quot;이면 표가 Tab 정거장 하나가 되고 화살표·Home/End·Ctrl+Home/End·PageUp/PageDown으로 칸을 옮깁니다. 머리글 칸에서 Enter/Space는 정렬. 링크나 메뉴 버튼 하나뿐인 칸은 바로 그 위젯에 포커스가 가고, 위젯이 여럿인 칸은 Enter/F2로 들어가 Esc로 나옵니다. 칸을 옮길 때 행을 다시 그리지 않습니다.</>}
+          stage="fill"
+          code={`const columns: Column<Share>[] = [
+  { key: "file", header: "파일", sortable: true, cell: (s) => <a className="link" href={s.url}>{s.file}</a> },
+  { key: "owner", header: "소유자", width: 112, sortable: true },
+  { key: "access", header: "권한", width: 96, cell: (s) => <Badge>{s.access}</Badge> },
+  {
+    key: "actions", header: "동작", width: 72, align: "end",
+    cell: (s) => (
+      <Menu align="end" trigger={<IconButton size="xs" label={\`\${s.file} 동작\`} icon={<MoreIcon />} />}>
+        <Menu.Item onSelect={() => copyLink(s)}>링크 복사</Menu.Item>
+        <Menu.Item onSelect={() => stopSharing(s)}>공유 중지</Menu.Item>
+      </Menu>
+    ),
+  },
+];
+
+<DataTable aria-labelledby="shares-h" keyboardNavigation="cell" columns={columns} rows={shares} getRowId={(s) => s.id} />`}
+        >
+          <CellsExample />
+        </Example>
       </Examples>
 
       <Props>
         <PropsTable
           title="DataTable<T>"
-          note="표는 늘 받은 rows를 직접 정렬합니다(서버 정렬은 아직 없음). 이름이 필요하니 aria-label이나 aria-labelledby를 주세요. 카드 틀은 .data-table-card·.data-table-toolbar·.data-table-footer 클래스입니다."
+          note="기본은 받은 rows를 표가 정렬합니다. 서버가 정렬하면 manualSort. 이름이 필요하니 aria-label이나 aria-labelledby를 주세요. 카드 틀은 .data-table-card·.data-table-toolbar·.data-table-footer 클래스입니다."
           rows={[
-            { name: "columns", type: "readonly Column<T>[]", required: true, description: "{ key, header, cell?, align?, sortable?, sort?, width?, sticky? }. 정렬 비교 함수는 안정적으로(모듈 수준·memo)." },
+            { name: "columns", type: "readonly Column<T>[]", required: true, description: "열 정의(아래 Column<T> 표). 정렬 비교 함수는 안정적으로(모듈 수준·memo)." },
             { name: "rows", type: "readonly T[]", required: true, description: "행 데이터." },
             { name: "getRowId", type: "(row: T) => RowId", required: true, description: "행마다 고유한 id(string | number)." },
             { name: "sort / defaultSort", type: "SortState | null", default: "null", description: "{ key, direction: \"ascending\" | \"descending\" }." },
             { name: "onSortChange", type: "(sort: SortState) => void", description: "머리 칸을 누를 때." },
+            { name: "manualSort", type: "boolean", default: "false", description: "rows가 이미 정렬되어 옵니다(서버 정렬·쪽). 받은 순서대로 그리고 클릭은 onSortChange·aria-sort로만 알립니다." },
+            { name: "columnVisibility", type: "ColumnVisibility", description: "{ email: false }처럼 숨길 열. 숨은 열은 머리글·행·고정 오프셋·칸 탐색에서 빠지고 정렬은 그대로. DataTable.ColumnsMenu가 같은 객체를 고칩니다." },
+            { name: "columnSizes / defaultColumnSizes", type: "ColumnSizes", description: "크기를 조절한 열의 너비(px, 열 key별). 제어·비제어." },
+            { name: "onColumnSizeChange", type: "(sizes: ColumnSizes, key: string) => void", description: "조절이 끝날 때 한 번(놓기, 키를 뗌, 두 번 눌러 맞춤). 끌기 동안은 CSS 변수만 바뀌어 다시 그리지 않습니다." },
+            { name: "resizeLabel", type: "(name: string) => string", default: '"{name} 열 너비"', description: "크기 손잡이(role=\"separator\")의 이름." },
+            { name: "keyboardNavigation", type: '"row" | "cell"', default: '"row"', description: "row: Tab이 정렬 버튼, 그다음 현재 행으로, ↑/↓로 행 이동. cell: WAI-ARIA 데이터 그리드(Tab 정거장 하나, 화살표로 칸, 머리글 Enter/Space 정렬, F2로 크기 손잡이·칸 안 위젯)." },
             { name: "locale", type: "string | string[]", default: "<html lang>, 없으면 \"ko\"", description: "글자 정렬 기준." },
             { name: "selectable", type: "boolean", description: "체크박스 열. selected·defaultSelected·onSelectedChange가 있으면 켜집니다." },
             { name: "selected / defaultSelected", type: "ReadonlySet<RowId> / Iterable<RowId>", description: "선택한 행. 제어 선택은 rows에서 빠진 id도 그대로 둡니다." },
@@ -305,6 +418,35 @@ toast(\`\${n}명을 프로젝트에서 뺐습니다\`, { action: { label: "실�
             { name: "rowLabel", type: "(row: T) => string", default: "첫 열의 값", description: "행 체크박스의 이름에 쓰입니다." },
             { name: "selectAllLabel", type: "string", default: '"모두 선택"', description: "머리 체크박스의 이름." },
             { name: "selectRowLabel", type: "(name: string) => string", default: '"{name} 선택"', description: "행 체크박스의 이름." },
+          ]}
+        />
+        <PropsTable
+          title="Column<T>"
+          rows={[
+            { name: "key", type: "string", required: true, description: "열 id. cell이 없으면 row[key]를 글자로 보입니다." },
+            { name: "header", type: "ReactNode", required: true, description: "머리글 내용." },
+            { name: "cell", type: "(row: T) => ReactNode", description: "칸 내용." },
+            { name: "align", type: '"start" | "end" | "center"', description: "칸 정렬(숫자는 end)." },
+            { name: "sortable", type: "boolean", description: "머리글이 정렬 버튼이 됩니다." },
+            { name: "sort", type: "(a: T, b: T) => number", default: "숫자·날짜·글자(locale, 숫자 인식)", description: "오름차순 비교 함수." },
+            { name: "width", type: "number | string", default: '"minmax(120px, 1fr)" (sticky는 160px)', description: "grid 트랙. 숫자는 px." },
+            { name: "sticky", type: "boolean", description: "가로 스크롤해도 앞쪽 가장자리(RTL에서는 오른쪽)에 고정. 앞쪽 열에 고정 width와 함께." },
+            { name: "label", type: "string", default: "글자인 header", description: "열 메뉴·크기 손잡이에 쓰는 글자 이름." },
+            { name: "hideable", type: "boolean", default: "true", description: "false면 열 메뉴에서 끌 수 없습니다." },
+            { name: "resizable", type: "boolean", description: "머리글 끝의 크기 손잡이: 끌기, ←/→ 8px(Shift 32px, RTL 반전), Home/End 최소·최대, 두 번 눌러 내용에 맞춤, 끌기 중 Esc는 되돌림." },
+            { name: "minWidth / maxWidth", type: "number", default: "80 / 960", description: "크기 조절의 한계(px)." },
+          ]}
+        />
+        <PropsTable
+          title="DataTable.ColumnsMenu"
+          note="DataTableColumnsMenu로도 가져옵니다. Menu의 나머지 props(align 기본 &quot;end&quot; 등)도 받습니다. 항목은 Menu.CheckboxItem이라 열린 채 여러 개를 끄고 켭니다."
+          rows={[
+            { name: "columns", type: "readonly Column<T>[]", required: true, description: "표의 열 전체(숨은 열 포함)." },
+            { name: "columnVisibility", type: "ColumnVisibility | undefined", required: true, description: "표에 준 것과 같은 객체." },
+            { name: "onColumnVisibilityChange", type: "(next: ColumnVisibility) => void", required: true, description: "체크를 바꿀 때 새 객체." },
+            { name: "trigger", type: 'MenuProps["trigger"]', default: '작은 secondary "열 표시" 버튼', description: "메뉴를 여는 버튼." },
+            { name: "label", type: "ReactNode", default: '"열 표시"', description: "기본 트리거의 글자." },
+            { name: "heading", type: "ReactNode", description: "메뉴 안 항목 위의 제목." },
           ]}
         />
         <PropsTable

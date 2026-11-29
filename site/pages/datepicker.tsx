@@ -1,26 +1,25 @@
 import { useState } from "react";
 import {
-  Button, Calendar, DatePicker, DateRangePicker, Field, Input, parseISODate, toISODate, toast,
+  addDays, addMonths, Button, Calendar, DatePicker, DateRangePicker, Field, Input, parseISODate, todayISO, toISODate, toast,
   type DateRange, type DateRangePreset,
 } from "@yakihyuk0728/stratum-ui";
 import { jsx, raw, snippet, unless } from "../lib/code";
 import { ctl, Example, Examples, Playground, Props, PropsTable } from "../lib/docs";
 
-/** Today moved by days or months, as YYYY-MM-DD (local time, by parts). */
-const day = (days = 0, months = 0, date?: number) => {
-  const d = new Date();
-  d.setHours(12);
-  d.setMonth(d.getMonth() + months, date ?? d.getDate() + days);
-  return toISODate(d);
-};
+/** Today moved by days, as YYYY-MM-DD (local time). */
+const day = (days = 0) => addDays(todayISO(), days);
 const weekend = (iso: string) => [0, 6].includes(new Date(`${iso}T12:00`).getDay());
-const presets = (): DateRangePreset[] => [
-  { label: "오늘", range: { start: day(), end: day() } },
-  { label: "최근 7일", range: { start: day(-6), end: day() } },
-  { label: "최근 30일", range: { start: day(-29), end: day() } },
-  { label: "이번 달", range: { start: day(0, 0, 1), end: day() } },
-  { label: "지난달", range: { start: day(0, -1, 1), end: day(0, 0, 0) } },
-];
+const presets = (): DateRangePreset[] => {
+  const today = todayISO();
+  const first = `${today.slice(0, 7)}-01`;
+  return [
+    { label: "오늘", range: { start: today, end: today } },
+    { label: "최근 7일", range: { start: addDays(today, -6), end: today } },
+    { label: "최근 30일", range: { start: addDays(today, -29), end: today } },
+    { label: "이번 달", range: { start: first, end: today } },
+    { label: "지난달", range: { start: addMonths(first, -1), end: addDays(first, -1) } },
+  ];
+};
 
 const controls = {
   kind: ctl.select("컴포넌트", [{ value: "date", label: "DatePicker" }, { value: "range", label: "DateRangePicker" }, { value: "calendar", label: "Calendar" }, { value: "calendarRange", label: "Calendar (range)" }], "date"),
@@ -71,6 +70,8 @@ function ParseExample() {
       </Field>
       <p className="font-mono text-sm">parseISODate → {parsed === null ? "null (없는 날짜)" : `"${parsed}"`}</p>
       <p className="font-mono text-sm text-text-hint">toISODate(new Date()) → "{toISODate(new Date())}"</p>
+      <p className="font-mono text-sm text-text-hint">addDays(todayISO(), 7) → "{addDays(todayISO(), 7)}"</p>
+      <p className="font-mono text-sm text-text-hint">addMonths("2026-01-31", 1) → "{addMonths("2026-01-31", 1)}"</p>
     </div>
   );
 }
@@ -97,7 +98,7 @@ export default function DatePickerPage() {
           const common = {
             months: v.months === "1" ? undefined : Number(v.months),
             locale: unless(v.locale, "ko-KR"),
-            min: v.minToday ? raw("toISODate(new Date())") : undefined,
+            min: v.minToday ? raw("todayISO()") : undefined,
             isDateDisabled: v.noWeekends ? raw("isWeekend") : undefined,
           };
           const pick = { size: unless(v.size, "md"), readOnly: v.readOnly, disabled: v.disabled };
@@ -110,7 +111,7 @@ export default function DatePickerPage() {
           const comp = { calendar: "Calendar", calendarRange: "Calendar", date: "DatePicker", range: "DateRangePicker" }[v.kind];
           if (v.kind === "date" || v.kind === "range") names.push(comp);
           else names.splice(0, 1, comp);
-          if (v.minToday) names.push("toISODate");
+          if (v.minToday) names.push("todayISO");
           return snippet(names, body);
         }}
       />
@@ -126,7 +127,7 @@ export default function DatePickerPage() {
   <DateRangePicker
     value={stay}
     onValueChange={setStay}
-    min={toISODate(new Date())}
+    min={todayISO()}
     isDateDisabled={isWeekend}
     startName="from"
     endName="to"
@@ -141,10 +142,13 @@ export default function DatePickerPage() {
           title="보고서 기간과 미리 정한 범위"
           description="presets는 달력 옆에 한 번에 고르는 목록을 둡니다. months={2}는 넓은 화면에서 두 달을 나란히 보여 줍니다."
           stage="start"
-          code={`const presets: DateRangePreset[] = [
+          code={`const today = todayISO();
+const first = \`\${today.slice(0, 7)}-01\`;
+const presets: DateRangePreset[] = [
   { label: "오늘", range: { start: today, end: today } },
-  { label: "최근 7일", range: { start: daysAgo(6), end: today } },
-  { label: "이번 달", range: { start: firstOfMonth, end: today } },
+  { label: "최근 7일", range: { start: addDays(today, -6), end: today } },
+  { label: "이번 달", range: { start: first, end: today } },
+  { label: "지난달", range: { start: addMonths(first, -1), end: addDays(first, -1) } },
 ];
 
 <Field label="매출 보고서 기간">
@@ -155,14 +159,17 @@ export default function DatePickerPage() {
         </Example>
 
         <Example
-          title="parseISODate · toISODate"
-          description="문자열 날짜를 다루는 순수 함수입니다. 서버에서도 부를 수 있고, 없는 날짜(2월 30일)는 null입니다."
+          title="날짜 함수"
+          description="문자열 날짜를 다루는 순수 함수입니다. 없는 날짜(2월 30일)는 null이고, 달을 더하면 그 달 안에 머뭅니다(1월 31일 + 1달 → 2월 28일). todayISO는 로컬 시간 기준이라 브라우저에서만 뜻이 있습니다(서버는 다른 시간대일 수 있음)."
           stage="start"
-          code={`import { parseISODate, toISODate } from "@yakihyuk0728/stratum-ui";
+          code={`import { addDays, addMonths, parseISODate, todayISO, toISODate } from "@yakihyuk0728/stratum-ui";
 
 parseISODate("2026-02-30"); // null
 parseISODate(" 2026-11-30 "); // "2026-11-30"
-toISODate(new Date()); // 오늘, 로컬 시간 기준 "YYYY-MM-DD"`}
+toISODate(new Date()); // 오늘, 로컬 시간 기준 "YYYY-MM-DD"
+todayISO(); // 위와 같음
+addDays("2026-11-30", 7); // "2026-12-07"
+addMonths("2026-01-31", 1); // "2026-02-28"`}
         >
           <ParseExample />
         </Example>
@@ -203,8 +210,9 @@ toISODate(new Date()); // 오늘, 로컬 시간 기준 "YYYY-MM-DD"`}
         />
         <PropsTable
           title="Calendar"
-          note="mode에 따라 value의 타입이 바뀝니다. 이름이 필요하니 aria-label을 주세요."
+          note="mode에 따라 value의 타입이 바뀝니다. 무엇을 고르는지 aria-label이나 aria-labelledby로 알려 주세요."
           rows={[
+            { name: "aria-label", type: "string", default: '"날짜 선택" / "기간 선택"', description: "묶음의 이름(aria-labelledby가 있으면 그것)." },
             { name: "mode", type: '"single" | "range"', default: '"single"', description: "하루 또는 범위." },
             { name: "value / defaultValue", type: "string | DateRange", description: "single이면 문자열, range면 { start, end }." },
             { name: "onValueChange", type: "(value) => void", description: "range는 첫 선택에 { start, end: \"\" }, 두 번째에 전체 범위." },
@@ -220,6 +228,9 @@ toISODate(new Date()); // 오늘, 로컬 시간 기준 "YYYY-MM-DD"`}
           rows={[
             { name: "parseISODate", type: "(text: string) => string | null", description: "엄격한 YYYY-MM-DD를 실제 날로. 아니면 null." },
             { name: "toISODate", type: "(d: Date) => string", description: "로컬 Date의 날을 \"YYYY-MM-DD\"로." },
+            { name: "todayISO", type: "() => string", description: "오늘(로컬 시간) \"YYYY-MM-DD\". 브라우저에서만 뜻이 있습니다." },
+            { name: "addDays", type: "(iso: string, n: number) => string", description: "n일 뒤(음수면 앞)의 날." },
+            { name: "addMonths", type: "(iso: string, n: number) => string", description: "n달 뒤의 같은 날. 그 달에 없으면 마지막 날(1월 31일 + 1 → 2월 28·29일)." },
           ]}
         />
       </Props>

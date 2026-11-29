@@ -7,7 +7,9 @@ const controls = {
   tone: ctl.select("tone", ["neutral", "accent", "success", "warning", "danger"], "neutral"),
   dot: ctl.bool("dot"),
   count: ctl.bool("count"),
-  label: ctl.text("내용", "검토 대기"),
+  label: ctl.text("내용", "검토 대기", { when: (v) => !v.count }),
+  n: ctl.number("숫자 (children)", 128, { min: 0, max: 9999, step: 1, when: (v) => !!v.count }),
+  max: ctl.number("max", 99, { min: 0, max: 999, step: 1, when: (v) => !!v.count, description: "숫자가 이보다 크면 \"{max}+\"." }),
 };
 
 const invoices = [
@@ -21,8 +23,12 @@ export default function BadgePage() {
     <>
       <Playground
         controls={controls}
-        render={(v) => <Badge tone={v.tone} dot={v.dot} count={v.count}>{v.label}</Badge>}
-        code={(v) => snippet(["Badge"], jsx("Badge", { tone: unless(v.tone, "neutral"), dot: v.dot, count: v.count }, v.label))}
+        render={(v) => (v.count
+          ? <Badge tone={v.tone} dot={v.dot} count max={v.max}>{v.n}</Badge>
+          : <Badge tone={v.tone} dot={v.dot}>{v.label}</Badge>)}
+        code={(v) => snippet(["Badge"], v.count
+          ? jsx("Badge", { tone: unless(v.tone, "neutral"), dot: v.dot, count: true, max: v.max }, `{${v.n}}`)
+          : jsx("Badge", { tone: unless(v.tone, "neutral"), dot: v.dot }, v.label))}
       />
 
       <Examples>
@@ -52,19 +58,19 @@ export default function BadgePage() {
 
         <Example
           title="개수 배지"
-          description="count는 숫자 전용 둥근 알약입니다. 99를 넘으면 앱이 직접 &quot;99+&quot;로 줄입니다."
+          description="count는 숫자 전용 둥근 알약입니다. 숫자를 children으로 주고 max를 주면 넘는 값은 &quot;99+&quot;처럼 줄입니다."
           code={`<div className="flex flex-wrap items-center gap-3">
   <Button variant="secondary" icon={<InboxIcon />}>
     받은 편지함 <Badge tone="accent" count>12</Badge>
   </Button>
   <Button variant="secondary" icon={<BellIcon />}>
-    알림 <Badge count>99+</Badge>
+    알림 <Badge count max={99}>{unread}</Badge> {/* 128 → "99+" */}
   </Button>
 </div>`}
         >
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="secondary" icon={I.inbox}>받은 편지함 <Badge tone="accent" count>12</Badge></Button>
-            <Button variant="secondary" icon={I.bell}>알림 <Badge count>99+</Badge></Button>
+            <Button variant="secondary" icon={I.bell}>알림 <Badge count max={99}>{128}</Badge></Button>
           </div>
         </Example>
 
@@ -93,6 +99,7 @@ export default function BadgePage() {
             { name: "tone", type: '"neutral" | "accent" | "success" | "warning" | "danger"', default: '"neutral"', description: "neutral은 회색 채움, 나머지는 옅은 바탕·같은 색 테두리·같은 색 글자." },
             { name: "dot", type: "boolean", description: "앞에 tone 색 점(상태 표시)." },
             { name: "count", type: "boolean", description: "숫자용 작은 알약: 고정폭 숫자, 둥근 모양." },
+            { name: "max", type: "number", description: "children이 숫자이고 이보다 크면 \"{max}+\"로 보입니다(max={99} → \"99+\"). 글자 children에는 아무 일도 하지 않습니다." },
           ]}
         />
       </Props>

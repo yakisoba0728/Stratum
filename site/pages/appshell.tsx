@@ -13,6 +13,7 @@ const controls = {
   actions: ctl.bool("actions", true),
   tabs: ctl.bool("tabs", false),
   footer: ctl.bool("Nav.Footer", true),
+  search: ctl.bool("Nav.Search", true, { description: "메뉴를 거르는 칸. 이 사이트는 ⌘K를 명령 팔레트가 쓰니 shortcut={false}." }),
 };
 type Opts = { [K in keyof typeof controls]: boolean };
 
@@ -54,9 +55,9 @@ function DemoShell(o: Opts) {
     <Nav.Item href={`/${id}`} label={label} icon={icon} badge={badge} current={page === id} />
   );
   return (
-    <div className="w-full overflow-hidden rounded-lg ring">
+    <div className="w-full overflow-hidden rounded-lg ring" style={{ height: 520 }}>
       <AppShell
-        style={{ height: 520 }}
+        embedded
         shortcut={false}
         mainAs="div"
         defaultRail={o.rail}
@@ -66,6 +67,7 @@ function DemoShell(o: Opts) {
         sidebar={
           <Nav aria-label="예시 앱 메뉴">
             <Nav.Brand href="/home" mark="A">Acme</Nav.Brand>
+            {o.search && <Nav.Search shortcut={false} />}
             <Nav.List>
               <Nav.Section label="작업 공간">
                 {item("home", "홈", I.home)}
@@ -92,6 +94,8 @@ function DemoShell(o: Opts) {
       >
         <Tabs value={tab} onValueChange={setTab}>
           <PageHeader
+            // This site's page already has its h1: the demo's title sits under it.
+            level={2}
             title={p.title}
             description={o.description ? p.desc : undefined}
             breadcrumb={o.breadcrumb ? (
@@ -154,7 +158,8 @@ ${indent(header)}
   renderLink={(props) => <Link to={props.href} {...props} />}${o.rail ? "\n  defaultRail" : ""}${o.actions ? `\n  barActions={<IconButton label="새 작업" icon={<PlusIcon />} />}` : ""}
   sidebar={
     <Nav>
-      <Nav.Brand href="/" mark="A">Acme</Nav.Brand>
+      <Nav.Brand href="/" mark="A">Acme</Nav.Brand>${o.search ? `
+      <Nav.Search shortcut={false} /> {/* ⌘K는 CommandPalette가 쓸 때 */}` : ""}
       <Nav.List>
         <Nav.Section label="작업 공간">
           <Nav.Item href="/" label="홈" icon={<HomeIcon />} current={route === "/"} />
@@ -236,6 +241,31 @@ function TransitionExample() {
   );
 }
 
+function EmbeddedExample() {
+  const [page, setPage] = useState("inbox");
+  const items = [["inbox", "받은 요청", I.inbox], ["done", "처리함", I.check], ["team", "팀", I.users]] as const;
+  return (
+    <div className="w-full overflow-hidden rounded-lg ring" style={{ ["--shell-height" as string]: "300px" }}>
+      <AppShell
+        embedded
+        shortcut={false}
+        mainAs="div"
+        drawerLabel="지원 센터 메뉴"
+        sidebar={
+          <Nav aria-label="지원 센터 메뉴">
+            <Nav.Brand mark="S">지원 센터</Nav.Brand>
+            <Nav.List>
+              {items.map(([id, label, icon]) => <Nav.Item key={id} label={label} icon={icon} current={page === id} onSelect={() => setPage(id)} />)}
+            </Nav.List>
+          </Nav>
+        }
+      >
+        <PageHeader level={3} title={items.find((i) => i[0] === page)![1]} description="창이 900px 아래면 서랍과 위쪽 막대도 이 틀 안에 머뭅니다." />
+      </AppShell>
+    </div>
+  );
+}
+
 export default function AppShellPage() {
   return (
     <>
@@ -309,12 +339,38 @@ export default function AppShellPage() {
         >
           <TransitionExample />
         </Example>
+
+        <Example
+          title="페이지 안에 넣은 셸: embedded"
+          description="embedded면 셸이 화면 전체(100dvh) 대신 부모 높이(또는 --shell-height)를 채우고, 폰 서랍·배경막·docked SaveBar·SplitView 시트가 그 틀 안에 머뭅니다. 미리보기, 문서 속 데모, 관리 화면 안의 작은 앱에 씁니다. 900px 기준은 여전히 화면 폭입니다. 제목 수준은 PageHeader level로 바깥 문서에 맞춥니다."
+          stage="fill"
+          code={`<div style={{ "--shell-height": "300px" }}>
+  <AppShell
+    embedded
+    shortcut={false}
+    mainAs="div"
+    sidebar={
+      <Nav aria-label="지원 센터 메뉴">
+        <Nav.Brand mark="S">지원 센터</Nav.Brand>
+        <Nav.List>
+          <Nav.Item label="받은 요청" icon={<InboxIcon />} current />
+          <Nav.Item label="처리함" icon={<CheckIcon />} />
+        </Nav.List>
+      </Nav>
+    }
+  >
+    <PageHeader level={3} title="받은 요청" />
+  </AppShell>
+</div>`}
+        >
+          <EmbeddedExample />
+        </Example>
       </Examples>
 
       <Props>
         <PropsTable
           title="AppShell"
-          note="사이드바와 본문 영역의 틀. 높이는 100dvh(className·style로 바꿈). 900px 이하에서는 사이드바가 배경막 있는 서랍(Esc·배경 클릭·왼쪽으로 밀어 닫기)이 되고 위쪽 막대가 나타납니다."
+          note="사이드바와 본문 영역의 틀. 높이는 100dvh(--shell-height나 embedded로 바꿈). 900px 이하에서는 사이드바가 배경막 있는 서랍(Esc·배경 클릭·가장자리로 밀어 닫기)이 되고 위쪽 막대가 나타납니다."
           rows={[
             { name: "sidebar", type: "ReactNode", required: true, description: "사이드바 내용. 보통 <Nav>." },
             { name: "children", type: "ReactNode", description: "페이지: PageHeader와 본문." },
@@ -326,6 +382,7 @@ export default function AppShellPage() {
             { name: "renderLink", type: "(props: ComponentProps<\"a\"> & { href: string }) => ReactElement", description: "href가 있는 모든 Nav.Item·Nav.Brand·Breadcrumb.Item을 라우터 링크로 그립니다. 기본은 <a>." },
             { name: "mainAs", type: '"main" | "div"', default: '"main"', description: "본문 요소. 페이지에 이미 <main>이 있으면 \"div\"." },
             { name: "shortcut", type: "boolean", default: "true", description: "⌘\\ / Ctrl+\\로 레일 접기(입력란 안과 서랍 레이아웃에서는 동작 안 함)." },
+            { name: "embedded", type: "boolean", description: "페이지 안의 셸: 100dvh 대신 부모 높이(또는 --shell-height)를 채우고 서랍·배경막·docked SaveBar·SplitView 시트가 틀 안에 머뭅니다. 900px 기준은 화면 폭 그대로." },
           ]}
         />
         <PropsTable
@@ -367,12 +424,12 @@ export default function AppShellPage() {
         />
         <PropsTable
           title="Nav.Search"
-          note="입력하면 맞지 않는 항목이 흐려지고 Enter로 첫 항목을 엽니다. ⌘K / Ctrl+K로 포커스합니다(이 리스너는 끌 수 없어 CommandPalette와 함께 쓰면 단축키가 겹칩니다)."
+          note="입력하면 맞지 않는 항목이 흐려지고 Enter로 첫 항목을 열며 ↓로 목록에 들어갑니다. ⌘K / Ctrl+K로 포커스합니다(레일·서랍이면 먼저 엽니다). CommandPalette가 ⌘K를 쓰면 shortcut={false}로 끄고, 앞선 리스너가 처리한 키(defaultPrevented)에는 반응하지 않습니다."
           rows={[
             { name: "value / defaultValue / onValueChange", type: "string / string / (value: string) => void", default: 'defaultValue = ""', description: "거르는 글자(제어·비제어)." },
             { name: "label", type: "string", default: '"메뉴 검색"', description: "입력란의 접근 가능한 이름." },
             { name: "placeholder", type: "string", default: '"검색 또는 이동"', description: "자리 표시 글자." },
-            { name: "shortcut", type: "string", default: '"⌘K" | "Ctrl K"', description: "칸 안에 보이는 단축키 힌트(표시만)." },
+            { name: "shortcut", type: "string | false", default: '"⌘K" | "Ctrl K"', description: "칸 안에 보이는 단축키 힌트. false면 ⌘K / Ctrl+K 리스너와 힌트를 모두 끕니다." },
             { name: "tooltip", type: "string", default: '"검색"', description: "레일에서의 툴팁." },
           ]}
         />
@@ -388,10 +445,11 @@ export default function AppShellPage() {
         />
         <PropsTable
           title="PageHeader"
-          note="<header>. 제목은 항상 <h1>입니다. 제목이 바뀌면 옛 제목이 사라지며 새 제목이 떠오르고, AppShell 안에서는 폰 막대의 제목이 됩니다."
+          note="<header>. 제목은 <h1>(level로 바꿈)입니다. 제목이 바뀌면 옛 제목이 사라지며 새 제목이 떠오르고, AppShell 안에서는 폰 막대의 제목이 됩니다."
           rows={[
-            { name: "title", type: "ReactNode", required: true, description: "페이지 제목(h1)." },
-            { name: "description", type: "ReactNode", description: "제목 아래 한 줄." },
+            { name: "title", type: "ReactNode", required: true, description: "페이지 제목." },
+            { name: "level", type: "1 | 2 | 3 | 4 | 5 | 6", default: "1", description: "제목의 머리글 수준. 페이지 안에 넣은 앱이나 사이트 머리 아래의 페이지처럼 문서 개요에 맞출 때." },
+            { name: "description", type: "ReactNode", description: "제목 아래 설명. 길면 줄을 바꿉니다." },
             { name: "breadcrumb", type: "ReactNode", description: "제목 위의 <Breadcrumb>." },
             { name: "actions", type: "ReactNode", description: "제목 줄 끝의 버튼들." },
             { name: "tabs", type: "ReactNode", description: "머리 아래의 탭 줄(보통 Tabs.List)." },
