@@ -402,6 +402,8 @@ for (const theme of ["light", "dark"] as const) {
     await press(page, "warning");
     await press(page, "saved");
     await expect(live(page)).toHaveCount(3);
+    // The cards are still sliding in: a box read now can be where the card no longer is when the pointer arrives.
+    await settled(page);
     const b = (await live(page).last().boundingBox())!;
     await page.mouse.move(b.x + 40, b.y + b.height / 2); // hover fans the stack out and holds the clocks
     await expect(page.locator(".toaster")).toHaveAttribute("data-expanded");
