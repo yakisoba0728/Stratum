@@ -179,7 +179,7 @@ export const cases: Record<string, ReactElement[]> = {
   useSplitViewNavigation: [<NavigationHook />],
   useFieldContext: [<Field label="이름"><Hook use={useFieldContext} /></Field>],
   useFormDirty: [<Hook use={() => useFormDirty({ name: "" })} />],
-  Combobox: [<Combobox aria-label="도시" options={[{ value: "seoul", label: "서울" }, { value: "busan", label: "부산" }]} defaultValue="seoul" />],
+  Combobox: [<Combobox aria-label="도시" options={[{ value: "seoul", label: "서울" }, { value: "busan", label: "부산" }]} defaultValue="seoul" />, <Combobox multiple aria-label="팀" options={[{ value: "a", label: "기획", group: "제품" }, { value: "b", label: "디자인", group: "제품" }]} defaultValue={["a"]} name="team" />],
   CommandPalette: [false, true].map((open) => (
     <CommandPalette open={open} onOpenChange={() => {}} items={[{ id: "new", label: "일정 추가", group: "만들기", shortcut: "Mod+N", onSelect: () => {} }]} />
   )),
