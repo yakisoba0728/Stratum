@@ -50,7 +50,7 @@
 .nav-search-box input { flex: 1; min-width: 0; height: 100%; padding: 0 8px; padding-inline-start: 10px; border: 0; background: none; outline: 0; color: var(--color-text); font: inherit; font-size: var(--text-sm); }
 .nav-search-box input::placeholder { color: var(--color-text-hint); }
 .nav-search-box input::-webkit-search-cancel-button { display: none; }
-.nav-search-box kbd { flex: none; margin-inline-end: 7px; padding: 0 5px; border-radius: var(--radius-xs); background: var(--color-surface-2); color: var(--color-text-hint); font: 500 11px / 18px var(--font-mono); }
+.nav-search-box kbd { flex: none; margin-inline-end: 7px; padding: 0 5px; border-radius: var(--radius-xs); background: var(--color-fill); box-shadow: inset 0 0 0 1px var(--color-line), inset 0 -1px 0 var(--color-line); color: var(--color-text-hint); font: 500 11px / 18px var(--font-mono); }
 
 .nav-list { position: relative; flex: 1; min-height: 0; overflow: hidden auto; padding: 4px 10px 12px; scrollbar-width: thin; }
 .nav-section + .nav-section { margin-top: 12px; }
@@ -86,7 +86,7 @@
 .nav-item:is([aria-disabled="true"], :disabled):hover { background: transparent; }
 .nav-item[data-dim] { opacity: 0.35; }
 .nav-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.nav-badge { margin-inline-start: auto; flex: none; padding: 0 6px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint); font: 400 var(--text-xs) / 18px var(--font-mono); font-variant-numeric: tabular-nums; }
+.nav-badge { margin-inline-start: auto; flex: none; padding: 0 6px; border-radius: 999px; background: var(--color-fill); color: var(--color-text-hint); font: 400 var(--text-xs) / 18px var(--font-mono); font-variant-numeric: tabular-nums; }
 .nav-item[aria-current="page"] .nav-badge { background: color-mix(in srgb, var(--color-accent), transparent 84%); color: var(--nav-current-text); }
 .nav-item[data-parent] > .nav-chev { margin-inline-start: auto; color: var(--color-text-hint); }
 /* Nested items: denser, labels aligned with the parent's label, a guide under the parent's icon. */

@@ -5,7 +5,7 @@
 .avatar {
   position: relative; display: inline-grid; place-items: center; flex: none; overflow: hidden;
   width: var(--avatar-size, 32px); height: var(--avatar-size, 32px); border-radius: 50%;
-  background: var(--color-surface-3); color: var(--color-text);
+  background: var(--color-surface-3); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-line);
   font-size: calc(var(--avatar-size, 32px) * 0.4); line-height: 1; font-weight: 600; white-space: nowrap;
   vertical-align: middle; user-select: none;
 }
@@ -23,9 +23,9 @@
 .avatar:has(> .avatar-image:not([data-pending])) > .avatar-fallback { visibility: hidden; transition: visibility 0s var(--dur); }
 
 .avatar-group { display: inline-flex; align-items: center; }
-.avatar-group > .avatar { box-shadow: 0 0 0 2px var(--color-surface); }
+.avatar-group > .avatar { box-shadow: 0 0 0 2px var(--color-surface), inset 0 0 0 1px var(--color-line); }
 .avatar-group > .avatar + .avatar { margin-inline-start: calc(var(--avatar-size, 32px) * -0.25); }
-.avatar-more { background: var(--color-surface-2); color: var(--color-text); font-size: calc(var(--avatar-size, 32px) * 0.36); font-variant-numeric: tabular-nums; }
+.avatar-more { background: var(--color-surface-3); color: var(--color-text); font-size: calc(var(--avatar-size, 32px) * 0.36); font-variant-numeric: tabular-nums; }
 
 /* Forced colours: the fill is forced to Canvas and a group's ring (a box-shadow) is dropped, so each avatar gets an
    inset outline: initials stay inside a circle and overlapping avatars stay apart. An outline, so the image keeps its size. */

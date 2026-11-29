@@ -1,6 +1,7 @@
 /* Button: primary (default), secondary, transparent, danger; md (40px, default) and sm (34px).
    Filled buttons lift their shadow under the pointer; pressing gives a little and springs back.
-   A disabled filled button takes the secondary look (white on a faded accent is unreadable in light).
+   A disabled filled or secondary button is a neutral fill with muted text at full opacity (white on a faded accent is
+   unreadable in light; a faded grey fill vanished on the page background).
    Loading keeps the colour and swaps the icon for a spinner without changing size; it is aria-disabled (still
    focusable), not :disabled, so the rules below that ignore presses and hovers name both.
    `<a class="btn">` (Button with href) is the same button; a link that can't be followed has no href and
@@ -20,7 +21,7 @@
 .btn:not(.btn-secondary, .btn-transparent, :disabled, [aria-disabled="true"], [aria-busy="true"]):hover { box-shadow: 0 1px 2px var(--color-shadow-near), 0 4px 10px -4px color-mix(in srgb, var(--color-accent), transparent 55%); }
 .btn:is(:active, [data-pressed]):not(:disabled, [aria-disabled="true"], [aria-busy="true"]) { scale: var(--press); background: var(--color-accent-active); box-shadow: none; transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out); }
 .btn:disabled, .btn[aria-disabled="true"]:not([aria-busy="true"]) { opacity: var(--disabled-opacity); box-shadow: none; cursor: default; }
-.btn:is(:disabled, [aria-disabled="true"]):not(.btn-secondary, .btn-transparent, [aria-busy="true"]) { background: var(--color-surface-2); color: var(--color-text); }
+.btn:is(:disabled, [aria-disabled="true"]):not(.btn-transparent, [aria-busy="true"]) { opacity: 1; background: var(--color-fill); color: var(--color-text-disabled); }
 .btn[aria-busy="true"] { opacity: 1; cursor: progress; }
 .btn-spinner { border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: st-spin calc(var(--dur-slow) * 3) linear infinite, st-pop var(--dur-slow) var(--ease-spring); }
 .btn > svg + .btn-spinner, .btn > .btn-spinner ~ svg { display: none; }
@@ -28,9 +29,9 @@
 @media (prefers-reduced-motion: reduce) { .btn-spinner { animation: st-spin calc(var(--dur-slow) * 6) linear infinite; } }
 :root[data-motion="reduce"] .btn-spinner { animation: st-spin calc(var(--dur-slow) * 6) linear infinite; }
 
-.btn-secondary { background: var(--color-surface-2); color: var(--color-text); box-shadow: none; }
-.btn-secondary:not(:disabled, [aria-disabled="true"], [aria-busy="true"]):hover { background: var(--color-surface-3); }
-.btn-secondary:is(:active, [data-pressed]):not(:disabled, [aria-disabled="true"], [aria-busy="true"]) { background: color-mix(in srgb, var(--color-surface-3), var(--color-text) 8%); }
+.btn-secondary { background: var(--color-fill); color: var(--color-text); box-shadow: none; }
+.btn-secondary:not(:disabled, [aria-disabled="true"], [aria-busy="true"]):hover { background: var(--color-fill-strong); }
+.btn-secondary:is(:active, [data-pressed]):not(:disabled, [aria-disabled="true"], [aria-busy="true"]) { background: color-mix(in srgb, var(--color-fill-strong), var(--color-text) 6%); }
 .btn-transparent { background: transparent; color: var(--color-text-hint); box-shadow: none; }
 .btn-transparent:not(:disabled, [aria-disabled="true"], [aria-busy="true"]):hover { background: var(--color-hover); color: var(--color-text); }
 .btn-transparent:is(:active, [data-pressed]):not(:disabled, [aria-disabled="true"], [aria-busy="true"]) { background: color-mix(in srgb, var(--color-text), transparent 90%); }
@@ -71,4 +72,11 @@ a.icon-btn { text-decoration: none; }
   .btn:not(:disabled, [aria-disabled="true"], [aria-busy="true"]):hover, .icon-btn:not(:disabled, [aria-disabled="true"]):hover, .icon-btn[aria-expanded="true"] { border-color: Highlight; }
   :is(.btn, .icon-btn):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) { border-color: GrayText; color: GrayText; opacity: 1; }
   .btn-spinner { forced-color-adjust: none; }
+}
+
+/* Touch screens: a small IconButton (34px) gets a 40px hit area from an invisible ::after, so toolbars keep their
+   layout. Zero-specificity position, so a button a component places itself (absolute, sticky) stays where it is. */
+@media (pointer: coarse) {
+  :where(.icon-btn:not(.icon-btn-xs, .icon-btn-md)) { position: relative; }
+  .icon-btn:not(.icon-btn-xs, .icon-btn-md)::after { content: ""; position: absolute; inset: calc((var(--control-md) - var(--control-sm)) / -2); }
 }

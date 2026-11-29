@@ -16,7 +16,10 @@ a.pagination-item { text-decoration: none; -webkit-tap-highlight-color: transpar
 .pagination-item:hover:not([aria-disabled="true"], [aria-current="page"]) { background: var(--color-hover); color: var(--color-text); }
 .pagination-item:active:not([aria-disabled="true"], [aria-current="page"]) { scale: var(--press); transition-duration: var(--dur-fast); }
 .pagination-item:focus-visible { outline-offset: 0; }
-.pagination-item[aria-current="page"] { background: var(--color-accent-soft); color: var(--color-accent); font-weight: 600; cursor: default; }
+.pagination-item[aria-current="page"] {
+  background: var(--color-accent-fill); color: var(--color-accent); font-weight: 600; cursor: default;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent), transparent 70%);
+}
 .pagination-item[aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; }
 .pagination-ellipsis { display: inline-grid; place-items: center; min-width: var(--control-sm); color: var(--color-text-hint); user-select: none; }
 .pagination-status { display: none; min-width: 64px; text-align: center; font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -31,4 +34,10 @@ a.pagination-item { text-decoration: none; -webkit-tap-highlight-color: transpar
 @media (forced-colors: active) {
   .pagination-item[aria-current="page"] { background-color: Highlight; color: HighlightText; }
   .pagination-item[aria-disabled="true"] { color: GrayText; }
+}
+
+/* Touch screens: 40px targets. */
+@media (pointer: coarse) {
+  .pagination-item, .pagination-ellipsis { min-width: var(--control-md); }
+  .pagination-item { height: var(--control-md); }
 }

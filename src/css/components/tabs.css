@@ -58,7 +58,7 @@
 .tab:disabled { opacity: var(--disabled-opacity); cursor: default; }
 .tab-badge {
   display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 6px; overflow: hidden;
-  border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-hint);
+  border-radius: 999px; background: var(--color-fill); color: var(--color-text-hint);
   font: 500 var(--text-xs) / 18px var(--font-mono); font-variant-numeric: tabular-nums;
 }
 .tab-badge > span { display: block; }
@@ -68,7 +68,7 @@
   --tabs-move: var(--dur-slow);
   --item: calc(var(--control-sm) - 6px);
   position: relative; display: inline-flex; max-width: 100%; padding: 3px; isolation: isolate;
-  border-radius: var(--radius-md); background: var(--color-surface-2);
+  border-radius: var(--radius-md); background: var(--color-fill);
   transition: --tabs-l var(--tabs-move) cubic-bezier(0.3, 1.12, 0.5, 1), --tabs-r var(--tabs-move) cubic-bezier(0.3, 1.12, 0.5, 1);
 }
 .segmented-sm { --item: calc(var(--control-xs) - 6px); }
