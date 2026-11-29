@@ -1,14 +1,21 @@
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { animateOnce, dropsAtOnce, duration, easing } from "../internal/motion.js";
 import { useControllable } from "../internal/controllable.js";
 import { quietly, returnFocus } from "../internal/focus.js";
 import { registerModal, topModal } from "../internal/layers.js";
 import { useMergedRefs } from "../internal/refs.js";
+import { renderTrigger, type Trigger, type TriggerProps } from "../popover/place.js";
 
 type Part = "title" | "description";
-/** `mark` records the id a part ended up with (its own, or ours), or "" when it unmounts. */
-const DialogContext = createContext<{ ids: Record<Part, string>; mark: (part: Part, id: string) => void; observe: (node: HTMLElement | null) => (() => void) | undefined } | null>(null);
+/** `mark` records the id a part ended up with (its own, or ours), or "" when it unmounts. `request` asks to close, the
+ * way Escape and a backdrop click do. */
+const DialogContext = createContext<{
+  ids: Record<Part, string>;
+  mark: (part: Part, id: string) => void;
+  observe: (node: HTMLElement | null) => (() => void) | undefined;
+  request: () => void;
+} | null>(null);
 
 // Background scroll stays put while any modal is open. Only a page that had a space-taking scrollbar keeps its room
 // (a stable gutter, or padding where the gutter isn't honoured: WebKit ignores it on a root with overflow hidden), so
@@ -65,8 +72,13 @@ export interface DialogProps extends Omit<ComponentProps<"dialog">, "open"> {
   open?: boolean;
   /** Uncontrolled: shown on mount; it then closes itself when the user asks. */
   defaultOpen?: boolean;
-  /** Called with false when the user asks to close (Escape, backdrop click, a native `<form method="dialog">`). */
+  /** Called with false when the user asks to close (Escape, backdrop click, Dialog.Close, a native `<form method="dialog">`),
+   * and with true when the `trigger` is pressed. */
   onOpenChange?: (open: boolean) => void;
+  /** The button that opens it: an element (it receives the trigger props and ref; its own onClick runs first and can
+   * preventDefault) or a render function that spreads them on its own element. It gets `aria-haspopup="dialog"` and
+   * `aria-expanded`, and focus returns to it on close. Without `open`, the dialog keeps its own state. */
+  trigger?: Trigger;
   size?: "md" | "lg";
   /** When false, Escape, backdrop clicks and `<form method="dialog">` submits are refused with a small nudge instead of
    * closing (e.g. while work runs). */
@@ -75,16 +87,19 @@ export interface DialogProps extends Omit<ComponentProps<"dialog">, "open"> {
 
 /**
  * Modal dialog on the native `<dialog>` + `showModal()`. Compose with Dialog.Body (Title, Description, content) and
- * Dialog.Actions. Focus goes to the first `[data-autofocus]` element (else the browser's first focusable) and returns
- * to the opener on close. Content stays mounted through the exit animation and unmounts after it.
+ * Dialog.Actions; Dialog.Close around a button makes it ask to close. Open it with `trigger` (no state needed) or
+ * `open`. Focus goes to the first `[data-autofocus]` element (else the browser's first focusable) and returns to the
+ * trigger (else the opener) on close. Content stays mounted through the exit animation and unmounts after it.
  */
-function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, size = "md", dismissible = true, className, children, ref, ...rest }: DialogProps) {
+function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, trigger, size = "md", dismissible = true, className, children, ref, id: idProp, ...rest }: DialogProps) {
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
   const inner = useRef<HTMLDialogElement | null>(null);
   const dialogRef = useMergedRefs(inner, ref);
   const from = useRef<HTMLElement | null>(null);
   const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const id = useId();
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const closeRequest = useRef<() => void>(() => {});
   const [parts, setParts] = useState({ title: "", description: "" });
   const [ctx] = useState(() => {
     // Height morph: when the content changes size, animate the panel from its old height to the new one. Only the
@@ -112,6 +127,7 @@ function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, size = 
         ro.observe(node);
         return () => ro.unobserve(node);
       },
+      request: () => closeRequest.current(),
     };
   });
   const latest = useRef({ open, setOpen, dismissible });
@@ -139,7 +155,8 @@ function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, size = 
       clearTimeout(closing.current);
       el.removeAttribute("data-closing");
       el.removeAttribute("popover"); // the exit stand-in below, if it is up (showModal throws on a showing popover)
-      if (!leaving) from.current = opener();
+      // With a trigger, focus goes back to it, whatever opened the dialog.
+      if (!leaving) from.current = triggerRef.current?.isConnected ? triggerRef.current : opener();
       if (!leaving) el.style.removeProperty("--origin");
       el.showModal();
       if (turn) {
@@ -200,6 +217,7 @@ function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, size = 
     if (!el) return;
     const nudge = () => animateOnce(el, "nudge", [{ scale: 1 }, { scale: 1.015 }, { scale: 1 }], { duration: duration("--dur"), easing: easing("--ease-spring") });
     const request = () => (latest.current.dismissible ? latest.current.setOpen(false) : nudge());
+    closeRequest.current = () => { if (el.open) request(); };
     // Escape is handled on keydown (and its default prevented) so a repeated Escape can't force-close a refusing dialog.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || !el.open || topModal() !== el) return;
@@ -264,17 +282,34 @@ function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, size = 
     };
   }, []);
 
+  // The trigger's own onClick (an element trigger's) runs first; a render-function trigger composes its own.
+  const setTrigger = useCallback((node: HTMLElement | null) => void (triggerRef.current = node), []);
+  const dialogId = idProp ?? (trigger ? `${id}-dialog` : undefined);
+  const own = isValidElement<{ onClick?: (e: ReactMouseEvent) => void }>(trigger) ? trigger.props.onClick : undefined;
+  const triggerProps: TriggerProps = {
+    ref: setTrigger,
+    id: `${id}-trigger`,
+    onClick: (e: ReactMouseEvent) => { own?.(e); if (!e.defaultPrevented) setOpen(true); },
+    "aria-haspopup": "dialog",
+    "aria-expanded": open,
+    "aria-controls": dialogId,
+  };
+
   return (
-    <dialog
-      ref={dialogRef}
-      className={cx("dialog", className)}
-      data-size={size === "lg" ? "lg" : undefined}
-      aria-labelledby={parts.title || undefined}
-      aria-describedby={parts.description || undefined}
-      {...rest}
-    >
-      <DialogContext value={ctx}>{(open || mounted) && children}</DialogContext>
-    </dialog>
+    <>
+      {trigger !== undefined && renderTrigger(trigger, triggerProps)}
+      <dialog
+        ref={dialogRef}
+        id={dialogId}
+        className={cx("dialog", className)}
+        data-size={size === "lg" ? "lg" : undefined}
+        aria-labelledby={parts.title || undefined}
+        aria-describedby={parts.description || undefined}
+        {...rest}
+      >
+        <DialogContext value={ctx}>{(open || mounted) && children}</DialogContext>
+      </dialog>
+    </>
   );
 }
 
@@ -324,7 +359,7 @@ const Check = () => (
 );
 
 export interface DialogIconProps extends ComponentProps<"div"> {
-  tone?: "default" | "danger" | "success";
+  tone?: "default" | "danger" | "warning" | "success";
   /** An <svg>; defaults to a warning sign (a tick for success). */
   children?: ReactNode;
 }
@@ -338,5 +373,21 @@ function DialogIcon({ tone = "default", className, children, ...rest }: DialogIc
   );
 }
 
-export const Dialog = Object.assign(DialogRoot, { Title: DialogTitle, Description: DialogDescription, Body: DialogBody, Actions: DialogActions, Icon: DialogIcon });
-export { DialogTitle, DialogDescription, DialogBody, DialogActions, DialogIcon };
+/** Asks the dialog around it to close, the way Escape does (a no-op outside one). For Drawer, which is a Dialog. */
+export function useCloseRequest(): () => void {
+  return useContext(DialogContext)?.request ?? noop;
+}
+const noop = () => {};
+
+/** Makes its child (a button) ask the dialog it is in to close, after the child's own onClick (preventDefault skips
+ * it). It is the same request as Escape: a dialog that isn't dismissible refuses it with a nudge, and a controlled
+ * parent that keeps `open` true keeps it open. */
+function DialogClose({ children }: { children: ReactElement }) {
+  const request = useCloseRequest();
+  if (!isValidElement<{ onClick?: (e: ReactMouseEvent) => void }>(children)) return children;
+  const own = children.props.onClick;
+  return cloneElement(children, { onClick: (e: ReactMouseEvent) => { own?.(e); if (!e.defaultPrevented) request(); } });
+}
+
+export const Dialog = Object.assign(DialogRoot, { Title: DialogTitle, Description: DialogDescription, Body: DialogBody, Actions: DialogActions, Icon: DialogIcon, Close: DialogClose });
+export { DialogTitle, DialogDescription, DialogBody, DialogActions, DialogIcon, DialogClose };

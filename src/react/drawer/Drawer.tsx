@@ -1,11 +1,10 @@
-import { cloneElement, createContext, isValidElement, useContext, useEffect, useRef, type ComponentProps, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
+import { cloneElement, isValidElement, useEffect, useRef, type ComponentProps, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
 import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
 import { useControllable } from "../internal/controllable.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { Dialog, DialogDescription, DialogTitle, type DialogProps } from "../dialog/index.js";
-
-const CloseContext = createContext<() => void>(() => {});
+import { useCloseRequest } from "../dialog/Dialog.js";
 
 export interface DrawerProps extends Omit<DialogProps, "size"> {
   /** The edge it slides in from. `start`/`end` follow the writing direction's left/right. */
@@ -25,7 +24,7 @@ const X = () => (
  * A modal sheet attached to one edge of the screen. It is a Dialog (native `<dialog>`, same modal stack, scroll lock,
  * Escape and backdrop rules, focus trap and return), placed on an edge and sliding in on the emphasised curve.
  * Compose with Drawer.Header (Title, Description, close button), Drawer.Body (scrolls) and Drawer.Footer. A bottom
- * drawer can be dragged down by its handle or header to close.
+ * drawer can be dragged down by its handle or header to close. Like Dialog, it takes a `trigger` to open it without state.
  */
 function DrawerRoot({ side = "end", size = "md", open: openProp, defaultOpen = false, onOpenChange, dismissible = true, className, children, ref, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, ...rest }: DrawerProps) {
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
@@ -82,7 +81,7 @@ function DrawerRoot({ side = "end", size = "md", open: openProp, defaultOpen = f
       onPointerCancel={(e) => { onPointerCancel?.(e); up(e); }}
     >
       {side === "bottom" && <div className="drawer-handle" aria-hidden />}
-      <CloseContext value={close}>{children}</CloseContext>
+      {children}
     </Dialog>
   );
 }
@@ -92,9 +91,10 @@ export interface DrawerHeaderProps extends ComponentProps<"div"> {
   closeLabel?: string | false;
 }
 
-/** The top row: put Drawer.Title (and Drawer.Description) in it; a close button sits at the end. */
+/** The top row: put Drawer.Title (and Drawer.Description) in it; a close button sits at the end. It asks to close the
+ * way Escape does, so a drawer that isn't dismissible refuses it with a nudge. */
 function DrawerHeader({ closeLabel = "닫기", className, children, ...rest }: DrawerHeaderProps) {
-  const close = useContext(CloseContext);
+  const close = useCloseRequest();
   return (
     <div className={cx("drawer-header", className)} {...rest}>
       <div className="drawer-heading">{children}</div>
@@ -142,9 +142,10 @@ function DrawerFooter({ className, ...rest }: ComponentProps<"div">) {
   return <div className={cx("drawer-footer", className)} {...rest} />;
 }
 
-/** Makes its child (a button) close the drawer it is in, after the child's own onClick. */
+/** Makes its child (a button) ask the drawer it is in to close, after the child's own onClick (preventDefault skips it).
+ * The same request as Escape (and Dialog.Close): refused with a nudge when the drawer isn't dismissible. */
 function DrawerClose({ children }: { children: ReactElement }) {
-  const close = useContext(CloseContext);
+  const close = useCloseRequest();
   if (!isValidElement<{ onClick?: (e: MouseEvent) => void }>(children)) return children;
   const own = children.props.onClick;
   return cloneElement(children, { onClick: (e: MouseEvent) => { own?.(e); if (!e.defaultPrevented) close(); } });

@@ -323,3 +323,82 @@ for (const how of ["media", "attr"] as const) {
     await expectSlowSpin(page, "dialog.dialog[open] .btn-spinner", () => dlg(page).getByRole("button", { name: "내보내기" }).click());
   });
 }
+
+test("a trigger opens it without state; Dialog.Close closes it, focus returns to the trigger, and it reopens @cross", async ({ page }) => {
+  const t = page.getByTestId("trigger-storage");
+  await expect(t).toHaveAttribute("aria-haspopup", "dialog");
+  await expect(t).toHaveAttribute("aria-expanded", "false");
+  const d = page.getByTestId("dialog-storage");
+  await expect(t).toHaveAttribute("aria-controls", (await d.getAttribute("id"))!);
+  for (let i = 0; i < 2; i++) {
+    await t.click();
+    await expect(d).toHaveAttribute("open", "");
+    await expect(t).toHaveAttribute("aria-expanded", "true");
+    await expect(d.getByRole("button", { name: "나중에" })).toBeFocused();
+    await settled(page);
+    await d.getByRole("button", { name: "나중에" }).click();
+    await expect(dlg(page)).toHaveCount(0);
+    await expect(t).toHaveAttribute("aria-expanded", "false");
+    await expect(t).toBeFocused();
+    await settled(page);
+  }
+  // A Dialog.Close runs its button's own onClick first.
+  await t.click();
+  await dlg(page).getByRole("button", { name: "휴지통 비우기" }).click();
+  await expect(dlg(page)).toHaveCount(0);
+  await expect(page.getByTestId("log")).toHaveText("휴지통을 비웠습니다.");
+});
+
+test("Dialog.Close is refused with a nudge while the dialog isn't dismissible, and closes once it is", async ({ page }) => {
+  const t = page.getByTestId("trigger-sync");
+  await t.click();
+  const d = page.getByTestId("dialog-sync");
+  await expect(d).toHaveAttribute("open", "");
+  await expect(page.getByTestId("sync-close")).toBeFocused();
+  await settled(page);
+  await stretch(page);
+  await page.getByTestId("sync-close").click();
+  const s = await scrub(page, "dialog.dialog[open]", 12, () => look(page));
+  await release(page);
+  expect(Math.max(...s.map((x) => parseFloat(x.scale) || 1)), JSON.stringify(s.map((x) => x.scale))).toBeGreaterThan(1.001);
+  await expect(d).toHaveAttribute("open", "");
+  await page.getByTestId("sync-done").click();
+  await page.getByTestId("sync-close").click();
+  await expect(dlg(page)).toHaveCount(0);
+  await expect(t).toBeFocused();
+});
+
+test("warning tone: the icon takes the warning tokens; a warning ConfirmDialog keeps a primary confirm", async ({ page }) => {
+  await page.getByTestId("trigger-warning").click();
+  const d = page.getByRole("alertdialog", { name: "공개 링크를 끌까요?" });
+  await expect(d).toBeVisible();
+  await settled(page);
+  const icon = d.locator(".dialog-icon");
+  await expect(icon).toHaveAttribute("data-tone", "warning");
+  // The same tokens, resolved on a probe inside the icon.
+  const colors = await icon.evaluate((el) => {
+    const probe = document.createElement("div");
+    probe.style.cssText = "background: var(--color-warning-soft); color: color-mix(in srgb, var(--color-warning), var(--color-text) 30%)";
+    el.append(probe);
+    const want = getComputedStyle(probe), got = getComputedStyle(el);
+    const r = { bg: [got.backgroundColor, want.backgroundColor], fg: [got.color, want.color] };
+    probe.remove();
+    return r;
+  });
+  expect(colors.bg[0]).toBe(colors.bg[1]);
+  expect(colors.fg[0]).toBe(colors.fg[1]);
+  await expect(d.getByRole("button", { name: "링크 끄기" })).not.toHaveClass(/btn-danger/);
+  await d.getByRole("button", { name: "링크 끄기" }).click();
+  await expect(dlg(page)).toHaveCount(0);
+  await expect(page.getByTestId("log")).toHaveText("공개 링크를 껐습니다.");
+  await expect(page.getByTestId("trigger-warning")).toBeFocused();
+});
+
+for (const id of ["storage", "sync", "warning"]) {
+  test(`no axe violations with the ${id} trigger's dialog open @chromium`, async ({ page }) => {
+    await page.getByTestId(`trigger-${id}`).click();
+    await settled(page);
+    const r = await new AxeBuilder({ page }).include("dialog[open]").analyze();
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+  });
+}

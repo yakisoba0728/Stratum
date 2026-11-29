@@ -78,15 +78,19 @@ export const cases: Record<string, ReactElement[]> = {
       <DialogBody>본문</DialogBody>
       <DialogActions><Button>확인</Button></DialogActions>
     </Dialog>
-  )),
+  )).concat([
+    <Dialog trigger={<Button>팀원 초대</Button>}><Dialog.Title>팀원 초대</Dialog.Title></Dialog>,
+    <Dialog defaultOpen trigger={(props) => <button {...props}>일정 추가</button>}><Dialog.Title>새 일정</Dialog.Title></Dialog>,
+  ]),
   DialogTitle: [<Dialog defaultOpen><Dialog.Title>제목</Dialog.Title></Dialog>],
   DialogDescription: [<Dialog defaultOpen><Dialog.Description>설명</Dialog.Description></Dialog>],
   DialogBody: [<Dialog defaultOpen><Dialog.Body>본문</Dialog.Body></Dialog>],
   DialogActions: [<Dialog defaultOpen><Dialog.Actions>동작</Dialog.Actions></Dialog>],
-  DialogIcon: [<Dialog defaultOpen><Dialog.Icon>!</Dialog.Icon></Dialog>],
+  DialogIcon: [<Dialog defaultOpen><Dialog.Icon>!</Dialog.Icon></Dialog>, <Dialog defaultOpen><Dialog.Icon tone="warning" /></Dialog>],
+  DialogClose: [<Dialog defaultOpen><Dialog.Close><Button>닫기</Button></Dialog.Close></Dialog>],
   ConfirmDialog: [false, true].map((open) => (
     <ConfirmDialog open={open} tone="danger" title="프로젝트를 삭제할까요?" description="되돌릴 수 없습니다." requireText="삭제" />
-  )),
+  )).concat([<ConfirmDialog defaultOpen tone="warning" trigger={<Button>링크 끄기</Button>} title="공개 링크를 끌까요?" />]),
   Menu: [false, true].map((open) => (
     <Menu trigger={<Button>더 보기</Button>} defaultOpen={open}>
       <Menu.Label>보기</Menu.Label>
@@ -189,7 +193,7 @@ export const cases: Record<string, ReactElement[]> = {
       <Drawer.Body>본문</Drawer.Body>
       <Drawer.Footer><Drawer.Close><Button>닫기</Button></Drawer.Close></Drawer.Footer>
     </Drawer>
-  )),
+  )).concat([<Drawer trigger={<Button>도움말</Button>} side="start"><Drawer.Title>도움말</Drawer.Title></Drawer>]),
   DrawerHeader: [<Drawer defaultOpen><Drawer.Header>머리</Drawer.Header></Drawer>],
   DrawerTitle: [<Drawer defaultOpen><Drawer.Title>제목</Drawer.Title></Drawer>],
   DrawerDescription: [<Drawer defaultOpen><Drawer.Description>설명</Drawer.Description></Drawer>],

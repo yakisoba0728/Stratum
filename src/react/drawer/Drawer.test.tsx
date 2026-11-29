@@ -130,3 +130,58 @@ describe("Drawer", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("Drawer trigger and close requests", () => {
+  it("a trigger opens it without state and gets focus back when a Drawer.Close closes it", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Drawer trigger={<button>필터</button>} onOpenChange={onOpenChange}>
+        <Drawer.Header><Drawer.Title>필터</Drawer.Title></Drawer.Header>
+        <Drawer.Body><p>담당자, 마감일</p></Drawer.Body>
+        <Drawer.Footer><Drawer.Close><button data-autofocus>적용</button></Drawer.Close></Drawer.Footer>
+      </Drawer>,
+    );
+    const t = screen.getByRole("button", { name: "필터" });
+    const d = screen.getByRole("dialog", { hidden: true });
+    expect(t).toHaveAttribute("aria-haspopup", "dialog");
+    expect(t).toHaveAttribute("aria-expanded", "false");
+    expect(t).toHaveAttribute("aria-controls", d.id);
+    await userEvent.click(t);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(d).toHaveAttribute("open");
+    expect(t).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(screen.getByRole("button", { name: "적용" }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(d).not.toHaveAttribute("open");
+    expect(t).toHaveFocus();
+  });
+
+  it("when not dismissible, the header's close button and a Drawer.Close are refused like Escape", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Drawer defaultOpen dismissible={false} onOpenChange={onOpenChange}>
+        <Drawer.Header><Drawer.Title>파일 올리는 중</Drawer.Title></Drawer.Header>
+        <Drawer.Footer><Drawer.Close><button>숨기기</button></Drawer.Close></Drawer.Footer>
+      </Drawer>,
+    );
+    const d = screen.getByRole("dialog", { name: "파일 올리는 중" });
+    await userEvent.click(screen.getByRole("button", { name: "닫기" }));
+    await userEvent.click(screen.getByRole("button", { name: "숨기기" }));
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(d).toHaveAttribute("open");
+  });
+
+  it("a controlled parent that keeps it open keeps it open after a Drawer.Close", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Drawer open onOpenChange={onOpenChange}>
+        <Drawer.Header><Drawer.Title>결제 내역</Drawer.Title></Drawer.Header>
+        <Drawer.Footer><Drawer.Close><button>닫기 요청</button></Drawer.Close></Drawer.Footer>
+      </Drawer>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "닫기 요청" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.getByRole("dialog", { name: "결제 내역" })).toHaveAttribute("open");
+  });
+});

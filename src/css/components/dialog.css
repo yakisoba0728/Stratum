@@ -86,6 +86,7 @@
   background: var(--color-accent-soft); color: var(--tone);
 }
 .dialog-icon[data-tone="danger"] { --tone: var(--color-danger); background: var(--color-danger-soft); }
+.dialog-icon[data-tone="warning"] { --tone: var(--color-warning); background: var(--color-warning-soft); color: color-mix(in srgb, var(--tone), var(--color-text) 30%); }
 .dialog-icon[data-tone="success"] { --tone: var(--color-success); background: var(--color-success-soft); }
 .dialog-icon > svg { width: var(--icon); height: var(--icon); }
 .dialog-content > .dialog-icon { animation: st-pop var(--dur-slow) var(--ease-spring) backwards; animation-delay: calc(var(--stagger) * 2); }
