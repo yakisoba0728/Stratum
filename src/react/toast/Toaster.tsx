@@ -170,16 +170,16 @@ export function Toaster({ label = "알림", closeLabel = "닫기", hotkey = "Alt
         it.shown = it.rev;
         swap(el, entering, still);
         if (entering) {
-          // Rises from below the screen's bottom edge, overshoots a little and settles. The rise decelerates (ease-out),
-          // so the part of the trip that is on screen — the end of it — is the slow part and reads as rising; a spring
-          // curve spends most of its travel in the first frames, off screen, and the card seemed to pop into place.
+          // Rises from just below the screen's bottom edge, overshoots a little and settles. The rise eases out gently,
+          // not front-loaded: almost all of the trip is on screen, so it has to take visible time. A spring curve covered
+          // most of it in the first frames and the card seemed to pop into place.
           const below = h + parseFloat(getComputedStyle(host).bottom) + 16;
           if (still) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms("--dur") });
           else animateOnce(el, "enter", [
-            { transform: `translateY(${below}px)`, easing: "cubic-bezier(0.16, 0.84, 0.3, 1)" },
-            { transform: "translateY(-6px)", offset: 0.64, easing: "cubic-bezier(0.45, 0, 0.55, 1)" },
+            { transform: `translateY(${below}px)`, easing: "cubic-bezier(0.25, 0.6, 0.35, 1)" },
+            { transform: "translateY(-6px)", offset: 0.66, easing: "cubic-bezier(0.45, 0, 0.55, 1)" },
             { transform: "none" },
-          ], { duration: ms("--dur-slow") * 1.7 });
+          ], { duration: ms("--dur-slow") * 1.9 });
         }
       }
       drain(el, it);
