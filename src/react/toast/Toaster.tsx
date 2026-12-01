@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type FocusEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore, type ComponentProps, type FocusEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "../internal/cx.js";
 import { returnFocus } from "../internal/focus.js";
@@ -86,6 +86,13 @@ export function Toaster({ label = "알림", closeLabel = "닫기", hotkey = "Alt
   const drains = useRef(new WeakMap<HTMLElement, Animation>());
   const slot = useRef(new Map<number, { n: number; y: number; dx: number }>());
   const liveCount = items.filter((it) => !it.leaving).length;
+  // Focus inside holds the clocks; remembered, since focus can leave without a blur (see the layout effect).
+  const focused = useRef(false);
+  // The heights placement last used, per card body; a body that has since changed size (see `ro`) places again.
+  const measured = useRef(new WeakMap<Element, number>());
+  const ro = useRef<ResizeObserver | null>(null);
+  const seen = useRef(new Set<Element>());
+  const [, remeasure] = useReducer((n: number) => n + 1, 0);
 
   const expand = (on: boolean) => {
     setPaused(on);
@@ -125,7 +132,11 @@ export function Toaster({ label = "알림", closeLabel = "닫기", hotkey = "Alt
     }
     if (!live.length && expanded) setExpanded(false);
     for (const id of slot.current.keys()) if (!live.some((it) => it.id === id)) slot.current.delete(id);
-    const body = (el: HTMLElement) => el.querySelector<HTMLElement>(".toast-body")!.offsetHeight;
+    const body = (el: HTMLElement) => {
+      const b = el.querySelector<HTMLElement>(".toast-body")!, h = b.offsetHeight;
+      measured.current.set(b, h);
+      return h;
+    };
     const front = live.at(-1);
     const frontH = front ? body(cards.current.get(front.id)!) : 0;
     const motion = typeof host.animate === "function";
@@ -201,7 +212,29 @@ export function Toaster({ label = "알림", closeLabel = "닫기", hotkey = "Alt
           : [{ opacity: 1, transform: "none" }, { opacity: 1, offset: 0.7 }, { opacity: 0, transform: `translateY(${below}px)` }];
       animateOnce(el, "enter", kf, { duration: still || sink ? ms("--dur") : ms("--dur") * 1.35, delay: it.leaving!.delay, easing: easing("--ease-in"), fill: "forwards" });
     }
+
+    // Heights are measured here, on a render: a message that wraps differently later (the band follows the window's
+    // width; a node in it loads) would be clipped at the card's top edge, or leave a gap. A body that changed size
+    // since it was measured places the stack again (a render: nothing replays, every animation above runs once).
+    if (typeof ResizeObserver === "function") {
+      ro.current ??= new ResizeObserver((entries) => {
+        if (entries.some(({ target }) => measured.current.has(target) && measured.current.get(target) !== (target as HTMLElement).offsetHeight)) remeasure();
+      });
+      const now = new Set<Element>(live.map((it) => cards.current.get(it.id)!.querySelector(".toast-body")!));
+      // A card that left is let go, so the observer doesn't keep it alive.
+      for (const b of seen.current) if (!now.has(b)) { seen.current.delete(b); ro.current.unobserve(b); }
+      for (const b of now) if (!seen.current.has(b)) { seen.current.add(b); ro.current.observe(b); }
+    }
+
+    // Focus can leave without a blur: its button removed (the card dismissed in code, or updated without its action) or
+    // made inert while it had focus. Engines don't all send one then, and the clocks would stay held.
+    const a = document.activeElement;
+    if (focused.current && !(a && host.contains(a) && !a.closest("[inert]")) && !host.matches(":hover")) {
+      focused.current = false;
+      expand(false);
+    }
   });
+  useEffect(() => () => { ro.current?.disconnect(); ro.current = null; seen.current = new Set(); }, []);
 
   // The hotkey focuses the newest toast's first button; focus inside pauses every clock (onFocus below).
   useEffect(() => {
@@ -337,12 +370,16 @@ export function Toaster({ label = "알림", closeLabel = "닫기", hotkey = "Alt
       onFocus={(e: FocusEvent<HTMLElement>) => {
         const from = e.relatedTarget as HTMLElement | null;
         if (!e.currentTarget.contains(from)) origin.current = from;
+        focused.current = true;
         expand(true);
         onFocus?.(e);
       }}
       onBlur={(e) => {
         const host = e.currentTarget;
-        if (!host.contains(e.relatedTarget as Node | null) && !host.matches(":hover")) expand(false);
+        if (!host.contains(e.relatedTarget as Node | null)) {
+          focused.current = false;
+          if (!host.matches(":hover")) expand(false);
+        }
         onBlur?.(e);
       }}
       aria-keyshortcuts={hotkey ? hotkey.replace(/\bctrl\b/i, "Control") : undefined}

@@ -389,6 +389,68 @@ describe("Toaster", () => {
     expect(live()).toEqual([]);
   });
 
+  it("focus lost with its card (dismissed or updated in code, no blur) lets go of the pause", () => {
+    render(<Toaster />);
+    const action = { label: "실행 취소", onClick: () => {} };
+    let h!: ReturnType<typeof toast>;
+    act(() => {
+      toast("저장했습니다.");
+      h = toast("파일을 옮겼습니다.", { action });
+    });
+    const focusAction = () => fireEvent.keyDown(document, { key: "t", code: "KeyT", altKey: true });
+    focusAction();
+    expect(screen.getByRole("button", { name: "실행 취소", hidden: true })).toHaveFocus();
+    expect(isPaused()).toBe(true);
+    // The update drops the action: the focused button goes away and focus with it.
+    act(() => h.update("파일을 옮겼습니다.", { action: undefined }));
+    expect(document.activeElement).toBe(document.body);
+    expect(isPaused()).toBe(false);
+    // Dismissed in code while its button has focus: once the card is gone, the other toast's clock runs again.
+    act(() => h.update("파일을 옮겼습니다.", { action }));
+    focusAction();
+    expect(isPaused()).toBe(true);
+    act(() => h.dismiss());
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(live()).toEqual(["저장했습니다."]);
+    expect(isPaused()).toBe(false);
+    act(() => void vi.advanceTimersByTime(5000));
+    expect(live()).toEqual([]);
+  });
+
+  it("re-measures a card when its message wraps differently (the window got narrower)", () => {
+    const observed = new Set<Element>();
+    let notify = () => {};
+    class RO {
+      constructor(cb: ResizeObserverCallback) { notify = () => cb([...observed].map((target) => ({ target }) as ResizeObserverEntry), this as unknown as ResizeObserver); }
+      observe(el: Element) { observed.add(el); }
+      unobserve(el: Element) { observed.delete(el); }
+      disconnect() { observed.clear(); }
+    }
+    vi.stubGlobal("ResizeObserver", RO);
+    let lines = 1;
+    const spy = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("toast-body") ? 24 * lines + 24 : 0;
+    });
+    try {
+      render(<Toaster />);
+      act(() => void toast("파일 3개를 휴지통으로 옮겼습니다. 30일 뒤에 영구히 지워집니다."));
+      const card = document.querySelector<HTMLElement>(".toast")!, host = document.querySelector<HTMLElement>(".toaster")!;
+      expect(observed.has(card.querySelector(".toast-body")!)).toBe(true);
+      expect(card.style.height).toBe("48px");
+      // Narrower: the message takes two lines; the card and the host grow with it instead of clipping its first line.
+      lines = 2;
+      act(() => notify());
+      expect(card.style.height).toBe("72px");
+      expect(host.style.height).toBe("72px");
+      act(() => toast.dismiss());
+      act(() => void vi.advanceTimersByTime(1000));
+      expect(observed.size).toBe(0);
+    } finally {
+      spy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("a hidden tab holds every clock; coming back resumes from where each was", () => {
     let state: DocumentVisibilityState = "visible";
     const spy = vi.spyOn(document, "visibilityState", "get").mockImplementation(() => state);
