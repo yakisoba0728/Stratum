@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
-import { STAGGER_RATIO, duration, reducedMotion } from "../internal/motion.js";
+import { duration, reducedMotion, staggerDelay } from "../internal/motion.js";
 import { useFormReset } from "../internal/reset.js";
 import { ChoiceRow, hasContent, pop, useControllable, useGroupText, useShake, type ChoiceProps } from "./Choice.js";
 import { useMergedRefs } from "../internal/refs.js";
@@ -16,7 +16,9 @@ export interface CheckboxProps extends ChoiceProps {
 interface Item { value: string; disabled: boolean }
 interface GroupContext {
   name?: string;
-  shown: string[];
+  value: string[];
+  /** While a select-all cascade runs: how long each turning child's box waits before it follows (ms). */
+  delays: Map<string, number> | null;
   toggle: (value: string, on: boolean) => void;
   register: (value: string, disabled: boolean) => void;
   unregister: (value: string) => void;
@@ -32,7 +34,9 @@ export function Checkbox({ indeterminate = false, onCheckedChange, onChange, ref
   const box = useRef<HTMLSpanElement>(null);
   const value = props.value == null ? undefined : String(props.value);
   const grouped = group && value !== undefined ? group : null;
-  const checked = grouped ? grouped.shown.includes(value!) : props.checked;
+  const checked = grouped ? grouped.value.includes(value!) : props.checked;
+  // Its input already holds the new state (form data follows the value at once); only the drawn box waits its turn.
+  const delay = grouped?.delays?.get(value!);
 
   useLayoutEffect(() => {
     if (input.current) input.current.indeterminate = indeterminate;
@@ -50,7 +54,7 @@ export function Checkbox({ indeterminate = false, onCheckedChange, onChange, ref
   const was = useRef({ checked, on: checked || indeterminate });
   useEffect(() => {
     const on = !!checked || indeterminate;
-    if (checked !== undefined && ((checked && !was.current.checked) || (on && !was.current.on))) pop(box.current);
+    if (checked !== undefined && ((checked && !was.current.checked) || (on && !was.current.on))) pop(box.current, delay);
     was.current = { checked, on };
   }, [checked, indeterminate]);
 
@@ -62,6 +66,7 @@ export function Checkbox({ indeterminate = false, onCheckedChange, onChange, ref
       ref={inputRef}
       name={props.name ?? grouped?.name}
       checked={checked}
+      style={delay ? ({ ...props.style, "--cascade": `${delay}ms` } as CSSProperties) : props.style}
       onChange={(e) => {
         if (checked === undefined && e.target.checked) pop(box.current);
         grouped?.toggle(value!, e.target.checked);
@@ -89,7 +94,8 @@ export interface CheckboxGroupProps extends Omit<ComponentProps<"fieldset">, "de
   name?: string;
   /**
    * Adds a parent checkbox above the children: checked when all are, mixed when some are, and clicking it checks or
-   * clears every enabled child (they follow one stagger step apart). `true` uses the label "모두 선택".
+   * clears every enabled child (at once, in the value and the form data; their boxes follow one stagger step apart).
+   * `true` uses the label "모두 선택".
    */
   selectAll?: boolean | ReactNode;
   /** Shows "checked / total" on the select-all row. */
@@ -104,55 +110,42 @@ export function CheckboxGroup({
   const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
   const [initial] = useState(() => valueProp ?? defaultValue);
   const [items, setItems] = useState<Item[]>([]);
-  const [shown, setShown] = useState(value);
-  const last = useRef(value);
-  const pending = useRef(false);
-  const cascading = useRef(false);
-  // How many children the running cascade has turned: each next one follows a little sooner (STAGGER_RATIO).
-  const step = useRef(0);
+  // A select-all's cascade: the children it turns (in order), when each one's box follows, and how many have so far
+  // (for the count). It only draws: `value`, the inputs' checked state and the form data change at once. It stands while
+  // the value is the one it set; any other change (a click on a child, a controlled owner's) ends it.
+  const [cascade, setCascade] = useState<{ value: string[]; order: string[]; at: number[]; passed: number } | null>(null);
+  const live = cascade && cascade.passed < cascade.order.length && sameSet(cascade.value, value) ? cascade : null;
   const text = useGroupText(label, description, error);
   const [root] = useShake<HTMLFieldSetElement>(hasContent(error));
   // A form reset puts each box back to how it was at mount (React doesn't keep `checked` in the attribute); the value
-  // follows (a controlled group asks for it through onValueChange).
+  // follows (a controlled group asks for it through onValueChange). The select-all box mounted unchecked (no child had
+  // registered yet), so the reset unchecks it even when nothing else changed: a redraw puts it back on the value.
+  const [, redraw] = useState(0);
   useFormReset(root, () => {
-    if (sameSet(value, initial)) return;
-    pending.current = false;
-    setShown(initial);
-    setValue(initial);
+    setCascade(null);
+    redraw((n) => n + 1);
+    if (!sameSet(value, initial)) setValue(initial);
   });
 
-  // The children show `shown`. After select-all they catch up with `value` one at a time, each step a little shorter
-  // than the last (a long list speeds up instead of crawling; each step renders before the next is scheduled), while the parent already shows where they are going. The data (`value`,
-  // onValueChange) changes at once; any other change of `value` stops the cascade and syncs immediately.
+  // Each child's turn in the count, at the moment its box starts to follow (the CSS waits the same delays).
   useEffect(() => {
-    if (!sameSet(value, last.current)) {
-      last.current = value;
-      cascading.current = pending.current && !reducedMotion() && duration("--stagger") > 0;
-      step.current = 0;
-      pending.current = false;
-    }
-    const next = cascading.current && items.find((i) => shown.includes(i.value) !== value.includes(i.value));
-    if (!next) {
-      cascading.current = false;
-      if (!sameSet(shown, value)) setShown(value);
-      return;
-    }
-    const wait = duration("--stagger") * STAGGER_RATIO ** step.current++;
-    const t = setTimeout(() => setShown((s) => (value.includes(next.value) ? [...s, next.value] : s.filter((x) => x !== next.value))), wait);
+    if (!live) return;
+    const next = live.passed;
+    const t = setTimeout(() => setCascade((c) => (c === live ? { ...c, passed: next + 1 } : c)), live.at[next]! - (live.at[next - 1] ?? 0));
     return () => clearTimeout(t);
-  }, [value, shown, items]);
+  }, [live]);
 
   const register = useCallback((v: string, disabled: boolean) => {
     setItems((list) => (list.some((i) => i.value === v) ? list.map((i) => (i.value === v ? { value: v, disabled } : i)) : [...list, { value: v, disabled }]));
   }, []);
   const unregister = useCallback((v: string) => setItems((list) => list.filter((i) => i.value !== v)), []);
+  const delays = useMemo(() => (live ? new Map(live.order.map((v, i) => [v, live.at[i]!])) : null), [live?.order, live?.at]);
   const ctx = useMemo<GroupContext>(
-    () => ({ name, shown, register, unregister, toggle: (v, on) => {
-      const next = on ? [...value.filter((x) => x !== v), v] : value.filter((x) => x !== v);
-      setShown(next); // in the same render as the value, so React never restores the old checked state for a frame
-      setValue(next);
+    () => ({ name, value, delays, register, unregister, toggle: (v, on) => {
+      setCascade(null);
+      setValue(on ? [...value.filter((x) => x !== v), v] : value.filter((x) => x !== v));
     } }),
-    [name, shown, register, unregister, value, setValue],
+    [name, value, delays, register, unregister, setValue],
   );
 
   const total = items.filter((i) => value.includes(i.value)).length;
@@ -160,10 +153,17 @@ export function CheckboxGroup({
   const enabled = items.filter((i) => !i.disabled).map((i) => i.value);
   const toggleAll = () => {
     const allEnabledOn = enabled.every((v) => value.includes(v));
-    pending.current = true;
-    setValue(allEnabledOn ? value.filter((v) => !enabled.includes(v)) : [...value.filter((v) => !enabled.includes(v)), ...enabled]);
+    const next = allEnabledOn ? value.filter((v) => !enabled.includes(v)) : [...value.filter((v) => !enabled.includes(v)), ...enabled];
+    // The boxes follow one after another, each step a little shorter than the last (a long list speeds up instead of
+    // crawling), while the parent already shows where they are going.
+    const order = enabled.filter((v) => value.includes(v) !== next.includes(v));
+    const step = duration("--stagger");
+    setCascade(!reducedMotion() && step > 0 && order.length ? { value: next, order, at: order.map((_, i) => staggerDelay(i + 1, step)), passed: 0 } : null);
+    setValue(next);
   };
-  const shownCount = items.filter((i) => shown.includes(i.value)).length;
+  // The count follows the boxes: a turning child counts once its box has.
+  const lags = (v: string) => !!live && live.order.indexOf(v) >= live.passed;
+  const shownCount = items.filter((i) => value.includes(i.value) !== lags(i.value)).length;
 
   return (
     <fieldset

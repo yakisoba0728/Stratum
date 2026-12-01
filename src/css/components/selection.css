@@ -21,22 +21,23 @@
 .check-box, .radio-ring, .switch-track { outline: 2px solid transparent; outline-offset: 0; }
 .choice-input:focus-visible + :is(.check-box, .radio-ring, .switch-track) { outline-color: var(--color-accent); outline-offset: 2px; }
 
-/* Checkbox */
+/* Checkbox. A select-all cascade checks every input at once and gives each turning row a --cascade delay: its box
+   (fill, edge, tick) follows that much later, so they turn one after another while the form data is already whole. */
 .check-box {
   position: relative; flex: none; width: var(--check); height: var(--check); margin-top: 2px;
   border: 1.5px solid var(--color-border-control); border-radius: var(--radius-xs); background: var(--color-surface);
-  transition: background var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring),
+  transition: background var(--dur) var(--ease-out) var(--cascade, 0s), border-color var(--dur) var(--ease-out) var(--cascade, 0s), scale var(--dur-slow) var(--ease-spring),
     opacity var(--dur) var(--ease-out), outline-offset var(--dur) var(--ease-out), outline-color var(--dur-fast) var(--ease-out);
 }
 .check-box > svg { position: absolute; inset: -1.5px; width: var(--check); height: var(--check); fill: none; stroke: var(--color-accent-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
-.check-tick { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--dur-fast) var(--ease-in), opacity var(--dur-fast) var(--ease-in); }
+.check-tick { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--dur-fast) var(--ease-in) var(--cascade, 0s), opacity var(--dur-fast) var(--ease-in) var(--cascade, 0s); }
 .check-bar { transform-box: fill-box; transform-origin: center; scale: 0 1; opacity: 0; transition: scale var(--dur-fast) var(--ease-in), opacity var(--dur-fast) var(--ease-in); }
 .check:hover > .choice-input:not(:disabled, :checked, :indeterminate) + .check-box { border-color: var(--color-text-hint); }
 .check:active > .choice-input:not(:disabled) + .check-box { scale: var(--press); transition-duration: var(--dur), var(--dur), var(--dur-fast); }
 .choice-input:is(:checked, :indeterminate) + .check-box { border-color: var(--color-accent); background: var(--color-accent); }
 .check:hover > .choice-input:not(:disabled):is(:checked, :indeterminate) + .check-box { border-color: var(--color-accent-hover); background: var(--color-accent-hover); }
 /* The tick starts a beat after the fill, so it draws onto a box that is already coloured. */
-.choice-input:checked:not(:indeterminate) + .check-box .check-tick { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset var(--dur-slow) var(--ease-out) calc(var(--dur-fast) / 3), opacity var(--dur-fast) var(--ease-out); }
+.choice-input:checked:not(:indeterminate) + .check-box .check-tick { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset var(--dur-slow) var(--ease-out) calc(var(--dur-fast) / 3 + var(--cascade, 0s)), opacity var(--dur-fast) var(--ease-out) var(--cascade, 0s); }
 .choice-input:indeterminate + .check-box .check-bar { scale: 1 1; opacity: 1; transition: scale var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
 .choice-input[aria-invalid="true"]:not(:checked) + :is(.check-box, .radio-ring) { border-color: var(--color-danger); background: var(--color-danger-soft); }
 

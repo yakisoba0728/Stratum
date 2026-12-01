@@ -31,9 +31,9 @@ export function useShake<T extends HTMLElement>(invalid: boolean) {
   return [ref, shake] as const;
 }
 
-/** The small pop a box or ring gives when it turns on. */
-export const pop = (el: Element | null) =>
-  el && animateOnce(el, "pop", [{ scale: 0.86 }, { scale: 1 }], { duration: duration("--dur-slow"), easing: easing("--ease-spring") });
+/** The small pop a box or ring gives when it turns on; `delay` (ms) for a box that follows a cascade. */
+export const pop = (el: Element | null, delay = 0) =>
+  el && animateOnce(el, "pop", [{ scale: 0.86 }, { scale: 1 }], { duration: duration("--dur-slow"), easing: easing("--ease-spring"), delay });
 
 // Kept here under their old names: form imports them from this module.
 export { useControllable } from "../internal/controllable.js";

@@ -79,6 +79,8 @@ test("select all derives its tri-state and cascades the children", async ({ page
     mo.observe(row, { childList: true, subtree: true, characterData: true });
   }));
   await all.click();
+  // The inputs (the form data) are all checked at once; only the drawn boxes and the count follow one by one.
+  expect(await page.locator('input[name="team"]:checked').count()).toBe(4);
   // The parent shows where the children are going at once; they follow one by one.
   await expect(all).toBeChecked();
   expect(await isMixed()).toBe(false);

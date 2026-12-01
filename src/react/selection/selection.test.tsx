@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Checkbox, CheckboxGroup, Radio, RadioGroup, Switch } from ".";
 
 beforeAll(() => {
@@ -271,5 +271,125 @@ describe("Switch", () => {
     render(<Switch label="방해 금지" disabled onCheckedChange={onCheckedChange} />);
     await userEvent.click(screen.getByRole("switch"));
     expect(onCheckedChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("CheckboxGroup select-all and the form", () => {
+  const reset = async (form: HTMLFormElement) => {
+    act(() => form.reset());
+    await act(() => new Promise((r) => setTimeout(r)));
+  };
+
+  it("a reset that changes nothing leaves the select-all box checked (it mounted before the children registered)", async () => {
+    render(
+      <form data-testid="f">
+        <CheckboxGroup label="파일" name="f" selectAll defaultValue={["a", "b"]}>
+          <Checkbox value="a" label="A" />
+          <Checkbox value="b" label="B" />
+        </CheckboxGroup>
+      </form>,
+    );
+    const all = screen.getByRole("checkbox", { name: "모두 선택" }) as HTMLInputElement;
+    expect(all.checked).toBe(true);
+    await reset(screen.getByTestId("f") as HTMLFormElement);
+    expect(screen.getByRole("checkbox", { name: "A" })).toBeChecked();
+    expect(all.checked).toBe(true);
+    // So a click on it clears them, as the box shows.
+    await userEvent.click(all);
+    expect(screen.getByRole("checkbox", { name: "A" })).not.toBeChecked();
+  });
+
+  it("the inputs (and the form data) follow select-all at once; only the boxes cascade", async () => {
+    document.documentElement.style.setProperty("--stagger", "32ms");
+    try {
+      const seen: string[][] = [];
+      // An auto-submitting filter form reads the form data once the value changed (an effect after the commit).
+      function Probe({ v }: { v: string[] }) {
+        useEffect(() => {
+          if (v.length) seen.push(new FormData(document.querySelector("form")!).getAll("f") as string[]);
+        }, [v]);
+        return null;
+      }
+      function Demo() {
+        const [v, setV] = useState<string[]>([]);
+        return (
+          <form>
+            <CheckboxGroup label="파일" name="f" selectAll value={v} onValueChange={setV}>
+              {["a", "b", "c", "d", "e"].map((x) => <Checkbox key={x} value={x} label={x} />)}
+            </CheckboxGroup>
+            <Probe v={v} />
+          </form>
+        );
+      }
+      const { container } = render(<Demo />);
+      act(() => screen.getByRole("checkbox", { name: "모두 선택" }).click());
+      expect(seen[0]).toEqual(["a", "b", "c", "d", "e"]);
+      // Each row's box waits a little less than the one before it.
+      const delays = [...container.querySelectorAll<HTMLElement>(".choice-items .check")].map((r) => parseFloat(r.style.getPropertyValue("--cascade")));
+      expect(delays[0]).toBe(32);
+      expect(delays.every((d, i) => i === 0 || d > delays[i - 1]!)).toBe(true);
+      expect(delays[4]! - delays[3]!).toBeLessThan(delays[1]! - delays[0]!);
+      // The count follows the boxes, and the delays go once they have all turned.
+      expect(container.querySelector(".check-count")).toHaveTextContent("0 / 5");
+      await waitFor(() => expect(container.querySelector(".check-count")).toHaveTextContent("5 / 5"));
+      expect(container.querySelector<HTMLElement>(".choice-items .check")!.style.getPropertyValue("--cascade")).toBe("");
+    } finally {
+      document.documentElement.style.removeProperty("--stagger");
+    }
+  });
+
+  it("a click on a child during the cascade ends it at once", async () => {
+    document.documentElement.style.setProperty("--stagger", "32ms");
+    try {
+      const { container } = render(
+        <CheckboxGroup label="파일" selectAll>
+          {["a", "b", "c"].map((x) => <Checkbox key={x} value={x} label={x} />)}
+        </CheckboxGroup>,
+      );
+      act(() => screen.getByRole("checkbox", { name: "모두 선택" }).click());
+      act(() => screen.getByRole("checkbox", { name: "c" }).click());
+      expect(screen.getByRole("checkbox", { name: "c" })).not.toBeChecked();
+      expect(container.querySelector(".check-count")).toHaveTextContent("2 / 3");
+      expect([...container.querySelectorAll<HTMLElement>(".choice-items .check")].map((r) => r.style.getPropertyValue("--cascade"))).toEqual(["", "", ""]);
+    } finally {
+      document.documentElement.style.removeProperty("--stagger");
+    }
+  });
+});
+
+describe("RadioGroup form data", () => {
+  // jsdom doesn't fire `formdata` when a FormData is built, as browsers do; the test sends it the way they would.
+  const entries = (form: HTMLFormElement) => {
+    const formData = new FormData(form);
+    form.dispatchEvent(Object.assign(new Event("formdata"), { formData }));
+    return [...formData.entries()];
+  };
+
+  it("without a name, the generated one groups the radios but is left out of the form data", async () => {
+    render(
+      <form data-testid="f">
+        <RadioGroup label="배송">
+          <Radio value="post" label="택배" />
+          <Radio value="pickup" label="방문 수령" />
+        </RadioGroup>
+      </form>,
+    );
+    const [post, pickup] = screen.getAllByRole("radio") as HTMLInputElement[];
+    expect(post!.name).not.toBe("");
+    expect(post!.name).toBe(pickup!.name);
+    await userEvent.click(post!);
+    expect(entries(screen.getByTestId("f") as HTMLFormElement)).toEqual([]);
+  });
+
+  it("a given name is submitted", async () => {
+    render(
+      <form data-testid="f">
+        <RadioGroup label="배송" name="ship">
+          <Radio value="post" label="택배" />
+        </RadioGroup>
+      </form>,
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "택배" }));
+    expect(entries(screen.getByTestId("f") as HTMLFormElement)).toEqual([["ship", "post"]]);
   });
 });

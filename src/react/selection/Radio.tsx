@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useState, type ComponentProps, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { useFormReset } from "../internal/reset.js";
 import { ChoiceRow, hasContent, useControllable, useGroupText, useShake, type ChoiceProps } from "./Choice.js";
@@ -10,7 +10,7 @@ export interface RadioGroupProps extends Omit<ComponentProps<"fieldset">, "defau
   label?: ReactNode;
   description?: ReactNode;
   error?: ReactNode;
-  /** Shared by the radios; generated when omitted. */
+  /** Shared by the radios and submitted with the form. Omitted, a generated one groups them and is left out of the form data. */
   name?: string;
   value?: string;
   defaultValue?: string;
@@ -37,6 +37,14 @@ export function RadioGroup({
     if ((value ?? "") === (initial ?? "")) return;
     setValue(initial ?? "");
     redraw((n) => n + 1);
+  });
+  // The generated name only makes the radios one native group (arrow keys, one checked); the form data doesn't get it.
+  useEffect(() => {
+    const form = name ? null : root.current?.form;
+    if (!form) return;
+    const drop = (e: Event) => (e as FormDataEvent).formData.delete(auto);
+    form.addEventListener("formdata", drop);
+    return () => form.removeEventListener("formdata", drop);
   });
   return (
     <fieldset
