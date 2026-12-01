@@ -8,6 +8,7 @@ import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { useIsMac } from "../internal/platform.js";
 import { useMergedRefs } from "../internal/refs.js";
+import { isKey } from "../internal/keys.js";
 import { Tooltip } from "../tooltip/index.js";
 import { useChange, useShell } from "./AppShell.js";
 import { hoverOff, hoverOn, place, sync } from "./motion.js";
@@ -132,9 +133,8 @@ function NavSearch({
   useEffect(() => {
     if (!keyOn) return;
     const onKey = (e: KeyboardEvent) => {
-      // K by the letter it types; by the physical key only when that isn't a Latin letter (a Hangul layout reports "ㅏ"),
-      // as CommandPalette reads it. Already handled (a palette that registered first) is left alone.
-      const k = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === "k" : e.code === "KeyK";
+      // Already handled (a palette that registered first) is left alone.
+      const k = isKey(e, "k");
       if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || !k) return;
       e.preventDefault();
       reveal.current();

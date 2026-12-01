@@ -7,6 +7,7 @@ import { cx } from "../internal/cx.js";
 import { isRtl } from "../internal/direction.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
 import { useIsMac } from "../internal/platform.js";
+import { isKey } from "../internal/keys.js";
 import type { Trigger } from "../popover/place.js";
 
 export interface CommandItem {
@@ -208,9 +209,7 @@ export function CommandPalette({
   useEffect(() => {
     if (!shortcut) return;
     const key = (e: globalThis.KeyboardEvent) => {
-      // K by the letter it types; by the physical key only when that isn't a Latin letter (a Hangul layout reports "ㅏ"),
-      // so Colemak's Ctrl+E (on the K key) stays Ctrl+E.
-      const k = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === "k" : e.code === "KeyK";
+      const k = isKey(e, "k"); // a Hangul layout reports "ㅏ"
       if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || !k) return;
       e.preventDefault();
       latest.current.setOpen(!latest.current.open);

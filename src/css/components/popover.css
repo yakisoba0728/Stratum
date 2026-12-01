@@ -40,7 +40,7 @@
 /* Rows follow the panel in, a half step apart at first and closer as they go. Transitions from @starting-style (also for rows revealed later). */
 .popover:popover-open :is(.popover-head, .popover-body > *, .popover-foot) {
   transition: opacity var(--dur) var(--ease-out) calc(var(--stagger) / 2 * min(var(--i, 0), 6)), background var(--dur), color var(--dur);
-  /* Speeding up instead of capped, as in menu.css (the line above is the fallback without pow()). */
+  /* Speeding up instead of capped, as in menu.css (the line above only documents the old pace; see there). */
   transition: opacity var(--dur) var(--ease-out) calc(var(--stagger) / 2 * (1 - pow(0.84, var(--i, 0))) / 0.16), background var(--dur), color var(--dur);
 }
 @starting-style { .popover:popover-open:not([data-turn]) :is(.popover-head, .popover-body > *, .popover-foot) { opacity: 0; } }

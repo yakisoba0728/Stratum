@@ -41,8 +41,9 @@
    reopened while it is still fading out keeps its rows visible instead of blanking them and fading them in again. */
 .menu:popover-open :is(.menu-item, .menu-label, .menu-sep) {
   transition: opacity var(--dur) var(--ease-out) calc(var(--stagger) / 2 * min(var(--i, 0), 6)), background var(--dur), color var(--dur);
-  /* Where pow() works: each gap 0.84 of the one before, so a long menu speeds up toward ~6 half steps instead of a
-     steady pace cut off at the sixth row (after which every row came in at once). The line above is the fallback. */
+  /* Each gap 0.84 of the one before, so a long menu speeds up toward ~6 half steps instead of a steady pace cut off at
+     the sixth row (after which every row came in at once). pow() is in every supported browser; the line above is no
+     fallback (a declaration with var() is valid at parse time, so this one always wins) and only documents the pace. */
   transition: opacity var(--dur) var(--ease-out) calc(var(--stagger) / 2 * (1 - pow(0.84, var(--i, 0))) / 0.16), background var(--dur), color var(--dur);
 }
 @starting-style { .menu:popover-open:not([data-turn]) :is(.menu-item, .menu-label, .menu-sep) { opacity: 0; } }
