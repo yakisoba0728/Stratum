@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
-import { duration, reducedMotion } from "../internal/motion.js";
+import { STAGGER_RATIO, duration, reducedMotion } from "../internal/motion.js";
 import { useFormReset } from "../internal/reset.js";
 import { ChoiceRow, hasContent, pop, useControllable, useGroupText, useShake, type ChoiceProps } from "./Choice.js";
 import { useMergedRefs } from "../internal/refs.js";
@@ -108,6 +108,8 @@ export function CheckboxGroup({
   const last = useRef(value);
   const pending = useRef(false);
   const cascading = useRef(false);
+  // How many children the running cascade has turned: each next one follows a little sooner (STAGGER_RATIO).
+  const step = useRef(0);
   const text = useGroupText(label, description, error);
   const [root] = useShake<HTMLFieldSetElement>(hasContent(error));
   // A form reset puts each box back to how it was at mount (React doesn't keep `checked` in the attribute); the value
@@ -119,13 +121,14 @@ export function CheckboxGroup({
     setValue(initial);
   });
 
-  // The children show `shown`. After select-all they catch up with `value` one stagger step at a time (each step
-  // renders before the next is scheduled), while the parent already shows where they are going. The data (`value`,
+  // The children show `shown`. After select-all they catch up with `value` one at a time, each step a little shorter
+  // than the last (a long list speeds up instead of crawling; each step renders before the next is scheduled), while the parent already shows where they are going. The data (`value`,
   // onValueChange) changes at once; any other change of `value` stops the cascade and syncs immediately.
   useEffect(() => {
     if (!sameSet(value, last.current)) {
       last.current = value;
       cascading.current = pending.current && !reducedMotion() && duration("--stagger") > 0;
+      step.current = 0;
       pending.current = false;
     }
     const next = cascading.current && items.find((i) => shown.includes(i.value) !== value.includes(i.value));
@@ -134,7 +137,8 @@ export function CheckboxGroup({
       if (!sameSet(shown, value)) setShown(value);
       return;
     }
-    const t = setTimeout(() => setShown((s) => (value.includes(next.value) ? [...s, next.value] : s.filter((x) => x !== next.value))), duration("--stagger"));
+    const wait = duration("--stagger") * STAGGER_RATIO ** step.current++;
+    const t = setTimeout(() => setShown((s) => (value.includes(next.value) ? [...s, next.value] : s.filter((x) => x !== next.value))), wait);
     return () => clearTimeout(t);
   }, [value, shown, items]);
 

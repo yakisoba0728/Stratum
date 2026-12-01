@@ -298,13 +298,17 @@ a.eyebrow-pill:hover { background: color-mix(in srgb, var(--color-accent-soft), 
 /* .reveal: an element that rises and fades in once it scrolls into view. Visible by default: only an element a script
    has marked data-reveal="hidden" (useReveal / <Reveal> do, for what starts below the fold) is hidden, and
    data-reveal="shown" plays the entrance. .reveal-group does the same for each direct child in turn, staggered by
-   --reveal-stagger (the first 12 children; set --reveal-i on an element to place it in the sequence yourself).
+   --reveal-stagger at first and closer as they go (the first 24 children; set --reveal-i on an element to place it in
+   the sequence yourself).
    An animation, not a transition, so the children's own transitions (hover and the like) are left alone. Reduced
    motion: never hidden, no travel. Printing shows everything. */
 @keyframes st-reveal-up { from { opacity: 0; translate: 0 var(--drop); } }
 .reveal[data-reveal="hidden"], .reveal-group[data-reveal="hidden"] > * { opacity: 0; translate: 0 var(--drop); }
 .reveal[data-reveal="shown"], .reveal-group[data-reveal="shown"] > * {
   animation: st-reveal-up calc(var(--dur-slow) * 2) var(--ease-out) calc(var(--reveal-i, 0) * var(--reveal-stagger)) backwards;
+  /* Where pow() works: each gap 0.9 of the one before, so a long group speeds up toward ~10 steps instead of a steady
+     pace that ends at the 12th child. The line above is the fallback. */
+  animation-delay: calc(var(--reveal-stagger) * (1 - pow(0.9, var(--reveal-i, 0))) / 0.1);
 }
 .reveal-group > :nth-child(2) { --reveal-i: 1; }
 .reveal-group > :nth-child(3) { --reveal-i: 2; }
@@ -316,7 +320,19 @@ a.eyebrow-pill:hover { background: color-mix(in srgb, var(--color-accent-soft), 
 .reveal-group > :nth-child(9) { --reveal-i: 8; }
 .reveal-group > :nth-child(10) { --reveal-i: 9; }
 .reveal-group > :nth-child(11) { --reveal-i: 10; }
-.reveal-group > :nth-child(n + 12) { --reveal-i: 11; }
+.reveal-group > :nth-child(12) { --reveal-i: 11; }
+.reveal-group > :nth-child(13) { --reveal-i: 12; }
+.reveal-group > :nth-child(14) { --reveal-i: 13; }
+.reveal-group > :nth-child(15) { --reveal-i: 14; }
+.reveal-group > :nth-child(16) { --reveal-i: 15; }
+.reveal-group > :nth-child(17) { --reveal-i: 16; }
+.reveal-group > :nth-child(18) { --reveal-i: 17; }
+.reveal-group > :nth-child(19) { --reveal-i: 18; }
+.reveal-group > :nth-child(20) { --reveal-i: 19; }
+.reveal-group > :nth-child(21) { --reveal-i: 20; }
+.reveal-group > :nth-child(22) { --reveal-i: 21; }
+.reveal-group > :nth-child(23) { --reveal-i: 22; }
+.reveal-group > :nth-child(n + 24) { --reveal-i: 23; }
 @media (prefers-reduced-motion: reduce) {
   .reveal[data-reveal="hidden"], .reveal-group[data-reveal="hidden"] > * { opacity: 1; translate: none; }
 }

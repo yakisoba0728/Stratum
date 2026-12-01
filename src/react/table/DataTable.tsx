@@ -1,6 +1,6 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
-import { reducedMotion } from "../internal/motion.js";
+import { reducedMotion, staggerDelay } from "../internal/motion.js";
 import { useDocumentLang } from "../internal/platform.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { canAnimate, focusHere, ms, OUT, play } from "./play.js";
@@ -413,7 +413,7 @@ export function DataTable<T>({
         const el = els.current.get(it.id);
         if (!el) return;
         play(el, "fade", still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateY(${rise}px)` }, { opacity: 1, transform: "none" }],
-          { duration: ms("--dur") * 1.33, delay: Math.min(i, 8) * ms("--stagger"), easing: OUT(), fill: "backwards" });
+          { duration: ms("--dur") * 1.33, delay: staggerDelay(i, ms("--stagger")), easing: OUT(), fill: "backwards" });
       });
     }
   }, [loading, list]);

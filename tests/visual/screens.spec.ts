@@ -296,10 +296,12 @@ async function freeze(page: Page, selector: string) {
     }, t);
 }
 
-const STRIPS: { name: string; route: string; selector: string; act: (page: Page) => Promise<unknown> }[] = [
+const STRIPS: { name: string; app?: "site" | "playground"; route: string; selector: string; act: (page: Page) => Promise<unknown> }[] = [
   { name: "dialog-open", route: "dialog", selector: "dialog.dialog[open]", act: (page) => page.getByTestId("open-confirm").click() },
   { name: "menu-open", route: "menu", selector: "[data-testid=row-menu-0]", act: (page) => page.getByTestId("row-0").click() },
   { name: "toast-in", route: "toast", selector: ".toaster", act: (page) => page.getByTestId("saved").click() },
+  // The same entrance in the site (the landing page's Toast cell), where it is seen first.
+  { name: "toast-site", app: "site", route: "", selector: ".toaster", act: (page) => page.getByRole("button", { name: "저장 알림" }).click() },
   { name: "drawer-in", route: "drawer", selector: "dialog.drawer[open]", act: (page) => page.getByTestId("open-end").click() },
 ];
 
@@ -309,14 +311,14 @@ for (const s of STRIPS) {
     test.use(VIEWPORTS.desktop);
     test(`motion/${s.name}`, async ({ page }) => {
       const errors = watch(page);
-      await open(page, "playground", s.route, "light");
+      await open(page, s.app ?? "playground", s.route, "light");
       await calm(page);
       await stretch(page);
       await s.act(page);
       const at = await freeze(page, s.selector);
       for (const t of STEPS) {
         await at(t);
-        await save(page, `motion/${s.name}-${t}.png`, { kind: "motion", app: "playground", route: s.route, viewport: "desktop", theme: "light", t }, errors, true, false);
+        await save(page, `motion/${s.name}-${t}.png`, { kind: "motion", app: s.app ?? "playground", route: s.route, viewport: "desktop", theme: "light", t }, errors, true, false);
       }
     });
   });

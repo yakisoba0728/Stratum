@@ -170,10 +170,16 @@ export function Toaster({ label = "알림", closeLabel = "닫기", hotkey = "Alt
         it.shown = it.rev;
         swap(el, entering, still);
         if (entering) {
-          // Rises from below the screen's bottom edge and lands on a spring.
+          // Rises from below the screen's bottom edge, overshoots a little and settles. The rise decelerates (ease-out),
+          // so the part of the trip that is on screen — the end of it — is the slow part and reads as rising; a spring
+          // curve spends most of its travel in the first frames, off screen, and the card seemed to pop into place.
           const below = h + parseFloat(getComputedStyle(host).bottom) + 16;
           if (still) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms("--dur") });
-          else animateOnce(el, "enter", [{ transform: `translateY(${below}px)` }, { transform: "none" }], { duration: ms("--dur-slow") * 1.45, easing: easing("--ease-spring") });
+          else animateOnce(el, "enter", [
+            { transform: `translateY(${below}px)`, easing: "cubic-bezier(0.16, 0.84, 0.3, 1)" },
+            { transform: "translateY(-6px)", offset: 0.64, easing: "cubic-bezier(0.45, 0, 0.55, 1)" },
+            { transform: "none" },
+          ], { duration: ms("--dur-slow") * 1.7 });
         }
       }
       drain(el, it);

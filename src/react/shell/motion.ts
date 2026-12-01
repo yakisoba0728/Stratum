@@ -1,6 +1,6 @@
 // Nav motion, ported from design/prototypes/shell.html: one current-item highlight, one hover shade, and group
 // heights that ease while the highlight travels with them.
-import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
+import { animateOnce, duration, easing, reducedMotion, staggerDelay } from "../internal/motion.js";
 
 /** No motion: reduced-motion users, and environments without WAAPI (jsdom). */
 export const still = () => typeof Element.prototype.animate !== "function" || reducedMotion();
@@ -110,6 +110,7 @@ export const hoverOff = (list: HTMLElement) => list.querySelector(":scope > .nav
 export function enter(el: HTMLElement, rows: Element[], key: string) {
   const s = k(), e = easing("--ease-out");
   animateOnce(el, key, [{ opacity: 0 }, { opacity: 1 }], { duration: 280 * s, delay: 40 * s, easing: e, fill: "backwards" });
-  rows.slice(0, 12).forEach((r, i) =>
-    animateOnce(r, key, [{ opacity: 0, translate: "0 6px" }, { opacity: 1, translate: "0 0" }], { duration: 240 * s, delay: (70 + i * 22) * s, easing: e, fill: "backwards" }));
+  // Every row, on a curve that speeds up (a long page settles within ~8 steps; no row pops in ahead of the others).
+  rows.forEach((r, i) =>
+    animateOnce(r, key, [{ opacity: 0, translate: "0 6px" }, { opacity: 1, translate: "0 0" }], { duration: 240 * s, delay: (70 + staggerDelay(i, 22)) * s, easing: e, fill: "backwards" }));
 }

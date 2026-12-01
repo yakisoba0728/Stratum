@@ -21,6 +21,17 @@ export function duration(token: "--dur-fast" | "--dur" | "--dur-slow" | (string 
 /** A duration token in ms, read raw: not zeroed under reduced motion (for fades that still take their time there). */
 export const ms = (token: string) => toMs(cssVar(token));
 
+/**
+ * The delay of the i-th item of a staggered entrance, in units of `step`: each gap is `ratio` of the one before, so the
+ * first items follow one step apart and a long list speeds up smoothly toward a ceiling of step / (1 − ratio) — never
+ * a steady pace that has to be cut off at some count (where everything after it would burst in at once).
+ * 0.88: the first gap is one step, the eighth about half, and the whole list lands within ~8.3 steps.
+ */
+export const STAGGER_RATIO = 0.88;
+export function staggerDelay(i: number, step: number, ratio = STAGGER_RATIO): number {
+  return i <= 0 ? 0 : (step * (1 - ratio ** i)) / (1 - ratio);
+}
+
 /** A curve token ("--ease-out" → its cubic-bezier). */
 export function easing(token: "--ease-out" | "--ease-in" | "--ease-emph" | "--ease-spring"): string {
   return cssVar(token) || "ease";

@@ -126,7 +126,7 @@ export { BreadcrumbItem };
 export interface PageTransitionProps extends ComponentProps<"div"> {
   /** The page's identity (route, id). Changing it plays the entrance and scrolls the AppShell back to the top. */
   page: string | number;
-  /** Which elements fill in one after another (the first 12). Default: the children of any [data-stagger]. */
+  /** Which elements fill in one after another, each a little sooner after the last. Default: the children of any [data-stagger]. */
   stagger?: string;
 }
 

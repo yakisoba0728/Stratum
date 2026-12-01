@@ -37,10 +37,13 @@
 .menu-hl-flash { animation: menu-flash calc(var(--dur) * 0.9) linear; }
 @keyframes menu-flash { 0%, 100% { background: var(--color-hover); } 45% { background: var(--color-accent-soft); } }
 
-/* Rows follow the panel in, a half step apart, capped at six. Transitions from @starting-style, not keyframes: a menu
+/* Rows follow the panel in, a half step apart at first and closer as they go. Transitions from @starting-style, not keyframes: a menu
    reopened while it is still fading out keeps its rows visible instead of blanking them and fading them in again. */
 .menu:popover-open :is(.menu-item, .menu-label, .menu-sep) {
   transition: opacity var(--dur) var(--ease-out) calc(var(--stagger) / 2 * min(var(--i, 0), 6)), background var(--dur), color var(--dur);
+  /* Where pow() works: each gap 0.84 of the one before, so a long menu speeds up toward ~6 half steps instead of a
+     steady pace cut off at the sixth row (after which every row came in at once). The line above is the fallback. */
+  transition: opacity var(--dur) var(--ease-out) calc(var(--stagger) / 2 * (1 - pow(0.84, var(--i, 0))) / 0.16), background var(--dur), color var(--dur);
 }
 @starting-style { .menu:popover-open:not([data-turn]) :is(.menu-item, .menu-label, .menu-sep) { opacity: 0; } }
 

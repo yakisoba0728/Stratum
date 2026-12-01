@@ -1,5 +1,5 @@
 import { inlineStep, isRtl } from "../internal/direction.js";
-import { duration, easing, reducedMotion } from "../internal/motion.js";
+import { duration, easing, reducedMotion, staggerDelay } from "../internal/motion.js";
 
 /** No motion: reduced-motion users, and environments without WAAPI (jsdom, where matchMedia is missing too). */
 export const still = () => typeof Element.prototype.animate !== "function" || reducedMotion();
@@ -181,7 +181,7 @@ export function swapPanels(from: HTMLElement, to: HTMLElement, dir: 1 | -1, bloc
   out.finished.then(() => from.dataset.leaving !== undefined && settle(from), () => {});
   const anims = [out, to.animate([{ opacity: 0, translate: at(x * 16) }, { opacity: 1, translate: "0 0" }], { id: ID, duration: 300 * k, delay: 60 * k, easing: OUT, fill: "backwards" })];
   [...to.children].forEach((row, i) =>
-    anims.push(row.animate([{ opacity: 0, translate: "0 6px" }, { opacity: 1, translate: "0 0" }], { id: ID, duration: 240 * k, delay: (90 + Math.min(i, 8) * 28) * k, easing: OUT, fill: "backwards" })),
+    anims.push(row.animate([{ opacity: 0, translate: "0 6px" }, { opacity: 1, translate: "0 0" }], { id: ID, duration: 240 * k, delay: (90 + staggerDelay(i, 28)) * k, easing: OUT, fill: "backwards" })),
   );
   if (Math.abs(h1 - h0) > 1) {
     const h = frame.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { id: ID, duration: 300 * k, easing: OUT });
