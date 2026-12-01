@@ -1,11 +1,13 @@
 import { Button, IconButton, Kbd, Menu, reducedMotion } from "@yakihyuk0728/stratum-ui";
 import { I } from "./icons";
 import { setTheme, useTheme, type Theme } from "./router";
+import { version } from "../../package.json";
 
 // Parts of the site's frame shared by the landing page (TopNav) and the docs (AppShell): the theme menu and the search
 // button that opens the command palette.
 
-export const VERSION = "0.3.0";
+/** The package's own version, so the site never lags a release. */
+export const VERSION: string = version;
 export const REPO = "https://github.com/yakisoba0728/Stratum";
 export const NPM = "https://www.npmjs.com/package/@yakihyuk0728/stratum-ui";
 export const INSTALL = "npm i @yakihyuk0728/stratum-ui";

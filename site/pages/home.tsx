@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import * as Stratum from "@yakihyuk0728/stratum-ui";
 import {
-  AnimatedNumber, Button, CodeBlock, Combobox, ContextMenu, CopyButton, DatePicker, Field, Footer, Menu, Meter, Reveal, SegmentedControl, Stat,
-  Stepper, Tabs, Testimonial, ToggleGroup, TopNav, toast, type ComboboxOption, type StepperStep,
+  AnimatedNumber, Button, CodeBlock, Combobox, ContextMenu, CopyButton, DatePicker, Field, Footer, Kbd, Menu, Meter, Reveal, SegmentedControl,
+  Stat, Stepper, Tabs, ToggleGroup, TopNav, toast, type ComboboxOption, type StepperStep,
 } from "@yakihyuk0728/stratum-ui";
 import { INSTALL, NPM, REPO, SearchButton, START, ThemeMenu, VERSION, goToSection, section, sectionInHash } from "../lib/chrome";
 import { I } from "../lib/icons";
@@ -35,7 +35,6 @@ const H = {
   bold: svg(<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8" />),
   italic: svg(<><path d="M19 4h-9" /><path d="M14 20H5" /><path d="M15 4 9 20" /></>),
   underline: svg(<><path d="M6 4v6a6 6 0 0 0 12 0V4" /><path d="M4 20h16" /></>),
-  quote: svg(<><path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" /><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" /></>),
   eye: svg(<><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></>),
 };
 
@@ -150,16 +149,45 @@ function Showcase() {
           <MiniApp />
         </div>
       </div>
+      <Satellites />
+    </div>
+  );
+}
+
+/** Small cards floating over the window's edges on wide screens: a saved toast, an accessibility meter, the search
+ * shortcut. Built from the same components, but only decoration (hidden from assistive tech and out of the tab order). */
+function Satellites() {
+  return (
+    <div className="site-home-satellites" aria-hidden inert>
+      <div className="site-home-sat site-home-sat-toast">
+        <span className="site-home-sat-check">{I.check}</span>
+        <span className="grid gap-0.5">
+          <span className="font-medium">변경 사항을 저장했습니다</span>
+          <span className="text-xs text-text-hint">방금 · 웹사이트 개편</span>
+        </span>
+      </div>
+      <div className="site-home-sat site-home-sat-meter">
+        <Meter variant="circle" value={100} aria-label="접근성 검사" low={50} high={90} optimum={100} />
+        <span className="grid gap-0.5">
+          <span className="font-medium">접근성 검사</span>
+          <span className="text-xs text-text-hint">axe 위반 0건 · 3개 엔진</span>
+        </span>
+      </div>
+      <div className="site-home-sat site-home-sat-search">
+        {I.search}
+        <span>컴포넌트 검색</span>
+        <Kbd keys="mod+K" />
+      </div>
     </div>
   );
 }
 
 function Hero() {
   return (
-    <section className="hero container bg-grid bg-glow site-home-hero" aria-labelledby="home-title">
+    <section className="hero container bg-grid site-home-hero" aria-labelledby="home-title">
       <div className="hero-content">
         <a className="eyebrow eyebrow-pill site-home-news" href={CHANGELOG} target="_blank" rel="noreferrer">
-          {I.sparkles}<span>v{VERSION} · 랜딩 블록과 새 컴포넌트</span>{H.arrow}
+          {I.sparkles}<span>v{VERSION} · 새 컴포넌트 18종과 RTL</span>{H.arrow}
         </a>
         <h1 id="home-title" className="hero-title text-balance">
           CSS 파일 하나로 완성하는 <span className="site-home-ink">React 컴포넌트</span>
@@ -186,7 +214,27 @@ function Hero() {
 
 /* ---------- Figures and the component strip ---------- */
 
-const CLOUD = ["button", "dialog", "menu", "combobox", "datatable", "commandpalette", "datepicker", "toast", "tabs", "splitview"];
+/** Every page, in two rows drifting opposite ways. The first copy of each row is the real list; the second only closes
+ * the loop (hidden, inert). Hover or focus stops it; reduced motion shows one still, wrapping list instead. */
+function Marquee() {
+  const half = Math.ceil(PAGES.length / 2);
+  const rows = [PAGES.slice(0, half), PAGES.slice(half)];
+  const list = (pages: typeof PAGES, copy: boolean) => (
+    <ul className="site-home-marquee-track" aria-hidden={copy || undefined} inert={copy || undefined}>
+      {pages.map((p) => <li key={p.id}><a href={href(p.id)} title={p.summary}>{p.title}</a></li>)}
+    </ul>
+  );
+  return (
+    <nav className="site-home-marquee" aria-label="컴포넌트 문서">
+      {rows.map((pages, i) => (
+        <div key={i} className="site-home-marquee-row" data-reverse={i === 1 || undefined}>
+          {list(pages, false)}
+          {list(pages, true)}
+        </div>
+      ))}
+    </nav>
+  );
+}
 
 function Figures() {
   const [ref, seen] = useSeen<HTMLDivElement>();
@@ -207,12 +255,7 @@ function Figures() {
           </Stat>
         ))}
       </div>
-      <ul className="logo-cloud site-home-cloud" aria-label="컴포넌트 일부">
-        {CLOUD.map((id) => {
-          const p = PAGES.find((x) => x.id === id);
-          return p ? <li key={id}><a href={href(id)}>{p.title}</a></li> : null;
-        })}
-      </ul>
+      <Marquee />
     </section>
   );
 }
@@ -228,15 +271,24 @@ const FEATURES = [
   { icon: H.palette, title: "색 하나로 테마", text: "light-dark()와 color-mix() 토큰이라 --color-accent 하나만 바꾸면 hover·포커스 고리·배경이 따라옵니다. 다크 모드는 OS를 따릅니다." },
 ];
 
+/** Moves the light under the pointer on the feature card it is over (--mx, --my in the card's own box). */
+function spotlight(e: PointerEvent<HTMLElement>) {
+  const card = (e.target as Element).closest<HTMLElement>(".feature-card");
+  if (!card || e.pointerType === "touch") return;
+  const r = card.getBoundingClientRect();
+  card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+  card.style.setProperty("--my", `${e.clientY - r.top}px`);
+}
+
 function Features() {
   return (
-    <section className="section container" aria-labelledby="home-why">
+    <section className="section container site-home-features" aria-labelledby="home-why">
       <header className="section-header">
         <p className="eyebrow">왜 Stratum인가</p>
         <h2 id="home-why" className="section-title">겉모습보다 먼저, 쓰는 사람을 생각했습니다</h2>
         <p className="section-description">보기 좋은 컴포넌트는 많습니다. Stratum은 키보드로, 화면 읽기 프로그램으로, 한국어로 쓸 때도 똑같이 잘 동작하도록 만들었습니다.</p>
       </header>
-      <Reveal stagger as="ul" className="feature-grid feature-grid-3">
+      <Reveal stagger as="ul" className="feature-grid feature-grid-3" onPointerMove={spotlight}>
         {FEATURES.map((f) => (
           <li key={f.title} className="feature feature-card">
             <span className="icon-tile">{f.icon}</span>
@@ -591,9 +643,9 @@ function Start() {
 /* ---------- Principles ---------- */
 
 const PRINCIPLES = [
-  { quote: "키보드로 할 수 없는 일은 마우스로도 하지 않습니다. 모든 동작에 역할과 이름, 키가 있습니다.", author: "접근성 먼저", role: "원칙 1" },
-  { quote: "모션은 무엇이 어디로 갔는지 알려 줄 때만 씁니다. 줄이기를 켜면 이동 없이 바로 바뀝니다.", author: "뜻이 있는 모션", role: "원칙 2" },
-  { quote: "네이티브가 할 수 있으면 네이티브로. <dialog>, popover, <input>이 먼저이고 스크립트는 그다음입니다.", author: "플랫폼 위에", role: "원칙 3" },
+  { title: "접근성 먼저", text: "키보드로 할 수 없는 일은 마우스로도 하지 않습니다. 모든 동작에 역할과 이름, 키가 있습니다." },
+  { title: "뜻이 있는 모션", text: "모션은 무엇이 어디로 갔는지 알려 줄 때만 씁니다. 줄이기를 켜면 이동 없이 바로 바뀝니다." },
+  { title: "플랫폼 위에", text: "네이티브가 할 수 있으면 네이티브로. <dialog>, popover, <input>이 먼저이고 스크립트는 그다음입니다." },
 ];
 
 function Principles() {
@@ -603,9 +655,13 @@ function Principles() {
         <p className="eyebrow">만드는 원칙</p>
         <h2 id="home-principles" className="section-title">작은 약속 세 가지</h2>
       </header>
-      <Reveal stagger className="site-home-principles">
-        {PRINCIPLES.map((p) => (
-          <Testimonial key={p.role} quote={p.quote} author={p.author} role={p.role} avatar={<span className="icon-tile icon-tile-sm">{H.quote}</span>} />
+      <Reveal stagger as="ol" className="site-home-principles">
+        {PRINCIPLES.map((p, i) => (
+          <li key={p.title} className="site-home-principle">
+            <span className="site-home-principle-num" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
+            <h3 className="site-home-principle-title">{p.title}</h3>
+            <p className="site-home-principle-text">{p.text}</p>
+          </li>
         ))}
       </Reveal>
     </section>
@@ -646,7 +702,7 @@ function Catalog() {
 function Cta() {
   return (
     <section className="section container" aria-labelledby="home-cta">
-      <Reveal className="cta-band cta-band-split bg-grid site-home-cta">
+      <Reveal className="cta-band cta-band-accent bg-grid site-home-cta">
         <div className="cta-band-content">
           <h2 id="home-cta" className="cta-band-title">오늘 만드는 화면부터 써 보세요</h2>
           <p className="cta-band-description">설치 한 번, CSS 한 줄. 코드는 Apache-2.0이고 이 사이트도 Stratum만으로 만들었습니다.</p>
