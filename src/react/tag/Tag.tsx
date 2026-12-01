@@ -124,7 +124,8 @@ export interface TagGroupProps extends Omit<ComponentProps<"div">, "defaultValue
   onValueChange?: (value: string[]) => void;
   /**
    * Makes tags removable: each gets a remove button, and Delete/Backspace removes the focused one. Called with the
-   * tag's value; remove it from your items to take it away (focus moves to the next tag).
+   * tag's value; remove it from your items to take it away, at once or later (after a server call): focus then moves to
+   * the next tag and the removal is announced.
    */
   onRemove?: (value: string) => void;
   /** Name of each remove button. */
@@ -152,6 +153,18 @@ function collect(children: ReactNode, out: Item[] = []): Item[] {
 const rowsOf = (root: HTMLElement | null) => [...(root?.querySelectorAll<HTMLElement>(':scope > [role="row"][data-value]') ?? [])];
 const enabled = (rows: HTMLElement[]) => rows.filter((r) => r.getAttribute("aria-disabled") !== "true");
 
+/** A removal asked for and not yet seen through: where everything stood, for the slide and the fade once the row goes. */
+interface Pending { text: string; rects: Map<string, DOMRect>; ghost: HTMLElement | null; left: number; top: number; focus: number | null }
+const measure = (row: HTMLElement, rows: HTMLElement[], text: string, focused: boolean): Pending => ({
+  text,
+  rects: new Map(rows.map((r) => [r.dataset.value!, r.getBoundingClientRect()])),
+  ghost: reducedMotion() ? null : (row.cloneNode(true) as HTMLElement),
+  left: row.offsetLeft,
+  top: row.offsetTop,
+  // Focus follows only when it was on (or in) the tag going away; it then lands on the tag that takes its place.
+  focus: focused ? enabled(rows).indexOf(row) : null,
+});
+
 /**
  * A set of tags you move through with the arrow keys (one Tab stop), select (Space/Enter or a click) and remove
  * (Delete/Backspace or the × button), after the React Aria TagGroup: a `grid` whose rows are the tags. ←/→ follow the
@@ -171,7 +184,7 @@ function TagGroupRoot({
   const ghosts = useRef<HTMLDivElement>(null);
   const [said, setSaid] = useState({ text: "", n: 0 });
   const [, rerender] = useState(0);
-  const pending = useRef<{ value: string; text: string; rects: Map<string, DOMRect>; ghost: HTMLElement | null; left: number; top: number; focus: number | null } | null>(null);
+  const pending = useRef(new Map<string, Pending>());
 
   const toggle = (v: string) => {
     if (selectionMode === "none") return;
@@ -181,42 +194,43 @@ function TagGroupRoot({
 
   const remove = (v: string, row: HTMLElement) => {
     if (!onRemove) return;
-    const rows = rowsOf(self.current);
-    // Focus follows only when it was on (or in) the tag going away; it then lands on the tag that takes its place.
-    const hadFocus = row.contains(document.activeElement);
-    pending.current = {
-      value: v,
-      text: items.find((i) => i.value === v)?.text ?? v,
-      rects: new Map(rows.map((r) => [r.dataset.value!, r.getBoundingClientRect()])),
-      ghost: reducedMotion() ? null : (row.cloneNode(true) as HTMLElement),
-      left: row.offsetLeft,
-      top: row.offsetTop,
-      focus: hadFocus ? enabled(rows).indexOf(row) : null,
-    };
+    pending.current.set(v, measure(row, rowsOf(self.current), items.find((i) => i.value === v)?.text ?? v, row.contains(document.activeElement)));
     rerender((n) => n + 1);
     onRemove(v);
   };
 
+  // A removal is seen through when its row goes: in the same render as onRemove, or later (a parent that waits for the
+  // server). Until then it is measured again after every render, so the slide, the fade and the focus start from where
+  // things stand when it goes; one the parent keeps is simply never seen through.
   useLayoutEffect(() => {
-    const p = pending.current;
-    if (!p) return;
-    pending.current = null;
+    const waiting = pending.current;
+    if (!waiting.size) return;
     const root = self.current;
     const rows = rowsOf(root);
-    if (rows.some((r) => r.dataset.value === p.value)) return; // the parent kept it
-    const message = removedMessage(p.text);
+    const gone: Pending[] = [];
+    for (const [v, p] of waiting) {
+      const row = rows.find((r) => r.dataset.value === v);
+      if (!row) {
+        waiting.delete(v);
+        gone.push(p);
+      } else waiting.set(v, measure(row, rows, p.text, p.focus !== null && row.contains(document.activeElement)));
+    }
+    if (!gone.length) return;
+    const message = gone.map((p) => removedMessage(p.text)).filter(Boolean).join(", ");
     if (message) setSaid((s) => ({ text: message, n: s.n + 1 }));
     // The rest slide from where they stood (FLIP); the removed one fades out on a copy where it was.
+    const before = gone.at(-1)!.rects;
     if (!reducedMotion()) for (const r of rows) {
-      const was = p.rects.get(r.dataset.value!);
+      const was = before.get(r.dataset.value!);
       if (!was) continue;
       const now = r.getBoundingClientRect();
       const dx = was.left - now.left, dy = was.top - now.top;
       if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)
         animateOnce(r, "flip", [{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: duration("--dur"), easing: easing("--ease-out") });
     }
-    if (p.ghost && ghosts.current && typeof p.ghost.animate === "function") {
+    for (const p of gone) {
       const g = p.ghost;
+      if (!g || !ghosts.current || typeof g.animate !== "function") continue;
       g.removeAttribute("role");
       g.removeAttribute("tabindex");
       g.removeAttribute("id");
@@ -226,9 +240,12 @@ function TagGroupRoot({
       const a = g.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.6 }], { duration: duration("--dur-fast"), easing: easing("--ease-in"), fill: "forwards" });
       a.finished.then(() => g.remove(), () => g.remove());
     }
-    if (p.focus !== null) {
+    // Only when the focus went with the row (it fell to the page): focus the user has since moved stays where it is.
+    const at = gone.find((p) => p.focus !== null)?.focus;
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (at != null && lost) {
       const left = enabled(rows);
-      (left[Math.min(p.focus, left.length - 1)] ?? root)?.focus();
+      (left[Math.min(at, left.length - 1)] ?? root)?.focus();
     }
   });
 

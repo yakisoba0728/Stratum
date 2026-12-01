@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { Tag, TagGroup } from "./Tag.js";
@@ -177,6 +177,41 @@ describe("TagGroup", () => {
     expect(btn).toHaveAttribute("tabindex", "-1");
     await userEvent.click(btn);
     expect(screen.getAllByRole("row").map((r) => r.dataset.value)).toEqual(["사과", "배", "귤"]);
+  });
+
+  it("a parent that removes the tag later (after a server call): focus still moves on and the removal is announced", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    try {
+      function Later() {
+        const [items, setItems] = useState(["a", "b", "c"]);
+        return (
+          <>
+            <TagGroup label="태그" onRemove={(v) => setTimeout(() => setItems((xs) => xs.filter((x) => x !== v)), 50)}>
+              {items.map((i) => <TagGroup.Item key={i} value={i}>{i}</TagGroup.Item>)}
+            </TagGroup>
+            <input aria-label="메모" />
+          </>
+        );
+      }
+      render(<Later />);
+      const row = (v: string) => screen.getAllByRole("row").find((r) => r.dataset.value === v)!;
+      row("b").focus();
+      fireEvent.keyDown(row("b"), { key: "Delete" });
+      expect(row("b")).toHaveFocus(); // still there, until the parent removes it
+      await act(() => vi.advanceTimersByTimeAsync(60));
+      expect(screen.getAllByRole("row").map((r) => r.dataset.value)).toEqual(["a", "c"]);
+      expect(row("c")).toHaveFocus();
+      expect(screen.getByRole("status")).toHaveTextContent("b 삭제함");
+      // Focus the user has moved meanwhile stays where it is.
+      fireEvent.keyDown(row("c"), { key: "Delete" });
+      screen.getByRole("textbox", { name: "메모" }).focus();
+      await act(() => vi.advanceTimersByTimeAsync(60));
+      expect(screen.getAllByRole("row").map((r) => r.dataset.value)).toEqual(["a"]);
+      expect(screen.getByRole("textbox", { name: "메모" })).toHaveFocus();
+      expect(screen.getByRole("status")).toHaveTextContent("c 삭제함");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a parent that keeps the tag keeps it (and focus)", async () => {
