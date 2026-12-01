@@ -77,7 +77,7 @@ export type ComboboxProps = ComboboxSingleProps | ComboboxMultipleProps;
  * A text box that filters a list as you type and picks one value (WAI-ARIA APG combobox, list autocomplete). Focus
  * stays in the input; ↓/↑ open and move, Home/End jump once in the list, Enter picks, Escape closes (then clears),
  * Alt+↓ opens. Lone Hangul consonants match by initial. Options with a `group` are listed under its heading. `name`
- * submits the value through a hidden input; a native form reset puts back `defaultValue` and its text. `readOnly` shows the value but neither opens the list nor clears it.
+ * submits the value through a hidden input; a native form reset puts back the value it mounted with and its text. `readOnly` shows the value but neither opens the list nor clears it.
  * `open`/`defaultOpen`/`onOpenChange` control the list; an open from the parent focuses the input (as the chevron
  * does), never the list.
  *
@@ -102,8 +102,8 @@ function SingleCombobox({
   const announce = useRef(false);
   const readOnly = !!rest.readOnly;
   const blocked = !!field.disabled || readOnly;
-  // What a native form reset goes back to: the value it mounted with.
-  const [initial] = useState(defaultValue);
+  // What a native form reset goes back to: the value it mounted with (a controlled one's too).
+  const [initial] = useState(() => (valueProp !== undefined ? valueProp : defaultValue));
   const [value, setValue] = useControllable(valueProp, initial, onValueChange);
   // Labels of chosen options, so the text survives options that change under it (async search).
   const known = useRef(new Map<string, string>());
@@ -154,7 +154,9 @@ function SingleCombobox({
       commit(o.value, optionText(o));
       lb.hide();
     },
-    autoActivate: !allowCustom,
+    // Only typed text makes the first match the one Enter takes: a list opened by a click, the chevron or the parent (or
+    // text cleared away) highlights nothing, so Enter keeps the value (or clears it) instead of swapping in the first.
+    autoActivate: !allowCustom && typed && !!text.trim(),
     loading,
     loadingLabel,
     emptyLabel,

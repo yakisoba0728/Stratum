@@ -254,6 +254,21 @@ describe("Combobox multiple", () => {
     expect(new FormData(form).getAll("city")).toEqual(["부산"]);
   });
 
+  it("a controlled one goes back on a native reset to the values it mounted with, through onValueChange", async () => {
+    function Controlled() {
+      const [v, setV] = useState(["부산"]);
+      return <Combobox multiple aria-label="도시" options={cities} name="city" value={v} onValueChange={setV} />;
+    }
+    render(<form data-testid="f"><Controlled /></form>);
+    const form = screen.getByTestId<HTMLFormElement>("f");
+    await userEvent.click(screen.getByRole("combobox"));
+    await userEvent.click(screen.getByRole("option", { name: "서울" }));
+    expect(new FormData(form).getAll("city")).toEqual(["부산", "서울"]);
+    act(() => form.reset());
+    await waitFor(() => expect(chipNames()).toEqual(["부산"]));
+    expect(new FormData(form).getAll("city")).toEqual(["부산"]);
+  });
+
   it("tied to a form outside it by `form`: the reset reaches it, and required blocks that form", async () => {
     render(
       <>

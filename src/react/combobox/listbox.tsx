@@ -27,7 +27,8 @@ export interface ListboxConfig {
   options: ComboboxOption[];
   selected: (value: string) => boolean;
   onPick: (option: ComboboxOption) => void;
-  /** Highlight the first option whenever nothing else is, so Enter takes it. */
+  /** Highlight the first option whenever nothing else is, so Enter takes it. Without it, Enter with nothing highlighted
+   * is left to the caller. */
   autoActivate: boolean;
   loading?: boolean;
   loadingLabel: ReactNode;
@@ -153,7 +154,9 @@ export function useListbox(c: ListboxConfig) {
         return setActive((enabled.find((o) => c.selected(o.value)) ?? (down ? enabled[0] : enabled.at(-1)))?.value ?? null);
       }
       if (!n) return e.preventDefault();
-      return go(i < 0 ? (down ? 0 : n - 1) : i + (down ? 1 : -1));
+      // Open with nothing highlighted (opened by a click): start where opening with the arrows would.
+      const from = enabled.findIndex((o) => c.selected(o.value));
+      return go(i >= 0 ? i + (down ? 1 : -1) : from >= 0 ? from : down ? 0 : n - 1);
     }
     // Home/End move the caret until the arrows have taken the user into the list.
     if ((e.key === "Home" || e.key === "End") && isOpen && nav.current && n) return go(e.key === "Home" ? 0 : n - 1);

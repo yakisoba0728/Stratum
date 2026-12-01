@@ -27,6 +27,23 @@ describe("matchQuery", () => {
     expect(matchQuery("부산", "ㅅㅇ")).toBe(false);
     expect(matchQuery("anything", "  ")).toBe(true);
   });
+
+  it("a last syllable whose final the IME will hand to the next syllable still matches ('성' on the way to '서울')", () => {
+    expect(matchQuery("서울", "성")).toBe(true);
+    expect(matchQuery("부산", "붓")).toBe(true);
+    expect(matchQuery("달걀", "닭")).toBe(true); // ㄺ: ㄹ stays, ㄱ moves on
+    expect(matchQuery("서울", "섣")).toBe(false); // the next syllable has to start with the handed-on consonant
+    expect(matchQuery("서", "성")).toBe(false); // nothing after it to take the consonant
+    expect(matchQuery("성울", "성")).toBe(true);
+    expect(matchQuery("서울", "성우")).toBe(false); // only the last syllable is still being composed
+  });
+
+  it("a pair of initials the IME joins into one letter (ㅄ, ㄳ) matches as the two initials", () => {
+    expect(matchQuery("부산", "ㅄ")).toBe(true);
+    expect(matchQuery("감사", "ㄳ")).toBe(true);
+    expect(matchQuery("서울역", "ㅅㅇㅇ")).toBe(true);
+    expect(matchQuery("한국", "ㄳ")).toBe(false);
+  });
 });
 
 describe("Combobox", () => {
@@ -73,6 +90,43 @@ describe("Combobox", () => {
     await userEvent.keyboard("{Escape}");
     expect(input).toHaveValue("");
     expect(onValueChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("composing a word in Hangul never empties the list on the way (서 → 성 → 서우 → 서울)", () => {
+    render(<Combobox aria-label="도시" options={cities} />);
+    const input = screen.getByRole("combobox");
+    input.focus();
+    for (const t of ["ㅅ", "서", "성", "서우", "서울"]) {
+      fireEvent.change(input, { target: { value: t } });
+      expect(options()).toContain("서울");
+    }
+  });
+
+  it("Enter in a list opened by a click keeps the value (nothing is highlighted); ↓ starts on the chosen option", async () => {
+    const onValueChange = vi.fn();
+    render(<Combobox aria-label="도시" options={cities} defaultValue="부산" onValueChange={onValueChange} />);
+    const input = screen.getByRole("combobox");
+    await userEvent.click(input);
+    expect(isOpen()).toBe(true);
+    expect(input).not.toHaveAttribute("aria-activedescendant");
+    await userEvent.keyboard("{Enter}");
+    expect(isOpen()).toBe(false);
+    expect(input).toHaveValue("부산");
+    expect(onValueChange).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "목록 열기" }));
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.getElementById(input.getAttribute("aria-activedescendant")!)).toHaveTextContent("부산");
+  });
+
+  it("Enter after the text is cleared away clears the value, as leaving does, instead of picking the first option", async () => {
+    const onValueChange = vi.fn();
+    render(<Combobox aria-label="도시" options={cities} defaultValue="부산" onValueChange={onValueChange} />);
+    const input = screen.getByRole("combobox");
+    await userEvent.clear(input);
+    await userEvent.keyboard("{Enter}");
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    expect(input).toHaveValue("");
   });
 
   it("clicking an option picks it and keeps focus; leaving puts back text that is not an option", async () => {
@@ -245,9 +299,9 @@ describe("Combobox", () => {
     await userEvent.click(screen.getByRole("option", { name: "제주" }));
     expect(new FormData(form).get("city")).toBe("제주");
     act(() => form.reset());
-    // A controlled one has no defaultValue: back to empty, as it mounted (`defaultValue` is null).
-    await waitFor(() => expect(new FormData(form).get("city")).toBe(""));
-    expect(screen.getByRole("combobox", { name: "도시" })).toHaveValue("");
+    // A controlled one goes back to the value it mounted with, reported through onValueChange.
+    await waitFor(() => expect(new FormData(form).get("city")).toBe("부산"));
+    expect(screen.getByRole("combobox", { name: "도시" })).toHaveValue("부산");
   });
 });
 
@@ -320,8 +374,9 @@ describe("Combobox open state", () => {
     expect(input).toHaveFocus();
     expect(options()).toHaveLength(6);
     expect(onOpenChange).not.toHaveBeenCalled();
-    // The first option is already highlighted (Enter would take it).
-    await userEvent.keyboard("{ArrowDown}{Enter}");
+    // Nothing is highlighted until a key or typing chooses one: ↓ starts on the first option.
+    expect(input).not.toHaveAttribute("aria-activedescendant");
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
     expect(input).toHaveValue("부산");
     expect(isOpen()).toBe(false);
     expect(onOpenChange.mock.calls).toEqual([[false]]);

@@ -20,7 +20,7 @@ const sameList = (a: string[], b: string[]) => a.length === b.length && a.every(
  * TagInput's look and keys: Backspace in the empty input removes the last one, ← from the start of the input walks into
  * them (→ in a right-to-left page); on a chip ←/→, Home/End move, Backspace/Delete remove, Escape goes back. Chips pop
  * in and fade out while the others slide into place; past a few rows the box scrolls. A native form reset puts back
- * `defaultValue`.
+ * the values it mounted with (reported through onValueChange when controlled).
  */
 export function MultiCombobox({
   options, value: valueProp, defaultValue, onValueChange, inputValue, defaultInputValue = "", onInputChange,
@@ -34,8 +34,8 @@ export function MultiCombobox({
   const field = useFieldControl({ ...rest, required });
   const readOnly = !!rest.readOnly;
   const blocked = !!field.disabled || readOnly;
-  // What a native form reset goes back to: the values it mounted with.
-  const [initial] = useState(() => defaultValue ?? NONE);
+  // What a native form reset goes back to: the values it mounted with (a controlled one's too).
+  const [initial] = useState(() => valueProp ?? defaultValue ?? NONE);
   const [values, setValues] = useControllable(valueProp, initial, onValueChange);
   // Labels of chosen options, so a chip keeps its text when the options change under it (async search).
   const known = useRef(new Map<string, string>());
