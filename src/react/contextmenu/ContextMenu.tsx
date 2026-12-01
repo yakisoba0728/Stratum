@@ -2,7 +2,7 @@ import { cloneElement, useEffect, useRef, type KeyboardEvent, type MouseEvent, t
 import { returnFocus } from "../internal/focus.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { Menu, type MenuProps } from "../menu/index.js";
-import { place } from "../popover/place.js";
+import { place, viewport } from "../popover/place.js";
 
 const LONG_PRESS = 450, SLOP = 10, EDGE = 8;
 /** From a point the menu sits close to the pointer (anchored to an element it keeps place()'s wider gap). */
@@ -62,7 +62,7 @@ export function ContextMenu({ trigger, label = "바로 가기 메뉴", children,
     // edge place() lines up with.
     if (!target) {
       const w = p.offsetWidth;
-      const fitsRight = x + w <= innerWidth - EDGE, fitsLeft = x - w >= EDGE;
+      const fitsRight = x + w <= viewport().w - EDGE, fitsLeft = x - w >= EDGE;
       const toLeft = getComputedStyle(a).direction === "rtl" ? fitsLeft || !fitsRight : !fitsRight && fitsLeft;
       a.style.left = `${toLeft ? x - w : x}px`;
       a.style.width = `${w}px`;

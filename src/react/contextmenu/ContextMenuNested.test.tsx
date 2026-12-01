@@ -100,4 +100,20 @@ describe("ContextMenu checkbox items and submenus", () => {
     expect(anchor.style.left).toBe(`${innerWidth - 250}px`);
     expect(root().style.transformOrigin).toMatch(/^right /);
   });
+
+  it("the room on the right ends at the visible edge: a classic scrollbar (innerWidth counts it) doesn't count", () => {
+    const html = document.documentElement;
+    Object.defineProperty(html, "clientWidth", { configurable: true, get: () => innerWidth - 17 });
+    try {
+      render(<Photo />);
+      Object.defineProperty(root(), "offsetWidth", { value: 200, configurable: true });
+      const anchor = document.querySelector<HTMLElement>(".contextmenu-anchor")!;
+      // 200px fit before innerWidth (less the 8px edge), not before the scrollbar: it flips left.
+      fireEvent.contextMenu(screen.getByText("여행 사진.jpg"), { clientX: innerWidth - 220, clientY: 40 });
+      expect(anchor.style.left).toBe(`${innerWidth - 420}px`);
+      expect(root().style.transformOrigin).toMatch(/^right /);
+    } finally {
+      delete (html as { clientWidth?: number }).clientWidth;
+    }
+  });
 });

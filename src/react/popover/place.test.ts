@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { ARROW, layout, place } from "./place.js";
+import { ARROW, layout, place, viewport } from "./place.js";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -34,6 +34,27 @@ describe("place", () => {
     place(panel, anchor, "end", true);
     expect(panel.style.left).toBe("400px");
     expect(panel.style.transformOrigin).toBe("left top");
+  });
+
+  it("keeps inside the visible viewport: a classic scrollbar (innerWidth counts it) is left out", () => {
+    // A 1024px window with a 17px root scrollbar: what can be seen ends at clientWidth 1007.
+    const root = document.documentElement;
+    Object.defineProperty(root, "clientWidth", { configurable: true, get: () => innerWidth - 17 });
+    Object.defineProperty(root, "clientHeight", { configurable: true, get: () => innerHeight - 17 });
+    try {
+      expect(viewport()).toEqual({ w: innerWidth - 17, h: innerHeight - 17 });
+      const { anchor, panel } = setup();
+      // An icon button at the far right of a header, as a tooltip or a start-aligned menu sees it.
+      const right = innerWidth - 32;
+      anchor.getBoundingClientRect = () => ({ left: right - 32, right, top: 10, bottom: 42, width: 32, height: 32, x: right - 32, y: 10, toJSON() {} });
+      place(panel, anchor, { align: "start" }, true);
+      expect(parseFloat(panel.style.left) + 200).toBe(innerWidth - 17 - 8);
+    } finally {
+      delete (root as { clientWidth?: number }).clientWidth;
+      delete (root as { clientHeight?: number }).clientHeight;
+    }
+    // Without layout (jsdom) the root reports 0: the window's inner size.
+    expect(viewport()).toEqual({ w: innerWidth, h: innerHeight });
   });
 });
 

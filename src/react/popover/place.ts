@@ -62,6 +62,15 @@ function measure(panel: HTMLElement, open: boolean) {
   return size;
 }
 
+/**
+ * The viewport a fixed panel can be seen in: the root's client box. innerWidth × innerHeight count a classic scrollbar,
+ * so a panel kept inside them could end under it. Without layout (jsdom) the root reports 0: the inner size then.
+ */
+export function viewport(): { w: number; h: number } {
+  const root = document.compatMode === "BackCompat" ? document.body : document.documentElement;
+  return { w: Math.min(root?.clientWidth || innerWidth, innerWidth), h: Math.min(root?.clientHeight || innerHeight, innerHeight) };
+}
+
 /** A box in viewport coordinates (a DOMRect will do). */
 export interface Box { left: number; top: number; right: number; bottom: number; width: number; height: number }
 
@@ -70,7 +79,7 @@ export interface LayoutOptions extends PlacementProps {
   rtl?: boolean;
   /** How close the arrow's centre may come to the panel's ends (its corner radius plus half the arrow). */
   arrowPad?: number;
-  /** The viewport's size (innerWidth × innerHeight by default). */
+  /** The viewport's size (`viewport()` by default: the window less a classic scrollbar). */
   view?: { w: number; h: number };
 }
 
@@ -105,7 +114,7 @@ export const physicalSide = (side: Side, rtl: boolean): PlacedSide =>
  */
 export function layout(anchor: Box, size: { w: number; h: number }, o: LayoutOptions = {}): Layout {
   const a = anchor, { w, h } = size;
-  const vw = o.view?.w ?? innerWidth, vh = o.view?.h ?? innerHeight;
+  const view = o.view ?? viewport(), vw = view.w, vh = view.h;
   const rtl = !!o.rtl, align = o.align ?? "start", off = o.alignOffset ?? 0, pad = o.arrowPad ?? 2 * ARROW;
   const gap = (o.sideOffset ?? GAP) + (o.arrow ? ARROW : 0);
   const room = { bottom: vh - a.bottom - EDGE - gap, top: a.top - EDGE - gap, right: vw - a.right - EDGE - gap, left: a.left - EDGE - gap };
@@ -347,18 +356,19 @@ export function placeBeside(panel: HTMLElement, row: Element, open = false, fram
   const st = panel.style;
   const { w, h } = measure(panel, open);
   const rtl = getComputedStyle(row).direction === "rtl";
-  const room = { right: innerWidth - f.right - EDGE, left: f.left - EDGE };
+  const { w: vw, h: vh } = viewport();
+  const room = { right: vw - f.right - EDGE, left: f.left - EDGE };
   const end = rtl ? room.left : room.right, start = rtl ? room.right : room.left;
   const [first, other] = prefer === "end" ? [end, start] : [start, end];
   const side: InlineSide = first >= w || first >= other ? prefer : prefer === "end" ? "start" : "end";
   const right = (side === "end") !== rtl;
-  st.left = `${Math.max(EDGE, Math.min(right ? f.right : f.left - w, innerWidth - w - EDGE))}px`;
+  st.left = `${Math.max(EDGE, Math.min(right ? f.right : f.left - w, vw - w - EDGE))}px`;
   st.right = "";
   const pad = parseFloat(getComputedStyle(panel).paddingTop) || 0;
-  const tall = Math.min(h, innerHeight - 2 * EDGE);
-  st.top = `${Math.max(EDGE, Math.min(a.top - pad, innerHeight - EDGE - tall))}px`;
+  const tall = Math.min(h, vh - 2 * EDGE);
+  st.top = `${Math.max(EDGE, Math.min(a.top - pad, vh - EDGE - tall))}px`;
   st.bottom = "";
-  st.maxHeight = `${innerHeight - 2 * EDGE}px`;
+  st.maxHeight = `${vh - 2 * EDGE}px`;
   st.transformOrigin = `${right ? "left" : "right"} top`;
   panel.dataset.side = right ? "right" : "left";
   return side;
