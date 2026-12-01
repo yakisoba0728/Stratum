@@ -20,11 +20,17 @@
 .card:has(> :is(.card-header, .card-body, .card-footer)) { padding: 0; }
 .card-header, .card-body { padding: var(--card-pad); }
 .card-header + .card-body { padding-top: 0; }
-.card-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: start; }
-/* Title and description on the left, anything after them at the end. A first child that is neither (a <div> wrapping
-   the title and description) is the left column too, so it doesn't land on top of the action. */
+.card-header {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-columns: auto; grid-auto-flow: column;
+  column-gap: 12px; align-items: start;
+}
+/* Title and description on the left, anything after them at the end, one column each in order (a Badge, then a menu
+   button). A first child that is neither (a <div> wrapping the title and description) is the left column too, so it
+   doesn't land on top of the action. The flow runs by column: the left column's parts are placed first (row 1, row 2),
+   then each other part takes the next column that is free over both rows. Placed by row, two parts given the same
+   cell were drawn on top of each other. */
 .card-header > :is(.card-title, .card-description, :first-child) { grid-column: 1; }
-.card-header > :not(.card-title, .card-description, :first-child) { grid-column: 2; grid-row: 1 / span 2; }
+.card-header > :not(.card-title, .card-description, :first-child) { grid-row: 1 / span 2; }
 .card-title { margin: 0; font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 600; text-wrap: balance; }
 .card-description { margin: 2px 0 0; font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-text-hint); text-wrap: pretty; }
 .card-footer {

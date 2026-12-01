@@ -25,7 +25,8 @@ function CardRoot({ variant = "outline", padding = "md", interactive, className,
   );
 }
 
-/** Title and description; anything else in it (a Badge, a menu button) goes to the right, beside them. */
+/** Title and description; anything else in it (a Badge, a menu button) goes to the right, beside them, side by side in
+ * order. */
 function CardHeader({ className, ...rest }: ComponentProps<"div">) {
   return <div className={cx("card-header", className)} {...rest} />;
 }

@@ -38,6 +38,25 @@ describe("PricingTable", () => {
     expect(document.querySelector(".segmented")).toBeNull();
   });
 
+  it("children go in one box at the card's foot (as separate items, a second one opened a column of its own)", () => {
+    render(
+      <PricingTable>
+        <PricingPlan name="기업" price="문의" data-testid="biz">
+          <p>부가세 별도</p>
+          <a href="/terms">약관</a>
+        </PricingPlan>
+        <PricingPlan name="팀" price="₩12,000" data-testid="team">{null}{false}</PricingPlan>
+      </PricingTable>,
+    );
+    const biz = screen.getByTestId("biz");
+    const extra = biz.lastElementChild!;
+    expect(extra).toHaveClass("plan-extra");
+    expect([...extra.children].map((c) => c.tagName)).toEqual(["P", "A"]);
+    expect(biz.querySelectorAll(":scope > .plan-extra")).toHaveLength(1);
+    // Nothing to show, no box.
+    expect(screen.getByTestId("team").querySelector(".plan-extra")).toBeNull();
+  });
+
   it("the highlighted plan gets the 추천 badge; badge can rename or hide it", () => {
     render(
       <PricingTable>

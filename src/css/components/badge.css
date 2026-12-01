@@ -1,16 +1,21 @@
 /* Badge: a small label for a role, status or count. Neutral is a quiet translucent fill with a hairline (it reads on
    the page, a card or a stage alike); a tone gets a soft wash, a hairline in the tone and tone-coloured text (PgBase
    status chips). `.badge-dot` adds a status dot, `.badge-count` is a compact pill with tabular numbers. Fixed height
-   and no wrapping, so a badge never changes a row's height. */
+   and no wrapping, so a badge never changes a row's height. The text goes in `.badge-label` (Badge does it): squeezed,
+   it ends in "…". */
 .badge {
   --badge-tone: var(--color-text-hint);
   display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 100%;
   height: var(--chip); padding: 0 8px; border-radius: var(--radius-sm);
   background: var(--color-fill); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-line);
-  font-size: var(--text-sm); line-height: 1; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: var(--text-sm); line-height: 1; font-weight: 500; white-space: nowrap; overflow: hidden;
   vertical-align: middle;
   transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
 }
+/* The text (Badge wraps each run of it): text-overflow works only on a block box, and loose text in the inline-flex
+   badge is an anonymous item that neither shrinks nor ends in "…". Its own line height, so clipping it at the sides
+   doesn't also cut descenders off at a line height of 1. */
+.badge-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: normal; }
 .badge-accent { --badge-tone: var(--color-accent); }
 .badge-success { --badge-tone: var(--color-success); }
 .badge-warning { --badge-tone: var(--color-warning); }

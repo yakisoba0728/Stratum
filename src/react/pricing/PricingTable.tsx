@@ -1,4 +1,4 @@
-import { createContext, isValidElement, useContext, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { Children, createContext, isValidElement, useContext, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { Badge } from "../badge/index.js";
 import { SegmentedControl } from "../tabs/index.js";
 import { useControllable } from "../internal/controllable.js";
@@ -96,6 +96,9 @@ export interface PlanProps extends Omit<ComponentProps<"li">, "title"> {
   level?: 2 | 3 | 4 | 5 | 6;
   /** Read before an excluded feature. */
   excludedLabel?: string;
+  /** Anything else (a note, a link) at the card's foot, under the features: one box (`.plan-extra`), its parts 8px
+   * apart. */
+  children?: ReactNode;
 }
 
 const Check = () => (
@@ -153,7 +156,9 @@ function Plan({
           })}
         </ul>
       )}
-      {children}
+      {/* Anything else goes in one box, the card's last row: as separate items, a second one opened a column of its
+          own beside the rest of the card. */}
+      {Children.toArray(children).length > 0 && <div className="plan-extra">{children}</div>}
     </li>
   );
 }

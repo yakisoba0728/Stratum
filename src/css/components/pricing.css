@@ -1,6 +1,6 @@
 /* PricingTable: .pricing > .pricing-billing (a SegmentedControl) + ul.pricing-plans > li.plan[data-highlighted] >
    .plan-header (> .plan-name + .badge.plan-badge) + .plan-description + .plan-price (> .plan-amount + .plan-period) +
-   .plan-cta + ul.plan-features > li.plan-feature[data-included="false"] (> svg + text).
+   .plan-cta + ul.plan-features > li.plan-feature[data-included="false"] (> svg + text) + .plan-extra (anything else).
    As many columns as fit (each at least 260px), cards stretched to one height with the call to action lined up under
    the prices. The highlighted plan has an accent edge and the raised shadow. An excluded feature is in the hint colour
    with a dash. */
@@ -34,7 +34,8 @@
   display: grid; align-content: start; gap: 10px; margin: 24px 0 0; padding: 20px 0 0; list-style: none;
   border-block-start: 1px solid var(--color-line);
 }
-.plan > :not(.plan-header, .plan-description, .plan-price, .plan-cta, .plan-features) { margin-block-start: 16px; }
+/* Anything else, in one box (PricingTable.Plan wraps its children), its parts 8px apart. */
+.plan-extra { display: grid; align-content: start; gap: 8px; margin-block-start: 16px; }
 /* The features take the rest of the card. */
 .plan > .plan-features { flex: 1; }
 /* Lined up across the cards of a row: each card is a subgrid of six rows (header, description, price, call to action,
@@ -47,7 +48,7 @@
   .plan > .plan-price { grid-row: 3; }
   .plan > .plan-cta { grid-row: 4; }
   .plan > .plan-features { grid-row: 5; }
-  .plan > :not(.plan-header, .plan-description, .plan-price, .plan-cta, .plan-features) { grid-row: 6; }
+  .plan > .plan-extra { grid-row: 6; }
 }
 .plan-feature { display: flex; align-items: flex-start; gap: 10px; }
 .plan-feature > svg { flex: none; width: var(--icon-sm); height: var(--icon-sm); margin-block-start: 3px; color: var(--color-accent); }
