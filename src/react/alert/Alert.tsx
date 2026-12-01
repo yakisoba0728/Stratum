@@ -22,7 +22,9 @@ export interface AlertProps extends Omit<ComponentProps<"div">, "title"> {
   /**
    * Announces the alert to screen readers: "polite" is `role="status"`, "assertive" is `role="alert"` (an urgent error).
    * Leave it off for content that is part of the page from the start (a notice on load is not news); set it on an alert
-   * that appears or changes in response to something the user did.
+   * that appears or changes in response to something the user did. Screen readers reliably read a live region whose
+   * content changes; one inserted with its content already in it is often skipped when polite (assertive is read). So
+   * for a polite message, keep the Alert mounted and change its children, or mount it empty and fill it after.
    */
   live?: "polite" | "assertive";
 }
