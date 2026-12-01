@@ -1,10 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from "react";
 import { IconButton } from "../button/index.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
 import { useControllable, useOpenState } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { flushSync } from "react-dom";
 import { useMergedRefs } from "../internal/refs.js";
+import { useFormReset } from "../internal/reset.js";
 import { Popover } from "../popover/index.js";
 import { Calendar, type DateRange } from "./Calendar.js";
 import { parseISODate } from "./dates.js";
@@ -54,6 +55,12 @@ interface PickerBase {
 function useOpen(openProp: boolean | undefined, defaultOpen = false, onOpenChange: ((open: boolean) => void) | undefined, blocked: boolean) {
   return useOpenState(blocked ? false : openProp, defaultOpen, onOpenChange);
 }
+
+/**
+ * Eight digits typed without hyphens ("20261123") become "2026-11-23" as the eighth goes in: a phone's number pad
+ * (`inputMode="numeric"` on iOS) has no hyphen, and the input carries the form value, so it is never sent bare.
+ */
+const tidy = (t: string) => (/^\d{8}$/.test(t.trim()) ? t.trim().replace(/^(\d{4})(\d{2})/, "$1-$2-") : t);
 
 /** Text → day: "" for empty, null when it isn't an allowed day. */
 function useDayText({ min, max, isDateDisabled, invalidMessage = "YYYY-MM-DD 형식의 날짜를 입력하세요.", unavailableMessage = "선택할 수 없는 날짜입니다." }: PickerBase) {
@@ -195,8 +202,9 @@ export interface DatePickerProps extends InputBase, PickerBase {
 }
 
 /**
- * A date field: type YYYY-MM-DD or pick from the calendar (button, or Alt+↓). Text that isn't an allowed day is a
- * constraint error (setCustomValidity), so a Field shows it after blur or submit. The input carries `name`.
+ * A date field: type YYYY-MM-DD (or its eight digits, which get their hyphens) or pick from the calendar (button, or
+ * Alt+↓). Text that isn't an allowed day is a constraint error (setCustomValidity), so a Field shows it after blur or
+ * submit. The input carries `name`; a native form reset puts back the day it mounted with.
  */
 export function DatePicker({
   value: valueProp, defaultValue = "", onValueChange, min, max, isDateDisabled, locale, weekStartsOn, months, size, invalidMessage, unavailableMessage, openLabel, dialogLabel,
@@ -205,6 +213,8 @@ export function DatePicker({
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
   const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
+  // What a native form reset goes back to: the day it mounted with (a controlled one's too).
+  const [initial] = useState(() => valueProp ?? defaultValue);
   const [text, setText] = useState(value);
   const [open, setOpen] = useOpen(openProp, defaultOpen, onOpenChange, !!(field.disabled || rest.readOnly));
   const [blurred, setBlurred] = useState(false);
@@ -222,7 +232,8 @@ export function DatePicker({
   }
   const offer = useRefusal(value, (a, b) => a === b, () => setText(value), announce);
   useValidity(input, message, announce);
-  useTyping(input, (t, el) => {
+  useTyping(input, (raw, el) => {
+    const t = tidy(raw);
     el.setCustomValidity(problem(t));
     setText(t);
     const d = day(t);
@@ -239,6 +250,25 @@ export function DatePicker({
     setValue(d);
     setOpen(false);
   };
+  // The day that already is the value: the Calendar reports no change, yet the pick (a click, or Enter on the day it
+  // opened on) still closes the panel and puts back text that was being edited. Heard as the click bubbles to its root.
+  const pickAgain = (e: MouseEvent<HTMLElement>) => {
+    const d = (e.target as Element).closest<HTMLElement>(".calendar-day:not([aria-disabled=true])")?.dataset.day;
+    if (!d || d !== value) return;
+    if (text !== d) announce.current = true;
+    setText(d);
+    setOpen(false);
+  };
+  // A native form reset puts back the first day and its text (onValueChange says so when controlled); the error waits
+  // for the next blur again.
+  useFormReset(input, () => {
+    setBlurred(false);
+    setText(initial);
+    if (value !== initial) {
+      offer(initial);
+      setValue(initial);
+    }
+  });
 
   return (
     <Shell
@@ -269,7 +299,7 @@ export function DatePicker({
           }}
         />
       }
-      calendar={<Calendar value={value} onValueChange={pick} {...{ min, max, isDateDisabled, locale, weekStartsOn, months, prevLabel, nextLabel }} />}
+      calendar={<Calendar value={value} onValueChange={pick} onClick={pickAgain} {...{ min, max, isDateDisabled, locale, weekStartsOn, months, prevLabel, nextLabel }} />}
     />
   );
 }
@@ -298,7 +328,8 @@ export interface DateRangePickerProps extends Omit<InputBase, "name" | "placehol
 
 /**
  * A start and an end date in one box, with a range calendar: the first pick sets the start, the second the end (and
- * closes). Each input is checked like DatePicker's; an end before the start is an error on the end input.
+ * closes). Each input is checked like DatePicker's; an end before the start is an error on the end input. A native form
+ * reset puts back the range it mounted with.
  */
 export function DateRangePicker({
   value: valueProp, defaultValue = { start: "", end: "" }, onValueChange, min, max, isDateDisabled, locale, weekStartsOn, months, size, invalidMessage, unavailableMessage, openLabel, dialogLabel,
@@ -308,6 +339,8 @@ export function DateRangePicker({
   const field = useFieldControl(rest);
   const endId = useId();
   const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
+  // What a native form reset goes back to: the range it mounted with (a controlled one's too).
+  const [initial] = useState(() => valueProp ?? defaultValue);
   const [texts, setTexts] = useState([value.start, value.end] as const);
   // Stays open after the first pick (the start); the end closes it.
   const [open, setOpen] = useOpen(openProp, defaultOpen, onOpenChange, !!(field.disabled || rest.readOnly));
@@ -332,8 +365,8 @@ export function DateRangePicker({
   const offer = useRefusal(value, (x, y) => x.start === y.start && x.end === y.end, () => setTexts([value.start, value.end]), announce);
   useValidity(startInput, startMessage, announce);
   useValidity(endInput, endMessage, { current: false });
-  useTyping(startInput, (t) => type([t, texts[1]]));
-  useTyping(endInput, (t) => type([texts[0], t]));
+  useTyping(startInput, (t) => type([tidy(t), texts[1]]));
+  useTyping(endInput, (t) => type([texts[0], tidy(t)]));
 
   const type = (next: readonly [string, string]) => {
     const [ms, me] = messages(next);
@@ -354,6 +387,14 @@ export function DateRangePicker({
     setValue(r);
     if (r.end) setOpen(false);
   };
+  useFormReset(startInput, () => {
+    setBlurred(false);
+    setTexts([initial.start, initial.end]);
+    if (value.start !== initial.start || value.end !== initial.end) {
+      offer(initial);
+      setValue(initial);
+    }
+  });
 
   const shared = (which: 0 | 1, label: string, message: string) => ({
     type: "text",

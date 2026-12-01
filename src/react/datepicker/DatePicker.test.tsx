@@ -81,6 +81,73 @@ describe("DatePicker", () => {
     expect(onInput).toHaveBeenCalled();
   });
 
+  it("eight digits typed without hyphens (a phone's number pad) become the day, hyphens put in", async () => {
+    const onValueChange = vi.fn();
+    render(<form data-testid="f"><DatePicker aria-label="날짜" name="when" onValueChange={onValueChange} /></form>);
+    const input = screen.getByRole("textbox", { name: "날짜" });
+    expect(input).toHaveAttribute("inputmode", "numeric");
+    await userEvent.type(input, "2026112");
+    expect(input).toHaveValue("2026112");
+    expect(onValueChange).not.toHaveBeenCalled();
+    await userEvent.type(input, "3");
+    expect(input).toHaveValue("2026-11-23");
+    expect(onValueChange).toHaveBeenLastCalledWith("2026-11-23");
+    expect(new FormData(screen.getByTestId<HTMLFormElement>("f")).get("when")).toBe("2026-11-23");
+    // Not a real day: formatted all the same, and refused.
+    await userEvent.clear(input);
+    await userEvent.type(input, "20261332");
+    expect(input).toHaveValue("2026-13-32");
+    expect((input as HTMLInputElement).validity.valid).toBe(false);
+  });
+
+  it("picking the day that already is the value closes the panel and puts back the text being edited", async () => {
+    const onValueChange = vi.fn();
+    render(<DatePicker aria-label="날짜" defaultValue="2026-11-23" onValueChange={onValueChange} />);
+    const input = screen.getByRole("textbox");
+    // Enter on the day it opens on.
+    await userEvent.click(screen.getByRole("button", { name: "달력 열기" }));
+    await settle();
+    expect(document.activeElement).toHaveAttribute("data-day", "2026-11-23");
+    await userEvent.keyboard("{Enter}");
+    await settle();
+    expect(isOpen()).toBe(false);
+    // A click on it, with the text half-edited ("2026-11-2": the value stays).
+    await userEvent.type(input, "{Backspace}");
+    await userEvent.click(screen.getByRole("button", { name: "달력 열기" }));
+    await settle();
+    expect(isOpen()).toBe(true);
+    await userEvent.click(document.querySelector<HTMLElement>('[data-day="2026-11-23"]')!);
+    await settle();
+    expect(isOpen()).toBe(false);
+    expect(input).toHaveValue("2026-11-23");
+    expect(input).toHaveProperty("validity.valid", true);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("a native form reset puts back the day it mounted with; a controlled one hears it through onValueChange", async () => {
+    function Controlled() {
+      const [v, setV] = useState("2026-01-02");
+      return <DatePicker aria-label="마감" name="due" value={v} onValueChange={setV} />;
+    }
+    render(<form data-testid="f"><DatePicker aria-label="날짜" name="when" defaultValue="2026-11-23" /><Controlled /></form>);
+    const form = screen.getByTestId<HTMLFormElement>("f");
+    const when = screen.getByRole("textbox", { name: "날짜" });
+    const due = screen.getByRole("textbox", { name: "마감" });
+    await userEvent.clear(when);
+    await userEvent.type(when, "2026-12-25");
+    await userEvent.clear(due);
+    await userEvent.type(due, "2026-0"); // half-typed: an error, shown once it is left, that goes with the reset
+    await userEvent.click(when);
+    expect(new FormData(form).get("when")).toBe("2026-12-25");
+    expect(due).toHaveAttribute("aria-invalid", "true");
+    act(() => form.reset());
+    await settle();
+    expect(new FormData(form).get("when")).toBe("2026-11-23");
+    expect(new FormData(form).get("due")).toBe("2026-01-02");
+    expect(due).not.toHaveAttribute("aria-invalid");
+    expect(due).toHaveProperty("validity.valid", true);
+  });
+
   it("opens with Alt+ArrowDown and starts a fresh month after browsing away", async () => {
     render(<DatePicker aria-label="날짜" defaultValue="2026-11-23" />);
     screen.getByRole("textbox").focus();
@@ -204,6 +271,28 @@ describe("DateRangePicker", () => {
     await userEvent.type(end, "2026-12-24");
     expect(onValueChange).toHaveBeenLastCalledWith({ start: "2026-12-20", end: "2026-12-24" });
     expect(end).toHaveValue("");
+  });
+
+  it("a native form reset puts back the range it mounted with", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <form data-testid="f">
+        <DateRangePicker startName="s" endName="e" defaultValue={{ start: "2026-11-01", end: "2026-11-05" }} onValueChange={onValueChange} />
+      </form>,
+    );
+    const form = screen.getByTestId<HTMLFormElement>("f");
+    const [start, end] = screen.getAllByRole("textbox");
+    await userEvent.clear(start!);
+    await userEvent.type(start!, "2026-11-03");
+    await userEvent.clear(end!);
+    await userEvent.type(end!, "20261110");
+    expect(end).toHaveValue("2026-11-10");
+    expect(onValueChange).toHaveBeenLastCalledWith({ start: "2026-11-03", end: "2026-11-10" });
+    act(() => form.reset());
+    await settle();
+    expect(new FormData(form).get("s")).toBe("2026-11-01");
+    expect(new FormData(form).get("e")).toBe("2026-11-05");
+    expect(onValueChange).toHaveBeenLastCalledWith({ start: "2026-11-01", end: "2026-11-05" });
   });
 
   it("picks both ends in the calendar, then closes", async () => {
