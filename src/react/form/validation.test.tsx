@@ -268,3 +268,60 @@ describe("Field validate with a bad native value", () => {
     expect(validate).not.toHaveBeenCalled();
   });
 });
+
+describe("Field after a form reset", () => {
+  const reset = async (form: HTMLFormElement) => {
+    act(() => form.reset());
+    await tick();
+  };
+
+  it("a shown native error clears when the reset brings back a valid value", async () => {
+    const { container } = render(
+      <form>
+        <Field label="이름" required><Input name="n" defaultValue="민지" /></Field>
+        <button type="button">다른 곳</button>
+      </form>,
+    );
+    const input = box("이름");
+    await userEvent.clear(input);
+    await userEvent.click(screen.getByRole("button", { name: "다른 곳" })); // the blur reveals it
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    await reset(container.querySelector("form")!);
+    expect(input).toHaveValue("민지");
+    expect(input).not.toHaveAttribute("aria-invalid");
+    expect(container.querySelector(".field-reveal[data-tone=danger]")).not.toHaveAttribute("data-open");
+  });
+
+  it("validate's message follows the restored value, so the form submits", async () => {
+    const { container } = render(
+      <form>
+        <Field label="이름" validate={(v) => (v.length < 2 ? "두 글자 이상" : null)}><Input name="n" defaultValue="민지" /></Field>
+      </form>,
+    );
+    const form = container.querySelector("form")!;
+    await userEvent.clear(box("이름"));
+    await userEvent.type(box("이름"), "a");
+    await tick();
+    expect(container.querySelector<HTMLInputElement>(".field-validity")!.validationMessage).toBe("두 글자 이상");
+    await reset(form);
+    expect(box("이름")).toHaveValue("민지");
+    const sent = vi.fn((e: Event) => e.preventDefault());
+    form.addEventListener("submit", sent);
+    submit(form);
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+
+  it("a reset by the user dismisses a server error (the action's own reset keeps it: see 'works as a form action')", async () => {
+    render(
+      <Form data-testid="f" validationErrors={{ email: "이미 초대한 주소입니다." }}>
+        <Field label="이메일"><Input name="email" defaultValue="taken@example.com" /></Field>
+      </Form>,
+    );
+    const form = screen.getByTestId("f") as HTMLFormElement;
+    await tick();
+    expect(box("이메일")).toHaveAttribute("aria-invalid", "true");
+    await reset(form);
+    expect(box("이메일")).not.toHaveAttribute("aria-invalid");
+    expect(form.checkValidity()).toBe(true);
+  });
+});

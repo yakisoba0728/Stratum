@@ -837,3 +837,126 @@ describe("SaveBar count", () => {
     expect(document.querySelector(".savebar-text")).toHaveAttribute("aria-atomic", "true");
   });
 });
+
+describe("shortcuts in a Hangul layout", () => {
+  // A Hangul layout reports the jamo on the key (ㄴ on S, ㅏ on K); the physical key still counts.
+  it("SaveBar: Ctrl+S (key ㄴ) saves and keeps the browser's save dialog shut", async () => {
+    const onSave = vi.fn();
+    render(<SaveBar count={1} onSave={onSave} onRevert={() => {}} />);
+    const ev = new KeyboardEvent("keydown", { key: "ㄴ", code: "KeyS", ctrlKey: true, bubbles: true, cancelable: true });
+    act(() => void document.dispatchEvent(ev));
+    await act(() => new Promise((r) => setTimeout(r)));
+    expect(ev.defaultPrevented).toBe(true);
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it("SearchInput: Ctrl+K (key ㅏ) focuses it", () => {
+    render(<SearchInput shortcut aria-label="검색" />);
+    act(() => void document.dispatchEvent(new KeyboardEvent("keydown", { key: "ㅏ", code: "KeyK", ctrlKey: true, bubbles: true, cancelable: true })));
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+  });
+});
+
+describe("NumberInput edge values", () => {
+  it("value={NaN} is an empty box, not a render loop", () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      render(<NumberInput aria-label="수량" value={NaN} onValueChange={() => {}} />);
+      expect(screen.getByRole("spinbutton")).toHaveValue("");
+    } finally {
+      err.mockRestore();
+    }
+  });
+
+  it("reads full-width digits (a Korean IME in full-width mode) as digits", () => {
+    const onValueChange = vi.fn();
+    render(<NumberInput aria-label="수량" onValueChange={onValueChange} />);
+    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "１２" } });
+    expect(onValueChange).toHaveBeenLastCalledWith(12);
+    expect(screen.getByRole("spinbutton")).toHaveValue("12");
+  });
+
+  it("↑ or ↓ in an empty box with 0 out of range lands on the nearest limit; without limits it steps from 0", async () => {
+    render(<><NumberInput aria-label="인원" min={5} max={10} /><NumberInput aria-label="보정" /></>);
+    const seats = screen.getByRole("spinbutton", { name: "인원" });
+    seats.focus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(seats).toHaveValue("5");
+    await userEvent.clear(seats);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(seats).toHaveValue("5");
+    const shift = screen.getByRole("spinbutton", { name: "보정" });
+    shift.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(shift).toHaveValue("-1");
+  });
+
+  it("a field that takes negatives offers a minus key: decimal, and the full keyboard on an iPhone", () => {
+    const mode = (name: string) => screen.getByRole("spinbutton", { name }).getAttribute("inputmode");
+    const { unmount } = render(
+      <>
+        <NumberInput aria-label="보정" />
+        <NumberInput aria-label="온도" min={-20} />
+        <NumberInput aria-label="수량" min={0} />
+        <NumberInput aria-label="무게" min={0} step={0.5} />
+      </>,
+    );
+    expect(mode("보정")).toBe("decimal");
+    expect(mode("온도")).toBe("decimal");
+    expect(mode("수량")).toBe("numeric");
+    expect(mode("무게")).toBe("decimal");
+    unmount();
+    const ua = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)");
+    try {
+      render(<><NumberInput aria-label="보정" /><NumberInput aria-label="수량" min={0} /></>);
+      expect(mode("보정")).toBe("text");
+      expect(mode("수량")).toBe("numeric");
+    } finally {
+      ua.mockRestore();
+    }
+  });
+});
+
+describe("Select value outside its options", () => {
+  it("shows the placeholder, submits nothing and leaves required unfilled, like a native select", () => {
+    const a = [{ value: "seoul", label: "서울" }];
+    const b = [{ value: "busan", label: "부산" }];
+    const { container, rerender } = render(<form><Select aria-label="도시" name="city" required options={a} defaultValue="seoul" /></form>);
+    const form = container.querySelector("form")!;
+    expect(new FormData(form).get("city")).toBe("seoul");
+    expect(form.checkValidity()).toBe(true);
+    rerender(<form><Select aria-label="도시" name="city" required options={b} defaultValue="seoul" /></form>);
+    expect(screen.getByRole("combobox")).toHaveTextContent("선택하세요");
+    expect(new FormData(form).get("city")).toBe("");
+    expect(form.checkValidity()).toBe(false);
+    // The options coming back bring the value back with them.
+    rerender(<form><Select aria-label="도시" name="city" required options={[...a, ...b]} defaultValue="seoul" /></form>);
+    expect(new FormData(form).get("city")).toBe("seoul");
+  });
+});
+
+describe("Select typeahead with a space", () => {
+  const ways = [
+    { value: "a", label: "직접 입력" },
+    { value: "b", label: "직접 설정" },
+    { value: "c", label: "자동" },
+  ];
+  it("a space that continues the typed text is part of it, not a choice", () => {
+    const onValueChange = vi.fn();
+    render(<Select aria-label="방식" options={ways} defaultValue="c" onValueChange={onValueChange} />);
+    const box = screen.getByRole("combobox");
+    box.focus();
+    for (const key of ["직", "접", " ", "설"]) fireEvent.keyDown(box, { key });
+    expect(box).toHaveAttribute("aria-expanded", "false"); // the space didn't open the list
+    expect(onValueChange).toHaveBeenLastCalledWith("b");
+    expect(box).toHaveTextContent("직접 설정");
+  });
+
+  it("a space on its own still opens the list", () => {
+    render(<Select aria-label="방식" options={ways} />);
+    const box = screen.getByRole("combobox");
+    box.focus();
+    fireEvent.keyDown(box, { key: " " });
+    expect(box).toHaveAttribute("aria-expanded", "true");
+  });
+});

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Button } from "../button/index.js";
 import { cx } from "../internal/cx.js";
+import { isKey } from "../internal/keys.js";
 import { animateOnce, duration, easing, reducedMotion, replayClass } from "../internal/motion.js";
 import { useIsMac } from "../internal/platform.js";
 import { useMergedRefs } from "../internal/refs.js";
@@ -212,7 +213,7 @@ export function SaveBar({
   useEffect(() => {
     if (!shortcut) return;
     const key = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "s") {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && isKey(e, "s")) {
         e.preventDefault();
         save();
       }

@@ -3,6 +3,7 @@ import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { hasContent } from "../internal/content.js";
 import { useMergedRefs } from "../internal/refs.js";
+import { useFormReset } from "../internal/reset.js";
 import { FormValidationContext, type ValidationErrors } from "./Form.js";
 
 export interface FieldContextValue {
@@ -161,6 +162,8 @@ export function Field({ label, description, error, required, disabled, htmlFor, 
   // The server's message for this Field, and whether it still stands (a change to the value dismisses it).
   const server = useRef({ message: "", active: false });
   const submitted = useRef(false);
+  // A submit not yet followed by a change or a reset: the reset React makes after a form action belongs to it.
+  const answering = useRef(false);
   const knownName = useRef(name);
   const controls = () => (root.current ? [...root.current.querySelectorAll<Validatable>("input, textarea, select")].filter((el) => el !== carrier.current) : []);
   const nameOf = () => (knownName.current = name ?? controls().find((el) => el.name)?.name ?? knownName.current);
@@ -226,6 +229,7 @@ export function Field({ label, description, error, required, disabled, htmlFor, 
     // microtask: a microtask runs before React's own input handler, and re-rendering there resets a controlled value.
     const input = () => {
       touched.current = true;
+      answering.current = false;
       server.current.active = false; // the value the server answered for is gone
       if (nativeRef.current || carrier.current) setTimeout(() => (nativeRef.current ? checkRef.current() : syncRef.current()));
     };
@@ -246,7 +250,7 @@ export function Field({ label, description, error, required, disabled, htmlFor, 
     };
     // Errors that arrive after a submit are an answer to it, even when they say what they said last time.
     const form = el.closest("form");
-    const sent = () => void (submitted.current = true);
+    const sent = () => void (submitted.current = answering.current = true);
     el.addEventListener("input", input);
     el.addEventListener("focusout", out);
     el.addEventListener("invalid", bad, true);
@@ -258,6 +262,29 @@ export function Field({ label, description, error, required, disabled, htmlFor, 
       form?.removeEventListener("submit", sent);
     };
   }, [id]);
+
+  // A form reset puts the values back without an `input` event, and the error shown was about the values it discarded:
+  // the Field starts over (nothing shown, untouched, the server's message dismissed as a change would), and the carrier
+  // is checked against the restored values. Controls that put their value back through React (a Select's hidden input)
+  // do it in a render of their own, so the carrier is checked again a task later. The reset React makes after a form
+  // action is not the user's: the server's answer to that submit stands, and only the values are followed.
+  const [, redraw] = useState(0);
+  useFormReset(root, () => {
+    const follow = () => (nativeRef.current ? checkRef.current() : syncRef.current());
+    if (answering.current) {
+      answering.current = false;
+      follow();
+      return void setTimeout(follow);
+    }
+    touched.current = false;
+    server.current.active = false;
+    flaw.current = "";
+    setNative("");
+    setLive(undefined);
+    redraw((n) => n + 1);
+    syncRef.current();
+    setTimeout(() => syncRef.current());
+  });
 
   // validationErrors: a new message for this Field (or the same one again after a submit) shows as a submit's would,
   // under the box, announced, the box shaken, and the first such Field focused. Errors that only re-render (an inline

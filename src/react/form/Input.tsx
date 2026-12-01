@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
+import { isKey } from "../internal/keys.js";
 import { useIsMac } from "../internal/platform.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
@@ -207,7 +208,7 @@ export function SearchInput({ size = "md", shortcut, clearLabel = "검색어 지
       const t = e.target as Element | null;
       const typing = !!t?.closest?.("input, textarea, select, [role=combobox], [contenteditable]");
       if (e.defaultPrevented) return; // another listener (a CommandPalette) took it
-      if ((mod && e.key.toLowerCase() === "k") || (e.key === "/" && !mod && !e.altKey && !typing)) {
+      if ((mod && isKey(e, "k")) || (e.key === "/" && !mod && !e.altKey && !typing)) {
         e.preventDefault();
         input.current?.focus();
         input.current?.select();
@@ -344,6 +345,9 @@ export interface NumberInputProps extends Omit<InputProps, "type" | "value" | "d
   rangeMessage?: (min?: number, max?: number) => string;
 }
 
+const never = () => () => {};
+/** An iPhone (not an iPad, whose number pad has a minus key); false on the server and in the hydrating render. */
+const useIsIPhone = () => useSyncExternalStore(never, () => /iPhone|iPod/.test(navigator.userAgent), () => false);
 const decimals = (n: number) => (String(n).split(".")[1] ?? "").length;
 const parse = (t: string) => (t.trim() === "" || isNaN(Number(t)) ? null : Number(t));
 const defaultRange = (min?: number, max?: number) =>
@@ -354,13 +358,17 @@ const defaultRange = (min?: number, max?: number) =>
  * limit. ↑/↓ step (Shift ×10), Home/End jump to min/max. Each change ticks the value in from the side it moves toward.
  */
 export function NumberInput({
-  size = "md", prefix, suffix, value, defaultValue = null, onValueChange, min, max, step = 1, decrementLabel = "줄이기", incrementLabel = "늘리기",
+  size = "md", prefix, suffix, value: valueProp, defaultValue = null, onValueChange, min, max, step = 1, decrementLabel = "줄이기", incrementLabel = "늘리기",
   rangeMessage = defaultRange, className, style, onChange, onKeyDown, onBlur, ref, ...rest
 }: NumberInputProps) {
   const field = useFieldControl(rest);
   const input = useRef<HTMLInputElement>(null);
   const inputRef = useMergedRefs(input, ref);
   const hold = useRef(0);
+  // NaN (an owner's `Number("")`) is no number: an empty box. Left as is it never equals itself, so the "changed from
+  // outside" check below would set state on every render.
+  const value = valueProp != null && Number.isNaN(valueProp) ? null : valueProp;
+  const iPhone = useIsIPhone();
   const [text, setText] = useState(() => (value ?? defaultValue)?.toString() ?? "");
   const [initial] = useState(() => (value !== undefined ? value : defaultValue));
   // Set by each change of the text: once the owner has had its say, a controlled value that didn't follow puts its own
@@ -368,7 +376,7 @@ export function NumberInput({
   const asked = useRef(false);
   // A controlled value that changes from outside (a revert) replaces the text unless it already reads as that number.
   const [seen, setSeen] = useState(value);
-  if (value !== seen) {
+  if (!Object.is(value, seen)) {
     setSeen(value);
     if (value !== undefined && parse(text) !== value) setText(value?.toString() ?? "");
   }
@@ -403,9 +411,14 @@ export function NumberInput({
   const stepBy = (dir: number, by = 1) => {
     const el = input.current;
     if (!el || field.disabled || el.readOnly) return false;
-    const cur = parse(el.value) ?? clamp(0);
-    // Kept to the finest of step, min and the current value (step 1 from 2.5 is 3.5, not 4), without float noise.
-    const next = Number(clamp(cur + dir * step * by).toFixed(Math.max(decimals(step), decimals(min ?? 0), decimals(cur))));
+    const typed = parse(el.value);
+    // An empty box counts as 0, as a native number input does; when 0 is out of range the first step lands on the
+    // nearest limit (↑ with min 5 is 5, not 6).
+    const cur = typed ?? 0;
+    const next = typed == null && clamp(0) !== 0
+      ? clamp(0)
+      // Kept to the finest of step, min and the current value (step 1 from 2.5 is 3.5, not 4), without float noise.
+      : Number(clamp(cur + dir * step * by).toFixed(Math.max(decimals(step), decimals(min ?? 0), decimals(cur))));
     if (String(next) === el.value) return false;
     setNativeValue(el, String(next));
     tick(dir);
@@ -449,7 +462,9 @@ export function NumberInput({
       <input
         ref={inputRef}
         className="field-input"
-        inputMode={step % 1 || (min ?? 0) < 0 ? "decimal" : "numeric"}
+        // A field that takes negatives (no min, or one below 0) needs a minus key: Android's decimal pad has one, an
+        // iPhone's numeric and decimal pads both don't, so there it gets the full keyboard.
+        inputMode={min == null || min < 0 ? (iPhone ? "text" : "decimal") : step % 1 ? "decimal" : "numeric"}
         role="spinbutton"
         autoComplete="off"
         aria-valuenow={n ?? undefined}
@@ -459,7 +474,9 @@ export function NumberInput({
         onChange={(e) => {
           // A fractional step takes the comma as the decimal separator ("1,5" → 1.5); otherwise a comma is left in
           // so the value reads as invalid instead of silently becoming another number ("1,5" → 15).
-          const typed = step % 1 ? e.target.value.replace(/,/g, ".") : e.target.value;
+          // Full-width digits and signs (a Korean IME in full-width mode: "１２") read as their ASCII forms first.
+          const wide = e.target.value.normalize("NFKC");
+          const typed = step % 1 ? wide.replace(/,/g, ".") : wide;
           const clean = typed.replace(/[^\d.,\-]/g, "");
           e.target.setCustomValidity(error(clean));
           setText(clean);

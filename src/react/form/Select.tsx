@@ -100,6 +100,10 @@ export function Select({
   // Listed order (groups gathered): the keys, typeahead and ids follow it.
   const { ordered, sections } = sectionsOf(options);
   const enabled = ordered.filter((o) => !o.disabled);
+  const chosen = options.find((o) => o.value === value);
+  // What the form gets: like a native select, never a value the options don't hold (a dependent list that changed
+  // under it shows the placeholder, so it submits nothing and a required one is unfilled).
+  const sent = chosen ? value : "";
   const fit = useRef({ match: matchTriggerWidth });
   fit.current.match = matchTriggerWidth;
 
@@ -127,7 +131,7 @@ export function Select({
   }, [active]);
 
   useLayoutEffect(() => {
-    native.current?.setCustomValidity(field.required && !value ? requiredMessage : "");
+    native.current?.setCustomValidity(field.required && !sent ? requiredMessage : "");
     // A choice is an `input` on the form, so form-level listeners (a Field, a SaveBar) see it with the new value in place.
     if (announce.current) {
       announce.current = false;
@@ -171,7 +175,9 @@ export function Select({
       setKbd(true);
       return move(e.key === "Home" ? 0 : enabled.length - 1);
     }
-    if (e.key === "Enter" || e.key === " ") {
+    // A space that continues a typeahead is part of the text ("서울 특"), as APG has it, not a choice.
+    const typing = e.key === " " && typed.current.text !== "" && performance.now() - typed.current.at < 600;
+    if (e.key === "Enter" || (e.key === " " && !typing)) {
       e.preventDefault();
       setKbd(true);
       return open ? choose(active) : show();
@@ -183,6 +189,7 @@ export function Select({
       typed.current = { text: (now - typed.current.at < 600 ? typed.current.text : "") + e.key.toLowerCase(), at: now };
       const fits = (o: SelectOption) => matchesTypeahead(textOf(o), typed.current.text);
       const hit = enabled.find((o, i) => i > at && fits(o)) ?? enabled.find(fits);
+      if (typing) e.preventDefault();
       if (!hit) return;
       e.preventDefault();
       setKbd(true);
@@ -191,7 +198,6 @@ export function Select({
     }
   };
 
-  const chosen = options.find((o) => o.value === value);
   const activeIndex = ordered.findIndex((o) => o.value === active);
   const setTrigger = useMergedRefs(triggerProps.ref, ref);
   const valueSpan = (
@@ -265,7 +271,7 @@ export function Select({
         aria-hidden
         name={name}
         form={form}
-        value={value}
+        value={sent}
         disabled={field.disabled}
         onChange={() => {}}
         onFocus={() => triggerRef.current?.focus()}
