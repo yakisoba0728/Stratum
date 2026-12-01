@@ -115,7 +115,8 @@
 .nav-foot { display: grid; gap: 2px; padding: 8px 10px; border-top: 1px solid var(--color-line); flex: none; }
 .nav-foot .nav-item[aria-current="page"] { background: var(--nav-current); box-shadow: inset 2px 0 0 var(--color-accent); }
 .nav-foot .nav-item[aria-current="page"]:where(:dir(rtl)) { box-shadow: inset -2px 0 0 var(--color-accent); }
-.nav-avatar { display: grid; place-items: center; width: var(--icon-lg); height: var(--icon-lg); margin: 0 -4px; flex: none; border-radius: 50%; background: var(--color-surface-3); color: var(--color-text-hint); font-size: 11px; font-weight: 600; }
+/* Body text, not the hint: the hint on surface-3 is 4.49:1 in both themes, under 4.5 for 11px initials. */
+.nav-avatar { display: grid; place-items: center; width: var(--icon-lg); height: var(--icon-lg); margin: 0 -4px; flex: none; border-radius: 50%; background: var(--color-surface-3); color: var(--color-text); font-size: 11px; font-weight: 600; }
 /* The rail toggle's arrow turns over instead of swapping icons. Right to left the whole icon mirrors (the panel is on the right). */
 .nav-rail-toggle:where(:dir(rtl)) > svg { scale: -1 1; }
 .nav-flip { transform-box: fill-box; transform-origin: center; transition: rotate var(--dur-slow) var(--ease-out); }
