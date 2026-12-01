@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { useState } from "react";
@@ -253,8 +253,39 @@ describe("ToggleGroup multiple", () => {
     await userEvent.click(screen.getByRole("button", { name: "기울임" }));
     expect(new FormData(form).getAll("style")).toEqual(["bold", "italic"]);
     await userEvent.click(screen.getByRole("button", { name: "되돌리기" }));
-    expect(new FormData(form).getAll("style")).toEqual(["bold"]);
+    await waitFor(() => expect(new FormData(form).getAll("style")).toEqual(["bold"]));
     expect(screen.getByRole("button", { name: "기울임" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("a controlled group goes back on a form reset to the value it mounted with, through onValueChange; `form` ties it from outside", async () => {
+    function Controlled() {
+      const [v, setV] = useState<string | null>("left");
+      return (
+        <ToggleGroup type="single" name="align" form="f2" value={v} onValueChange={setV} aria-label="정렬">
+          <ToggleGroup.Item value="left">왼쪽</ToggleGroup.Item>
+          <ToggleGroup.Item value="right">오른쪽</ToggleGroup.Item>
+        </ToggleGroup>
+      );
+    }
+    render(<><form id="f2" data-testid="f2" /><Controlled /></>);
+    const form = screen.getByTestId<HTMLFormElement>("f2");
+    await userEvent.click(screen.getByRole("button", { name: "오른쪽" }));
+    expect(new FormData(form).getAll("align")).toEqual(["right"]);
+    act(() => form.reset());
+    await waitFor(() => expect(new FormData(form).getAll("align")).toEqual(["left"]));
+    expect(screen.getByRole("button", { name: "왼쪽" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("disabled: the hidden inputs are disabled too, so nothing is submitted", () => {
+    render(
+      <form data-testid="f">
+        <ToggleGroup type="single" name="align" defaultValue="left" disabled aria-label="정렬">
+          <ToggleGroup.Item value="left">왼쪽</ToggleGroup.Item>
+        </ToggleGroup>
+      </form>,
+    );
+    expect(document.querySelector("input[type=hidden][name=align]")).toBeDisabled();
+    expect(new FormData(screen.getByTestId<HTMLFormElement>("f")).get("align")).toBeNull();
   });
 
   it("single with a name submits one value, or none", async () => {

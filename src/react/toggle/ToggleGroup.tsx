@@ -1,11 +1,12 @@
 import {
-  createContext, useContext, useEffect, useLayoutEffect, useRef, useState,
+  createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState,
   type ComponentProps, type ReactNode,
 } from "react";
 import { cx } from "../internal/cx.js";
 import { useControllable } from "../internal/controllable.js";
 import { inlineStep } from "../internal/direction.js";
 import { useMergedRefs } from "../internal/refs.js";
+import { useFormReset } from "../internal/reset.js";
 import { ToolbarContext } from "../toolbar/context.js";
 import { placeThumb, syncThumb } from "./thumb.js";
 import { toggleClass, type ToggleSize } from "./Toggle.js";
@@ -30,8 +31,10 @@ interface Common extends Omit<ComponentProps<"div">, "defaultValue" | "onChange"
   disabled?: boolean;
   /** Arrow keys wrap from the last item to the first (default true). */
   loop?: boolean;
-  /** Submits the pressed values with a form: one hidden input per value under this name. */
+  /** Submits the pressed values with a form: one hidden input per value under this name (none while disabled). */
   name?: string;
+  /** The id of the form the values go to, when the group sits outside it. */
+  form?: string;
 }
 export interface ToggleGroupSingleProps extends Common {
   /** One item at most (formatting alignment, a view mode); `aria-pressed` buttons, with a background that glides. */
@@ -62,12 +65,14 @@ const pressedItem = (root: HTMLElement) => ownItems(root).find((b) => b.getAttri
 /**
  * A set of toggle buttons in one `role="group"`. The group is one tab stop: arrow keys move between its items (the
  * last one focused keeps the stop), Space/Enter presses. In single mode one background glides to the pressed item,
- * like SegmentedControl's thumb. Inside a Toolbar its items join the toolbar's arrow-key order instead.
+ * like SegmentedControl's thumb. Inside a Toolbar its items join the toolbar's arrow-key order instead. With a `name`
+ * it is a form field: hidden inputs carry the values (none while disabled), and a native form reset puts back the value
+ * it mounted with.
  */
 function ToggleGroupRoot(props: ToggleGroupProps) {
   const {
     type, value: controlled, defaultValue, onValueChange, orientation = "horizontal", size = "sm", disabled = false, loop = true,
-    name, className, children, ref, onKeyDown, ...rest
+    name, form, className, children, ref, onKeyDown, ...rest
   } = props;
   // The deselectable flag only exists on the single form; drop it from what reaches the div.
   const { deselectable = true, ...divProps } = rest as typeof rest & { deselectable?: boolean };
@@ -119,14 +124,17 @@ function ToggleGroupRoot(props: ToggleGroupProps) {
   });
   useEffect(() => () => { ro.current?.disconnect(); ro.current = null; seen.current = new Set(); }, []);
 
-  // A form reset brings back the default value (uncontrolled only: a controlled owner decides for itself).
-  const initial = useRef(defaultValue);
-  useEffect(() => {
-    const form = root.current?.closest("form");
-    if (!form || !name) return;
-    const reset = () => { if (controlled === undefined) setRaw(initial.current ?? (single ? null : NONE)); };
-    form.addEventListener("reset", reset);
-    return () => form.removeEventListener("reset", reset);
+  // A native form reset brings back the value it mounted with (a controlled one asks for it through onValueChange). Only
+  // a group with a name is a form field: one without (a formatting toolbar in a form) isn't the form's to reset.
+  const [initial] = useState(() => (controlled !== undefined ? controlled : defaultValue) ?? (single ? null : NONE));
+  // The form the values go to: the one `form` names, else the one around the group.
+  const owner = useMemo(() => ({ get current() { return (form && root.current?.ownerDocument.getElementById(form)) || root.current; } }), [form]);
+  const latest = useRef(values);
+  latest.current = values;
+  useFormReset(owner, () => {
+    if (!name) return;
+    const back = Array.isArray(initial) ? initial : initial === null ? NONE : [initial];
+    if (latest.current.join("\u0000") !== back.join("\u0000")) setRaw(initial);
   });
 
   const ctx: GroupContextValue = {
@@ -183,7 +191,7 @@ function ToggleGroupRoot(props: ToggleGroupProps) {
       }}
     >
       <GroupContext value={ctx}>{children}</GroupContext>
-      {name && values.map((v) => <input key={v} type="hidden" name={name} value={v} />)}
+      {name && values.map((v) => <input key={v} type="hidden" name={name} form={form} value={v} disabled={disabled} />)}
     </div>
   );
 }
