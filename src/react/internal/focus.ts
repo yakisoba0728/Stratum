@@ -29,3 +29,16 @@ export function returnFocus(el: Target, fallback?: Target | (() => Target)): boo
 }
 
 export const focusIsQuiet = () => quiet;
+
+/**
+ * Focuses the first `[data-autofocus]` in `root` that can take focus, and tells whether one did. A marked control that
+ * can't (inside a popover that is still closed, a hidden or collapsed section: a date picker's calendar marks its day
+ * even while closed) is passed over rather than ending the search, so it never shadows one marked further on.
+ */
+export function focusMarked(root: HTMLElement, options?: FocusOptions): boolean {
+  for (const el of root.querySelectorAll<HTMLElement>("[data-autofocus]")) {
+    el.focus(options);
+    if (el.ownerDocument.activeElement === el) return true;
+  }
+  return false;
+}

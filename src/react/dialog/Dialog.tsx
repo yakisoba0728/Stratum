@@ -2,7 +2,7 @@ import { cloneElement, createContext, isValidElement, useCallback, useContext, u
 import { cx } from "../internal/cx.js";
 import { animateOnce, dropsAtOnce, duration, easing } from "../internal/motion.js";
 import { useControllable } from "../internal/controllable.js";
-import { quietly, returnFocus } from "../internal/focus.js";
+import { focusMarked, quietly, returnFocus } from "../internal/focus.js";
 import { registerModal, topModal } from "../internal/layers.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { renderTrigger, type Trigger, type TriggerProps } from "../popover/place.js";
@@ -88,8 +88,9 @@ export interface DialogProps extends Omit<ComponentProps<"dialog">, "open"> {
 /**
  * Modal dialog on the native `<dialog>` + `showModal()`. Compose with Dialog.Body (Title, Description, content) and
  * Dialog.Actions; Dialog.Close around a button makes it ask to close. Open it with `trigger` (no state needed) or
- * `open`. Focus goes to the first `[data-autofocus]` element (else the browser's first focusable) and returns to the
- * trigger (else the opener) on close. Content stays mounted through the exit animation and unmounts after it.
+ * `open`. Focus goes to the first `[data-autofocus]` element that can take it (one inside a closed popover is passed
+ * over), else the browser's first focusable, and returns to the trigger (else the opener) on close. Content stays
+ * mounted through the exit animation and unmounts after it.
  */
 function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, trigger, size = "md", dismissible = true, className, children, ref, id: idProp, ...rest }: DialogProps) {
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
@@ -171,7 +172,7 @@ function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, trigger
         const y = Math.min(Math.max(t.top + t.height / 2 - d.top, 0), d.height);
         el.style.setProperty("--origin", `${Math.round(x)}px ${Math.round(y)}px`);
       }
-      el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+      focusMarked(el);
     } else if (!open && el.open) {
       const focusInside = el.contains(document.activeElement) || document.activeElement === document.body;
       const d = duration("--dur"), stand = d > 0 && dropsAtOnce();
@@ -244,7 +245,7 @@ function DialogRoot({ open: openProp, defaultOpen = false, onOpenChange, trigger
     const reopen = () => {
       if (!latest.current.open || el.open || !el.isConnected) return;
       el.showModal();
-      el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+      focusMarked(el);
     };
     const onClose = () => {
       if (!latest.current.open || el.open) return;

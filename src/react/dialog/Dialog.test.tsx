@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { ConfirmDialog, Dialog, DialogClose } from ".";
 import { topModal } from "../internal/layers.js";
+import { Popover } from "../popover/index.js";
+import { installPopoverShim } from "../popover/test-popover.js";
 
 // jsdom has no modal <dialog>: give it just enough (open attribute, close event).
 beforeAll(() => {
@@ -105,6 +107,20 @@ describe("Dialog", () => {
     expect(d.returnValue).toBe("share");
     // The parent kept it open: it is still showing.
     expect(d).toHaveAttribute("open");
+  });
+
+  it("focuses the first marked control that can take focus: one in a closed popover earlier on doesn't shadow it", () => {
+    installPopoverShim();
+    // A date picker before the field is the common case: its closed calendar marks today's day with data-autofocus.
+    render(
+      <Dialog defaultOpen aria-label="일정">
+        <Dialog.Body>
+          <Popover aria-label="날짜" trigger={<button>날짜</button>} content={<button data-autofocus>15</button>} />
+          <input aria-label="제목" data-autofocus />
+        </Dialog.Body>
+      </Dialog>,
+    );
+    expect(screen.getByRole("textbox", { name: "제목" })).toHaveFocus();
   });
 });
 

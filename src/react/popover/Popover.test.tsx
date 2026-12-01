@@ -70,6 +70,37 @@ describe("Popover", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("a marked control inside a nested popover that is still closed doesn't keep focus out: the panel takes it", async () => {
+    // A date picker in the content is the common case: its closed calendar marks today's day with data-autofocus.
+    render(
+      <Popover
+        aria-label="기간"
+        trigger={<button>기간</button>}
+        content={<Popover aria-label="달력" trigger={<button>시작일</button>} content={<button data-autofocus>15</button>} />}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "기간" });
+    await userEvent.click(trigger);
+    expect(screen.getByRole("dialog", { name: "기간" })).toHaveFocus();
+  });
+
+  it("passes over that hidden mark to one the author put further on", async () => {
+    render(
+      <Popover
+        aria-label="필터"
+        trigger={<button>필터</button>}
+        content={
+          <>
+            <Popover aria-label="도움말" trigger={<button>?</button>} content={<input aria-label="도움말 검색" data-autofocus />} />
+            <input aria-label="이름" data-autofocus />
+          </>
+        }
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "필터" }));
+    expect(screen.getByRole("textbox", { name: "이름" })).toHaveFocus();
+  });
+
   it("passes a ref and an id to the panel without losing its trigger", async () => {
     const ref = createRef<HTMLDivElement>();
     render(<Popover ref={ref} id="share-panel" aria-label="공유" trigger={<button>공유</button>} content={<p>링크</p>} />);

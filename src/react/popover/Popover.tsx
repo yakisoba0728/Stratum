@@ -1,6 +1,7 @@
 import { cloneElement, createContext, isValidElement, useContext, useEffect, useId, useLayoutEffect, useRef, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
+import { focusMarked } from "../internal/focus.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { Tooltip } from "../tooltip/Tooltip.js";
 import { useMergedRefs } from "../internal/refs.js";
@@ -11,7 +12,8 @@ const PopoverContext = createContext("");
 export interface PopoverProps extends Omit<ComponentProps<"div">, "title" | "content" | "children">, OpenProps, PlacementProps {
   /** The button that opens the panel: an element (it receives the popover props and ref) or a render function. */
   trigger: Trigger;
-  /** The panel's body. Mark the control that should take focus on open with `data-autofocus`; otherwise the panel itself does. */
+  /** The panel's body. Mark the control that should take focus on open with `data-autofocus`; otherwise (or when it
+   * can't take focus) the panel itself does. */
   content: ReactNode;
   /** A title row with a close button; it also names the panel. Without it, give the panel an `aria-label` (else the
    * trigger names it). */
@@ -41,7 +43,9 @@ export function Popover({ trigger, content, title, footer, side = "bottom", alig
   const titleId = useId();
   const contentRef = useRef<HTMLDivElement>(null);
   const { id, panelRef, triggerRef, openRef, triggerProps } = useAnchored({ side, align, sideOffset, alignOffset, arrow }, (now, panel) => {
-    if (now && !panel.contains(document.activeElement)) (panel.querySelector<HTMLElement>("[data-autofocus]") ?? panel).focus({ preventScroll: true });
+    // A marked control that can't take focus (one in a nested popover still closed) hands it to the panel, never
+    // leaving it on the trigger outside.
+    if (now && !panel.contains(document.activeElement) && !focusMarked(panel, { preventScroll: true })) panel.focus({ preventScroll: true });
   }, { id: idProp, open, defaultOpen, onOpenChange });
 
   // No title and no name given: the trigger names it (whatever id it ended up with), so the dialog is never nameless.
