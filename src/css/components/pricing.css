@@ -52,7 +52,10 @@
 .plan-feature { display: flex; align-items: flex-start; gap: 10px; }
 .plan-feature > svg { flex: none; width: var(--icon-sm); height: var(--icon-sm); margin-block-start: 3px; color: var(--color-accent); }
 .plan-feature[data-included="false"] { color: var(--color-text-hint); }
-.plan-feature[data-included="false"] > svg { color: var(--color-text-disabled); }
+/* The dash is the only mark of an excluded feature, so it needs 3:1 (WCAG 1.4.11): --color-text-disabled read 2.84:1
+   on the light surface; the control rim colour is checked at 3:1 on every page background and stays lighter than the
+   hint text beside it. */
+.plan-feature[data-included="false"] > svg { color: var(--color-border-control); }
 
 /* Forced colours (Windows High Contrast): every card keeps its forced edge; the highlighted one draws it in the highlight
    colour, twice as thick (its accent ring is a shadow, which is dropped). */

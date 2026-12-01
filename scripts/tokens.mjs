@@ -28,7 +28,8 @@ export const colors = {
   selection: mix("accent", "transparent", 0.72),
   success: pair("#1d7a4a", "#5cc28b"),
   "success-soft": mix("success", "surface", 0.88),
-  warning: pair("#a35c00", "#e3a548"),
+  // Light #a15b00: #a35c00 read 4.47:1 on --color-bg, where a field's warning help and count sit. Checked below.
+  warning: pair("#a15b00", "#e3a548"),
   "warning-soft": mix("warning", "surface", 0.88),
   danger: pair("#b42335", "#f07c86"),
   "danger-text": pair("#ffffff", "#101214"),
@@ -159,15 +160,22 @@ const spaceProps = { p: ["padding"], px: ["padding-inline"], py: ["padding-block
   m: ["margin"], mx: ["margin-inline"], my: ["margin-block"], mt: ["margin-top"], mr: ["margin-right"], mb: ["margin-bottom"], ml: ["margin-left"],
   ms: ["margin-inline-start"], me: ["margin-inline-end"],
   gap: ["gap"], "gap-x": ["column-gap"], "gap-y": ["row-gap"] };
-for (const [k, props] of Object.entries(spaceProps)) for (const n of space) add(`${k}-${n}`, props.map((pr) => `${pr}: ${sp(n)}`).join("; "));
-// Logical sides (ps/pe, ms/me: start and end of the line, so right to left mirrors them) come after the physical ones.
-for (const k of ["m", "mx", "my", "mt", "mr", "mb", "ml", "ms", "me"]) add(`${k}-auto`, spaceProps[k].map((pr) => `${pr}: auto`).join("; "));
+// Later wins at equal specificity, so a narrower class comes after a broader one it overlaps (as in Tailwind): all sides,
+// then an axis, then one side, each with its `-auto` (`m-auto mt-4` keeps the top at 4, `mx-4 ms-auto` pushes the
+// start). Logical sides (ps/pe, ms/me: start and end of the line, so right to left mirrors them) come after the physical
+// ones. Checked below.
+for (const [k, props] of Object.entries(spaceProps)) {
+  for (const n of space) add(`${k}-${n}`, props.map((pr) => `${pr}: ${sp(n)}`).join("; "));
+  if (k[0] === "m") add(`${k}-auto`, props.map((pr) => `${pr}: auto`).join("; "));
+}
 const layout = {}; // the subset that also gets responsive variants
 const lay = (name, d) => (add(name, d), (layout[name] = d));
 for (const d of ["block", "inline-block", "inline", "flex", "inline-flex", "grid", "inline-grid", "contents"]) lay(d, `display: ${d}`);
 lay("hidden", "display: none");
 lay("flex-row", "flex-direction: row"); lay("flex-col", "flex-direction: column"); lay("flex-wrap", "flex-wrap: wrap");
 lay("flex-1", "flex: 1 1 0%"); lay("flex-none", "flex: none"); lay("shrink-0", "flex-shrink: 0"); lay("grow", "flex-grow: 1");
+// The shorthand before items-* and justify-items-*, so `place-items-center items-start` starts.
+add("place-items-center", "place-items: center");
 for (const [k, v] of Object.entries({ start: "flex-start", center: "center", end: "flex-end", baseline: "baseline", stretch: "stretch" })) lay(`items-${k}`, `align-items: ${v}`);
 for (const [k, v] of Object.entries({ start: "flex-start", center: "center", end: "flex-end", between: "space-between" })) lay(`justify-${k}`, `justify-content: ${v}`);
 for (const k of ["start", "center", "end", "stretch"]) lay(`self-${k}`, `align-self: ${k}`);
@@ -175,11 +183,13 @@ for (let n = 1; n <= 6; n++) lay(`grid-cols-${n}`, `grid-template-columns: repea
 lay("grid-cols-12", "grid-template-columns: repeat(12, minmax(0, 1fr))");
 for (let n = 1; n <= 6; n++) lay(`col-span-${n}`, `grid-column: span ${n} / span ${n}`);
 lay("col-span-full", "grid-column: 1 / -1");
-add("place-items-center", "place-items: center"); add("content-start", "align-content: flex-start");
+add("content-start", "align-content: flex-start");
 for (const k of ["start", "center", "end"]) add(`justify-self-${k}`, `justify-self: ${k}`);
 for (const k of ["start", "center"]) add(`justify-items-${k}`, `justify-items: ${k}`);
 for (const n of space) lay(`gap-${n}`, `gap: ${sp(n)}`);
 for (const k of ["p", "px", "py"]) for (const n of [0, 2, 3, 4, 6, 8]) lay(`${k}-${n}`, spaceProps[k].map((pr) => `${pr}: ${sp(n)}`).join("; "));
+// size-* (width and height) before the single-axis sizes.
+for (const n of [4, 5, 6, 8, 10, 12]) add(`size-${n}`, `width: ${sp(n)}; height: ${sp(n)}`);
 lay("w-full", "width: 100%"); lay("w-auto", "width: auto");
 for (const k of ["left", "center", "right"]) lay(`text-${k}`, `text-align: ${k}`);
 add("h-full", "height: 100%"); add("h-auto", "height: auto"); add("h-dvh", "height: 100dvh"); add("min-h-dvh", "min-height: 100dvh");
@@ -189,10 +199,11 @@ for (const [k, pr] of Object.entries({ h: "height", w: "width", "min-h": "min-he
 for (const [k, v] of Object.entries({ xs: 320, sm: 384, md: 448, lg: 512, xl: 576, "2xl": 672, "3xl": 768, "4xl": 896, "5xl": 1024, "6xl": 1152, "7xl": 1280 })) add(`max-w-${k}`, `max-width: ${v}px`);
 add("max-w-prose", "max-width: 65ch");
 for (const [k, v] of Object.entries({ auto: "auto", square: "1 / 1", video: "16 / 9", "4/3": "4 / 3", "3/2": "3 / 2" })) add(`aspect-${k}`, `aspect-ratio: ${v}`);
-for (const n of [4, 5, 6, 8, 10, 12]) add(`size-${n}`, `width: ${sp(n)}; height: ${sp(n)}`);
 for (const d of ["static", "relative", "absolute", "fixed", "sticky"]) add(d, `position: ${d}`);
 add("inset-0", "inset: 0"); for (const k of ["top", "right", "bottom", "left"]) add(`${k}-0`, `${k}: 0`);
-for (const d of ["auto", "hidden", "visible", "clip"]) { add(`overflow-${d}`, `overflow: ${d}`); add(`overflow-x-${d}`, `overflow-x: ${d}`); add(`overflow-y-${d}`, `overflow-y: ${d}`); }
+// truncate (overflow, text-overflow, white-space) before the classes that set one of those; overflow before -x and -y.
+add("truncate", "overflow: hidden; text-overflow: ellipsis; white-space: nowrap");
+for (const k of ["overflow", "overflow-x", "overflow-y"]) for (const d of ["auto", "hidden", "visible", "clip"]) add(`${k}-${d}`, `${k}: ${d}`);
 for (const k of Object.keys(text)) add(`text-${k}`, `font-size: var(--text-${k}); line-height: var(--text-${k}--line-height)`);
 for (const k of Object.keys(fluid)) add(`text-${k}`, `font-size: var(--text-${k}); line-height: var(--text-${k}--line-height); letter-spacing: var(--text-${k}--tracking)`);
 add("text-balance", "text-wrap: balance"); add("text-pretty", "text-wrap: pretty");
@@ -202,11 +213,12 @@ add("tabular-nums", "font-variant-numeric: tabular-nums"); add("uppercase", "tex
 add("tracking-wide", "letter-spacing: 0.025em"); add("tracking-wider", "letter-spacing: 0.05em");
 add("leading-none", "line-height: 1"); add("leading-tight", "line-height: 1.25");
 for (const n of [4, 5, 6, 7]) add(`leading-${n}`, `line-height: ${sp(n)}`);
-add("whitespace-nowrap", "white-space: nowrap"); add("break-words", "overflow-wrap: anywhere"); add("no-underline", "text-decoration: none");
+// break-words is break-word, as in base.css: `anywhere` also counts its emergency breaks in the min-content width, so a
+// flex or grid item shrinks to one syllable. wrap-anywhere is that, for a box that should shrink.
+add("whitespace-nowrap", "white-space: nowrap"); add("break-words", "overflow-wrap: break-word"); add("wrap-anywhere", "overflow-wrap: anywhere"); add("no-underline", "text-decoration: none");
 add("underline", "text-decoration-line: underline"); add("text-ellipsis", "text-overflow: ellipsis"); add("list-none", "list-style: none");
 // A list with a class starts bare (reset.css); these bring the markers back.
 add("list-disc", "list-style: disc"); add("list-decimal", "list-style: decimal");
-add("truncate", "overflow: hidden; text-overflow: ellipsis; white-space: nowrap");
 // Border shorthands come before the colour classes: later wins at equal specificity, so `border border-accent` is accent.
 const line = "1px solid var(--color-line)";
 add("border", `border: ${line}`); add("border-0", "border-width: 0");
@@ -246,6 +258,16 @@ if (!utilitiesCss.includes(".sm\\:grid-cols-2 {") || !utilitiesCss.includes(".xl
 const at = (c) => utilitiesCss.indexOf(`\n.${c} {`);
 for (const s of ["border", "border-t", "border-r", "border-b", "border-l", "border-0"]) for (const c of ["border-accent", "border-dashed"])
   if (!(at(s) >= 0 && at(s) < at(c))) throw new Error(`.${s} must come before .${c}`);
+// A broader class before the narrower ones it overlaps (see the spacing loop).
+const narrower = {
+  "m-auto": ["mx-2", "my-auto", "mt-4", "mb-0", "ms-4", "me-auto"], "mx-auto": ["ms-4", "ml-2", "me-0"], "my-auto": ["mt-2", "mb-auto"],
+  "m-4": ["mt-auto", "ms-auto"], "mx-4": ["ms-auto"], "p-4": ["px-2", "pt-0", "ps-0"], "px-4": ["ps-0", "pr-2"], "gap-4": ["gap-x-2", "gap-y-0"],
+  "overflow-hidden": ["overflow-x-auto", "overflow-y-auto"], "overflow-auto": ["overflow-x-hidden", "overflow-y-clip"],
+  truncate: ["overflow-visible", "overflow-x-auto", "whitespace-nowrap", "text-ellipsis"],
+  "place-items-center": ["items-start", "justify-items-start"], "size-8": ["w-full", "h-auto", "w-4", "h-12"], "inset-0": ["top-0", "left-0"],
+};
+for (const [b, ns] of Object.entries(narrower)) for (const n of ns)
+  if (!(at(b) >= 0 && at(b) < at(n))) throw new Error(`.${b} must come before .${n}`);
 for (const c of ["list-none", "ms-auto", "me-auto", "ps-4", "me-2", "h-11", "w-15", "min-h-16", "min-w-4", "place-items-center", "justify-self-end", "justify-items-center", "content-start", "underline", "text-ellipsis", "overscroll-contain", "leading-7", "tracking-wider", "max-w-5xl", "max-w-7xl", "aspect-video", "aspect-4\\/3", "text-hero", "text-lead", "text-balance"])
   if (at(c) < 0) throw new Error(`missing .${c}`);
 
@@ -306,6 +328,11 @@ const contrast = (a, b) => { const [x, y] = [luminance(a.rgb), luminance(b.rgb)]
 for (const t of [0, 1]) for (const bg of ["bg", "surface", "surface-1"]) {
   const r = contrast(resolve("border-control", t), resolve(bg, t));
   if (r < 3) throw new Error(`border-control on ${bg} (${t ? "dark" : "light"}): ${r.toFixed(2)}:1, needs 3:1`);
+}
+// Tone colours are also text (a field's help and count, code tokens): 4.5:1 on every page background.
+for (const t of [0, 1]) for (const bg of ["bg", "surface", "surface-1"]) for (const fg of ["text-hint", "accent", "success", "warning", "danger"]) {
+  const r = contrast(resolve(fg, t), resolve(bg, t));
+  if (r < 4.5) throw new Error(`${fg} on ${bg} (${t ? "dark" : "light"}): ${r.toFixed(2)}:1, needs 4.5:1`);
 }
 // Text on a translucent fill (a key cap, a count, the current page) must read 4.5:1 wherever the fill lands.
 const over = (top, under) => ({ rgb: top.rgb.map((v, i) => v * top.a + under.rgb[i] * (1 - top.a)), a: 1 });
