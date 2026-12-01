@@ -46,6 +46,42 @@ describe("formatRelative", () => {
   it("an invalid date is empty", () => {
     expect(formatRelative("언젠가", NOW)).toBe("");
     expect(formatAbsolute("언젠가")).toBe("");
+    // Not NaN, but not a date either: no RangeError from the formatters.
+    for (const bad of [Infinity, -Infinity, 9e15]) {
+      expect(formatRelative(bad, NOW)).toBe("");
+      expect(formatRelative(bad, NOW, "ko-KR", { threshold: D })).toBe("");
+      expect(formatRelative(NOW, bad)).toBe("");
+      expect(formatAbsolute(bad)).toBe("");
+    }
+  });
+
+  it("an unknown time zone falls back to the runtime's instead of throwing", () => {
+    expect(formatRelative(ago(D), NOW, "ko-KR", { timeZone: "Mars/Olympus" })).toMatch(/^(어제|1일 전)$/);
+    expect(formatAbsolute(NOW, "ko-KR", { dateStyle: "medium" }, "Mars/Olympus")).toMatch(/^2026\. 11\. 29\.$/);
+  });
+
+  it("says a calendar word (어제, 지난주, 작년, 다음 달) only when the calendar agrees, else the number", () => {
+    const at = (iso: string) => Date.parse(`${iso}+09:00`);
+    const seoul = { timeZone: "Asia/Seoul" };
+    const say = (date: string, now: string) => formatRelative(at(date), at(now), "ko-KR", seoul);
+    // Same year, day, month: not 작년, 어제, 다음 달, 내년.
+    expect(say("2026-01-15T12:00:00", "2026-12-01T23:30:00")).toBe("1년 전"); // 320 days: years, but not 작년
+    expect(say("2026-12-01T01:00:00", "2026-12-01T23:30:00")).toBe("1일 전");
+    expect(say("2026-12-28T12:00:00", "2026-12-01T12:00:00")).toBe("1개월 후");
+    expect(say("2026-12-31T12:00:00", "2026-01-20T12:00:00")).toBe("1년 후");
+    // The Saturday of the week before last (now is Tuesday): 10 days, rounded to a week, but not 지난주.
+    expect(say("2026-11-21T23:30:00", "2026-12-01T23:30:00")).toBe("1주 전");
+    // The calendar does agree: the words stay.
+    expect(say("2026-11-30T12:00:00", "2026-12-01T23:30:00")).toBe("어제");
+    expect(say("2026-11-29T09:00:00", "2026-12-01T08:00:00")).toBe("그저께");
+    expect(say("2026-11-23T09:00:00", "2026-12-01T08:00:00")).toBe("지난주");
+    expect(say("2026-11-03T09:00:00", "2026-12-01T08:00:00")).toBe("지난달");
+    expect(say("2025-02-01T09:00:00", "2026-01-05T08:00:00")).toBe("작년");
+    expect(say("2027-01-02T09:00:00", "2026-12-01T08:00:00")).toBe("다음 달");
+    expect(formatRelative(at("2026-11-21T23:30:00"), at("2026-12-01T23:30:00"), "en", seoul)).toBe("1 week ago");
+    // The time zone decides the calendar: 08:00 and 09:30 the day before are the same UTC day.
+    expect(formatRelative(at("2026-11-28T09:30:00"), at("2026-11-29T08:00:00"), "ko-KR", seoul)).toBe("어제");
+    expect(formatRelative(at("2026-11-28T09:30:00"), at("2026-11-29T08:00:00"), "ko-KR", { timeZone: "UTC" })).toBe("1일 전");
   });
 });
 
@@ -79,6 +115,33 @@ describe("RelativeTime", () => {
     expect(t).toHaveTextContent("4분 전");
     act(() => vi.advanceTimersByTime(2 * H));
     expect(t).toHaveTextContent("2시간 전");
+  });
+
+  it("counts seconds down every second (and switches from 1분 후 on time)", () => {
+    render(<RelativeTime date={NOW + 70 * S} data-testid="t" />);
+    const t = screen.getByTestId("t");
+    expect(t).toHaveTextContent("1분 후");
+    const seen: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      act(() => vi.advanceTimersByTime(S));
+      seen.push(t.textContent!);
+    }
+    expect(seen.slice(24, 30)).toEqual(["1분 후", "44초 후", "43초 후", "42초 후", "41초 후", "40초 후"]);
+    expect(seen.at(-1)).toBe("30초 후");
+  });
+
+  it("server HTML before hydration reads the calendar in `timeZone`, else UTC (the server's zone is not the browser's)", () => {
+    const date = Date.parse("2026-11-28T09:30:00+09:00"), now = Date.parse("2026-11-29T08:00:00+09:00");
+    expect(renderToString(<RelativeTime date={date} now={now} />)).toContain("1일 전");
+    expect(renderToString(<RelativeTime date={date} now={now} timeZone="Asia/Seoul" />)).toContain("어제");
+  });
+
+  it("a date that isn't finite renders an empty <time> without a timer", () => {
+    render(<RelativeTime date={Infinity} threshold={D} data-testid="t" />);
+    const t = screen.getByTestId("t");
+    expect(t).toHaveTextContent("");
+    expect(t).not.toHaveAttribute("datetime");
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("all instances share one timer, which stops when none is mounted", () => {

@@ -3,8 +3,15 @@ import { cx } from "../internal/cx.js";
 import { useDocumentLang, useHydrated } from "../internal/platform.js";
 import { DAY, HOUR, MINUTE, SECOND, formatAbsolute, formatRelative, toTime, type DateInput, type FormatRelativeOptions } from "./format.js";
 
-/** How soon the text for a time this far away can change: often while it counts minutes, rarely once it counts days. */
-const every = (abs: number) => (abs < HOUR ? 15 * SECOND : abs < DAY ? 5 * MINUTE : HOUR);
+/**
+ * How soon the text for a time `diff` ms away (ahead if positive) can change: every second while it counts seconds down
+ * ("40초 후"; under a minute ahead, so the switch from "1분 후" is on time too), often while it counts minutes, rarely
+ * once it counts days.
+ */
+const every = (diff: number) => {
+  const abs = Math.abs(diff);
+  return diff > 0 && diff < MINUTE ? SECOND : abs < HOUR ? 15 * SECOND : abs < DAY ? 5 * MINUTE : HOUR;
+};
 
 // One timer for every mounted RelativeTime: each says when it next wants a look, the timer wakes for the earliest.
 // It stops when none is mounted. A tab coming back into view refreshes them all at once (timers sleep in the background).
@@ -74,14 +81,16 @@ export function RelativeTime({ date, locale, now, live = true, numeric, threshol
   const [, render] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     if (!live || !valid) return;
-    const next = () => every(Math.abs(t - Date.now()));
+    const next = () => every(t - Date.now());
     return subscribe({ due: Date.now() + next(), next, render });
   }, [t, valid, live]);
 
   const options = { numeric, threshold, format, timeZone, justNow };
+  // Before hydration the calendar words (어제, 지난주) follow `timeZone`, else UTC, like the absolute date: the server's
+  // zone and the browser's may differ.
   const text = !valid ? ""
     : hydrated ? formatRelative(t, Date.now(), loc, options)
-    : now != null ? formatRelative(t, now, loc, options)
+    : now != null ? formatRelative(t, now, loc, { ...options, timeZone: timeZone ?? "UTC" })
     : formatAbsolute(t, loc, format ?? { dateStyle: "medium" }, timeZone ?? "UTC");
   return (
     <time

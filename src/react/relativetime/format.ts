@@ -3,20 +3,27 @@
 export type DateInput = Date | string | number;
 
 export interface FormatRelativeOptions {
-  /** `"auto"` says 어제 / 지난주 / 작년; `"always"` says 1일 전 / 1주 전 / 1년 전. */
+  /**
+   * `"auto"` says 어제 / 지난주 / 작년 when the date really is in the calendar day / week (from Monday) / month / year
+   * that word names, and 1일 전 / 1주 전 / 1년 전 otherwise; `"always"` always says the number.
+   */
   numeric?: "auto" | "always";
   /** From this far away (ms, either direction) the absolute date is shown instead. */
   threshold?: number;
   /** How the absolute date reads past `threshold`. Default `{ dateStyle: "medium" }` ("2026. 11. 29."). */
   format?: Intl.DateTimeFormatOptions;
-  /** The time zone of the absolute date (relative text doesn't depend on one). */
+  /** The time zone of the absolute date, and of the calendar that `numeric: "auto"` words follow. Default: the runtime's. */
   timeZone?: string;
   /** What under 45 seconds ago says. Default: "방금" in Korean, the locale's own word for now otherwise. */
   justNow?: string;
 }
 
 export const SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
-export const toTime = (d: DateInput) => (d instanceof Date ? d.getTime() : typeof d === "number" ? d : new Date(d).getTime());
+/** Epoch ms, or NaN for anything that isn't a date (NaN, ±Infinity, beyond a Date's range: formatters throw on those). */
+export const toTime = (d: DateInput) => {
+  const t = d instanceof Date ? d.getTime() : typeof d === "number" ? d : new Date(d).getTime();
+  return Math.abs(t) <= 8.64e15 ? t : NaN;
+};
 
 // Formatters are cached (lists re-render every tick). Created on first use, so importing this module does nothing.
 let cache: Map<string, Intl.RelativeTimeFormat | Intl.DateTimeFormat> | undefined;
@@ -25,15 +32,37 @@ function cached<T extends Intl.RelativeTimeFormat | Intl.DateTimeFormat>(kind: "
   cache ??= new Map();
   let f = cache.get(key);
   if (!f) {
-    const make = (l: string) => (kind === "r" ? new Intl.RelativeTimeFormat(l, options) : new Intl.DateTimeFormat(l, options));
-    try {
-      f = make(locale);
-    } catch {
-      f = make("ko-KR"); // a malformed tag
+    const make = (l: string, o: object) => (kind === "r" ? new Intl.RelativeTimeFormat(l, o) : new Intl.DateTimeFormat(l, o));
+    // A malformed tag falls back to Korean; an unknown time zone to the runtime's.
+    const tries: [string, object][] = [[locale, options], ["ko-KR", options], [locale, { ...options, timeZone: undefined }], ["ko-KR", { ...options, timeZone: undefined }]];
+    for (const [l, o] of tries) {
+      try {
+        f = make(l, o);
+        break;
+      } catch {
+        // the next try
+      }
     }
+    f ??= make("ko-KR", {});
     cache.set(key, f);
   }
   return f as T;
+}
+
+/** A day number (days since 1970-01-01) of `t`'s calendar date in `timeZone`, its month number and its year. */
+function calendarOf(t: number, timeZone: string | undefined) {
+  const options = { year: "numeric", month: "numeric", day: "numeric", calendar: "gregory", numberingSystem: "latn", timeZone } as const;
+  const f = cached<Intl.DateTimeFormat>("d", "en-US", options);
+  const p = Object.fromEntries(f.formatToParts(t).map((x) => [x.type, +x.value]));
+  // A year before 1 reads as era "BC" with a positive year; such dates only need to differ, not be exact.
+  return { day: Date.UTC(p.year, p.month - 1, p.day) / DAY, month: p.year * 12 + p.month, year: p.year };
+}
+/** How many calendar units `t` is from `n`: days, ISO weeks (from Monday), months or years. */
+function calendarDiff(unit: "day" | "week" | "month" | "year", t: number, n: number, timeZone: string | undefined) {
+  const a = calendarOf(t, timeZone), b = calendarOf(n, timeZone);
+  // Day 4 (1970-01-05) was a Monday.
+  if (unit === "week") return Math.floor((a.day - 4) / 7) - Math.floor((b.day - 4) / 7);
+  return a[unit] - b[unit];
 }
 
 /** The absolute date and time of `date` in `locale` ("2026년 11월 29일 일요일 오후 3:04"), or "" for an invalid date. */
@@ -44,9 +73,10 @@ export function formatAbsolute(date: DateInput, locale = "ko-KR", format: Intl.D
 
 /**
  * How long ago (or until) `date` is from `now`, in `locale`: "방금", "3분 전", "5시간 전", "어제", "지난주", "3개월 후".
- * The unit comes from the elapsed time (under 45 seconds → 방금, under 45 minutes → minutes, under 22 hours → hours,
- * under 7 days → days, under 26 days → weeks, under 320 days → months, then years), not from calendar days, so the
- * answer doesn't depend on the time zone. Returns "" for an invalid date.
+ * The unit and number come from the elapsed time (under 45 seconds → 방금, under 45 minutes → minutes, under 22 hours →
+ * hours, under 7 days → days, under 26 days → weeks, under 320 days → months, then years), not from calendar days. A
+ * word like 어제 / 작년 (`numeric: "auto"`) is used only when the calendar agrees, in `timeZone`: 22 hours earlier on the
+ * same day says "1일 전", and January says "11개월 전" in December, not "작년". Returns "" for an invalid date.
  */
 export function formatRelative(date: DateInput, now: DateInput = Date.now(), locale = "ko-KR", options: FormatRelativeOptions = {}): string {
   const t = toTime(date), n = toTime(now);
@@ -54,7 +84,14 @@ export function formatRelative(date: DateInput, now: DateInput = Date.now(), loc
   const diff = t - n, abs = Math.abs(diff), sign = diff < 0 ? -1 : 1;
   if (options.threshold != null && abs >= options.threshold) return formatAbsolute(t, locale, options.format ?? { dateStyle: "medium" }, options.timeZone);
   const rtf = cached<Intl.RelativeTimeFormat>("r", locale, { numeric: options.numeric ?? "auto" });
-  const say = (v: number, unit: Intl.RelativeTimeFormatUnit) => rtf.format(sign * Math.max(1, Math.round(v)), unit);
+  const say = (v: number, unit: Intl.RelativeTimeFormatUnit) => {
+    const k = sign * Math.max(1, Math.round(v));
+    // "auto" turns ±1 (and Korean ±2 days) into a calendar word: say the number unless the calendar is that far away.
+    const calendar = unit === "day" || unit === "week" || unit === "month" || unit === "year";
+    if (calendar && rtf.resolvedOptions().numeric === "auto" && calendarDiff(unit, t, n, options.timeZone) !== k)
+      return cached<Intl.RelativeTimeFormat>("r", locale, { numeric: "always" }).format(k, unit);
+    return rtf.format(k, unit);
+  };
   if (abs < 45 * SECOND) {
     if (sign > 0 && abs >= SECOND) return say(abs / SECOND, "second");
     return options.justNow ?? (/^ko\b/i.test(rtf.resolvedOptions().locale) ? "방금" : cached<Intl.RelativeTimeFormat>("r", locale, { numeric: "auto" }).format(0, "second"));
