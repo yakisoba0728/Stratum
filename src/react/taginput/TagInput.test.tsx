@@ -167,6 +167,27 @@ describe("TagInput", () => {
     expect(input).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("validate: several refused items left in the input are edited as text; only a new comma or Enter checks them again", async () => {
+    const onValueChange = vi.fn();
+    const email = (v: string) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(v) || "이메일 주소 형식이 아닙니다.";
+    render(<TagInput aria-label="받는 사람" validate={email} onValueChange={onValueChange} />);
+    const input = screen.getByRole<HTMLInputElement>("textbox");
+    input.focus();
+    await userEvent.paste("a@b.co, bad1, bad2");
+    expect(input).toHaveValue("bad1, bad2");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    // Fixing the first: "bad1@x.co" passes the check on the way to "bad1@x.com", but isn't added mid-edit.
+    await userEvent.type(input, "@x.co", { initialSelectionStart: 4, initialSelectionEnd: 4 });
+    expect(input).toHaveValue("bad1@x.co, bad2");
+    expect(onValueChange).toHaveBeenCalledTimes(1); // only the paste's a@b.co
+    expect(input).not.toHaveAttribute("aria-invalid");
+    await userEvent.type(input, "m", { initialSelectionStart: 9, initialSelectionEnd: 9 });
+    await userEvent.keyboard("{End},");
+    expect(chips()).toEqual(["a@b.co", "bad1@x.com"]);
+    expect(input).toHaveValue("bad2");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+  });
+
   it("readOnly: neither Backspace, the chips' buttons nor a paste change the tags", async () => {
     const onValueChange = vi.fn();
     render(<TagInput aria-label="태그" defaultValue={["회의", "출장"]} readOnly onValueChange={onValueChange} />);
@@ -222,5 +243,19 @@ describe("TagInput", () => {
     act(() => form.reset());
     await waitFor(() => expect(chips()).toEqual([]));
     expect(new FormData(form).getAll("tag")).toEqual([]);
+  });
+
+  it("a controlled one goes back on a native reset to the tags it mounted with, through onValueChange", async () => {
+    function Controlled() {
+      const [tags, setTags] = useState(["긴급"]);
+      return <form data-testid="f"><TagInput aria-label="태그" name="tag" value={tags} onValueChange={setTags} /></form>;
+    }
+    render(<Controlled />);
+    const form = screen.getByTestId<HTMLFormElement>("f");
+    await userEvent.type(screen.getByRole("textbox", { name: "태그" }), "결제{Enter}");
+    expect(new FormData(form).getAll("tag")).toEqual(["긴급", "결제"]);
+    act(() => form.reset());
+    await waitFor(() => expect(chips()).toEqual(["긴급"]));
+    expect(new FormData(form).getAll("tag")).toEqual(["긴급"]);
   });
 });

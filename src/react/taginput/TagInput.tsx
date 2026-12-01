@@ -43,6 +43,7 @@ const X = (
 );
 const same = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
 const SPLIT = /[,\n\t]/;
+const separators = (s: string) => s.split(SPLIT).length - 1;
 const defaultStatus = (n: number) => (n ? `제안 ${n}개` : "");
 
 /**
@@ -62,8 +63,8 @@ export function TagInput({
   const field = useFieldControl({ ...rest, required });
   // Read-only shows the tags but changes none (the browser already blocks typing).
   const readOnly = !!rest.readOnly;
-  // What a native form reset goes back to: the tags it mounted with.
-  const [initial] = useState(defaultValue);
+  // What a native form reset goes back to: the tags it mounted with (a controlled one's too).
+  const [initial] = useState(() => valueProp ?? defaultValue);
   const [tags, setTags] = useControllable(valueProp, initial, onValueChange);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
@@ -295,7 +296,8 @@ export function TagInput({
             const v = e.target.value;
             setError("");
             // A comma ends a tag (typed, or the last key of an IME syllable); what follows stays in the input, after any refused part.
-            if (SPLIT.test(v)) {
+            // Only a new one: refused items wait here comma-joined, and editing them must not check (and add) them on each key.
+            if (separators(v) > separators(text)) {
               const parts = v.split(SPLIT);
               const tail = parts.pop()!.trimStart();
               setText([...add(parts), tail].filter(Boolean).join(", "));
