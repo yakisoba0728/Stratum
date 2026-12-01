@@ -96,6 +96,29 @@ describe("Tooltip", () => {
     expect(shown()).toBe(false);
   });
 
+  it("a long press the browser sends no click after doesn't swallow the next tap's click (or a key's)", () => {
+    const onClick = vi.fn();
+    render(<Tooltip content="새로 고침"><button onClick={onClick}>R</button></Tooltip>);
+    const r = screen.getByRole("button");
+    const longPress = () => {
+      fireEvent.pointerDown(r, { pointerType: "touch" });
+      act(() => void vi.advanceTimersByTime(500));
+      expect(shown()).toBe(true);
+      fireEvent.pointerUp(r, { pointerType: "touch" }); // Chrome on Android: no click after a long press
+      act(() => void vi.advanceTimersByTime(2000));
+      expect(shown()).toBe(false);
+    };
+    longPress();
+    fireEvent.pointerDown(r, { pointerType: "touch" });
+    fireEvent.pointerUp(r, { pointerType: "touch" });
+    fireEvent.click(r);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    longPress();
+    fireEvent.keyDown(r, { key: "Enter" });
+    fireEvent.click(r);
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
   it("disabled: a long touch press is left alone (no bubble, the context menu and the click go through)", () => {
     const onClick = vi.fn();
     const { rerender } = render(<Tooltip content="새로 고침" disabled><button onClick={onClick}>R</button></Tooltip>);
@@ -295,6 +318,48 @@ describe("Tooltip", () => {
     fireEvent.keyDown(screen.getByRole("button"), { key: "Escape" });
     act(() => void vi.advanceTimersByTime(0));
     expect(shown()).toBe(true);
+  });
+
+  it("controlled open={true} that gave way to another tooltip comes back when that one hides, and on its own hover", () => {
+    const onOpenChange = vi.fn();
+    render(
+      <>
+        <Tooltip content="고정 안내" open onOpenChange={onOpenChange}><button>A</button></Tooltip>
+        <Tooltip content="다른 것"><button>B</button></Tooltip>
+      </>,
+    );
+    const a = screen.getByRole("button", { name: "A" }), b = screen.getByRole("button", { name: "B" });
+    const showing = (text: string) => shown() && bubble()!.textContent!.includes(text);
+    expect(showing("고정 안내")).toBe(true);
+    fireEvent.pointerEnter(b, { pointerType: "mouse" }); // warm: at once
+    expect(showing("다른 것")).toBe(true);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    // The owner kept open true: once B hides, A is back.
+    fireEvent.pointerLeave(b, { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(showing("고정 안내")).toBe(true);
+    // Given way again, a hover on A itself brings it back at once (no request: its owner already holds it open).
+    fireEvent.pointerEnter(b, { pointerType: "mouse" });
+    expect(showing("다른 것")).toBe(true);
+    fireEvent.pointerLeave(b, { pointerType: "mouse" });
+    fireEvent.pointerEnter(a, { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(showing("고정 안내")).toBe(true);
+    expect(onOpenChange).not.toHaveBeenCalledWith(true);
+  });
+
+  it("an uncontrolled tooltip that gave way doesn't come back", () => {
+    render(
+      <>
+        <Tooltip content="첫째" defaultOpen><button>A</button></Tooltip>
+        <Tooltip content="둘째"><button>B</button></Tooltip>
+      </>,
+    );
+    const b = screen.getByRole("button", { name: "B" });
+    fireEvent.pointerEnter(b, { pointerType: "mouse" });
+    fireEvent.pointerLeave(b, { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(shown()).toBe(false);
   });
 
   it("inside a modal dialog the bubble lives in the dialog (outside it the pointer could never rest on it)", () => {

@@ -39,6 +39,9 @@ function report(t: HTMLElement | null, on: boolean) {
   if (c && c.open !== on) c.onOpenChange?.(on);
 }
 let muted: HTMLElement | null = null, pressed: HTMLElement | null = null;
+// A controlled `open` anchor that gave the bubble to another one while its owner kept it open: it gets the bubble back
+// once that other one hides.
+let yielded: HTMLElement | null = null;
 
 function bubble(): HTMLElement {
   if (tip) return tip;
@@ -99,6 +102,14 @@ function settle() {
     setTimeout(() => {
       const c = configs.get(t)?.current;
       if (c?.open && !c.disabled && t.isConnected && !(shown && tipFor === t)) show(t);
+    });
+  } else if (yielded) {
+    // So does one that gave way to the anchor just hidden, unless something showed meanwhile.
+    const t = yielded;
+    yielded = null;
+    setTimeout(() => {
+      const c = configs.get(t)?.current;
+      if (c?.open && !c.disabled && t.isConnected && !shown) show(t);
     });
   }
 }
@@ -176,16 +187,19 @@ function show(t: HTMLElement, key = false) {
   placeTip(t, c);
   if (before !== el.dataset.side) el.removeAttribute("data-glide");
   if (was !== t) {
+    if (yielded === t) yielded = null;
+    else if (was && configs.get(was)?.current.open) yielded = was;
     report(was, false);
     report(t, true);
   }
 }
 
-/** A show the user asked for: a controlled tooltip only reports it and waits for its `open` prop. */
+/** A show the user asked for: a controlled tooltip only reports it and waits for its `open` prop. One whose owner already
+ *  holds it open (the bubble went to another anchor meanwhile) shows again. */
 function want(t: HTMLElement, key: boolean) {
   const c = configs.get(t)?.current;
-  if (c?.open === undefined) show(t, key);
-  else if (!c.open) c.onOpenChange?.(true);
+  if (c?.open === undefined || c.open) show(t, key);
+  else c.onOpenChange?.(true);
 }
 
 function hide() {
@@ -224,6 +238,9 @@ function attach(t: HTMLElement): () => void {
     ["pointerleave", (e: PointerEvent) => e.pointerType !== "touch" && leave(t)],
     // Pressing the anchor puts its tooltip away until the pointer leaves: the action is the point now.
     ["pointerdown", (e: PointerEvent) => {
+      // A new press is a new gesture: a long press the browser sent no click after (Chrome on Android doesn't count it
+      // as a tap) must not swallow this one's click.
+      if (pressed === t) pressed = null;
       if (e.pointerType !== "touch") {
         muted = t;
         return hide();
@@ -248,6 +265,8 @@ function attach(t: HTMLElement): () => void {
       e.preventDefault();
       e.stopImmediatePropagation();
     }, true],
+    // Nor a click from the keyboard (Enter, Space), which comes with no pointerdown.
+    ["keydown", () => pressed === t && (pressed = null)],
     // Keyboard focus shows it at once; a click's focus, or focus handed back by a closing menu, doesn't.
     ["focus", () => !focusIsQuiet() && t.matches(":focus-visible") && enter(t, true)],
     ["blur", () => {
@@ -268,6 +287,7 @@ function attach(t: HTMLElement): () => void {
     if (tipFor === t) hide();
     if (muted === t) muted = null;
     if (pressed === t) pressed = null;
+    if (yielded === t) yielded = null;
   };
 }
 
@@ -306,7 +326,7 @@ export interface TooltipProps extends Omit<HTMLAttributes<HTMLElement>, "content
  * Describes its child in a small bubble: after a 500ms hover, at once on keyboard focus, or on a long press. Once one
  * tooltip is showing, its neighbours show without waiting and the bubble glides between them. Escape hides it.
  * There is one bubble, so one tooltip shows at a time: a controlled `open` tooltip gives way (reporting false) when
- * another one shows.
+ * another one shows, and comes back when that one hides if its owner kept `open` true.
  */
 export function Tooltip({ content, delay, shortcut, side: sideProp, placement = "top", align = "center", sideOffset, alignOffset, arrow = true, disabled, open, defaultOpen, onOpenChange, children, ref, ...rest }: TooltipProps) {
   const anchor = useRef<HTMLElement | null>(null);
