@@ -1,7 +1,9 @@
 /* Stat: dl.stat > dt.stat-label + dd.stat-value + dd.stat-delta + dd.stat-help (+ dd.stat-chart). One figure with its
    name; the value is large with tabular figures. The change carries an arrow, a tone (success, warning, danger,
    neutral) and a visually hidden word for its direction. A chart (sparkline) goes last, under the text, as wide as the stat.
-   `.stat-grid` lays stats out in as many columns as fit (each at least 180px), hairlines between them.
+   `.stat-grid` lays stats out in as many columns as fit (each at least 180px), hairlines between them. Each stat draws
+   its own hairline (a 1px shadow filling half of each 1px gap from either side), not the grid's background through
+   the gaps: a last row that isn't full leaves empty tracks, which would show as blocks of line colour.
    Values change without motion of their own: put an AnimatedNumber in .stat-value for that. */
 .stat {
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; row-gap: 4px; margin: 0; min-width: 0;
@@ -33,12 +35,12 @@
 .stat-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1px;
   overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg);
-  background: var(--color-line);
+  background: var(--color-surface);
 }
-.stat-grid > .stat { padding: 16px; background: var(--color-surface); }
+.stat-grid > .stat { padding: 16px; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); }
 
 /* Forced colours: the tone colours give way to the text colour (the arrow and the hidden word still say the direction);
-   the grid's hairlines are a background showing through gaps, which becomes Canvas, so each cell gets an outline. */
+   box shadows are dropped there, so each cell gets an outline for its hairline. */
 @media (forced-colors: active) {
   .stat-delta { color: CanvasText; }
   .stat-grid { background: Canvas; border-color: CanvasText; }
