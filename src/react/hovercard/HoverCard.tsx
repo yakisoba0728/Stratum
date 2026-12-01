@@ -116,7 +116,23 @@ export function HoverCard({ children, content, side = "bottom", align = "start",
         } else if (at === inner[0] && e.shiftKey) {
           e.preventDefault();
           t.focus();
-        } else if (at === inner.at(-1) && !e.shiftKey) t.focus(); // not prevented: Tab goes on from the trigger
+        } else if (at === inner.at(-1) && !e.shiftKey) {
+          // On to what follows the trigger, found by hand: the card sits at the end of its host, so when nothing
+          // focusable follows the trigger there, the browser's next stop after it would be the card again (a loop).
+          // A modal dialog keeps the search inside it; with nothing after the trigger, Tab leaves the card as it would.
+          let scope: HTMLElement = document.body;
+          try {
+            scope = t.closest<HTMLElement>("dialog:modal") ?? scope;
+          } catch {
+            /* an engine without :modal */
+          }
+          const order = focusables(scope).filter((x) => !el.contains(x));
+          const next = order[order.indexOf(t) + 1];
+          if (next) {
+            e.preventDefault();
+            next.focus();
+          }
+        }
         return;
       }
       if (e.key !== "Escape" || e.isComposing) return;

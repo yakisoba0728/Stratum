@@ -133,14 +133,46 @@ describe("HoverCard", () => {
     expect(tab(true)).toBe(false);
     expect(link).toHaveFocus();
     tab();
-    // Past the card's last control: focus is handed to the trigger and the key is left to the browser, which goes on from there.
-    expect(tab()).toBe(true);
-    expect(link).toHaveFocus();
-    tab();
     expect(inner).toHaveFocus();
     fireEvent.keyDown(inner, { key: "Escape" });
     expect(shown()).toBe(false);
     expect(link).toHaveFocus();
+    rects.mockRestore();
+  });
+
+  it("Tab past the card's last control goes on to what follows the trigger, even when the card is next in the DOM", () => {
+    const rects = vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    // The trigger is the last control in <main>, where the card is portalled: after the trigger the browser would go
+    // straight back into the card.
+    render(
+      <>
+        <main>
+          <button>앞</button>
+          <p>담당자 <HoverCard content={<a href="#team">팀 보기</a>}><a href="#user">@haneul</a></HoverCard></p>
+        </main>
+        <footer><a href="#next">다음 영역</a></footer>
+      </>,
+    );
+    const link = screen.getByRole("link", { name: "@haneul" });
+    act(() => link.focus());
+    wait(550);
+    const inner = screen.getByRole("link", { name: "팀 보기" });
+    expect(fireEvent.keyDown(link, { key: "Tab" })).toBe(false);
+    expect(inner).toHaveFocus();
+    expect(fireEvent.keyDown(inner, { key: "Tab" })).toBe(false);
+    expect(screen.getByRole("link", { name: "다음 영역" })).toHaveFocus();
+    wait(0);
+    expect(shown()).toBe(false);
+    rects.mockRestore();
+  });
+
+  it("Tab past the card's last control with nothing after the trigger is left to the browser", () => {
+    const rects = vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    render(<main><HoverCard content={<a href="#team">팀 보기</a>} defaultOpen><a href="#user">@haneul</a></HoverCard></main>);
+    const inner = screen.getByRole("link", { name: "팀 보기" });
+    act(() => inner.focus());
+    expect(fireEvent.keyDown(inner, { key: "Tab" })).toBe(true);
+    expect(inner).toHaveFocus();
     rects.mockRestore();
   });
 
