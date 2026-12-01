@@ -91,6 +91,19 @@ describe("SplitView", () => {
     expect(pane()).toHaveAccessibleName("상세 b");
   });
 
+  it("J / K work on a Hangul layout too (the key types ㅓ / ㅏ: the physical key counts)", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "항목 a" }));
+    fireEvent.keyDown(pane(), { key: "ㅓ", code: "KeyJ" });
+    expect(pane()).toHaveAccessibleName("상세 b");
+    fireEvent.keyDown(pane(), { key: "ㅏ", code: "KeyK" });
+    expect(pane()).toHaveAccessibleName("상세 a");
+    // Another Latin layout: the letter typed counts, not the key it sits on.
+    fireEvent.keyDown(pane(), { key: "n", code: "KeyJ" });
+    expect(pane()).toHaveAccessibleName("상세 a");
+  });
+
   it("with unsaved changes a close asks in the footer; asking again shakes; keep editing restores focus", async () => {
     const user = userEvent.setup();
     const { container } = render(<Harness />);
@@ -137,6 +150,18 @@ describe("SplitView", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("다른 항목으로");
     await user.click(screen.getByRole("button", { name: "버리고 이동" }));
     expect(pane()).toHaveAccessibleName("상세 c");
+    expect(pane()).toHaveFocus(); // the move came from the list: into the new item's pane
+  });
+
+  it("discarding a move from the pane gives focus back to where it was (not the answer, which hides)", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "항목 a" }));
+    await user.type(screen.getByRole("textbox", { name: "메모" }), "x");
+    await user.click(screen.getByRole("button", { name: "다음 항목" }));
+    await user.keyboard("{Tab}{Enter}");
+    expect(pane()).toHaveAccessibleName("상세 b");
+    expect(screen.getByRole("button", { name: "다음 항목" })).toHaveFocus();
   });
 
   it("onRequestClose returning false refuses the close", async () => {
@@ -265,6 +290,79 @@ describe("SplitView", () => {
     expect(screen.getByRole("region", { name: "상세" })).toHaveFocus();
     await user.keyboard("{Escape}");
     expect(screen.getByRole("button", { name: "열기" })).toHaveFocus();
+  });
+});
+
+describe("SplitView list scrolling and the footer space", () => {
+  const LONG = Array.from({ length: 30 }, (_, i) => `i${i}`);
+  function Long({ listScrolls }: { listScrolls: boolean }) {
+    const [current, setCurrent] = useState<string | null>(null);
+    const rows = LONG.map((id) => <button key={id} aria-current={id === current || undefined} onClick={() => setCurrent(id)}>{id}</button>);
+    return (
+      <SplitView open={current !== null} onOpenChange={(o) => !o && setCurrent(null)}>
+        {listScrolls ? (
+          <SplitView.List data-testid="scroller" style={{ overflowY: "auto" }}>{rows}</SplitView.List>
+        ) : (
+          <SplitView.List><div data-testid="scroller" style={{ overflowY: "auto" }}>{rows}</div></SplitView.List>
+        )}
+        <SplitView.Pane>{current && <SplitView.PaneHeader title={current} />}</SplitView.Pane>
+      </SplitView>
+    );
+  }
+  for (const listScrolls of [false, true]) {
+    it(`scrolls the current item into view (the scroller ${listScrolls ? "is SplitView.List" : "is inside SplitView.List"})`, async () => {
+      const user = userEvent.setup();
+      render(<Long listScrolls={listScrolls} />);
+      const scroller = screen.getByTestId("scroller");
+      Object.defineProperty(scroller, "scrollHeight", { value: 2000 });
+      Object.defineProperty(scroller, "clientHeight", { value: 400 });
+      const scrollTo = vi.fn();
+      (scroller as unknown as { scrollTo: unknown }).scrollTo = scrollTo;
+      const spy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        const top = this === scroller ? 0 : this.textContent === "i25" ? 1000 : 0;
+        return { x: 0, y: top, top, left: 0, right: 100, bottom: top + (this === scroller ? 400 : 32), width: 100, height: 32, toJSON() {} } as DOMRect;
+      });
+      await user.click(screen.getByRole("button", { name: "i25" }));
+      expect(scrollTo).toHaveBeenCalledWith({ top: 1000 + 32 - 400 + 8, behavior: "smooth" });
+      spy.mockRestore();
+    });
+  }
+
+  it("keeps --splitview-footer-space while a footer stays open (pane content keyed by item)", () => {
+    vi.useFakeTimers();
+    // The pane reaches the viewport bottom; the footer's top is 60px above it.
+    const spy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const top = this.classList.contains("splitview-footer") ? innerHeight - 60 : 0;
+      return { x: 0, y: top, top, left: 0, right: 100, bottom: innerHeight, width: 100, height: 0, toJSON() {} } as DOMRect;
+    });
+    function Detail({ id }: { id: string }) {
+      return (
+        <>
+          <SplitView.PaneHeader title={id} />
+          <SplitView.PaneFooter><button>저장</button></SplitView.PaneFooter>
+        </>
+      );
+    }
+    const App = ({ current, open = true }: { current: string; open?: boolean }) => (
+      <SplitView open={open} onOpenChange={() => {}}>
+        <SplitView.List><button aria-current>{current}</button></SplitView.List>
+        <SplitView.Pane><Detail key={current} id={current} /></SplitView.Pane>
+      </SplitView>
+    );
+    const root = document.documentElement.style;
+    try {
+      const { rerender } = render(<App current="a" />);
+      expect(root.getPropertyValue("--splitview-footer-space")).toBe("60px");
+      rerender(<App current="b" />);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(root.getPropertyValue("--splitview-footer-space")).toBe("60px");
+      rerender(<App current="b" open={false} />);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(root.getPropertyValue("--splitview-footer-space")).toBe("");
+    } finally {
+      spy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });
 

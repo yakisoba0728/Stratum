@@ -6,6 +6,7 @@ import { cx } from "../internal/cx.js";
 import { isRtl } from "../internal/direction.js";
 import { animateOnce, duration, easing, reducedMotion, replayClass } from "../internal/motion.js";
 import { useControllable } from "../internal/controllable.js";
+import { isKey } from "../internal/keys.js";
 import { topModal } from "../internal/layers.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { Button, IconButton } from "../button/index.js";
@@ -161,10 +162,13 @@ const px = (el: Element, name: string) => parseFloat(getComputedStyle(el).getPro
 // The instance the user last pressed in or opened: keys typed with focus on <body> (after clicking a non-focusable
 // part of the page) go to it.
 let active: HTMLElement | null = null;
+// The pending clear of --splitview-footer-space. One for the page, not per footer: pane content keyed by item remounts
+// its footer, and the old one's clear must not wipe the value the new one has just set.
+let clearSpace = 0;
 
-// Scrolls the current item into view inside its own scroller (never the page).
+// Scrolls the current item into view inside its own scroller (never the page): one within the list, or the list itself.
 function reveal(el: HTMLElement, stop: HTMLElement | null) {
-  for (let s = el.parentElement; s && s !== stop; s = s.parentElement) {
+  for (let s = el.parentElement; s; s = s === stop ? null : s.parentElement) {
     if (s.scrollHeight <= s.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(s).overflowY)) continue;
     const r = el.getBoundingClientRect(), b = s.getBoundingClientRect();
     const d = r.top < b.top + 8 ? r.top - b.top - 8 : r.bottom > b.bottom - 8 ? r.bottom - b.bottom + 8 : 0;
@@ -309,6 +313,9 @@ function SplitViewRoot({
       discard: () => {
         const run = pending.current;
         pending.current = null;
+        // A move keeps the pane open, so focus (on the answer, which hides) goes back the way `keep` sends it; a close
+        // hands it to the list.
+        if (latest.current.asking === "switch") restore.current = true;
         ask(null);
         latest.current.onDiscard?.();
         run?.(); // directly: `dirty` stays true until the app re-renders
@@ -398,7 +405,7 @@ function SplitViewRoot({
         return;
       }
       if (!l.shortcuts || e.shiftKey || t?.closest(EDITABLE)) return;
-      const go = e.key === "j" || e.key === "J" ? l.navigation?.goNext : e.key === "k" || e.key === "K" ? l.navigation?.goPrev : undefined;
+      const go = isKey(e, "j") ? l.navigation?.goNext : isKey(e, "k") ? l.navigation?.goPrev : undefined;
       if (go) {
         e.preventDefault();
         go();
@@ -730,12 +737,11 @@ function SplitViewPaneFooter({ className, children, ref, ...rest }: ComponentPro
   // Toasts rise above an open footer that sits on the viewport bottom (the phone sheet, a full-height pane): toast.css
   // reads its top edge, measured from the viewport bottom, as --splitview-footer-space on :root. It is cleared once the
   // pane has closed. shortcut: one open SplitView at a time; a second would overwrite (and clear) the first's value.
-  const clearSpace = useRef(0);
   useLayoutEffect(() => {
     const f = refs.footer.current;
     if (!ctx.open || !f) return;
     const root = document.documentElement.style;
-    clearTimeout(clearSpace.current);
+    clearTimeout(clearSpace);
     const set = () => {
       if (morph.current) return; // already published where it lands (also while a test holds it paused)
       // The pane, not the footer, reaches the bottom: on a phone the sheet keeps the safe-area inset under the footer.
@@ -751,7 +757,7 @@ function SplitViewPaneFooter({ className, children, ref, ...rest }: ComponentPro
       ro?.disconnect();
       removeEventListener("resize", set);
       publish.current = () => {};
-      clearSpace.current = window.setTimeout(() => root.removeProperty("--splitview-footer-space"), reducedMotion() ? 0 : duration("--dur"));
+      clearSpace = window.setTimeout(() => root.removeProperty("--splitview-footer-space"), reducedMotion() ? 0 : duration("--dur"));
     };
   }, [ctx.open]);
   return (
