@@ -26,9 +26,10 @@
 .tag-remove:hover:not(:disabled) { background: var(--color-hover); color: var(--color-text); }
 .tag-remove:focus-visible { outline: 0; }
 .tag:has(> .tag-remove:focus-visible) { background: var(--color-accent-soft); box-shadow: inset 0 0 0 2px var(--color-accent); }
-/* Disabled or read-only: nothing can be removed, so no ×; the chip closes up to its label. */
+/* Disabled or read-only: nothing can be removed, so no ×; the chip closes up to its label. Any descendant: a TagGroup
+   row holds its × inside the cell. */
 .tag-remove:disabled { display: none; }
-.tag:has(> .tag-remove:disabled) { padding-inline-end: 8px; }
+.tag:has(.tag-remove:disabled) { padding-inline-end: 8px; }
 .tag-input > .field-input { flex: 1 0 96px; align-self: center; height: var(--chip); padding: 0 6px; }
 .tag-ghosts { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .tag-ghosts > .tag { position: absolute; transition: none; }

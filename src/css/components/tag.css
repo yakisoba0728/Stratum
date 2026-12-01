@@ -1,7 +1,7 @@
 /* Tag and TagGroup: the public chip. The chip itself (.tag, .tag-label, .tag-remove: height, fill, type, the remove
    button) is the one TagInput draws, defined in taginput.css; this file adds what the public chip needs on top:
    - tones as Badge (.tag-accent|success|warning|danger: a soft wash, a hairline and text in the tone), .tag-sm, an icon;
-   - a chip without a remove button gets even padding;
+   - a chip without a remove button (or with a disabled one, which is hidden) gets even padding;
    - .tag-selectable (a toggle button, aria-pressed) and TagGroup rows (aria-selected): a tick and the accent colours
      when on, so selection never rests on colour alone;
    - .tag-group: a wrapping row of chips (a grid of one-cell rows), keyboard focus on the chip, disabled chips faded,
@@ -10,7 +10,7 @@
 .tag:not(:has(.tag-remove)) { padding-inline-end: 8px; }
 .tag-sm { height: calc(var(--chip) - 4px); font-size: var(--text-xs); line-height: var(--text-xs--line-height); }
 .tag-sm { padding-inline-start: 6px; }
-.tag-sm:not(:has(.tag-remove)) { padding-inline-end: 6px; }
+.tag-sm:is(:not(:has(.tag-remove)), :has(.tag-remove:disabled)) { padding-inline-end: 6px; }
 .tag-sm .tag-remove { width: 18px; height: 18px; }
 .tag-icon { display: inline-flex; flex: none; margin-inline-end: 4px; }
 .tag-icon > svg { width: 14px; height: 14px; }
