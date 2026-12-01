@@ -154,8 +154,11 @@ export function Calendar(props: CalendarProps) {
   });
 
   const go = (day: string, focus = true) => {
-    setFocused(clamp(day, min, max));
-    refocus.current = focus;
+    const to = clamp(day, min, max);
+    setFocused(to);
+    // A key that ends where it started (→ at max, Home on the week's first day) renders nothing and the day already has
+    // focus: a flag left set would pull focus back in on some later, unrelated render.
+    refocus.current = focus && to !== focused;
   };
   /** The arrow buttons page the whole view by a month, and the focused day with it (same place, next view). */
   const page = (n: number) => {

@@ -69,6 +69,30 @@ describe("Calendar", () => {
     expect(focusedDay()).toBe("2025-11-28");
   });
 
+  it("a key that ends where it started (→ at max, Home on the week's first day) doesn't pull focus back on a later render", async () => {
+    function Host(props: { value: string; max?: string }) {
+      const [n, setN] = useState(0);
+      return (
+        <>
+          <Calendar aria-label="날짜" defaultValue={props.value} max={props.max} weekStartsOn={0} />
+          <input aria-label="메모" onChange={() => setN(n + 1)} />
+        </>
+      );
+    }
+    for (const [props, key] of [[{ value: "2026-11-30", max: "2026-11-30" }, "{ArrowRight}"], [{ value: "2026-11-01" }, "{Home}"]] as const) {
+      const { unmount } = render(<Host {...props} />);
+      document.querySelector<HTMLElement>(`[data-day="${props.value}"]`)!.focus();
+      await userEvent.keyboard(key);
+      expect(focusedDay()).toBe(props.value);
+      const memo = screen.getByRole("textbox", { name: "메모" });
+      await userEvent.click(memo);
+      await userEvent.keyboard("ab"); // each key re-renders the host, the Calendar with it
+      expect(memo).toHaveFocus();
+      expect(memo).toHaveValue("ab");
+      unmount();
+    }
+  });
+
   it("clamps month steps to the end of the month", async () => {
     render(<Calendar defaultValue="2026-01-31" />);
     day(/1월 31일/).focus();
