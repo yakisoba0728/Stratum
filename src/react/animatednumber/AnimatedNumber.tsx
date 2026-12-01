@@ -16,6 +16,18 @@ export interface AnimatedNumberProps extends Omit<ComponentProps<"span">, "child
   animation?: "roll" | "count";
 }
 
+/** `Intl.NumberFormat`, falling back to Korean for a malformed locale tag (and to plain digits for options it rejects). */
+function numberFormat(locale: string, options?: Intl.NumberFormatOptions) {
+  for (const [l, o] of [[locale, options], ["ko-KR", options], ["ko-KR", undefined]] as const) {
+    try {
+      return new Intl.NumberFormat(l, o);
+    } catch {
+      // the next try
+    }
+  }
+  return new Intl.NumberFormat("ko-KR");
+}
+
 type Char = { kind: "digit"; digit: number; text: string } | { kind: "static"; text: string };
 
 /** The formatted text cut into characters: digits (in the format's own numbering system) and everything else. */
@@ -37,12 +49,13 @@ function chars(fmt: Intl.NumberFormat, digits: string[], value: number): Char[] 
  */
 export function AnimatedNumber({ value, locale = "ko-KR", format, animation = "roll", className, ...rest }: AnimatedNumberProps) {
   const key = JSON.stringify(format ?? {});
-  const fmt = useMemo(() => new Intl.NumberFormat(locale, format), [locale, key]);
+  const fmt = useMemo(() => numberFormat(locale, format), [locale, key]);
   // The ten digits as this format writes them (Arabic-Indic, Devanagari… as well as 0–9).
   const digits = useMemo(() => {
-    const plain = new Intl.NumberFormat(locale, { numberingSystem: fmt.resolvedOptions().numberingSystem, useGrouping: false });
+    const { locale: l, numberingSystem } = fmt.resolvedOptions();
+    const plain = new Intl.NumberFormat(l, { numberingSystem, useGrouping: false });
     return Array.from({ length: 10 }, (_, i) => plain.format(i));
-  }, [locale, fmt]);
+  }, [fmt]);
   const text = fmt.format(value);
   // A digit that appears in a later render rolls in from 0 (@starting-style on [data-enter]); the first render's don't.
   // Marked per digit from the keys the last commit showed, not by a "ready" flag set in a mount effect: React may run

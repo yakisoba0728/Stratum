@@ -49,6 +49,15 @@ describe("AnimatedNumber", () => {
     expect(container.querySelector(".animated-number-wheel")!.textContent).toBe(Array.from({ length: 10 }, (_, i) => new Intl.NumberFormat("ar-EG").format(i)).join(""));
   });
 
+  it("a malformed locale tag falls back to Korean, and options Intl rejects to plain digits, instead of throwing", () => {
+    const { container, rerender } = render(<AnimatedNumber value={1234} locale="not a locale!" />);
+    const text = () => container.querySelector(".animated-number-text")!.textContent;
+    expect(text()).toBe("1,234");
+    expect(wheelDigits(container)).toEqual([1, 2, 3, 4]);
+    rerender(<AnimatedNumber value={1234} format={{ style: "currency" }} />); // currency style without a currency
+    expect(text()).toBe("1,234");
+  });
+
   it("a new value moves the wheels (the ones keep their key when the number grows)", () => {
     const { container, rerender } = render(<AnimatedNumber value={98} />);
     const ones = container.querySelectorAll(".animated-number-digit")[1];

@@ -62,6 +62,11 @@ describe("Meter", () => {
     expect(document.querySelector(".meter-header")).toBeNull();
   });
 
+  it("a malformed locale tag falls back to Korean instead of throwing", () => {
+    render(<Meter value={40} aria-label="할당량" locale="not a locale!" />);
+    expect(screen.getByRole("meter", { name: "할당량" })).toHaveAttribute("aria-valuetext", "40%");
+  });
+
   it("clamps out-of-range values; min above zero", () => {
     render(<><Meter value={140} aria-label="a" data-testid="a" /><Meter value={-5} min={10} max={20} aria-label="b" data-testid="b" /></>);
     expect(screen.getByRole("meter", { name: "a" })).toHaveAttribute("aria-valuenow", "100");

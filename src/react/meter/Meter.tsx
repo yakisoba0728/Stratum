@@ -40,6 +40,16 @@ export interface MeterProps extends Omit<ComponentProps<"div">, "children"> {
   locale?: string;
 }
 
+/** The percent format, in Korean for a malformed locale tag (DataTable and RelativeTime fall back the same way). */
+function percent(locale: string) {
+  const options = { style: "percent", maximumFractionDigits: 0 } as const;
+  try {
+    return new Intl.NumberFormat(locale, options);
+  } catch {
+    return new Intl.NumberFormat("ko-KR", options);
+  }
+}
+
 /**
  * Native props go to the outer box; aria-label, aria-labelledby and aria-describedby go to the meter itself.
  *
@@ -56,7 +66,7 @@ export function Meter({
   const v = Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;
   const ratio = (v - min) / (max - min);
   const tone = meterTone(v, { min, max, low, high, optimum });
-  const text = typeof valueText === "function" ? valueText(v, ratio) : valueText ?? new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(ratio);
+  const text = typeof valueText === "function" ? valueText(v, ratio) : valueText ?? percent(locale).format(ratio);
   const labelId = useId();
   const named = ariaLabel !== undefined || ariaLabelledby !== undefined;
   const show = showValue ?? (variant === "circle" || label != null);
