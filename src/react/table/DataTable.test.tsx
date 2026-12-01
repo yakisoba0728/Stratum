@@ -216,6 +216,52 @@ describe("DataTable", () => {
     expect(screen.getByRole("grid")).not.toHaveAttribute("tabindex"); // never a Tab stop
   });
 
+  it("row navigation: loading parks focus on the grid, then hands it back to the row that had it", () => {
+    const view = (loading: boolean) => <DataTable aria-label="할 일" columns={columns} rows={TASKS} getRowId={id} onRowAction={() => {}} loading={loading} />;
+    const { rerender } = render(view(false));
+    const rowOf = (title: string) => screen.getByText(title).closest("[role=row]") as HTMLElement;
+    act(() => rowOf("결제 오류 확인").focus());
+    rerender(view(true));
+    expect(document.activeElement).toBe(screen.getByRole("grid"));
+    rerender(view(false));
+    expect(document.activeElement).toBe(rowOf("결제 오류 확인"));
+    expect(rowOf("결제 오류 확인")).toHaveAttribute("aria-current", "true");
+    expect(screen.getByRole("grid")).not.toHaveAttribute("tabindex");
+  });
+
+  it("row navigation: a focused row (or a control in it) that a sort moves keeps focus", () => {
+    // Chrome drops focus to <body> when a focused element is re-inserted; jsdom doesn't, so do it here.
+    let moved = 0, blurred = 0;
+    const move = <F extends (...a: never[]) => unknown>(f: F) =>
+      function (this: Node, node: Node, ...rest: unknown[]) {
+        const a = document.activeElement as HTMLElement | null;
+        moved++;
+        if (node.isConnected && a && node.contains(a)) {
+          blurred++;
+          a.blur();
+        }
+        return (f as unknown as (...a: unknown[]) => unknown).call(this, node, ...rest);
+      };
+    const { insertBefore, appendChild } = Node.prototype;
+    vi.spyOn(Node.prototype, "insertBefore").mockImplementation(move(insertBefore) as typeof insertBefore);
+    vi.spyOn(Node.prototype, "appendChild").mockImplementation(move(appendChild) as typeof appendChild);
+    try {
+      const cols: Column<Task>[] = [...columns, { key: "id", header: "고정", cell: (t) => <button type="button">{t.id} 고정</button> }];
+      const view = (sort: SortState) => <DataTable aria-label="할 일" columns={cols} rows={TASKS} getRowId={id} onRowAction={() => {}} sort={sort} />;
+      const { rerender } = render(view({ key: "hours", direction: "ascending" }));
+      const rowOf = (title: string) => screen.getByText(title).closest("[role=row]") as HTMLElement;
+      act(() => rowOf("디자인 검토").focus());
+      rerender(view({ key: "hours", direction: "descending" }));
+      expect(document.activeElement).toBe(rowOf("디자인 검토"));
+      act(() => screen.getByRole("button", { name: "e 고정" }).focus());
+      rerender(view({ key: "title", direction: "ascending" }));
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "e 고정" }));
+      expect([moved > 0, blurred]).toEqual([true, 2]);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   it("makes the scroller a named Tab stop only when nothing inside takes focus and it overflows", () => {
     const plain: Column<Task>[] = columns.map((c) => ({ ...c, sortable: false }));
     const { container } = render(<DataTable aria-label="할 일" columns={plain} rows={TASKS} getRowId={id} />);

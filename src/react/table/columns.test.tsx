@@ -263,6 +263,42 @@ describe("DataTable column resizing", () => {
     expect(s).toHaveAttribute("aria-valuenow", "200");
   });
 
+  it("controlled columnSizes without an entry: a refused drag, key or double-click gives the column its own track back", () => {
+    cellsAre(160);
+    const { container } = render(<DataTable aria-label="결제" columns={columns} rows={BILLS} getRowId={id} columnSizes={{}} onColumnSizeChange={() => {}} />);
+    const r = root(container), s = sep("고객");
+    fireEvent.pointerDown(s, { button: 0, clientX: 300, pointerId: 1 });
+    fireEvent.pointerMove(s, { clientX: 340, pointerId: 1 });
+    expect(r.style.getPropertyValue("--data-table-w1")).toBe("200px");
+    act(() => void fireEvent.pointerUp(s, { pointerId: 1 }));
+    expect(r.style.getPropertyValue("--data-table-w1")).toBe("");
+    expect(s).toHaveAttribute("aria-valuenow", "160");
+    fireEvent.keyDown(s, { key: "End" });
+    expect(r.style.getPropertyValue("--data-table-w1")).toBe("960px");
+    act(() => void fireEvent.keyUp(s, { key: "End" }));
+    expect(r.style.getPropertyValue("--data-table-w1")).toBe("");
+    expect(s).toHaveAttribute("aria-valuenow", "160");
+    act(() => void fireEvent.doubleClick(s));
+    expect(r.style.getPropertyValue("--data-table-w1")).toBe("");
+  });
+
+  it("a render during a drag or a held key leaves the width being changed alone", () => {
+    cellsAre(160);
+    const { container, rerender } = render(<DataTable aria-label="결제" columns={columns} rows={BILLS} getRowId={id} columnSizes={{ customer: 200 }} />);
+    const r = root(container), s = sep("고객");
+    fireEvent.pointerDown(s, { button: 0, clientX: 300, pointerId: 1 });
+    fireEvent.pointerMove(s, { clientX: 380, pointerId: 1 });
+    rerender(<DataTable aria-label="결제" columns={columns} rows={[...BILLS]} getRowId={id} columnSizes={{ customer: 200 }} />);
+    expect(r.style.getPropertyValue("--data-table-w1")).toBe("240px"); // 160 + 80, the drag's
+    act(() => void fireEvent.pointerUp(s, { pointerId: 1 }));
+    expect(r.style.getPropertyValue("--data-table-w1")).toBe("200px"); // refused
+    fireEvent.keyDown(s, { key: "End" });
+    rerender(<DataTable aria-label="결제" columns={columns} rows={BILLS} getRowId={id} columnSizes={{ customer: 200 }} />);
+    expect(r.style.getPropertyValue("--data-table-w1")).toBe("960px");
+    act(() => void fireEvent.keyUp(s, { key: "End" }));
+    expect(r.style.getPropertyValue("--data-table-w1")).toBe("200px");
+  });
+
   it("defaultColumnSizes and sizes are clamped to the column's limits", () => {
     const { container } = render(<DataTable aria-label="결제" columns={columns} rows={BILLS} getRowId={id} defaultColumnSizes={{ id: 900, customer: 40 }} />);
     expect(root(container).style.getPropertyValue("--data-table-w0")).toBe("240px");

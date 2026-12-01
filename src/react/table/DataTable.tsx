@@ -142,7 +142,8 @@ function compareValues(collator: Intl.Collator, a: unknown, b: unknown) {
 const track = (w: number | string | undefined, sticky?: boolean) =>
   w === undefined ? (sticky ? "160px" : "minmax(120px, 1fr)") : typeof w === "number" ? `${w}px` : w;
 /** The root's variable holding a resized column's width (by its index among the columns shown). */
-const widthVar = (i: number) => `--data-table-w${i}`;
+const VAR_PREFIX = "--data-table-w";
+const widthVar = (i: number) => `${VAR_PREFIX}${i}`;
 const MIN_WIDTH = 80, MAX_WIDTH = 960;
 const limits = <T,>(c: Column<T>) => {
   const min = c.minWidth ?? MIN_WIDTH;
@@ -240,6 +241,15 @@ export function DataTable<T>({
   // Read while rendering, before the commit moves rows: re-inserting a focused row (a sort) drops its focus to <body>.
   const hadFocus = useRef(false);
   if (nav && grid.current) hadFocus.current = grid.current.contains(grid.current.ownerDocument.activeElement);
+  // Row navigation has no cell to fall back on: it keeps the focused element (read while rendering, like `hadFocus`)
+  // and, once loading has taken its row away, that row's id.
+  const focusedEl = useRef<Element | null>(null);
+  const lostRow = useRef<RowId | null>(null);
+  const parked = useRef(false);
+  if (!nav && grid.current) {
+    const a = grid.current.ownerDocument.activeElement;
+    focusedEl.current = a && grid.current.contains(a) ? a : null;
+  }
   const wasLoading = useRef(loading);
   const listPending = useRef(false);
   const staggerDue = useRef(false);
@@ -648,6 +658,28 @@ export function DataTable<T>({
     setStop(s);
     if (!at && hadFocus.current && (!focused || focused === doc.body)) s.focus({ preventScroll: true });
   });
+  // Row navigation: rows that loading replaced hand focus to the grid, and when they are in again, to the row that had it
+  // (or the current one). (A row a sort re-inserts keeps it: React refocuses an element its commit moved.)
+  useLayoutEffect(() => {
+    const g = grid.current;
+    if (nav || !g) return;
+    const doc = g.ownerDocument, focused = doc.activeElement, was = focusedEl.current;
+    focusedEl.current = null;
+    if (loading && was && !was.isConnected && (!focused || focused === doc.body)) {
+      const row = was.closest(".data-table-row"); // still its ancestor: the row was removed whole
+      lostRow.current = row ? rowIdOf.current.get(row) ?? null : null;
+      parked.current = true;
+      return focusHere(g);
+    }
+    if (!parked.current || loading || listPending.current) return;
+    parked.current = false;
+    if (focused !== g) return; // focus moved on while loading
+    const id = lostRow.current !== null && liveIds.includes(lostRow.current) ? lostRow.current : focusId;
+    const el = interactive && id !== undefined ? els.current.get(id) : undefined;
+    if (!el) return;
+    setCurrent(id);
+    el.focus({ preventScroll: true });
+  });
 
   // Grid tracks and the cumulative leading offsets of the pinned columns (inset-inline-start, so right to left pins right).
   // A resizable column's track is a variable on the root (`--data-table-w<i>`, falling back to its own track until it
@@ -667,14 +699,25 @@ export function DataTable<T>({
     if (c.resizable && sizes[c.key] !== undefined) widthVars[widthVar(i)] = `${clampWidth(c, sizes[c.key])}px`;
   });
   // The root's width variables match the widths rendered, after every commit: a drag (or a held key) writes them directly,
-  // and a controlled table that kept its old widths must get those back.
-  const writtenVars = useRef<string[]>([]);
+  // and a controlled table that kept its old widths must get those back. `writtenVars` holds those written directly too,
+  // so a column the app has no entry for, whose change it refused, gets its own track back.
+  const writtenVars = useRef(new Set<string>());
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
-    for (const v of writtenVars.current) if (!(v in widthVars)) el.style.removeProperty(v);
-    for (const [v, w] of Object.entries(widthVars)) if (el.style.getPropertyValue(v) !== w) el.style.setProperty(v, w);
-    writtenVars.current = Object.keys(widthVars);
+    // The column being dragged or held keeps the width it shows until the change ends.
+    const busy = drag.current ? widthVar(drag.current.i) : pending.current ? widthVar(pending.current.i) : null;
+    for (const v of writtenVars.current) {
+      if (v in widthVars || v === busy || !el.style.getPropertyValue(v)) continue;
+      el.style.removeProperty(v);
+      // Its handle still says the refused width.
+      const cell = headCell(Number(v.slice(VAR_PREFIX.length))), sep = cell?.querySelector<HTMLElement>(".data-table-resizer");
+      const w = cell ? Math.round(cell.getBoundingClientRect().width) : 0;
+      if (sep && w > 0) showWidth(sep, w);
+    }
+    for (const [v, w] of Object.entries(widthVars)) if (v !== busy && el.style.getPropertyValue(v) !== w) el.style.setProperty(v, w);
+    writtenVars.current = new Set(Object.keys(widthVars));
+    if (busy) writtenVars.current.add(busy);
     // A handle whose column has no width yet (a flexible track) says how wide it is now.
     for (const sep of head.current?.querySelectorAll<HTMLElement>(".data-table-resizer:not([aria-valuenow])") ?? []) {
       const w = Math.round(sep.parentElement!.getBoundingClientRect().width);
@@ -686,11 +729,12 @@ export function DataTable<T>({
   // `i` is the column's index among the columns shown. A drag or a held key writes the root's variable and the handle's
   // aria values; the end of it commits the width (one render).
   const drag = useRef<{ i: number; key: string; x: number; w0: number; w: number; dir: number; id: number } | null>(null);
-  const pending = useRef<{ key: string; w: number } | null>(null);
+  const pending = useRef<{ i: number; key: string; w: number } | null>(null);
   const headCell = (i: number) => head.current?.children[i + +checks] as HTMLElement | undefined;
   const setWidth = (i: number, c: Column<T>, w: number, sep: HTMLElement) => {
     const px = clampWidth(c, w);
     root.current?.style.setProperty(widthVar(i), `${px}px`);
+    writtenVars.current.add(widthVar(i));
     showWidth(sep, px);
     return px;
   };
@@ -753,7 +797,7 @@ export function DataTable<T>({
     const to = e.key === grow ? now + step : e.key === shrink ? now - step : e.key === "Home" ? -Infinity : e.key === "End" ? Infinity : null;
     if (to === null) return;
     e.preventDefault();
-    pending.current = { key: c.key, w: setWidth(i, c, to, e.currentTarget) };
+    pending.current = { i, key: c.key, w: setWidth(i, c, to, e.currentTarget) };
   };
   /** Double-click: as wide as the column's widest cell (header and rows shown), within its limits. */
   const fit = (i: number, c: Column<T>, sep: HTMLElement) => {
