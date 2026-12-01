@@ -9,6 +9,7 @@ import { cx } from "../internal/cx.js";
 import { useIsMac } from "../internal/platform.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { isKey } from "../internal/keys.js";
+import { topModal } from "../internal/layers.js";
 import { Tooltip } from "../tooltip/index.js";
 import { useChange, useShell } from "./AppShell.js";
 import { hoverOff, hoverOn, place, sync } from "./motion.js";
@@ -136,6 +137,10 @@ function NavSearch({
       // Already handled (a palette that registered first) is left alone.
       const k = isKey(e, "k");
       if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || !k) return;
+      // A dialog over the page owns the keys: the field behind it can't take focus, and opening the drawer (or the rail)
+      // there would leave the dialog's return target inert once it closes.
+      const modal = topModal();
+      if (modal && !modal.contains(input.current)) return;
       e.preventDefault();
       reveal.current();
     };
@@ -201,7 +206,15 @@ function NavList({ className, children, onKeyDown, onFocus, onPointerOver, onPoi
     sync(l, false);
     let alive = true;
     document.fonts?.ready.then(() => alive && place(l, "jump"));
-    return () => { alive = false; };
+    // The highlight holds pixel offsets: entries added or removed above the current one (a menu that arrives later, a
+    // section filled in async) and a list first laid out in a hidden container move it, so those re-place it too.
+    // place() leaves it alone when it already sits on its target, as it does mid-fold (it aims at the final layout).
+    const again = () => place(l, "jump");
+    const mo = typeof MutationObserver === "function" ? new MutationObserver(again) : null;
+    mo?.observe(l, { childList: true, subtree: true });
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(again) : null;
+    ro?.observe(l);
+    return () => { alive = false; mo?.disconnect(); ro?.disconnect(); };
   }, []);
   // Item heights change with the drawer layout.
   useChange(phone, () => sync(nav.list.current!, false));

@@ -115,6 +115,42 @@ describe("Nav", () => {
     await userEvent.keyboard("{Escape}");
     expect(box).toHaveValue("");
   });
+
+  it("the highlight follows the current item when entries are added or removed above it", async () => {
+    // A laid-out list: each item 36px below the one before it.
+    const H = 36;
+    const rect = (top: number) => ({ top, bottom: top + H, left: 0, right: 200, width: 200, height: H, x: 0, y: top, toJSON() {} }) as DOMRect;
+    const spies = [
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        const list = this.closest(".nav-list");
+        return rect(this.classList.contains("nav-item") && list ? [...list.querySelectorAll(".nav-item")].indexOf(this) * H : 0);
+      }),
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains("nav-item") ? H : 0;
+      }),
+    ];
+    try {
+      const nav = (extra: boolean) => (
+        <Nav>
+          <Nav.List>
+            {extra && <Nav.Item key="x" label="새 항목" onSelect={() => {}} />}
+            <Nav.Item key="a" label="홈" onSelect={() => {}} />
+            <Nav.Item key="b" label="결제" current onSelect={() => {}} />
+          </Nav.List>
+        </Nav>
+      );
+      const { container, rerender } = render(nav(false));
+      const ind = container.querySelector<HTMLElement>(".nav-ind")!;
+      expect(ind.style.getPropertyValue("--nav-t")).toBe(`${H}px`);
+      await act(async () => rerender(nav(true)));
+      expect(ind.style.getPropertyValue("--nav-t")).toBe(`${2 * H}px`);
+      expect(ind.style.getPropertyValue("--nav-b")).toBe(`${3 * H}px`);
+      await act(async () => rerender(nav(false)));
+      expect(ind.style.getPropertyValue("--nav-t")).toBe(`${H}px`);
+    } finally {
+      spies.forEach((s) => s.mockRestore());
+    }
+  });
 });
 
 describe("AppShell", () => {
@@ -265,6 +301,90 @@ describe("AppShell drawer", () => {
     expect(add.mock.calls.filter(([t]) => t === "keydown").length).toBe(before);
     add.mockRestore();
   });
+
+  it("opening it focuses the current page, or the header that folds it away while its group or section is closed", () => {
+    phone();
+    const shell = (closed: "group" | "section") => (
+      <AppShell
+        sidebar={
+          <Nav>
+            <Nav.List>
+              <Nav.Item label="홈" onSelect={() => {}} />
+              <Nav.Section label="관리" defaultOpen={closed !== "section"}>
+                <Nav.Item label="프로젝트" defaultOpen={closed !== "group"}>
+                  <Nav.Item label="웹사이트 개편" current onSelect={() => {}} />
+                </Nav.Item>
+              </Nav.Section>
+            </Nav.List>
+          </Nav>
+        }
+      >
+        <PageHeader title="웹사이트 개편" />
+      </AppShell>
+    );
+    const { unmount } = render(shell("group"));
+    act(() => screen.getByRole("button", { name: "메뉴 열기" }).click());
+    // The current item sits in a visibility: hidden box, where focus() does nothing: its group header takes focus.
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "프로젝트" }));
+    unmount();
+    render(shell("section"));
+    act(() => screen.getByRole("button", { name: "메뉴 열기" }).click());
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "관리" }));
+  });
+});
+
+/** A mouse pointer event (jsdom's PointerEvent drops pointerId and buttons on some versions). */
+function mouse(type: string, x: number, buttons: number) {
+  const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 100, button: 0, buttons });
+  Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: "mouse" } });
+  return e;
+}
+
+describe("AppShell drawer swipe", () => {
+  function Open() {
+    return (
+      <AppShell defaultDrawerOpen sidebar={<Nav><Nav.List><Nav.Item label="홈" onSelect={() => {}} /><Nav.Item label="결제" current onSelect={() => {}} /></Nav.List></Nav>}>
+        <PageHeader title="결제" />
+      </AppShell>
+    );
+  }
+
+  it("follows a drag toward its edge and lets go when the button comes up", () => {
+    phone();
+    const { container } = render(<Open />);
+    const shell = container.querySelector<HTMLElement>(".shell")!, side = container.querySelector<HTMLElement>(".shell-sidebar")!;
+    const item = screen.getByRole("button", { name: "홈" });
+    act(() => { item.dispatchEvent(mouse("pointerdown", 100, 1)); });
+    act(() => { item.dispatchEvent(mouse("pointermove", 60, 1)); });
+    expect(shell).toHaveAttribute("data-dragging");
+    expect(side.style.translate).toMatch(/^-40px/);
+    act(() => { item.dispatchEvent(mouse("pointerup", 60, 0)); });
+    expect(shell).not.toHaveAttribute("data-dragging");
+    expect(side.style.translate).toBe("");
+  });
+
+  it("a press released off the drawer ends there: a later hover doesn't drag it, nor leave it stuck after closing", () => {
+    phone();
+    const { container } = render(<Open />);
+    const shell = container.querySelector<HTMLElement>(".shell")!, side = container.querySelector<HTMLElement>(".shell-sidebar")!;
+    const scrim = container.querySelector<HTMLElement>(".shell-scrim")!;
+    const item = screen.getByRole("button", { name: "홈" });
+    // Press an item, change your mind: move off the drawer and release over the backdrop.
+    act(() => { item.dispatchEvent(mouse("pointerdown", 100, 1)); });
+    act(() => { scrim.dispatchEvent(mouse("pointerup", 400, 0)); });
+    // Back over the drawer, no button held, a little left of where it was pressed.
+    act(() => { item.dispatchEvent(mouse("pointermove", 60, 0)); });
+    expect(shell).not.toHaveAttribute("data-dragging");
+    expect(side.style.translate).toBe("");
+    // A press whose release this never hears (the button comes up as a buttonless move) doesn't drag either.
+    act(() => { item.dispatchEvent(mouse("pointerdown", 100, 1)); });
+    act(() => { item.dispatchEvent(mouse("pointermove", 40, 0)); });
+    act(() => { item.dispatchEvent(mouse("pointermove", 20, 0)); });
+    expect(shell).not.toHaveAttribute("data-dragging");
+    fireEvent.click(item);
+    expect(shell).not.toHaveAttribute("data-open");
+    expect(side.style.translate).toBe("");
+  });
 });
 
 describe("Nav.Search", () => {
@@ -312,6 +432,28 @@ describe("Nav.Search", () => {
     // With Shift or Alt it is another shortcut.
     expect(fireEvent.keyDown(document.body, { key: "K", ctrlKey: true, shiftKey: true })).toBe(true);
     expect(box).not.toHaveFocus();
+  });
+
+  it("⌘K leaves a modal dialog over the page alone: no drawer opens behind it, and the key stays the dialog's", () => {
+    phone();
+    render(
+      <AppShell sidebar={<Nav><Nav.Search /><Nav.List><Nav.Item label="홈" onSelect={() => {}} /></Nav.List></Nav>}>
+        <PageHeader title="홈" />
+      </AppShell>,
+    );
+    const menu = screen.getByRole("button", { name: "메뉴 열기" });
+    const dialog = document.body.appendChild(document.createElement("dialog"));
+    const off = registerModal(dialog);
+    try {
+      expect(fireEvent.keyDown(dialog, { key: "k", code: "KeyK", metaKey: true })).toBe(true); // not prevented
+      expect(menu).toHaveAttribute("aria-expanded", "false");
+    } finally {
+      off();
+      dialog.remove();
+    }
+    // Closed again: the key works.
+    expect(fireEvent.keyDown(document.body, { key: "k", code: "KeyK", metaKey: true })).toBe(false);
+    expect(menu).toHaveAttribute("aria-expanded", "true");
   });
 
   it("shortcut={false}: no key, no hint, nothing in aria-keyshortcuts", () => {

@@ -136,8 +136,12 @@ export function AppShell({
     });
     if (!s) return;
     if (on) {
-      const first = s.querySelector<HTMLElement>('.nav-list [aria-current="page"]') ?? focusables(s)[0];
-      if (!s.contains(document.activeElement)) { first?.focus({ preventScroll: true }); first?.scrollIntoView?.({ block: "nearest" }); }
+      if (s.contains(document.activeElement)) return;
+      const first = shownFor(s.querySelector<HTMLElement>('.nav-list [aria-current="page"]')) ?? focusables(s)[0];
+      first?.focus({ preventScroll: true });
+      first?.scrollIntoView?.({ block: "nearest" });
+      // Focus that didn't land would be left outside the open modal (the menu button is now inert): take the first stop.
+      if (!s.contains(document.activeElement)) focusables(s)[0]?.focus({ preventScroll: true });
     } else if (hadFocus) menuBtn.current?.focus({ preventScroll: true });
   }, []);
 
@@ -193,6 +197,8 @@ export function AppShell({
     const down = (e: PointerEvent) => { if (state.current.open && e.button === 0) drag = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, on: false, vx: 0, lx: e.clientX, lt: e.timeStamp, k: isRtl(s) ? -1 : 1 }; };
     const move = (e: PointerEvent) => {
       if (!drag || e.pointerId !== drag.id) return;
+      // No button down: the press ended somewhere this never heard of, so a hover can't drag the drawer.
+      if (e.buttons === 0) return up();
       const dx = (e.clientX - drag.x) * drag.k, dy = e.clientY - drag.y;
       if (!drag.on) {
         if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) return void (drag = null);
@@ -224,9 +230,16 @@ export function AppShell({
     const click = (e: MouseEvent) => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } };
     // A link would start a native drag (and cancel the pointer) a few pixels in.
     const dragstart = (e: Event) => { if (state.current.open) e.preventDefault(); };
-    const on: [string, EventListener, boolean][] = [["dragstart", dragstart, false], ["pointerdown", down as EventListener, true], ["pointermove", move as EventListener, false], ["pointerup", up, false], ["pointercancel", up, false], ["click", click as EventListener, true]];
+    const on: [string, EventListener, boolean][] = [["dragstart", dragstart, false], ["pointerdown", down as EventListener, true], ["pointermove", move as EventListener, false], ["click", click as EventListener, true]];
     on.forEach(([t, f, c]) => s.addEventListener(t, f, c));
-    return () => on.forEach(([t, f, c]) => s.removeEventListener(t, f, c));
+    // The release is heard anywhere: a press that leaves the drawer before it counts as a drag (no capture yet) and comes
+    // up over the backdrop still ends, instead of staying armed for a later hover.
+    const ends = ["pointerup", "pointercancel"];
+    ends.forEach((t) => addEventListener(t, up, true));
+    return () => {
+      on.forEach(([t, f, c]) => s.removeEventListener(t, f, c));
+      ends.forEach((t) => removeEventListener(t, up, true));
+    };
   }, [setOpen]);
 
   // Phone: the large title shrinks under the bar as it scrolls away; the bar's compact title takes over.
@@ -318,6 +331,17 @@ const openPopoverIn = (root: HTMLElement) => {
   } catch {
     return false; // engines (jsdom) without the pseudo-class
   }
+};
+
+/**
+ * What focus can take for a nav entry: the entry itself, or, while a group or section around it is folded (its box is
+ * visibility: hidden, so focus() does nothing), the header that folds it; the highlight follows the same rule.
+ */
+const shownFor = (el: HTMLElement | null) => {
+  for (let box = el?.closest(".nav-box"); box && el; box = box.parentElement?.closest(".nav-box")) {
+    if (box.hasAttribute("data-closed")) el = box.previousElementSibling as HTMLElement | null;
+  }
+  return el;
 };
 
 /** What Tab can reach inside an element, in order. */
