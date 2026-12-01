@@ -9,6 +9,7 @@ import "./site.css";
 import { REPO, START, SearchButton, THEMES, ThemeMenu, VERSION, goToStart } from "./lib/chrome";
 import { I } from "./lib/icons";
 import { CATEGORIES, PAGES, byId } from "./lib/registry";
+import { PageToc } from "./lib/toc";
 import { href, navigate, setTheme, useRoute } from "./lib/router";
 import Home from "./pages/home";
 
@@ -21,7 +22,7 @@ const views = new Map<string, LazyExoticComponent<ComponentType>>(PAGES.map((p) 
 function SiteNav({ route }: { route: string }) {
   return (
     <Nav aria-label="컴포넌트">
-      <Nav.Brand href={href("")} mark="S">Stratum</Nav.Brand>
+      <Nav.Brand href={href("")} mark={I.mark}>Stratum</Nav.Brand>
       <Nav.List>
         <Nav.Item href={href("")} label="홈" icon={I.home} current={route === ""} />
         <Nav.Item href={START} label="시작하기" icon={I.zap} />
@@ -93,11 +94,15 @@ function Docs({ route, onSearch }: { route: string; onSearch: () => void }) {
           // At ≤900px the shell's top bar carries search and theme instead.
           actions={<span className="site-header-tools flex items-center gap-2"><SearchButton onOpen={onSearch} /><ThemeMenu /></span>}
         />
-        <PageTransition page={route} className="site-content">
-          <Suspense fallback={<Loading />}>
-            {View ? <View key={route} /> : <NotFound route={route} />}
-          </Suspense>
-        </PageTransition>
+        {/* The page column and, on wide screens, its table of contents beside it. */}
+        <div className="site-doc">
+          <PageTransition page={route} className="site-content">
+            <Suspense fallback={<Loading />}>
+              {View ? <View key={route} /> : <NotFound route={route} />}
+            </Suspense>
+          </PageTransition>
+          <PageToc route={route} />
+        </div>
       </AppShell>
     </div>
   );

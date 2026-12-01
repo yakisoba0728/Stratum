@@ -41,6 +41,9 @@
 .nav-top { display: flex; align-items: center; gap: 10px; height: var(--header); padding: 0 10px; padding-inline-start: 20px; flex: none; }
 .nav-brand { display: flex; align-items: center; gap: 10px; min-width: 0; border-radius: var(--radius-sm); color: inherit; text-decoration: none; font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
 .nav-mark { display: grid; place-items: center; width: var(--icon-lg); height: var(--icon-lg); flex: none; border-radius: var(--radius-md); background: var(--color-accent); color: var(--color-accent-text); font-size: var(--text-sm); font-weight: 700; }
+/* An <svg> mark at icon size (TopNav's does the same); an <img> fills the tile. */
+.nav-mark > svg { width: var(--icon); height: var(--icon); }
+.nav-mark > img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .nav-top .nav-close { display: none; margin-inline-start: auto; }
 
 .nav-search { padding: 0 10px 8px; flex: none; }

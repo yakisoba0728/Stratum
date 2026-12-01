@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import * as Stratum from "@yakihyuk0728/stratum-ui";
 import {
-  AnimatedNumber, Button, CodeBlock, Combobox, ContextMenu, CopyButton, DatePicker, Field, Footer, Kbd, Menu, Meter, Reveal, SegmentedControl,
+  AnimatedNumber, Button, CodeBlock, Combobox, ContextMenu, CopyButton, DatePicker, Field, Footer, Kbd, Menu, Meter, SegmentedControl,
   Stat, Stepper, Tabs, ToggleGroup, TopNav, toast, type ComboboxOption, type StepperStep,
 } from "@yakihyuk0728/stratum-ui";
 import { INSTALL, NPM, REPO, SearchButton, START, ThemeMenu, VERSION, goToSection, section, sectionInHash } from "../lib/chrome";
@@ -11,8 +11,9 @@ import { href } from "../lib/router";
 import { MiniApp } from "./home-app";
 import "./home.css";
 
-// The landing page: built only from Stratum's own components, landing classes (.hero, .feature-grid, .bento, .cta-band,
-// .logo-cloud, .bg-grid/.bg-glow) and tokens. Its own layout bits are in home.css (site-home- classes).
+// The landing page: Stratum's own components on a plain, typographic page. No decoration that isn't the library
+// working: the window is the real mini app, the grid below it real components, the accent swatches change the page.
+// Its own layout is in home.css (site-home- classes).
 
 const CHANGELOG = `${REPO}/blob/master/CHANGELOG.md`;
 
@@ -22,13 +23,6 @@ const svg = (d: ReactNode) => (
 // Icons only this page uses (Lucide shapes), kept here rather than in the shared lib/icons.
 const H = {
   mark: svg(<><path d="m12 3 9 5-9 5-9-5z" /><path d="m3 13 9 5 9-5" /></>),
-  arrow: svg(<><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>),
-  accessibility: svg(<><circle cx="16" cy="4" r="1" /><path d="m18 19 1-7-6 1" /><path d="m5 8 3-3 5.5 3-2.36 3.5" /><path d="M4.24 14.5a5 5 0 0 0 6.88 6" /><path d="M13.76 17.5a5 5 0 0 0-6.88-6" /></>),
-  wind: svg(<><path d="M12.8 19.6A2 2 0 1 0 14 16H2" /><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2" /><path d="M9.8 4.4A2 2 0 1 1 11 8H2" /></>),
-  file: svg(<><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M10 13H8" /><path d="M16 17H8" /><path d="M16 13h-2" /></>),
-  atom: svg(<><circle cx="12" cy="12" r="1" /><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z" /><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z" /></>),
-  languages: svg(<><path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" /></>),
-  palette: svg(<><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" /></>),
   alignLeft: svg(<><path d="M15 12H3" /><path d="M17 18H3" /><path d="M21 6H3" /></>),
   alignCenter: svg(<><path d="M17 12H7" /><path d="M19 18H5" /><path d="M21 6H3" /></>),
   alignRight: svg(<><path d="M21 12H9" /><path d="M21 18H7" /><path d="M21 6H3" /></>),
@@ -46,24 +40,6 @@ for (const v of Object.values(Stratum)) {
   if (typeof v === "function") for (const [k, p] of Object.entries(v)) if (/^[A-Z]/.test(k)) parts.add(p);
 }
 const COMPONENTS = Object.entries(Stratum).filter(([k, v]) => /^[A-Z]/.test(k) && typeof v === "function" && !parts.has(v)).length;
-
-/** True once the element has scrolled into view (at once without IntersectionObserver). */
-function useSeen<T extends Element>() {
-  const ref = useRef<T>(null);
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver !== "function") return setSeen(true);
-    const io = new IntersectionObserver(([e]) => {
-      if (!e?.isIntersecting) return;
-      setSeen(true);
-      io.disconnect();
-    }, { threshold: 0.4 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return [ref, seen] as const;
-}
 
 /* ---------- Top ---------- */
 
@@ -117,8 +93,7 @@ function Install({ className }: { className?: string }) {
   );
 }
 
-/** The mini app in a browser-like window, with a (decorative) workspace sidebar beside it on wide screens. */
-function Showcase() {
+/** The mini app in a browser-like window, with a (decorative) workspace sidebar beside it on wide screens. */function Showcase() {
   const item = (icon: ReactNode, label: string, extra?: { current?: boolean; count?: number }) => (
     <span className="site-home-rail-item" data-current={extra?.current || undefined}>
       {icon}<span className="truncate">{label}</span>
@@ -149,154 +124,127 @@ function Showcase() {
           <MiniApp />
         </div>
       </div>
-      <Satellites />
     </div>
   );
 }
 
 /** Small cards floating over the window's edges on wide screens: a saved toast, an accessibility meter, the search
  * shortcut. Built from the same components, but only decoration (hidden from assistive tech and out of the tab order). */
-function Satellites() {
+function Hero() {
   return (
-    <div className="site-home-satellites" aria-hidden inert>
-      <div className="site-home-sat site-home-sat-toast">
-        <span className="site-home-sat-check">{I.check}</span>
-        <span className="grid gap-0.5">
-          <span className="font-medium">변경 사항을 저장했습니다</span>
-          <span className="text-xs text-text-hint">방금 · 웹사이트 개편</span>
-        </span>
+    <section className="container site-home-hero" aria-labelledby="home-title">
+      <div className="site-home-intro">
+        <h1 id="home-title" className="site-home-title">CSS 파일 하나로 쓰는<br />React 컴포넌트</h1>
+        <div className="site-home-intro-side">
+          <p className="site-home-lead">
+            Stratum은 React 19용 컴포넌트 {COMPONENTS}개와 토큰, 유틸리티를 <code>stratum.css</code> 한 파일에 담았습니다. 키보드와 화면
+            읽기 프로그램, 한국어 입력에서 똑같이 동작하는지 Chromium·WebKit·Firefox에서 시험합니다.
+          </p>
+          <div className="site-home-actions">
+            <Button href={section("components")} onClick={sectionLink("components").onClick}>컴포넌트 보기</Button>
+            <Button href={REPO} target="_blank" rel="noreferrer" variant="secondary" icon={I.github}>GitHub</Button>
+            <a className="site-home-release" href={CHANGELOG} target="_blank" rel="noreferrer">v{VERSION} 변경 기록</a>
+          </div>
+          <Install />
+        </div>
       </div>
-      <div className="site-home-sat site-home-sat-meter">
-        <Meter variant="circle" value={100} aria-label="접근성 검사" low={50} high={90} optimum={100} />
-        <span className="grid gap-0.5">
-          <span className="font-medium">접근성 검사</span>
-          <span className="text-xs text-text-hint">axe 위반 0건 · 3개 엔진</span>
-        </span>
-      </div>
-      <div className="site-home-sat site-home-sat-search">
-        {I.search}
-        <span>컴포넌트 검색</span>
-        <Kbd keys="mod+K" />
-      </div>
+      <figure className="site-home-figure">
+        <Showcase />
+        <figcaption className="site-home-caption">그림이 아니라 실제 컴포넌트입니다. 폼을 고쳐 저장하고, 팀원 탭에서 검색·정렬·선택해 보세요.</figcaption>
+      </figure>
+    </section>
+  );
+}
+
+/* ---------- How it is made ---------- */
+
+/** Accent colours to try on this page (light, dark). The first is the default: no override. */
+const ACCENTS = [
+  { name: "청회색(기본)", value: "" },
+  { name: "보라", value: "light-dark(#6a45c2, #b9a2f0)" },
+  { name: "초록", value: "light-dark(#2d7a4e, #7fcf9f)" },
+  { name: "주황", value: "light-dark(#b0521c, #f0a36b)" },
+  { name: "분홍", value: "light-dark(#b23a6e, #f19ac0)" },
+];
+
+function AccentSwatches() {
+  const [accent, setAccent] = useState("");
+  useEffect(() => {
+    const page = document.querySelector<HTMLElement>(".site-home");
+    if (!page) return;
+    if (accent) page.style.setProperty("--color-accent", accent);
+    else page.style.removeProperty("--color-accent");
+  }, [accent]);
+  return (
+    <div className="site-home-swatches" role="radiogroup" aria-label="이 페이지의 강조색">
+      {ACCENTS.map((a) => (
+        <button
+          key={a.name}
+          type="button"
+          role="radio"
+          aria-checked={accent === a.value}
+          aria-label={a.name}
+          title={a.name}
+          className="site-home-swatch"
+          style={a.value ? ({ "--swatch": a.value } as CSSProperties) : undefined}
+          onClick={() => setAccent(a.value)}
+        />
+      ))}
     </div>
   );
 }
 
-function Hero() {
-  return (
-    <section className="hero container bg-grid site-home-hero" aria-labelledby="home-title">
-      <div className="hero-content">
-        <a className="eyebrow eyebrow-pill site-home-news" href={CHANGELOG} target="_blank" rel="noreferrer">
-          {I.sparkles}<span>v{VERSION} · 새 컴포넌트 18종과 RTL</span>{H.arrow}
-        </a>
-        <h1 id="home-title" className="hero-title text-balance">
-          CSS 파일 하나로 완성하는 <span className="site-home-ink">React 컴포넌트</span>
-        </h1>
-        <p className="hero-lead text-pretty">
-          접근성과 모션, 다크 모드까지 갖춘 컴포넌트를 Tailwind 없이 바로 씁니다. 키보드와 스크린리더, 한국어 입력을 처음부터 생각하고
-          만들었습니다.
-        </p>
-        <div className="hero-actions">
-          <Button href={section("components")} icon={H.arrow} onClick={sectionLink("components").onClick}>컴포넌트 둘러보기</Button>
-          <Button href={REPO} target="_blank" rel="noreferrer" variant="secondary" icon={I.github}>GitHub</Button>
-        </div>
-        <Install className="site-home-hero-install" />
-      </div>
-      <div className="hero-media">
-        <Showcase />
-        <p className="site-home-caption">
-          위 화면은 그림이 아니라 실제 컴포넌트입니다. 폼을 바꿔 저장하고, 팀원 탭에서 검색·정렬·선택해 보세요.
-        </p>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Figures and the component strip ---------- */
-
-/** Every page, in two rows drifting opposite ways. The first copy of each row is the real list; the second only closes
- * the loop (hidden, inert). Hover or focus stops it; reduced motion shows one still, wrapping list instead. */
-function Marquee() {
-  const half = Math.ceil(PAGES.length / 2);
-  const rows = [PAGES.slice(0, half), PAGES.slice(half)];
-  const list = (pages: typeof PAGES, copy: boolean) => (
-    <ul className="site-home-marquee-track" aria-hidden={copy || undefined} inert={copy || undefined}>
-      {pages.map((p) => <li key={p.id}><a href={href(p.id)} title={p.summary}>{p.title}</a></li>)}
-    </ul>
-  );
-  return (
-    <nav className="site-home-marquee" aria-label="컴포넌트 문서">
-      {rows.map((pages, i) => (
-        <div key={i} className="site-home-marquee-row" data-reverse={i === 1 || undefined}>
-          {list(pages, false)}
-          {list(pages, true)}
-        </div>
-      ))}
-    </nav>
-  );
-}
-
-function Figures() {
-  const [ref, seen] = useSeen<HTMLDivElement>();
-  const figures = [
-    { label: "컴포넌트", value: COMPONENTS, help: "하위 부품을 빼고 센 export" },
-    { label: "문서 페이지", value: PAGES.length, help: "미리보기·조절 패널·코드" },
-    { label: "런타임 의존성", value: 0, help: "React 19 말고는 없음" },
-    { label: "CSS 파일", value: 1, help: "토큰·reset·컴포넌트·유틸리티" },
-  ];
-  return (
-    <section className="section-sm container site-home-figures" aria-label="숫자로 본 Stratum">
-      <div ref={ref} className="stat-grid site-home-stats">
-        {figures.map((f) => (
-          <Stat key={f.label}>
-            <Stat.Label>{f.label}</Stat.Label>
-            <Stat.Value><AnimatedNumber value={seen ? f.value : 0} /></Stat.Value>
-            <Stat.Help>{f.help}</Stat.Help>
-          </Stat>
-        ))}
-      </div>
-      <Marquee />
-    </section>
-  );
-}
-
-/* ---------- Why ---------- */
-
-const FEATURES = [
-  { icon: H.accessibility, title: "접근성이 기본", text: "WAI-ARIA APG 패턴대로 역할·이름·키보드를 맞추고 포커스 이동과 복귀, 라이브 영역 알림을 넣었습니다. 강제 색상 모드와 RTL 문서도 시험합니다." },
-  { icon: H.wind, title: "다듬은 모션", text: "미끄러지는 강조, 높이 따라가기, 들어올 때보다 빠른 퇴장. 동작 줄이기 설정에서는 이동 없이 페이드만 남습니다." },
-  { icon: H.file, title: "Tailwind 없이", text: "토큰·reset·컴포넌트·유틸리티가 stratum.css 하나에 들어 있습니다. flex gap-2 같은 유틸리티도 빌드 단계 없이 바로 씁니다." },
-  { icon: H.atom, title: "React 19 그대로", text: "ref는 prop으로, 폼은 네이티브 검사와 서버 오류까지. 이름 있는 export라 서버 컴포넌트 파일에서도 불러옵니다." },
-  { icon: H.languages, title: "한국어가 먼저", text: "초성 검색, IME 조합 중 입력, 낱말 단위 줄바꿈, 한국어 기본 문구. 문구는 모두 prop으로 바꿀 수 있습니다." },
-  { icon: H.palette, title: "색 하나로 테마", text: "light-dark()와 color-mix() 토큰이라 --color-accent 하나만 바꾸면 hover·포커스 고리·배경이 따라옵니다. 다크 모드는 OS를 따릅니다." },
+const FEATURES: { title: string; text: string; proof?: ReactNode }[] = [
+  {
+    title: "키보드와 화면 읽기 프로그램",
+    text: "WAI-ARIA APG 패턴대로 역할과 이름, 키를 맞췄습니다. 열면 포커스가 들어가고 닫으면 돌아오며, 바뀐 내용은 라이브 영역이 읽어 줍니다. axe 검사와 강제 색상 모드, RTL도 시험에 들어 있습니다.",
+    proof: <span className="site-home-keys"><Kbd>↑</Kbd><Kbd>↓</Kbd><Kbd>Home</Kbd><Kbd>End</Kbd><Kbd>Esc</Kbd></span>,
+  },
+  {
+    title: "한국어 입력",
+    text: "Combobox와 CommandPalette는 초성으로 찾고, 한글을 조합하는 동안에는 Enter가 선택을 가로채지 않습니다. 줄은 낱말 단위로 바뀌고, 기본 문구는 모두 한국어이며 prop으로 바꿀 수 있습니다.",
+    proof: <span className="site-home-ime"><code>ㄱㅎ</code><span aria-hidden>→</span><span>김하늘</span></span>,
+  },
+  {
+    title: "CSS 한 파일",
+    text: "토큰, reset, 컴포넌트, 유틸리티가 cascade layer로 나뉘어 stratum.css 하나에 들어 있습니다. 앱 쪽 빌드 설정이 필요 없고, 직접 쓴 CSS가 언제나 이깁니다.",
+    proof: <code className="site-home-proof-code">@import "@yakihyuk0728/stratum-ui/stratum.css";</code>,
+  },
+  {
+    title: "강조색 하나로 테마",
+    text: "색은 light-dark()와 color-mix()로 만든 토큰이라 --color-accent 하나를 바꾸면 버튼, 포커스 고리, 선택 배경이 함께 바뀝니다. 아래 색을 눌러 이 페이지에 적용해 보세요.",
+    proof: <AccentSwatches />,
+  },
+  {
+    title: "필요한 곳에만 모션",
+    text: "강조 표시는 미끄러지고, 높이는 따라가고, 나갈 때는 들어올 때보다 빠릅니다. 동작 줄이기를 켜면 이동은 빠지고 짧은 페이드만 남습니다.",
+  },
+  {
+    title: "React 19 그대로",
+    text: "ref는 prop으로 받고, 폼은 네이티브 검사와 서버 오류 표시까지 지원합니다. 이름 있는 export라 서버 컴포넌트 파일에서도 불러올 수 있습니다.",
+  },
 ];
-
-/** Moves the light under the pointer on the feature card it is over (--mx, --my in the card's own box). */
-function spotlight(e: PointerEvent<HTMLElement>) {
-  const card = (e.target as Element).closest<HTMLElement>(".feature-card");
-  if (!card || e.pointerType === "touch") return;
-  const r = card.getBoundingClientRect();
-  card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-  card.style.setProperty("--my", `${e.clientY - r.top}px`);
-}
 
 function Features() {
   return (
-    <section className="section container site-home-features" aria-labelledby="home-why">
-      <header className="section-header">
-        <p className="eyebrow">왜 Stratum인가</p>
-        <h2 id="home-why" className="section-title">겉모습보다 먼저, 쓰는 사람을 생각했습니다</h2>
-        <p className="section-description">보기 좋은 컴포넌트는 많습니다. Stratum은 키보드로, 화면 읽기 프로그램으로, 한국어로 쓸 때도 똑같이 잘 동작하도록 만들었습니다.</p>
-      </header>
-      <Reveal stagger as="ul" className="feature-grid feature-grid-3" onPointerMove={spotlight}>
-        {FEATURES.map((f) => (
-          <li key={f.title} className="feature feature-card">
-            <span className="icon-tile">{f.icon}</span>
-            <h3 className="feature-title">{f.title}</h3>
-            <p className="feature-description">{f.text}</p>
-          </li>
-        ))}
-      </Reveal>
+    <section className="site-home-section container" aria-labelledby="home-how">
+      <div className="site-home-split">
+        <header className="site-home-head site-home-sticky">
+          <h2 id="home-how">만든 방식</h2>
+          <p>보기 좋은 컴포넌트는 많습니다. Stratum은 마우스 없이, 화면을 보지 않고, 한국어로 쓸 때도 똑같이 동작하도록 만들었습니다.</p>
+        </header>
+        <dl className="site-home-facts">
+          {FEATURES.map((f) => (
+            <div key={f.title} className="site-home-fact">
+              <dt>{f.title}</dt>
+              <dd>
+                <p>{f.text}</p>
+                {f.proof && <div className="site-home-proof">{f.proof}</div>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </section>
   );
 }
@@ -545,14 +493,13 @@ function CodeCell() {
 
 function Bento() {
   return (
-    <section className="section site-home-band" aria-labelledby="home-live">
+    <section className="site-home-section site-home-band" aria-labelledby="home-live">
       <div className="container">
-        <header className="section-header">
-          <p className="eyebrow">직접 만져 보세요</p>
-          <h2 id="home-live" className="section-title">그림이 아니라 진짜 컴포넌트</h2>
-          <p className="section-description">아래 칸은 모두 실제로 동작합니다. 누르고, 고르고, 키보드로 옮겨 다녀 보세요.</p>
+        <header className="site-home-head">
+          <h2 id="home-live">직접 써 보기</h2>
+          <p>아래 칸은 모두 실제 컴포넌트입니다. 누르고, 고르고, 키보드로 옮겨 다녀 보세요.</p>
         </header>
-        <Reveal stagger className="bento">
+        <div className="bento site-home-specimen">
           <StatCell />
           <MeterCell />
           <ToggleCell />
@@ -562,7 +509,7 @@ function Bento() {
           <CodeCell />
           <ComboboxCell />
           <MenuCell />
-        </Reveal>
+        </div>
       </div>
     </section>
   );
@@ -589,17 +536,15 @@ const STEPS_START = [
   { title: "CSS 한 줄", text: "stratum.css를 한 번 불러옵니다. 토큰·reset·유틸리티가 함께 옵니다." },
   { title: "쓰기", text: "컴포넌트를 불러와 씁니다. 테마는 OS를 따릅니다." },
 ];
-
 function Start() {
   const [tab, setTab] = useState("usage");
   return (
-    <section id="start" className="section container site-home-start" aria-labelledby="home-start">
+    <section id="start" className="site-home-section container site-home-start" aria-labelledby="home-start">
       <div className="site-home-start-grid">
         <div className="grid content-start gap-8">
-          <header className="section-header section-header-start m-0">
-            <p className="eyebrow">시작하기</p>
-            <h2 id="home-start" className="section-title">세 단계면 충분합니다</h2>
-            <p className="section-description">앱 쪽 빌드 설정은 필요 없습니다. 설치하고, CSS를 불러오고, 쓰면 됩니다.</p>
+          <header className="site-home-head">
+            <h2 id="home-start">시작하기</h2>
+            <p>앱 쪽 빌드 설정은 없습니다. 설치하고, CSS를 한 번 불러오고, 컴포넌트를 씁니다.</p>
           </header>
           <ol className="site-home-steps">
             {STEPS_START.map((s, i) => (
@@ -640,78 +585,30 @@ function Start() {
   );
 }
 
-/* ---------- Principles ---------- */
+/* ---------- Index ---------- */
 
-const PRINCIPLES = [
-  { title: "접근성 먼저", text: "키보드로 할 수 없는 일은 마우스로도 하지 않습니다. 모든 동작에 역할과 이름, 키가 있습니다." },
-  { title: "뜻이 있는 모션", text: "모션은 무엇이 어디로 갔는지 알려 줄 때만 씁니다. 줄이기를 켜면 이동 없이 바로 바뀝니다." },
-  { title: "플랫폼 위에", text: "네이티브가 할 수 있으면 네이티브로. <dialog>, popover, <input>이 먼저이고 스크립트는 그다음입니다." },
-];
-
-function Principles() {
+function Index() {
   return (
-    <section className="section container" aria-labelledby="home-principles">
-      <header className="section-header">
-        <p className="eyebrow">만드는 원칙</p>
-        <h2 id="home-principles" className="section-title">작은 약속 세 가지</h2>
-      </header>
-      <Reveal stagger as="ol" className="site-home-principles">
-        {PRINCIPLES.map((p, i) => (
-          <li key={p.title} className="site-home-principle">
-            <span className="site-home-principle-num" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
-            <h3 className="site-home-principle-title">{p.title}</h3>
-            <p className="site-home-principle-text">{p.text}</p>
-          </li>
-        ))}
-      </Reveal>
-    </section>
-  );
-}
-
-/* ---------- Catalog ---------- */
-
-function Catalog() {
-  return (
-    <section id="components" className="section site-home-band" aria-labelledby="home-components">
+    <section id="components" className="site-home-section site-home-band" aria-labelledby="home-components">
       <div className="container">
-        <header className="section-header">
-          <p className="eyebrow">컴포넌트</p>
-          <h2 id="home-components" className="section-title">무엇이 들어 있나</h2>
-          <p className="section-description">페이지 {PAGES.length}개. 각 페이지에 조절 패널, 바로 복사하는 코드, 실제 쓰임 예시, props 요약이 있습니다.</p>
+        <header className="site-home-head">
+          <h2 id="home-components">전체 목록</h2>
+          <p>문서 {PAGES.length}쪽. 페이지마다 속성을 바꿔 보는 미리보기와 그 코드, 실제 쓰임 예시, props 표가 있습니다.</p>
         </header>
-        <Reveal stagger className="site-home-catalog">
+        <div className="site-home-index">
           {CATEGORIES.map((cat) => {
             const pages = PAGES.filter((p) => p.category === cat);
             return (
-              <nav key={cat} aria-label={cat} className="site-home-category">
-                <h3 className="site-home-category-title">{cat}<span className="site-home-category-count">{pages.length}</span></h3>
+              <nav key={cat} aria-label={cat} className="site-home-index-group">
+                <h3>{cat}<span>{pages.length}</span></h3>
                 <ul>
                   {pages.map((p) => <li key={p.id}><a href={href(p.id)} title={p.summary}>{p.title}</a></li>)}
                 </ul>
               </nav>
             );
           })}
-        </Reveal>
+        </div>
       </div>
-    </section>
-  );
-}
-
-/* ---------- Closing ---------- */
-
-function Cta() {
-  return (
-    <section className="section container" aria-labelledby="home-cta">
-      <Reveal className="cta-band cta-band-accent bg-grid site-home-cta">
-        <div className="cta-band-content">
-          <h2 id="home-cta" className="cta-band-title">오늘 만드는 화면부터 써 보세요</h2>
-          <p className="cta-band-description">설치 한 번, CSS 한 줄. 코드는 Apache-2.0이고 이 사이트도 Stratum만으로 만들었습니다.</p>
-        </div>
-        <div className="cta-band-actions">
-          <Button href={href(PAGES[0]!.id)} icon={H.arrow}>첫 컴포넌트 보기</Button>
-          <Button href={REPO} target="_blank" rel="noreferrer" variant="secondary" icon={I.github}>GitHub</Button>
-        </div>
-      </Reveal>
     </section>
   );
 }
@@ -754,13 +651,10 @@ export default function Home({ onSearch }: { onSearch: () => void }) {
       <SiteTopNav onSearch={onSearch} />
       <main>
         <Hero />
-        <Figures />
         <Features />
         <Bento />
         <Start />
-        <Principles />
-        <Catalog />
-        <Cta />
+        <Index />
       </main>
       <SiteFooter />
     </div>

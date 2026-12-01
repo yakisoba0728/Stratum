@@ -6,6 +6,8 @@ const svg = (d: ReactNode) => (
 );
 
 export const I = {
+  /** Stratum's mark: two stacked layers. */
+  mark: svg(<><path d="m12 3 9 5-9 5-9-5z" /><path d="m3 13 9 5 9-5" /></>),
   plus: svg(<><path d="M5 12h14" /><path d="M12 5v14" /></>),
   minus: svg(<path d="M5 12h14" />),
   x: svg(<><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>),
