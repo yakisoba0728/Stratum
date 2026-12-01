@@ -98,6 +98,7 @@
 .tab-panels { position: relative; }
 .tab-panels[data-swapping] { overflow: clip; }
 .tab-panel[hidden] { display: none; }
+/* The leaving panel steps out of the flow; the script pins it at the frame's padding edge (top, left, right). */
 .tab-panel[data-leaving] { position: absolute; inset: 0 0 auto; pointer-events: none; }
 .tab-panel:focus-visible { outline-offset: -2px; }
 

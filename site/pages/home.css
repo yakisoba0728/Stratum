@@ -31,8 +31,6 @@
   text-wrap: balance;
 }
 .site-home-intro-side { display: grid; gap: 24px; justify-items: start; }
-.site-home-lead { margin: 0; color: var(--color-text-hint); font-size: var(--text-lead); line-height: 1.65; text-wrap: pretty; }
-.site-home-lead code { color: var(--color-text); font: 0.9em var(--font-mono); }
 .site-home-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
 .site-home-release {
   margin-inline-start: 4px; color: var(--color-text-hint); font: var(--text-sm) / var(--text-sm--line-height) var(--font-mono);
@@ -109,7 +107,7 @@
 }
 .site-home-facts { margin: 0; border-block-start: 1px solid var(--color-line); }
 .site-home-fact { display: grid; gap: 8px 32px; padding-block: 24px; border-block-end: 1px solid var(--color-line); }
-@media (min-width: 640px) { .site-home-fact { grid-template-columns: 12rem minmax(0, 1fr); } }
+@media (min-width: 640px) { .site-home-fact { grid-template-columns: 9rem minmax(0, 1fr); } }
 .site-home-fact > dt { font-weight: 600; text-wrap: balance; }
 .site-home-fact > dd { display: grid; gap: 14px; margin: 0; }
 .site-home-fact > dd > p { margin: 0; color: var(--color-text-hint); text-wrap: pretty; }

@@ -114,7 +114,7 @@ function App() {
   const page = byId.get(route);
 
   useEffect(() => {
-    document.title = page ? `${page.title} · Stratum` : route ? "없는 페이지 · Stratum" : "Stratum · CSS 파일 하나로 완성하는 React 컴포넌트";
+    document.title = page ? `${page.title} · Stratum` : route ? "없는 페이지 · Stratum" : "Stratum";
   }, [page, route]);
 
   // The landing page scrolls the document; a docs page scrolls inside its shell. Coming home starts at the top.

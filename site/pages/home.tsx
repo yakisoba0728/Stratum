@@ -1,5 +1,4 @@
 import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
-import * as Stratum from "@yakihyuk0728/stratum-ui";
 import {
   AnimatedNumber, Button, CodeBlock, Combobox, ContextMenu, CopyButton, DatePicker, Field, Footer, Kbd, Menu, Meter, SegmentedControl,
   Stat, Stepper, Tabs, ToggleGroup, TopNav, toast, type ComboboxOption, type StepperStep,
@@ -32,14 +31,6 @@ const H = {
   eye: svg(<><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></>),
 };
 
-/* ---------- Counting the library ---------- */
-
-// Components: the capitalised function exports that are not a part reached through another one (Tabs.List is TabsList).
-const parts = new Set<unknown>();
-for (const v of Object.values(Stratum)) {
-  if (typeof v === "function") for (const [k, p] of Object.entries(v)) if (/^[A-Z]/.test(k)) parts.add(p);
-}
-const COMPONENTS = Object.entries(Stratum).filter(([k, v]) => /^[A-Z]/.test(k) && typeof v === "function" && !parts.has(v)).length;
 
 /* ---------- Top ---------- */
 
@@ -136,10 +127,6 @@ function Hero() {
       <div className="site-home-intro">
         <h1 id="home-title" className="site-home-title">CSS 파일 하나로 쓰는<br />React 컴포넌트</h1>
         <div className="site-home-intro-side">
-          <p className="site-home-lead">
-            Stratum은 React 19용 컴포넌트 {COMPONENTS}개와 토큰, 유틸리티를 <code>stratum.css</code> 한 파일에 담았습니다. 키보드와 화면
-            읽기 프로그램, 한국어 입력에서 똑같이 동작하는지 Chromium·WebKit·Firefox에서 시험합니다.
-          </p>
           <div className="site-home-actions">
             <Button href={section("components")} onClick={sectionLink("components").onClick}>컴포넌트 보기</Button>
             <Button href={REPO} target="_blank" rel="noreferrer" variant="secondary" icon={I.github}>GitHub</Button>
@@ -150,7 +137,7 @@ function Hero() {
       </div>
       <figure className="site-home-figure">
         <Showcase />
-        <figcaption className="site-home-caption">그림이 아니라 실제 컴포넌트입니다. 폼을 고쳐 저장하고, 팀원 탭에서 검색·정렬·선택해 보세요.</figcaption>
+        <figcaption className="site-home-caption">눌러 보세요. 팀원 탭도 있습니다.</figcaption>
       </figure>
     </section>
   );
@@ -195,34 +182,12 @@ function AccentSwatches() {
 }
 
 const FEATURES: { title: string; text: string; proof?: ReactNode }[] = [
-  {
-    title: "키보드와 화면 읽기 프로그램",
-    text: "WAI-ARIA APG 패턴대로 역할과 이름, 키를 맞췄습니다. 열면 포커스가 들어가고 닫으면 돌아오며, 바뀐 내용은 라이브 영역이 읽어 줍니다. axe 검사와 강제 색상 모드, RTL도 시험에 들어 있습니다.",
-    proof: <span className="site-home-keys"><Kbd>↑</Kbd><Kbd>↓</Kbd><Kbd>Home</Kbd><Kbd>End</Kbd><Kbd>Esc</Kbd></span>,
-  },
-  {
-    title: "한국어 입력",
-    text: "Combobox와 CommandPalette는 초성으로 찾고, 한글을 조합하는 동안에는 Enter가 선택을 가로채지 않습니다. 줄은 낱말 단위로 바뀌고, 기본 문구는 모두 한국어이며 prop으로 바꿀 수 있습니다.",
-    proof: <span className="site-home-ime"><code>ㄱㅎ</code><span aria-hidden>→</span><span>김하늘</span></span>,
-  },
-  {
-    title: "CSS 한 파일",
-    text: "토큰, reset, 컴포넌트, 유틸리티가 cascade layer로 나뉘어 stratum.css 하나에 들어 있습니다. 앱 쪽 빌드 설정이 필요 없고, 직접 쓴 CSS가 언제나 이깁니다.",
-    proof: <code className="site-home-proof-code">@import "@yakihyuk0728/stratum-ui/stratum.css";</code>,
-  },
-  {
-    title: "강조색 하나로 테마",
-    text: "색은 light-dark()와 color-mix()로 만든 토큰이라 --color-accent 하나를 바꾸면 버튼, 포커스 고리, 선택 배경이 함께 바뀝니다. 아래 색을 눌러 이 페이지에 적용해 보세요.",
-    proof: <AccentSwatches />,
-  },
-  {
-    title: "필요한 곳에만 모션",
-    text: "강조 표시는 미끄러지고, 높이는 따라가고, 나갈 때는 들어올 때보다 빠릅니다. 동작 줄이기를 켜면 이동은 빠지고 짧은 페이드만 남습니다.",
-  },
-  {
-    title: "React 19 그대로",
-    text: "ref는 prop으로 받고, 폼은 네이티브 검사와 서버 오류 표시까지 지원합니다. 이름 있는 export라 서버 컴포넌트 파일에서도 불러올 수 있습니다.",
-  },
+  { title: "키보드", text: "마우스 없이 다 됩니다.", proof: <span className="site-home-keys"><Kbd>↑</Kbd><Kbd>↓</Kbd><Kbd>Home</Kbd><Kbd>End</Kbd><Kbd>Esc</Kbd></span> },
+  { title: "한글", text: "초성으로 찾습니다. 조합 중인 Enter는 무시합니다.", proof: <span className="site-home-ime"><code>ㄱㅎ</code><span aria-hidden>→</span><span>김하늘</span></span> },
+  { title: "CSS 한 파일", text: "빌드 설정은 필요 없고, 직접 쓴 CSS가 이깁니다.", proof: <code className="site-home-proof-code">@import "@yakihyuk0728/stratum-ui/stratum.css";</code> },
+  { title: "테마", text: "--color-accent만 바꾸면 됩니다. 눌러 보세요.", proof: <AccentSwatches /> },
+  { title: "모션", text: "짧게 움직입니다. 동작 줄이기를 켜면 페이드만 남습니다." },
+  { title: "React 19", text: "ref는 그냥 prop입니다. 서버 컴포넌트에서 import해도 됩니다." },
 ];
 
 function Features() {
@@ -230,8 +195,7 @@ function Features() {
     <section className="site-home-section container" aria-labelledby="home-how">
       <div className="site-home-split">
         <header className="site-home-head site-home-sticky">
-          <h2 id="home-how">만든 방식</h2>
-          <p>보기 좋은 컴포넌트는 많습니다. Stratum은 마우스 없이, 화면을 보지 않고, 한국어로 쓸 때도 똑같이 동작하도록 만들었습니다.</p>
+          <h2 id="home-how">신경 쓴 것</h2>
         </header>
         <dl className="site-home-facts">
           {FEATURES.map((f) => (
@@ -263,8 +227,8 @@ function StatCell() {
     <article className="bento-cell bento-wide" aria-labelledby="bento-stat">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
-          <h3 id="bento-stat" className="bento-cell-title">굴러가는 숫자</h3>
-          <p className="bento-cell-description">Stat과 AnimatedNumber. 달을 바꾸면 자리마다 굴러가고, 화면 읽기 프로그램은 마지막 값만 읽습니다.</p>
+          <h3 id="bento-stat" className="bento-cell-title">Stat · AnimatedNumber</h3>
+          <p className="bento-cell-description">달을 바꿔 보세요.</p>
         </div>
         <SegmentedControl size="sm" aria-label="달" value={month} onValueChange={(v) => setMonth(v as keyof typeof MONTHS)} options={[{ value: "oct", label: "10월" }, { value: "nov", label: "11월" }]} />
       </div>
@@ -295,7 +259,7 @@ function MeterCell() {
   return (
     <article className="bento-cell" aria-labelledby="bento-meter">
       <h3 id="bento-meter" className="bento-cell-title">Meter</h3>
-      <p className="bento-cell-description">범위에 따라 톤이 바뀌는 측정값.</p>
+      <p className="bento-cell-description">값에 따라 색이 바뀝니다.</p>
       <div className="bento-cell-media grid gap-4">
         <div className="flex items-center gap-4">
           <Meter variant="circle" value={72} aria-label="저장 공간" low={60} high={90} optimum={20} />
@@ -322,7 +286,7 @@ function ToggleCell() {
   return (
     <article className="bento-cell" aria-labelledby="bento-toggle">
       <h3 id="bento-toggle" className="bento-cell-title">ToggleGroup</h3>
-      <p className="bento-cell-description">하나 또는 여러 개, 화살표 키로 오갑니다.</p>
+      <p className="bento-cell-description">화살표 키로도 됩니다.</p>
       <div className="bento-cell-media grid gap-3">
         <div className="flex flex-wrap gap-2">
           <ToggleGroup type="single" size="sm" aria-label="문단 정렬" value={align} onValueChange={setAlign} deselectable={false}>
@@ -354,7 +318,7 @@ function StepperCell() {
   return (
     <article className="bento-cell bento-wide" aria-labelledby="bento-stepper">
       <h3 id="bento-stepper" className="bento-cell-title">Stepper</h3>
-      <p className="bento-cell-description">지나온 단계는 눌러서 돌아가고, 연결선이 차례로 차오릅니다. 폰에서는 "단계 2/4" 막대로 바뀝니다.</p>
+      <p className="bento-cell-description">지난 단계는 눌러서 돌아갑니다.</p>
       <div className="bento-cell-media grid gap-4">
         <Stepper label="가입 단계" steps={STEPS} value={step} onValueChange={setStep} />
         <div className="flex flex-wrap justify-end gap-2">
@@ -376,7 +340,7 @@ function ComboboxCell() {
   return (
     <article className="bento-cell" aria-labelledby="bento-combobox">
       <h3 id="bento-combobox" className="bento-cell-title">Combobox</h3>
-      <p className="bento-cell-description">여러 명 고르기, 팀별 묶음, 초성 검색("ㄱㅎ").</p>
+      <p className="bento-cell-description">"ㄱㅎ"로 찾아보세요.</p>
       <div className="bento-cell-media">
         <Field label="회의 참석자">
           <Combobox multiple options={PEOPLE} defaultValue={["김하늘", "이도윤", "정민재"]} placeholder="이름 검색" />
@@ -392,7 +356,7 @@ function MenuCell() {
   return (
     <article className="bento-cell" aria-labelledby="bento-menu">
       <h3 id="bento-menu" className="bento-cell-title">Menu · ContextMenu</h3>
-      <p className="bento-cell-description">체크 항목과 하위 메뉴, 미끄러지는 강조. 아래 칸은 오른쪽 클릭으로 엽니다.</p>
+      <p className="bento-cell-description">아래 칸은 오른쪽 클릭.</p>
       <div className="bento-cell-media grid gap-3">
         <Menu trigger={<Button variant="secondary" icon={H.eye}>보기 설정</Button>}>
           <Menu.Label>패널</Menu.Label>
@@ -436,7 +400,7 @@ function ToastCell() {
   return (
     <article className="bento-cell" aria-labelledby="bento-toast">
       <h3 id="bento-toast" className="bento-cell-title">Toast</h3>
-      <p className="bento-cell-description">쌓이고, 올리면 펼쳐지고, 실행 취소까지.</p>
+      <p className="bento-cell-description">여러 번 누르고 마우스를 올려 보세요.</p>
       <div className="bento-cell-media grid gap-2">
         <Button size="sm" variant="secondary" block icon={I.check} onClick={() => toast("변경 사항을 저장했습니다", { tone: "success" })}>저장 알림</Button>
         <Button size="sm" variant="secondary" block icon={I.archive} onClick={() => toast("파일 3개를 보관했습니다", { action: { label: "실행 취소", onClick: () => toast("보관을 취소했습니다") } })}>실행 취소 알림</Button>
@@ -458,7 +422,7 @@ function DateCell() {
   return (
     <article className="bento-cell" aria-labelledby="bento-date">
       <h3 id="bento-date" className="bento-cell-title">DatePicker</h3>
-      <p className="bento-cell-description">ARIA 날짜 격자와 직접 입력. 폰에서는 아래 시트로 열립니다.</p>
+      <p className="bento-cell-description">직접 쳐도 됩니다.</p>
       <div className="bento-cell-media">
         <Field label="마감일">
           <DatePicker defaultValue="2026-12-20" min="2026-01-01" />
@@ -483,7 +447,7 @@ function CodeCell() {
   return (
     <article className="bento-cell bento-wide" aria-labelledby="bento-code">
       <h3 id="bento-code" className="bento-cell-title">CodeBlock · CopyButton</h3>
-      <p className="bento-cell-description">의존성 없는 색칠, 줄 번호, 복사 버튼. 이 사이트의 코드 상자도 모두 이것입니다.</p>
+      <p className="bento-cell-description">이 사이트의 코드 상자도 이겁니다.</p>
       <div className="bento-cell-media">
         <CodeBlock code={SAVE_SNIPPET} language="tsx" title="SaveButton.tsx" lineNumbers />
       </div>
@@ -497,7 +461,6 @@ function Bento() {
       <div className="container">
         <header className="site-home-head">
           <h2 id="home-live">직접 써 보기</h2>
-          <p>아래 칸은 모두 실제 컴포넌트입니다. 누르고, 고르고, 키보드로 옮겨 다녀 보세요.</p>
         </header>
         <div className="bento site-home-specimen">
           <StatCell />
@@ -532,9 +495,9 @@ export function App() {
 }`;
 
 const STEPS_START = [
-  { title: "설치", text: "React 19와 함께 npm으로 설치합니다." },
-  { title: "CSS 한 줄", text: "stratum.css를 한 번 불러옵니다. 토큰·reset·유틸리티가 함께 옵니다." },
-  { title: "쓰기", text: "컴포넌트를 불러와 씁니다. 테마는 OS를 따릅니다." },
+  { title: "설치", text: "npm으로." },
+  { title: "CSS", text: "앱에서 한 번만." },
+  { title: "쓰기", text: "import해서 씁니다." },
 ];
 function Start() {
   const [tab, setTab] = useState("usage");
@@ -544,7 +507,6 @@ function Start() {
         <div className="grid content-start gap-8">
           <header className="site-home-head">
             <h2 id="home-start">시작하기</h2>
-            <p>앱 쪽 빌드 설정은 없습니다. 설치하고, CSS를 한 번 불러오고, 컴포넌트를 씁니다.</p>
           </header>
           <ol className="site-home-steps">
             {STEPS_START.map((s, i) => (
@@ -593,7 +555,6 @@ function Index() {
       <div className="container">
         <header className="site-home-head">
           <h2 id="home-components">전체 목록</h2>
-          <p>문서 {PAGES.length}쪽. 페이지마다 속성을 바꿔 보는 미리보기와 그 코드, 실제 쓰임 예시, props 표가 있습니다.</p>
         </header>
         <div className="site-home-index">
           {CATEGORIES.map((cat) => {
@@ -620,7 +581,7 @@ function SiteFooter() {
       <Footer.Columns>
         <div className="footer-brand">
           <span className="site-home-footer-brand"><span className="topnav-mark">{H.mark}</span>Stratum</span>
-          <p>React 19와 CSS 파일 하나로 쓰는 범용 컴포넌트 라이브러리. 접근성과 모션, 한국어를 먼저 생각합니다.</p>
+          <p>React 19 컴포넌트. Apache-2.0.</p>
           <Install />
         </div>
         <Footer.Column title="시작하기" links={[
@@ -637,8 +598,8 @@ function SiteFooter() {
         ]} />
       </Footer.Columns>
       <Footer.Bottom>
-        <p>© 2026 Stratum · Apache-2.0</p>
-        <p>이 사이트는 Stratum 컴포넌트와 클래스만으로 만들었습니다.</p>
+        <p>© 2026 Stratum</p>
+        <p>이 사이트도 Stratum으로 만들었습니다.</p>
       </Footer.Bottom>
     </Footer>
   );

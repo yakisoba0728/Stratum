@@ -302,6 +302,13 @@ const STRIPS: { name: string; app?: "site" | "playground"; route: string; select
   { name: "toast-in", route: "toast", selector: ".toaster", act: (page) => page.getByTestId("saved").click() },
   // The same entrance in the site (the landing page's Toast cell), where it is seen first.
   { name: "toast-site", app: "site", route: "", selector: ".toaster", act: (page) => page.getByRole("button", { name: "저장 알림" }).click() },
+  // The landing page's mini app switching tabs (일반 → 팀원 → 알림): the frame eases between very different heights.
+  { name: "tabs-site", app: "site", route: "", selector: ".site-home-window", act: (page) => page.getByRole("tab", { name: /팀원/ }).click() },
+  { name: "tabs-site-back", app: "site", route: "", selector: ".site-home-window", act: async (page) => {
+    await page.getByRole("tab", { name: /팀원/ }).click();
+    await page.waitForTimeout(1500);
+    await page.getByRole("tab", { name: /알림/ }).click();
+  } },
   { name: "drawer-in", route: "drawer", selector: "dialog.drawer[open]", act: (page) => page.getByTestId("open-end").click() },
 ];
 

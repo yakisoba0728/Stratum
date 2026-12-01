@@ -130,6 +130,7 @@ function settle(p: HTMLElement) {
   p.hidden = p.dataset.state !== "active";
   p.inert = false;
   delete p.dataset.leaving;
+  p.style.top = p.style.left = p.style.right = "";
   cancelOwn(p);
 }
 
@@ -161,6 +162,10 @@ export function swapPanels(from: HTMLElement, to: HTMLElement, dir: 1 | -1, bloc
   from.hidden = false;
   from.inert = true;
   from.dataset.leaving = "";
+  // Out of the flow while it leaves (absolute, see tabs.css), but exactly where it was: at the frame's padding edge, not
+  // its border (a padded Tabs.Panels made the old content jump out to the frame's edges before fading).
+  const pad = getComputedStyle(frame);
+  Object.assign(from.style, { top: pad.paddingTop, left: pad.paddingLeft, right: pad.paddingRight });
   // The leaving panel may itself be mid-entrance: start its exit from what is on screen now.
   const cs = getComputedStyle(from), opacity = cs.opacity, translate = cs.translate === "none" ? "0 0" : cs.translate;
   cancelOwn(from);

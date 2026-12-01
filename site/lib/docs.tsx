@@ -199,7 +199,7 @@ export function PropsTable({ title, rows, note }: { title: string; rows: PropRow
 /** The "Props" section: one or more PropsTables. */
 export function Props({ children, description }: { children: ReactNode; description?: ReactNode }) {
   return (
-    <Section title="Props" description={description ?? "소스의 TypeScript 타입에서 옮긴 요약입니다. 표에 없는 네이티브 속성(className, style, aria-* 등)도 그대로 전달됩니다."}>
+    <Section title="Props" description={description ?? "표에 없는 네이티브 속성(className, style, aria-*)도 넘길 수 있습니다."}>
       <div className="grid gap-8">{children}</div>
     </Section>
   );
