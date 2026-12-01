@@ -274,3 +274,41 @@ describe("OtpInput", () => {
     expect(cleanOtp("가1나2")).toBe("12");
   });
 });
+
+describe("OtpInput reset and drop", () => {
+  it("a native reset brings back the code a controlled field mounted with", async () => {
+    const onValueChange = vi.fn();
+    function Demo() {
+      const [v, setV] = useState("1234");
+      return <form data-testid="f"><OtpInput length={4} aria-label="코드" value={v} onValueChange={(n) => { onValueChange(n); setV(n); }} /></form>;
+    }
+    render(<Demo />);
+    const input = screen.getByRole("textbox", { name: "코드" });
+    await userEvent.click(input);
+    await userEvent.keyboard("{End}{Backspace}");
+    expect(onValueChange).toHaveBeenLastCalledWith("123");
+    act(() => (screen.getByTestId("f") as HTMLFormElement).reset());
+    await act(() => new Promise((r) => setTimeout(r)));
+    expect(onValueChange).toHaveBeenLastCalledWith("1234");
+    expect(input).toHaveValue("1234");
+  });
+
+  it("dropped text is cleaned before the length cut, like a paste: 123-456 is the whole code", () => {
+    const onComplete = vi.fn();
+    const { container } = render(<OtpInput onComplete={onComplete} />);
+    layout(container);
+    const input = screen.getByRole("textbox");
+    const dataTransfer = { getData: () => "123-456" };
+    expect(fireEvent.drop(input, { dataTransfer, clientX: 10 })).toBe(false); // the browser's own insert is stopped
+    expect(input).toHaveValue("123456");
+    expect(onComplete).toHaveBeenCalledWith("123456");
+  });
+
+  it("a dropped piece goes in at the box it lands on", () => {
+    const { container } = render(<OtpInput defaultValue="12" />);
+    layout(container);
+    const input = screen.getByRole("textbox");
+    fireEvent.drop(input, { dataTransfer: { getData: () => "9-9" }, clientX: 22 }); // over the first box
+    expect(input).toHaveValue("9912");
+  });
+});

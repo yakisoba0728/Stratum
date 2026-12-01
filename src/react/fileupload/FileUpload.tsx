@@ -107,6 +107,8 @@ export function FileUpload({
   const list = useRef<HTMLUListElement>(null);
   const focusAt = useRef<number | null>(null);
   const off = !!field.disabled;
+  /** Disabled by its prop or Field, or by a `<fieldset disabled>` around it (which the input knows, not React). */
+  const offNow = () => off || !!el.current?.matches(":disabled");
 
   // A removed row stays in its place, inert, while it folds away (height, spacing and opacity), so the rows below rise
   // into its room instead of jumping. `rows` is the list as drawn: the files, with leaving ones kept where they stood.
@@ -229,12 +231,12 @@ export function FileUpload({
           if (!hasFiles(e)) return;
           e.preventDefault();
           depth.current++;
-          if (!off) setOver(true);
+          if (!offNow()) setOver(true);
         }}
         onDragOver={(e) => {
           if (!hasFiles(e)) return;
           e.preventDefault();
-          e.dataTransfer.dropEffect = off ? "none" : "copy";
+          e.dataTransfer.dropEffect = offNow() ? "none" : "copy";
         }}
         onDragLeave={(e) => {
           if (!hasFiles(e)) return;
@@ -247,7 +249,7 @@ export function FileUpload({
           e.preventDefault();
           depth.current = 0;
           setOver(false);
-          if (!off) add([...e.dataTransfer.files], true);
+          if (!offNow()) add([...e.dataTransfer.files], true);
         }}
       >
         <input

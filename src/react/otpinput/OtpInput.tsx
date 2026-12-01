@@ -34,7 +34,7 @@ export interface OtpInputProps extends Omit<ComponentProps<"input">, "type" | "v
 export function OtpInput({
   length = 6, value: valueProp, defaultValue = "", onValueChange, onComplete, type = "numeric", mask, invalid, size = "md",
   incompleteMessage = (missing, n) => `${n}자리를 모두 입력하세요. ${missing}자리가 남았습니다.`,
-  className, style, ref, onChange, onKeyDown, onFocus, onBlur, onSelect, onPaste, onMouseDown, onPointerDown, onClick,
+  className, style, ref, onChange, onKeyDown, onFocus, onBlur, onSelect, onPaste, onDrop, onMouseDown, onPointerDown, onClick,
   onCompositionStart, onCompositionEnd, onInvalid, ...rest
 }: OtpInputProps) {
   const ctx = useFieldContext();
@@ -104,6 +104,20 @@ export function OtpInput({
     return best;
   };
 
+  /**
+   * Puts pasted or dropped text in, cleaned first: left to the browser, "123-456" would be cut to maxLength ("123-45")
+   * before it is cleaned. A whole code replaces what is there; a piece goes in over a..b.
+   */
+  const insert = (el: HTMLInputElement, raw: string, a: number, b: number) => {
+    const code = cleanOtp(raw, type);
+    if (!code) return;
+    const next = code.length >= length ? code.slice(0, length) : (el.value.slice(0, a) + code + el.value.slice(b)).slice(0, length);
+    const caret = code.length >= length ? length : Math.min(a + code.length, length);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, next);
+    el.setSelectionRange(caret, caret);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+
   /** Takes typed (or composed) text: cleaned, cut to length; the caret stays after the same characters. */
   const commit = (raw: string, caret: number | null, undo?: [string, number]) => {
     let next = cleanOtp(raw, type).slice(0, length);
@@ -127,7 +141,7 @@ export function OtpInput({
   if (shown.length < length) completed.current = null;
 
   // A native form reset puts back the code it mounted with (onValueChange says so when controlled).
-  const [initial] = useState(defaultValue);
+  const [initial] = useState(() => valueProp ?? defaultValue);
   useFormReset(input, () => {
     setDraft(null);
     completed.current = null;
@@ -206,17 +220,20 @@ export function OtpInput({
           onPaste?.(ev);
           const el = ev.currentTarget;
           if (ev.defaultPrevented || el.readOnly || el.disabled) return;
-          // Pasted by hand: the browser would cut "123-456" to maxLength before it is cleaned.
           ev.preventDefault();
-          const code = cleanOtp(ev.clipboardData.getData("text"), type);
-          if (!code) return;
-          const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a;
-          // A whole code replaces what is there; a piece goes in at the caret.
-          const next = code.length >= length ? code.slice(0, length) : (el.value.slice(0, a) + code + el.value.slice(b)).slice(0, length);
-          const caret = code.length >= length ? length : Math.min(a + code.length, length);
-          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, next);
-          el.setSelectionRange(caret, caret);
-          el.dispatchEvent(new Event("input", { bubbles: true }));
+          const a = el.selectionStart ?? el.value.length;
+          insert(el, ev.clipboardData.getData("text"), a, el.selectionEnd ?? a);
+        }}
+        onDrop={(ev) => {
+          onDrop?.(ev);
+          const el = ev.currentTarget;
+          const raw = ev.dataTransfer.getData("text");
+          if (ev.defaultPrevented || el.readOnly || el.disabled || !raw) return;
+          // Dropped text, like pasted: cleaned before the length cut. A piece goes in at the box it was dropped on.
+          ev.preventDefault();
+          el.focus();
+          const a = Math.min(slotAt(ev.clientX), el.value.length);
+          insert(el, raw, a, a);
         }}
         onKeyDown={(ev) => {
           lastKey.current = ev.key;

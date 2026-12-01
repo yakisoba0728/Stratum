@@ -245,3 +245,54 @@ describe("Slider", () => {
     expect(screen.getByRole("slider")).toHaveValue("3");
   });
 });
+
+describe("Slider in a disabled fieldset", () => {
+  it("takes no press: its inputs are disabled by the fieldset, which React doesn't know", () => {
+    const onValueChange = vi.fn();
+    const { container } = render(
+      <fieldset disabled>
+        <Slider aria-label="음량" defaultValue={50} onValueChange={onValueChange} />
+      </fieldset>,
+    );
+    const root = container.querySelector<HTMLElement>(".slider")!;
+    layout(root);
+    expect(screen.getByRole("slider")).toBeDisabled();
+    fireEvent.pointerDown(root, { button: 0, clientX: 180, pointerId: 1 });
+    fireEvent.pointerMove(root, { clientX: 20, pointerId: 1 });
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("slider")).toHaveValue("50");
+  });
+
+  it("a slider in the fieldset's legend stays enabled", () => {
+    const onValueChange = vi.fn();
+    const { container } = render(
+      <fieldset disabled>
+        <legend><Slider aria-label="음량" defaultValue={50} onValueChange={onValueChange} /></legend>
+      </fieldset>,
+    );
+    const root = container.querySelector<HTMLElement>(".slider")!;
+    layout(root);
+    fireEvent.pointerDown(root, { button: 0, clientX: 180, pointerId: 1 });
+    expect(onValueChange).toHaveBeenLastCalledWith(90);
+  });
+});
+
+describe("Slider moves between renders", () => {
+  it("a move back to the rendered value before a re-render is still sent (50 → 60 → 50)", () => {
+    const onValueChange = vi.fn();
+    const onValueCommit = vi.fn();
+    const { container } = render(<Slider aria-label="음량" defaultValue={50} onValueChange={onValueChange} onValueCommit={onValueCommit} />);
+    const root = container.querySelector<HTMLElement>(".slider")!;
+    layout(root);
+    fireEvent.pointerDown(root, { button: 0, clientX: 100, pointerId: 1 }); // on the value already: no change
+    // Both moves land before React renders (one batch), as continuous events can.
+    act(() => {
+      root.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 120, pointerId: 1 }));
+      root.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 100, pointerId: 1 }));
+    });
+    expect(onValueChange.mock.calls.map((c) => c[0])).toEqual([60, 50]);
+    expect(screen.getByRole("slider")).toHaveValue("50");
+    fireEvent.pointerUp(root, { pointerId: 1 });
+    expect(onValueCommit).not.toHaveBeenCalled(); // back where it started: nothing to commit
+  });
+});

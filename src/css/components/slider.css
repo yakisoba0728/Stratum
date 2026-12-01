@@ -13,7 +13,8 @@
 .slider[data-marks] { margin-bottom: 6px; }
 .slider[data-marks="labels"] { margin-bottom: calc(var(--text-xs--line-height) + 6px); }
 .slider[data-dragging] { --move: 0s; cursor: grabbing; }
-.slider[data-disabled] { cursor: default; opacity: var(--disabled-opacity); }
+/* Disabled by its prop, or by a <fieldset disabled> around it: then only the inputs know, so it is read from them. */
+.slider:is([data-disabled], :has(> .slider-input:disabled)) { cursor: default; opacity: var(--disabled-opacity); }
 
 .slider-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; appearance: none; }
 
@@ -22,7 +23,7 @@
   position: absolute; top: 0; bottom: 0; inset-inline: var(--lo) calc(100% - var(--hi)); border-radius: inherit; background: var(--color-accent);
   transition: left var(--move) var(--ease-out), right var(--move) var(--ease-out), background var(--dur) var(--ease-out);
 }
-.slider:not([data-disabled]):hover .slider-fill { background: var(--color-accent-hover); }
+.slider:not([data-disabled], :has(> .slider-input:disabled)):hover .slider-fill { background: var(--color-accent-hover); }
 
 .slider-thumb {
   position: absolute; z-index: var(--z-raised); top: 50%; inset-inline-start: var(--p); width: var(--thumb); height: var(--thumb); translate: -50% -50%;
@@ -35,7 +36,7 @@
 /* A bigger hit area than the drawn disc (fingers, and grabbing without a jump). */
 .slider-thumb::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
 .slider-thumb[data-active] { z-index: var(--z-raised-over); }
-.slider:not([data-disabled]) .slider-thumb:hover { border-color: var(--color-accent-hover); }
+.slider:not([data-disabled], :has(> .slider-input:disabled)) .slider-thumb:hover { border-color: var(--color-accent-hover); }
 .slider:not([data-pointer]) .slider-input:focus-visible + .slider-thumb { outline-color: var(--color-accent); outline-offset: 2px; }
 .slider-input[aria-invalid="true"] + .slider-thumb { border-color: var(--color-danger); }
 
@@ -47,7 +48,7 @@
   pointer-events: none; opacity: 0; translate: -50% var(--rise); scale: var(--scale-from); transform-origin: 50% 100%;
   transition: opacity var(--dur-fast) var(--ease-in), translate var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in);
 }
-:is(.slider-thumb[data-active], .slider:not([data-disabled]) .slider-thumb:hover, .slider:not([data-pointer]) .slider-input:focus-visible + .slider-thumb) > .slider-bubble {
+:is(.slider-thumb[data-active], .slider:not([data-disabled], :has(> .slider-input:disabled)) .slider-thumb:hover, .slider:not([data-pointer]) .slider-input:focus-visible + .slider-thumb) > .slider-bubble {
   opacity: 1; translate: -50% 0; scale: 1;
   transition: opacity var(--dur) var(--ease-out), translate var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
 }
@@ -97,12 +98,12 @@
    outline would be forced visible (a permanent ring), so it is off until keyboard focus. Disabled: GrayText. */
 @media (forced-colors: active) {
   .slider-track { background-color: Canvas; outline: 1px solid CanvasText; }
-  .slider-fill, .slider:not([data-disabled]):hover .slider-fill { background-color: Highlight; }
+  .slider-fill, .slider:not([data-disabled], :has(> .slider-input:disabled)):hover .slider-fill { background-color: Highlight; }
   .slider-thumb { background-color: CanvasText; outline-style: none; }
   .slider:not([data-pointer]) .slider-input:focus-visible + .slider-thumb { outline: 2px solid Highlight; }
   .slider-mark { background-color: CanvasText; }
   .slider-mark[data-on] { background-color: HighlightText; }
   .slider-bubble { outline: 1px solid CanvasText; }
-  .slider[data-disabled] .slider-track { outline-color: GrayText; }
-  .slider[data-disabled] :is(.slider-fill, .slider-thumb) { border-color: GrayText; background-color: GrayText; }
+  .slider:is([data-disabled], :has(> .slider-input:disabled)) .slider-track { outline-color: GrayText; }
+  .slider:is([data-disabled], :has(> .slider-input:disabled)) :is(.slider-fill, .slider-thumb) { border-color: GrayText; background-color: GrayText; }
 }

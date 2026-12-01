@@ -36,11 +36,11 @@
   transition: border-color var(--dur) var(--ease-out), outline-color var(--dur) var(--ease-out), outline-width var(--dur) var(--ease-out), background-color var(--dur);
 }
 .otp-sm .otp-slot { height: var(--control-md); border-radius: var(--radius-sm); font-size: var(--text-base); }
-.otp:hover:not(:focus-within, [data-disabled], [data-readonly], [data-invalid]) .otp-slot { border-color: var(--color-text-hint); }
+.otp:hover:not(:focus-within, [data-disabled], :has(> .otp-input:disabled), [data-readonly], [data-invalid]) .otp-slot { border-color: var(--color-text-hint); }
 .otp-slot[data-active] { z-index: 1; border-color: var(--color-accent); outline: 3px solid var(--color-focus-ring); outline-offset: 0; }
 .otp[data-invalid] .otp-slot { border-color: var(--color-danger); }
-.otp:is([data-disabled], [data-readonly]) .otp-slot { background-color: var(--color-surface-1); }
-.otp[data-disabled] .otp-slot { border-color: var(--color-line); color: var(--color-text-disabled); }
+.otp:is([data-disabled], :has(> .otp-input:disabled), [data-readonly]) .otp-slot { background-color: var(--color-surface-1); }
+.otp:is([data-disabled], :has(> .otp-input:disabled)) .otp-slot { border-color: var(--color-line); color: var(--color-text-disabled); }
 
 .otp-char { display: block; transition: scale var(--dur-slow) var(--ease-spring), opacity var(--dur-fast) var(--ease-out); }
 @starting-style { .otp-char { scale: 0.6; opacity: 0; } }
@@ -62,5 +62,5 @@
   .otp-slot { outline-style: none; }
   .otp-slot[data-active] { border-color: Highlight; outline-style: solid; outline-color: Highlight; }
   .otp-caret { background-color: CanvasText; }
-  .otp[data-disabled] .otp-slot { border-color: GrayText; color: GrayText; }
+  .otp:is([data-disabled], :has(> .otp-input:disabled)) .otp-slot { border-color: GrayText; color: GrayText; }
 }

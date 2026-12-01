@@ -70,6 +70,8 @@ export function Slider<T extends SliderValue = number>({
   // Focus moved by a press reads as :focus-visible in every engine; this keeps the ring and bubble for the keyboard.
   const [pointer, setPointer] = useState(false);
   const off = !!field.disabled;
+  /** Disabled by its prop or Field, or by a `<fieldset disabled>` around it (which the inputs know, not React). */
+  const offNow = () => off || !!root.current?.querySelector(".slider-input")?.matches(":disabled");
 
   const pct = (v: number) => (max > min ? ((v - min) / (max - min)) * 100 : 0);
   const snap = (v: number) => {
@@ -81,11 +83,14 @@ export function Slider<T extends SliderValue = number>({
   };
   /** Moves thumb `i` to `v` (snapped, and kept on its side of the other thumb). */
   const set = (i: number, v: number) => {
-    const lo = range && i === 1 ? vals[0] : min;
-    const hi = range && i === 0 ? vals[1] : max;
+    // Against the last value sent, not the rendered one: two moves can land before a render (50 → 60 → 50), and the
+    // second must still be sent.
+    const cur: number[] = Array.isArray(sent.current) ? sent.current : [sent.current as number];
+    const lo = range && i === 1 ? cur[0] : min;
+    const hi = range && i === 0 ? cur[1] : max;
     const n = Math.min(hi, Math.max(lo, snap(v)));
-    if (n === vals[i]) return false;
-    const next = [...vals];
+    if (n === cur[i]) return false;
+    const next = [...cur];
     next[i] = n;
     sent.current = (range ? [next[0], next[1]] : n) as T;
     setValue(sent.current);
@@ -136,7 +141,7 @@ export function Slider<T extends SliderValue = number>({
       {...rest}
       onPointerDown={(e) => {
         onPointerDown?.(e);
-        if (off || e.button !== 0 || e.defaultPrevented) return;
+        if (e.button !== 0 || e.defaultPrevented || offNow()) return;
         const thumb = (e.target as Element).closest<HTMLElement>(".slider-thumb");
         let i = 0;
         let offset = 0;

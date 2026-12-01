@@ -198,3 +198,23 @@ describe("FileUpload", () => {
     expect(container.querySelector(".field-reveal[data-open]")).toBeNull();
   });
 });
+
+describe("FileUpload in a disabled fieldset", () => {
+  it("takes no dropped file and doesn't light up: its input is disabled by the fieldset, which React doesn't know", () => {
+    const onFilesChange = vi.fn();
+    const { container } = render(
+      <fieldset disabled>
+        <FileUpload aria-label="첨부" onFilesChange={onFilesChange} />
+      </fieldset>,
+    );
+    const zone = container.querySelector<HTMLElement>(".dropzone")!;
+    const dataTransfer = { types: ["Files"], files: [file("a.pdf")], dropEffect: "" };
+    fireEvent.dragEnter(zone, { dataTransfer });
+    expect(zone).not.toHaveAttribute("data-over");
+    fireEvent.dragOver(zone, { dataTransfer });
+    expect(dataTransfer.dropEffect).toBe("none");
+    fireEvent.drop(zone, { dataTransfer });
+    expect(onFilesChange).not.toHaveBeenCalled();
+    expect(names()).toEqual([]);
+  });
+});
