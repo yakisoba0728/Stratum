@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { inlineStep } from "../internal/direction.js";
@@ -66,7 +66,9 @@ export function Listbox({
   const typed = useRef({ text: "", at: 0 });
   const latest = useRef(selected);
   latest.current = selected;
-  useFormReset(root, () => latest.current.join("\u0000") !== initial.join("\u0000") && setSelected(initial));
+  // The form the values go to: the one `form` names, else the one around the list.
+  const owner = useMemo(() => ({ get current() { return (form && root.current?.ownerDocument.getElementById(form)) || root.current; } }), [form]);
+  useFormReset(owner, () => latest.current.join("\u0000") !== initial.join("\u0000") && setSelected(initial));
 
   const focus = (v: string) => {
     setFocused(v);
@@ -111,12 +113,17 @@ export function Listbox({
       const all = enabled.every((o) => selected.includes(o.value));
       return set(all ? selected.filter((v) => !enabled.some((o) => o.value === v)) : [...selected, ...enabled.map((o) => o.value)]);
     }
-    // Typeahead: letters typed within 600ms build a prefix; the search starts after the focused option.
+    // Typeahead: letters typed within 600ms build a prefix. A longer prefix refines the option it is on, so the search
+    // starts there ("ba" stays on Banana); one letter, or the same one again ("bb"), moves on to the next that starts with it.
     if (e.key.length === 1 && e.key !== " " && !e.metaKey && !e.ctrlKey && !e.altKey) {
       const now = performance.now();
-      typed.current = { text: (now - typed.current.at < 600 ? typed.current.text : "") + e.key.toLowerCase(), at: now };
-      const fits = (o: ListboxOption) => matchesTypeahead(textOf(o), typed.current.text);
-      const hit = enabled.find((o, i) => i > at && fits(o)) ?? enabled.find(fits);
+      const text = (now - typed.current.at < 600 ? typed.current.text : "") + e.key.toLowerCase();
+      typed.current = { text, at: now };
+      const chars = [...text];
+      const cycle = chars.every((c) => c === chars[0]);
+      const q = cycle ? chars[0]! : text;
+      const fits = (o: ListboxOption) => matchesTypeahead(textOf(o), q);
+      const hit = enabled.find((o, i) => (cycle ? i > at : i >= at) && fits(o)) ?? enabled.find(fits);
       if (hit) go(enabled.indexOf(hit));
     }
   };

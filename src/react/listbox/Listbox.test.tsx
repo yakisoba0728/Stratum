@@ -73,6 +73,30 @@ describe("Listbox (single)", () => {
     expect(opt("정다은")).toHaveFocus();
   });
 
+  it("typeahead: more letters refine the option it is on ('ba' stays on Banana); the same letter again moves to the next", async () => {
+    const fruit = ["Apple", "Banana", "Bamboo", "Blueberry", "Cherry"].map((v) => ({ value: v, label: v }));
+    const onValueChange = vi.fn();
+    render(<Listbox label="과일" options={fruit} defaultValue={["Apple"]} onValueChange={onValueChange} />);
+    await userEvent.tab();
+    await userEvent.keyboard("ba");
+    expect(opt("Banana")).toHaveFocus();
+    expect(onValueChange.mock.calls).toEqual([[["Banana"]]]);
+    await userEvent.keyboard("m");
+    expect(opt("Bamboo")).toHaveFocus();
+  });
+
+  it("typeahead: one letter typed again cycles through the options that start with it", async () => {
+    const fruit = ["Apple", "Banana", "Bamboo", "Blueberry", "Cherry"].map((v) => ({ value: v, label: v }));
+    render(<Listbox label="과일" options={fruit} />);
+    await userEvent.tab();
+    await userEvent.keyboard("bb");
+    expect(opt("Bamboo")).toHaveFocus();
+    await userEvent.keyboard("b");
+    expect(opt("Blueberry")).toHaveFocus();
+    await userEvent.keyboard("b");
+    expect(opt("Banana")).toHaveFocus(); // round again
+  });
+
   it("an option is named by all it shows, its description too (WCAG 2.5.3)", () => {
     render(<Listbox label="담당자" options={people} />);
     expect(opt("김하늘 디자이너").querySelector(".listbox-option-description")).toHaveTextContent("디자이너");
@@ -151,6 +175,24 @@ describe("Listbox (multiple)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("Listbox in a form", () => {
+  it("tied to a form outside it by `form`, controlled: a reset goes back to the value it mounted with; disabled submits nothing", async () => {
+    function Controlled({ disabled }: { disabled?: boolean }) {
+      const [v, setV] = useState(["jun"]);
+      return <Listbox label="팀원" name="who" form="f2" options={people} value={v} onValueChange={setV} disabled={disabled} />;
+    }
+    const { rerender } = render(<><form id="f2" data-testid="f2" /><Controlled /></>);
+    const form = screen.getByTestId<HTMLFormElement>("f2");
+    await userEvent.click(opt("최민"));
+    expect(new FormData(form).getAll("who")).toEqual(["min"]);
+    act(() => form.reset());
+    await act(() => new Promise((r) => setTimeout(r)));
+    expect(new FormData(form).getAll("who")).toEqual(["jun"]);
+    rerender(<><form id="f2" data-testid="f2" /><Controlled disabled /></>);
+    expect(new FormData(form).getAll("who")).toEqual([]);
   });
 });
 
