@@ -13,7 +13,7 @@ class FakeIO {
   disconnect() { this.disconnected = true; }
   takeRecords() { return []; }
   fire(entry: Partial<IntersectionObserverEntry>) {
-    act(() => this.callback([{ isIntersecting: true, intersectionRatio: 1, intersectionRect: { height: 100 } as DOMRect, rootBounds: { height: 800 } as DOMRect, ...entry } as IntersectionObserverEntry], this as unknown as IntersectionObserver));
+    act(() => this.callback([{ isIntersecting: true, intersectionRatio: 1, intersectionRect: { height: 100 } as DOMRect, boundingClientRect: { height: 100 } as DOMRect, rootBounds: { height: 800 } as DOMRect, ...entry } as IntersectionObserverEntry], this as unknown as IntersectionObserver));
   }
 }
 
@@ -55,8 +55,35 @@ describe("Reveal", () => {
   it("a block taller than the screen plays once it fills that share of the screen", () => {
     at(1200);
     render(<Reveal data-testid="r">긴 내용</Reveal>);
-    FakeIO.all[0]!.fire({ intersectionRatio: 0.05, intersectionRect: { height: 200 } as DOMRect });
-    expect(screen.getByTestId("r")).toHaveAttribute("data-reveal", "shown");
+    const r = screen.getByTestId("r");
+    // 6000px tall in an 800px view: 15% of it is more than the screen, so a real observer watching at 0.15 never calls
+    // back again after the edge comes in (ratio 0, a few pixels in view).
+    const tall = { height: 6000 } as DOMRect;
+    const first = FakeIO.all[0]!;
+    expect(first.options.threshold).toEqual([0, 0.15]);
+    first.fire({ intersectionRatio: 0.005, intersectionRect: { height: 30 } as DOMRect, boundingClientRect: tall });
+    expect(r).toHaveAttribute("data-reveal", "hidden");
+    // It is watched again at the share that fills 15% of the screen: 120px of 6000.
+    expect(first.disconnected).toBe(true);
+    const next = FakeIO.all[1]!;
+    expect(next.targets).toEqual([r]);
+    expect(next.options).toMatchObject({ threshold: [0, 0.02], rootMargin: "0px 0px -8% 0px" });
+    // A new observer reports the current state at once: still too little, and no third observer.
+    next.fire({ intersectionRatio: 0.005, intersectionRect: { height: 30 } as DOMRect, boundingClientRect: tall });
+    expect(FakeIO.all).toHaveLength(2);
+    expect(r).toHaveAttribute("data-reveal", "hidden");
+    // Crossing 0.02 is the call that comes next.
+    next.fire({ intersectionRatio: 0.02, intersectionRect: { height: 120 } as DOMRect, boundingClientRect: tall });
+    expect(r).toHaveAttribute("data-reveal", "shown");
+    expect(next.disconnected).toBe(true);
+  });
+
+  it("unmounting disconnects the observer it is watching with now", () => {
+    at(1200);
+    const { unmount } = render(<Reveal data-testid="r">긴 내용</Reveal>);
+    FakeIO.all[0]!.fire({ intersectionRatio: 0.005, intersectionRect: { height: 30 } as DOMRect, boundingClientRect: { height: 6000 } as DOMRect });
+    unmount();
+    expect(FakeIO.all[1]!.disconnected).toBe(true);
   });
 
   it("leaves alone what is already on screen, so nothing flashes on load", () => {

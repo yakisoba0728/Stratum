@@ -20,12 +20,22 @@ export function armReveal(el: Element, { threshold = 0.15, rootMargin = "0px 0px
   if (typeof IntersectionObserver !== "function" || reducedMotion() || el.getBoundingClientRect().top < window.innerHeight) return () => {};
   el.setAttribute("data-reveal", "hidden");
   let raf = 0;
-  const io = new IntersectionObserver((entries) => {
+  // The share of the element the observer calls back at. It only calls back when the ratio crosses one of its
+  // thresholds, so an element taller than view / threshold, which never reaches `threshold`, is watched again at the
+  // lower share that fills that much of the screen (else it would stay hidden for good).
+  let at = threshold;
+  const seen: IntersectionObserverCallback = (entries) => {
     const e = entries.at(-1);
     if (!e?.isIntersecting) return;
     // Enough of it is in view: the share asked for, or (for something taller than the screen) that much of the screen.
     const view = e.rootBounds?.height ?? window.innerHeight;
-    if (e.intersectionRatio < threshold && e.intersectionRect.height < view * threshold) return;
+    const need = Math.min(threshold, (view * threshold) / Math.max(1, e.boundingClientRect.height));
+    if (e.intersectionRatio < need * 0.999) {
+      // Its height changed since the last watch (or this is the first look): watch at the share it needs now. A new
+      // observer reports the current state at once, so nothing is missed in between.
+      if (Math.abs(need - at) > at * 0.001) { io.disconnect(); watch((at = need)); }
+      return;
+    }
     io.disconnect();
     el.setAttribute("data-reveal", "shown");
     // The entrance overrides the element's (and a group's children's) own `animation`, and would play again if it were
@@ -37,8 +47,13 @@ export function armReveal(el: Element, { threshold = 0.15, rootMargin = "0px 0px
         () => {},
       );
     });
-  }, { threshold: [0, threshold], rootMargin });
-  io.observe(el);
+  };
+  let io: IntersectionObserver;
+  const watch = (share: number) => {
+    io = new IntersectionObserver(seen, { threshold: [0, share], rootMargin });
+    io.observe(el);
+  };
+  watch(threshold);
   return () => {
     io.disconnect();
     cancelAnimationFrame(raf);
