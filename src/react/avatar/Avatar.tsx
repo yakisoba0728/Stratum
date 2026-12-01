@@ -27,13 +27,15 @@ export function Avatar({ name, src, size, className, ...rest }: AvatarProps) {
   const [loaded, setLoaded] = useState<string>();
   const [failed, setFailed] = useState<string>();
   const label = rest["aria-label"] ?? name;
+  // A name from elsewhere on the page (aria-labelledby) names it too; hidden, that name was never used.
+  const named = !!label || !!rest["aria-labelledby"];
   const showImage = src !== undefined && failed !== src;
   return (
     <span
       className={cx("avatar", size && size !== "md" && `avatar-${size}`, className)}
-      role={label ? "img" : undefined}
+      role={named ? "img" : undefined}
       aria-label={label}
-      aria-hidden={label ? undefined : true}
+      aria-hidden={named ? undefined : true}
       {...rest}
     >
       <span className="avatar-fallback" aria-hidden>{name ? initials(name) : <Person />}</span>

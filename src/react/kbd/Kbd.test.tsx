@@ -29,6 +29,21 @@ describe("Kbd", () => {
     expect(k.querySelectorAll(".kbd")).toHaveLength(3);
   });
 
+  it("a + where a key is expected is the plus key (Mod++ is zoom in); a key named like an Object member is just text", () => {
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("Win32");
+    const { rerender } = render(<Kbd data-testid="k" keys="Mod++" />);
+    const k = screen.getByTestId("k");
+    expect(caps(k)).toEqual(["Ctrl", "+"]);
+    rerender(<Kbd data-testid="k" keys="Mod + Shift + +" />);
+    expect(caps(k)).toEqual(["Ctrl", "Shift", "+"]);
+    rerender(<Kbd data-testid="k" keys="+" />);
+    expect(caps(k)).toEqual(["+"]);
+    rerender(<Kbd data-testid="k" keys="Mod+Plus" />);
+    expect(caps(k)).toEqual(["Ctrl", "Plus"]);
+    rerender(<Kbd data-testid="k" keys="Mod+__proto__+constructor" />);
+    expect(caps(k)).toEqual(["Ctrl", "__proto__", "constructor"]);
+  });
+
   it("reads ⌘ and the Apple symbols on a Mac", () => {
     vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
     render(<Kbd data-testid="k" keys="Mod + Alt + Enter" />);

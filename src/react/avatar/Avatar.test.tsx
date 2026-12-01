@@ -37,6 +37,13 @@ describe("Avatar", () => {
     expect(screen.queryByRole("img")).toBeNull();
   });
 
+  it("aria-labelledby alone names it: an image, not hidden", () => {
+    render(<><span id="who">김민수</span><Avatar aria-labelledby="who" src="/a.png" /></>);
+    const avatar = screen.getByRole("img", { name: "김민수" });
+    expect(avatar).not.toHaveAttribute("aria-hidden");
+    expect(avatar).not.toHaveAttribute("aria-label");
+  });
+
   it("group folds the rest into +N", () => {
     render(
       <AvatarGroup max={2} size="sm" aria-label="참여자">
