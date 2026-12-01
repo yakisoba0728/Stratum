@@ -30,6 +30,17 @@ describe("ContextMenu", () => {
     expect(screen.getByRole("menu", { name: "바로 가기 메뉴" })).toBe(menu());
   });
 
+  it("its anchor is out of the reading order: no text, aria-hidden (the menu's name is its own aria-label)", () => {
+    const { container } = render(<Files />);
+    const anchor = document.querySelector<HTMLElement>(".contextmenu-anchor")!;
+    expect(anchor).toHaveAttribute("aria-hidden", "true");
+    expect(anchor.textContent).toBe("");
+    expect(container.textContent).not.toContain("바로 가기 메뉴");
+    fireEvent.contextMenu(screen.getByText("회의록.docx"));
+    expect(menu()).toHaveAccessibleName("바로 가기 메뉴");
+    expect(menu()).not.toHaveAttribute("aria-labelledby");
+  });
+
   it("keeps its own name when Shift+F10 opens it from a row that has an id", () => {
     render(
       <ContextMenu label="파일 메뉴" trigger={<ul aria-label="파일"><li id="file-1" tabIndex={0}>회의록.docx</li></ul>}>

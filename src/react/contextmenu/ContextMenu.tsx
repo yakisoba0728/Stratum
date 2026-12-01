@@ -177,11 +177,10 @@ export function ContextMenu({ trigger, label = "바로 가기 메뉴", children,
         }}
         trigger={(p) => {
           aim.current = p.ref;
-          return (
-            <span ref={anchor} id={p.id} className="contextmenu-anchor" tabIndex={-1} onFocus={back}>
-              {label}
-            </span>
-          );
+          // Only a point to place the menu from and to catch the focus a closing menu hands back: the menu is named by
+          // its aria-label, so the anchor has no text and stays out of the reading order (a browse-mode reader would
+          // otherwise read the label after the area, and its virtual cursor could land here and be thrown elsewhere).
+          return <span ref={anchor} id={p.id} className="contextmenu-anchor" tabIndex={-1} aria-hidden onFocus={back} />;
         }}
       >
         {children}
