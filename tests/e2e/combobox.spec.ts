@@ -258,8 +258,8 @@ test("option groups: headings name their groups; the keys and the gliding highli
     await expect(g.locator(`[id="${heading}"]`)).toHaveCount(1);
   }
   await expect(optionNames(page)).toHaveText(["받은 편지함", "이메일", "문자", "휴대폰 알림", "Slack", "Microsoft Teams", "웹훅"]);
-  // From 받은 편지함 down through 외부로 보내기 and over the 연결한 앱 heading onto Slack.
-  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
+  // Opened by a click nothing is highlighted: onto 받은 편지함, down through 외부로 보내기 and over the 연결한 앱 heading onto Slack.
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowDown");
   await expect.poll(() => activeOf(page, "group-combo")).toBe("Slack");
   await settle(page);
   // The highlight sits exactly on the option it reached, not offset by the headings.
