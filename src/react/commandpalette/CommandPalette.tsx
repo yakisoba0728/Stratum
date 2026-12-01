@@ -185,6 +185,10 @@ export function CommandPalette({
   // out as _<hex>_, "_" included.
   const optionId = (id: string) => `${uid}-${id.replace(/[^A-Za-z0-9-]/g, (c) => `_${c.charCodeAt(0).toString(16)}_`)}`;
 
+  // Async results for this page and search; those of an older search stay listed (with the loading row) until the new
+  // ones arrive, but never another page's.
+  const [found, setFound] = useState<{ page: string; items: CommandItem[] } | null>(null);
+
   // Every open starts from an empty search, at the top. A controlling parent is asked after the render (not during it).
   const [seen, setSeen] = useState(open);
   const cleared = useRef(false);
@@ -195,6 +199,8 @@ export function CommandPalette({
       setStack([]);
       pick(null);
       setKeyed(false);
+      // The last session's async results too: the empty search's own answer may take a while.
+      setFound(null);
       cleared.current = true;
     }
   }
@@ -212,6 +218,8 @@ export function CommandPalette({
       const k = isKey(e, "k"); // a Hangul layout reports "ㅏ"
       if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || !k) return;
       e.preventDefault();
+      // A held shortcut toggles once, not on every auto-repeat.
+      if (e.repeat) return;
       latest.current.setOpen(!latest.current.open);
     };
     document.addEventListener("keydown", key);
@@ -220,9 +228,6 @@ export function CommandPalette({
 
   const q = query.trim();
 
-  // Async results for this page and search; those of an older search stay listed (with the loading row) until the new
-  // ones arrive, but never another page's.
-  const [found, setFound] = useState<{ page: string; items: CommandItem[] } | null>(null);
   const [searching, setSearching] = useState(false);
   const ask = useRef(onSearch);
   ask.current = onSearch;

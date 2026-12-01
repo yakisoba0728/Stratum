@@ -141,6 +141,24 @@ describe("CommandPalette", () => {
     expect(screen.getByRole("dialog")).toHaveAttribute("open");
   });
 
+  it("a held Ctrl+K toggles once: auto-repeats are swallowed, not toggled", () => {
+    render(<CommandPalette items={make(() => {})} />);
+    const press = (repeat: boolean) => {
+      const e = new KeyboardEvent("keydown", { key: "k", code: "KeyK", ctrlKey: true, repeat, bubbles: true, cancelable: true });
+      act(() => void document.dispatchEvent(e));
+      return e.defaultPrevented;
+    };
+    const isOpen = () => !!document.querySelector("dialog[open]");
+    press(false);
+    expect(isOpen()).toBe(true);
+    for (let i = 0; i < 3; i++) {
+      expect(press(true)).toBe(true); // still the palette's: the browser's own Ctrl+K stays out
+      expect(isOpen()).toBe(true);
+    }
+    press(false);
+    expect(isOpen()).toBe(false);
+  });
+
   it("option ids stay unique for item ids that differ only in spaces vs underscores", async () => {
     const log = vi.fn();
     render(<CommandPalette items={[{ id: "a b", label: "첫째", onSelect: () => log("a b") }, { id: "a_b", label: "둘째", onSelect: () => log("a_b") }]} defaultOpen />);
@@ -384,5 +402,30 @@ describe("CommandPalette search, filter and loading", () => {
     await vi.waitFor(() => expect(onSearch).toHaveBeenCalled());
     await vi.waitFor(() => expect(document.querySelector(".command-palette-loading")).toBeNull());
     expect(names()).toEqual(["새 문서", "일정 추가", "알림함으로 이동", "내보내기"]);
+  });
+
+  it("a reopened palette doesn't list the last session's async results under its empty search", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const calls: { q: string; done: (items: CommandItem[]) => void }[] = [];
+      const onSearch = vi.fn((q: string) => new Promise<CommandItem[]>((done) => calls.push({ q, done })));
+      render(<CommandPalette items={[{ id: "new", label: "새 파일" }]} onSearch={onSearch} searchDelay={0} defaultOpen />);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      await act(async () => calls[0].done([]));
+      fireEvent.change(screen.getByRole("combobox"), { target: { value: "보고" } });
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      await act(async () => calls.at(-1)!.done([{ id: "r1", label: "보고서.pdf" }]));
+      expect(names()).toContain("보고서.pdf");
+      ctrlK(); // close
+      ctrlK(); // reopen: the search is empty again, its answer still pending
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(screen.getByRole("combobox")).toHaveValue("");
+      expect(calls.at(-1)!.q).toBe("");
+      expect(names()).toEqual(["새 파일"]);
+      await act(async () => calls.at(-1)!.done([{ id: "r2", label: "최근 파일" }]));
+      expect(names()).toEqual(["새 파일", "최근 파일"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
