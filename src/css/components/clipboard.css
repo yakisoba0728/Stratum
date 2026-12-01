@@ -101,6 +101,17 @@
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 
+/* Print: paper doesn't scroll, so what the block scrolled to (lines under maxHeight, the end of a long line) was cut
+   off. Every line is printed, wrapped, and the copy button goes. The block clips instead of hiding its overflow: a
+   scroll container may not split across pages. */
+@media print {
+  .code-block { overflow: clip; }
+  .code-block-copy { display: none; }
+  .code-block .code-block-pre { max-height: none; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .code-block:has(> .code-block-copy) > .code-block-pre { padding-inline-end: 16px; }
+  .code-block .code-block-pre > code { width: auto; }
+}
+
 /* Reduced motion: the icons only cross-fade (the OS setting already stops every transition in base.css). */
 :root[data-motion="reduce"] .copy-btn-icon > svg { scale: none; }
 

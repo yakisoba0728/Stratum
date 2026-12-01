@@ -83,6 +83,66 @@ describe("tokenize", () => {
     expect(tokenize("const a", undefined)).toEqual([{ text: "const a" }]);
     expect(highlights("python")).toBe(false);
   });
+
+  it("a regex literal is a string: the /* or // in it starts no comment", () => {
+    const code = 'const trim = (s) => s.replace(/\\/*$/, "");\nexport function save() {\n  return fetch("/api");\n}';
+    expect(of(code, "ts", "comment")).toEqual([]);
+    expect(of(code, "ts", "string")).toEqual(["/\\/*$/", '""', '"/api"']);
+    expect(of(code, "ts", "keyword")).toEqual(["const", "export", "function", "return"]);
+    const url = "const isUrl = /^https?:\\/\\//.test(s) && ok(s); // 주소";
+    expect(of(url, "js", "string")).toEqual(["/^https?:\\/\\//"]);
+    expect(of(url, "js", "comment")).toEqual(["// 주소"]);
+    expect(of("if (x) return /[/]+$/gi.test(p);", "js", "string")).toEqual(["/[/]+$/gi"]);
+    // Division stays division.
+    expect(of("const half = total / 2 / count;\nconst r = (a + b) / 2;", "js", "string")).toEqual([]);
+    expect(of("{/* 주석 */}\n<br />", "tsx", "comment")).toEqual(["/* 주석 */"]);
+  });
+
+  it("text between tags: an apostrophe starts no string, and the closing tag keeps its colour", () => {
+    const tsx = "<p>Don't save yet</p>\n<Button variant=\"x\" />";
+    expect(tokenLines(tsx, "tsx")[0]).toEqual([{ text: "<" }, { type: "tag", text: "p" }, { text: ">Don't save yet</" }, { type: "tag", text: "p" }, { text: ">" }]);
+    expect(of(tsx, "tsx", "string")).toEqual(['"x"']);
+    expect(of("<p>Don't save = yet</p>", "html", "string")).toEqual([]);
+    expect(of("<p>Don't save = yet</p>", "html", "attr")).toEqual([]);
+    expect(of("<p>Don't save yet</p>", "html", "tag")).toEqual(["p", "p"]);
+  });
+
+  it("html: an attribute value over two lines is one string", () => {
+    const lines = tokenLines('<path d="M0 0\n  L10 10" fill="red" />', "html");
+    expect(lines[1]).toEqual([{ type: "string", text: '  L10 10"' }, { text: " " }, { type: "attr", text: "fill" }, { text: "=" }, { type: "string", text: '"red"' }, { text: " />" }]);
+  });
+
+  it("tsx: a type argument is not a tag; a property named like a keyword is not a keyword", () => {
+    expect(of('const [v, setV] = useState<string>("");', "tsx", "tag")).toEqual([]);
+    expect(of("return <div>{items.map((i) => <Item key={i} />)}</div>;", "tsx", "tag")).toEqual(["div", "Item", "div"]);
+    expect(of("if (props.type === e.target.default) x.delete(this, ...this.rest);", "js", "keyword")).toEqual(["if", "this", "this"]);
+  });
+
+  it("css: a selector list over lines is not a property; a value over lines still is", () => {
+    expect(of("a:hover,\na:focus-visible {\n  color: red;\n}", "css", "property")).toEqual(["color"]);
+    expect(of(".a {\n  font-family: a,\n    b;\n  color: red\n}", "css", "property")).toEqual(["font-family", "color"]);
+  });
+
+  it("a language name from Object.prototype is just an unknown language", () => {
+    for (const lang of ["constructor", "__proto__", "toString", "hasOwnProperty"]) {
+      expect(highlights(lang)).toBe(false);
+      expect(tokenize("const a", lang)).toEqual([{ text: "const a" }]);
+    }
+    // It used to throw while rendering, on the server too.
+    expect(renderToString(<CodeBlock code="x" language="__proto__" />)).toContain("__proto__");
+    const { container } = render(<CodeBlock code="x" language="constructor" />);
+    expect(container.querySelector(".code-block")).not.toHaveAttribute("data-language");
+  });
+
+  it("a long unquoted word takes linear time", () => {
+    // Each rule that could start inside a word tried every position to the word's end: 40,000 characters took 17 s.
+    const code = "x".repeat(100_000) + "\n" + "a1-".repeat(30_000);
+    for (const lang of ["tsx", "css", "sh", "html"]) {
+      const t0 = performance.now();
+      expect(tokenize(code, lang).map((t) => t.text).join("")).toBe(code);
+      expect(performance.now() - t0).toBeLessThan(1000);
+    }
+  });
 });
 
 describe("CodeBlock", () => {
