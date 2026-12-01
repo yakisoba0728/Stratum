@@ -73,7 +73,7 @@ function Helpers() {
       <dl className="grid gap-2">
         {rows.map(([k, v]) => (
           <div key={k} className="grid gap-0.5">
-            <dt className="font-mono text-xs text-text-hint break-words">{k}</dt>
+            <dt className="font-mono text-xs text-text-hint wrap-anywhere">{k}</dt>
             <dd className="text-sm">{v}</dd>
           </div>
         ))}
@@ -164,10 +164,10 @@ formatAbsolute(at, "ko-KR", { dateStyle: "medium" }); // "2026. 11. 30."`}
           note="<time datetime>으로 그립니다. title이 없으면 전체 날짜가 제목이 됩니다."
           rows={[
             { name: "date", type: "Date | string | number", required: true, description: "가리키는 순간. ISO 문자열이나 epoch ms도 됩니다." },
-            { name: "numeric", type: '"auto" | "always"', default: '"auto"', description: "auto는 어제·지난주·작년, always는 1일 전·1주 전·1년 전." },
+            { name: "numeric", type: '"auto" | "always"', default: '"auto"', description: "auto는 달력상 맞을 때만 어제·지난주(월요일 시작)·작년, 아니면 숫자. always는 늘 숫자." },
             { name: "threshold", type: "number", description: "이만큼(ms, 앞뒤 모두) 떨어지면 날짜로 보입니다." },
             { name: "format", type: "Intl.DateTimeFormatOptions", default: '{ dateStyle: "medium" }', description: "threshold를 넘었을 때 날짜 형식." },
-            { name: "timeZone", type: "string", description: "날짜 표시의 시간대. 상대 시간에는 영향이 없습니다." },
+            { name: "timeZone", type: "string", description: "날짜 표시와 auto 낱말이 따르는 달력의 시간대. 기본은 브라우저." },
             { name: "justNow", type: "string", default: '"방금"', description: "45초 안쪽 과거의 문구. 한국어가 아니면 그 언어의 \"지금\"." },
             { name: "locale", type: "string", description: "기본은 <html lang>, 없으면 \"ko-KR\"." },
             { name: "now", type: "Date | string | number", description: "서버 렌더 시각. 없으면 하이드레이션 전까지 날짜(UTC)를 보입니다." },

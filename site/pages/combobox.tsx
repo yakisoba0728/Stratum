@@ -277,7 +277,7 @@ const { loading, hits } = useMemberSearch(text); // 서버 검색
           note="multiple일 때. 자유 입력은 TagInput으로 하므로 allowCustom이 없습니다."
           rows={[
             { name: "multiple", type: "true", required: true, description: "여러 개 선택. 고른 뒤에도 목록이 열려 있습니다." },
-            { name: "value / defaultValue", type: "string[]", default: "[]", description: "고른 순서대로. 폼 reset은 defaultValue로 돌아갑니다." },
+            { name: "value / defaultValue", type: "string[]", default: "[]", description: "고른 순서대로. 폼 reset은 처음 값으로(제어면 onValueChange로)." },
             { name: "onValueChange", type: "(value: string[]) => void", description: "값이 바뀔 때." },
             { name: "removeLabel", type: "(label: string) => string", default: '"{label} 선택 해제"', description: "칩마다 붙는 지우기 버튼의 이름." },
             { name: "addedMessage / removedMessage", type: "(label: string) => string", default: '"{label} 선택함" / "{label} 선택 해제함"', description: "고르고 뺄 때 읽어 주는 polite 알림." },

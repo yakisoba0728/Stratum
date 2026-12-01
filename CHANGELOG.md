@@ -2,7 +2,62 @@
 
 ## 다음 버전 (미배포)
 
-### 고친 것
+코드베이스 전체 감사(6개 부분을 처음부터 끝까지 읽고 재현 시험으로 확인)에서 나온 결함 62건을 고쳤습니다. 각 결함은 회귀 시험으로 남았습니다(단위 시험 1,151 → 1,247).
+
+### 동작 변경
+- 폼 reset 규칙 통일: 값을 가진 컨트롤은 제어하지 않으면 `defaultValue`로, 제어하면 마운트 때 값을 `onValueChange`로 알리며 돌아감. 전에는 제어 Combobox(multiple 포함)·TagInput은 비웠고, 제어 ToggleGroup은 아무것도 안 했고, DatePicker·DateRangePicker는 reset을 무시했고, OtpInput 제어는 빈 값으로 갔음. Listbox·ToggleGroup은 `form`으로 묶인 바깥 폼의 reset도 받음.
+- Combobox: 클릭·셰브론·부모 `open`으로 연 목록은 첫 옵션을 미리 강조하지 않음(친 글이 있을 때만). ↓/↑는 고른 옵션에서 시작.
+- 유틸리티: 겹치는 클래스는 좁은 쪽이 이김(Tailwind와 같은 순서) — `m-auto mt-4`, `mx-auto ms-4`, `my-auto mt-2`, `overflow-hidden overflow-y-auto`, `place-items-center items-start`, `size-8 w-4`, `truncate overflow-visible`에서 전에는 넓은 쪽이 이겼음.
+- 유틸리티 `break-words`는 `overflow-wrap: break-word`(전에는 `anywhere`라 flex·grid 항목이 한 음절 폭으로 눌림). 예전 값은 새 `wrap-anywhere`.
+- 차례로 들어오는 것은 간격이 점점 줄어드는 곡선(i번째 지연 = 한 칸 × (1 − 0.88ⁱ)/0.12). 일정 간격으로 가다 몇 개째에서 잘려 그 뒤가 한꺼번에 튀어나오던 것 — DataTable 행(9번째부터), Tabs 패널 줄, PageTransition(13번째부터 애니메이션 없이 먼저 보임), Menu·Popover 항목, Reveal 묶음. CheckboxGroup '모두 선택' 연쇄도 갈수록 빨라짐.
+- 라이트 `--color-warning` `#a35c00` → `#a15b00`(바탕 위 대비 4.47 → 4.55).
+
+### 고친 것 — 오버레이
+- Tooltip: 모바일에서 버튼을 길게 눌러 설명을 본 뒤 그 버튼을 다음에 탭해도 반응이 없던 것(롱프레스 뒤 click이 오지 않는 Android Chrome). `open`으로 띄워 둔 툴팁이 근처 툴팁에 자리를 내준 뒤 돌아오지 않던 것.
+- Dialog·Drawer·ConfirmDialog·Popover: 앞쪽에 DatePicker나 닫힌 Popover가 있으면 `data-autofocus` 필드로 초점이 가지 않던 것. 이제 초점을 받을 수 있는 첫 표시 요소를 고르고, 없으면 Popover는 패널이 받음.
+- HoverCard: 트리거가 영역의 마지막 링크면 카드 안에서 Tab이 돌던 것.
+- CommandPalette: 다시 열면 지난 검색어의 비동기 결과가 남던 것, ⌘K/Ctrl+K를 누르고 있으면 열고 닫기를 되풀이하던 것.
+- Popover·Menu·Tooltip·ContextMenu·Select·Combobox: 스크롤바가 보이는 데스크톱에서 오른쪽 끝 패널이 스크롤바 밑으로 들어가던 것(한계를 보이는 폭으로).
+- ContextMenu: 화면 읽기 프로그램이 보이지 않는 "바로 가기 메뉴" 글자를 읽던 것.
+
+### 고친 것 — 폼
+- Field: reset해도 오류 줄·`aria-invalid`가 남고 `validate`가 reset 전 메시지로 유효한 폼의 제출을 막던 것.
+- 한글 자판에서 SaveBar ⌘S/Ctrl+S(브라우저 저장 창이 뜸)·SearchInput ⌘K가 안 먹던 것. 공통 판정 `isKey`로 CommandPalette·Nav·SplitView와 같게.
+- NumberInput: `value={NaN}`(예: `parseInt("")`)이면 무한 렌더로 화면이 무너지던 것(이제 빈 칸). 전각 숫자("１２")를 버리던 것. 빈 칸에서 ↑가 min을 건너뛰던 것. min 없으면 휴대폰 키패드에 '-'가 없던 것(음수를 받으면 `inputmode="decimal"`, iPhone은 `text`).
+- Select: options가 바뀌어 값이 목록에서 사라지면 화면은 '선택하세요'인데 옛 값이 제출되고 `required`도 통과하던 것. 타입어헤드 중 Space가 선택·열기로 처리되던 것.
+- CheckboxGroup '모두 선택': 연출(최대 약 270ms) 동안 제출·FormData에 일부만 담기던 것(이제 체크·폼 데이터는 즉시, 상자만 차례로). 값이 그대로인 reset 뒤 해제로 보이고 누르면 전부 해제되던 것.
+- RadioGroup: `name` 없이 폼 안에 두면 생성된 이름이 제출되던 것.
+- Slider·FileUpload: `<fieldset disabled>` 안에서도 누르기·끌어 놓기로 값이 바뀌던 것(OtpInput 포함 비활성 모습). Slider: 빠르게 끌다 한 렌더 안에 원래 값으로 돌아오면 마지막 이동이 버려지던 것.
+- OtpInput: 끌어 놓은 "123-456"이 정리 전에 길이로 잘리던 것.
+
+### 고친 것 — 고르기
+- Combobox: 값이 있는 칸을 클릭해 연 뒤 Enter를 누르면 값이 조용히 첫 옵션으로 바뀌던 것. 글을 다 지우고 Enter를 누르면 첫 옵션이 골라지던 것(이제 비워짐).
+- Combobox·TagInput 한글 검색: 입력 중간 상태('성'→서울, '붓'→부산, '닭'→달걀)가 아무것도 못 찾아 음절마다 "결과가 없습니다"가 깜빡이던 것. 겹자음 낱자(ㅄ, ㄳ)도 두 초성으로 찾음.
+- TagInput: 거부된 항목이 둘 이상 남으면 고칠 때마다 다시 검사돼 덜 친 값이 태그로 들어가던 것.
+- Calendar: 제자리로 끝나는 키(max에서 →, 주 첫날에서 Home) 뒤 다른 칸에 입력하면 포커스가 달력으로 튀던 것.
+- DatePicker: 이미 값인 날을 골라도 패널이 닫히지 않던 것. 하이픈 없는 여덟 자리(`20261123`)도 받음(iPhone 숫자 키패드에는 '-'가 없음).
+- TagGroup: 부모가 서버 응답 뒤 지우면 포커스가 페이지로 떨어지고 삭제 안내가 없던 것. `onRemove` 그룹의 비활성 태그 글자가 테두리에 붙던 것.
+- Listbox: 타입어헤드 "ba"가 아직 맞는 Banana를 건너 Bamboo로 가던 것. 같은 글자를 되풀이하면 그 글자로 시작하는 항목을 차례로 돎.
+- ToggleGroup: `disabled`여도 숨은 입력이 제출되던 것. `form` prop 추가.
+
+### 고친 것 — 데이터
+- DataTable: 제어 `columnSizes`에 항목이 없는 열은 앱이 반영하지 않아도 바꾼 너비가 남던 것. 행 탐색(기본)에서 `loading`이 켜지면 포커스가 문서 처음으로 떨어지던 것(이제 로딩 중 표에, 끝나면 원래 행으로).
+- SplitView: 한글 자판에서 J/K가 안 먹던 것. "버리고 이동" 뒤 포커스가 사라지던 것. 창 내용을 `key`로 다시 마운트하면 토스트가 footer에 겹치던 것. `SplitView.List` 자체가 스크롤되면 현재 항목을 따라가지 않던 것.
+- RelativeTime·`formatRelative`: 같은 해 1월을 "작년", 같은 날 22시간 전을 "어제", 같은 달을 "다음 달"이라 하던 것 — 이제 달력 경계를 실제로 넘을 때만 낱말(주는 월요일 시작, `timeZone` 기준), 아니면 숫자. 1분 안의 미래("40초 후")가 15초씩 멈춰 있던 것. `Infinity`·범위 밖 숫자·알 수 없는 `timeZone`에 화면이 깨지던 것.
+- AnimatedNumber·Meter: 잘못된 `locale`에 화면이 깨지던 것(이제 한국어로).
+- `.stat-grid`: 마지막 줄이 덜 차면 빈 칸이 회색 덩어리로 보이던 것.
+
+### 고친 것 — 틀·모션
+- AppShell: 900px 이하에서 드로어를 마우스로 누른 채 밖에서 떼면 드래그가 남아 닫힌 뒤에도 드로어가 걸려 있던 것. 현재 페이지가 접힌 그룹·섹션 안이면 메뉴를 열 때 포커스가 드로어 밖에 남던 것.
+- Nav: 현재 항목 위에 항목이 더해지거나 빠지면 강조가 다른 항목 위에 남던 것, 숨은 채 마운트되면 강조가 안 보이던 것. Nav.Search ⌘K가 열린 대화상자 뒤에서 드로어를 열던 것. 아바타 이니셜 대비 4.49 → 본문 글자색.
+- Tabs: 나가는 패널이 틀의 안쪽 여백을 무시하고 가장자리로 튀었다 사라지던 것(여백 있는 `Tabs.Panels`).
+- Toast: 등장이 스프링 곡선이라 이동 대부분이 첫 프레임에 끝나 툭 나타나 보이던 것(이제 아래에서 올라와 살짝 넘쳤다 내려앉음). 떠 있는 동안 창 폭이 바뀌면 첫 줄이 잘리던 것. 포커스가 든 토스트를 코드로 닫으면 남은 토스트의 시간이 멈춘 채 남을 수 있던 것.
+- Reveal: 화면보다 훨씬 긴 요소(기본 화면 약 6개, `threshold={0.3}`이면 약 3개 넘는 높이)가 끝내 나타나지 않던 것.
+
+### 고친 것 — 나머지
+- CodeBlock: `/\/*$/`처럼 `/*`·`//`가 든 정규식 아래 코드가 주석 색이 되던 것. `language="constructor"`·`"__proto__"`에 렌더가 오류로 무너지던 것(서버 렌더 포함). JSX 글 속 `'`, 여러 줄 HTML 속성값, tsx 제네릭, `props.type` 같은 키워드 이름 속성, CSS 선택자 목록 줄의 색. 따옴표 없는 긴 낱말에서 강조가 제곱 시간(4만 자 17초)이던 것. 인쇄하면 `maxHeight` 아래와 긴 줄 끝이 잘리던 것.
+- Card.Header: 부가 요소(배지·메뉴 버튼)를 둘 이상 넣으면 겹치던 것. PricingTable.Plan: children이 둘 이상이면 카드에 열이 하나 더 생기던 것(이제 `.plan-extra` 하나에). 제외 기능 대시 대비 2.84 → 3:1 이상.
+- Badge: 긴 글자가 말줄임표 없이 잘리던 것(글자는 `.badge-label`에). Kbd: `keys="Mod++"`에서 `+` 키가 사라지던 것. Avatar: `aria-labelledby`만 주면 보조 기술에서 숨겨지던 것.
 - `Nav.Brand`의 `mark`에 `<svg>`를 주면 크기가 정해지지 않아 타일 밖으로 커지던 것: TopNav처럼 아이콘 크기로, `<img>`는 타일을 채움.
 
 ### 사이트

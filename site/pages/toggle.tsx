@@ -253,7 +253,8 @@ export default function TogglePage() {
             { name: "size", type: '"md" | "sm" | "xs"', default: '"sm"', description: "모든 항목의 크기." },
             { name: "disabled", type: "boolean", description: "모든 항목을 끕니다." },
             { name: "loop", type: "boolean", default: "true", description: "화살표가 끝에서 처음으로 돌아갑니다." },
-            { name: "name", type: "string", description: "눌린 값마다 숨은 input으로 제출합니다." },
+            { name: "name", type: "string", description: "눌린 값마다 숨은 input으로 제출합니다. 비활성이면 제출하지 않습니다." },
+            { name: "form", type: "string", description: "바깥 폼의 id. 그 폼으로 제출되고 그 폼의 reset을 받습니다." },
           ]}
         />
         <PropsTable

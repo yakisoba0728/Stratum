@@ -59,7 +59,7 @@ function LinkModeExample() {
   return (
     <div className="grid justify-items-center gap-3">
       <Pagination count={12} page={page} onPageChange={setPage} getHref={(p) => `#/pagination?page=${p}`} aria-label="글 목록 페이지" />
-      <p className="break-words text-center text-sm text-text-hint tabular-nums">{page}쪽 · 링크 주소 <code className="font-mono">#/pagination?page={page}</code></p>
+      <p className="wrap-anywhere text-center text-sm text-text-hint tabular-nums">{page}쪽 · 링크 주소 <code className="font-mono">#/pagination?page={page}</code></p>
     </div>
   );
 }

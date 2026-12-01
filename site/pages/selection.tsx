@@ -225,7 +225,7 @@ export default function SelectionPage() {
           note="<fieldset role=&quot;radiogroup&quot;>. Tab은 고른 항목으로 들어오고 화살표가 선택을 옮깁니다."
           rows={[
             { name: "label / description / error", type: "ReactNode", description: "CheckboxGroup과 같습니다." },
-            { name: "name", type: "string", default: "자동 생성", description: "라디오들이 나눠 쓰는 이름." },
+            { name: "name", type: "string", default: "자동 생성", description: "라디오들이 나눠 쓰는 이름. 직접 줘야 제출됩니다." },
             { name: "value", type: "string", description: "고른 값(제어)." },
             { name: "defaultValue", type: "string", description: "비제어 첫 값." },
             { name: "onValueChange", type: "(value: string) => void", description: "고를 때마다." },

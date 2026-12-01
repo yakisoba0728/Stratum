@@ -42,6 +42,7 @@ JS에서 불러와도 됩니다(`import "@yakihyuk0728/stratum-ui/stratum.css";`
 - **색은 토큰 이름 그대로:** `text-*`, `bg-*`, `border-*` 뒤에 색 토큰 이름이 붙습니다. `text-text-hint`, `bg-surface-2`, `border-accent`, `bg-danger-soft`. 페이지·카드·회색 면 어디에 놓여도 보여야 하는 중립 채움(칩, 키캡, 개수)은 반투명 `bg-fill`(눌림·hover는 `bg-fill-strong`, 강조색은 `bg-accent-fill`)을 씁니다.
 - **글자:** `text-xs|sm|base|md|title|display`(12·13·14·16·18·24px, 줄 높이 포함), `font-medium`, `font-mono`, `leading-4|5|6|7`(16·20·24·28px), `leading-none|tight`, `tracking-wide|wider`(0.025·0.05em), `underline`, `no-underline`, `truncate`, `text-ellipsis`, `list-none`, `list-disc|decimal` 등. 클래스가 붙은 `<ul>`·`<ol>`은 reset이 들여쓰기·위아래 여백·글머리표를 지웁니다(클래스 없는 본문 목록은 그대로). 글머리표가 필요하면 `list-disc pl-5`처럼 씁니다. 랜딩 페이지용 유동 크기 `text-hero|headline|lead`(화면 너비에 따라 40→64·28→40·18→20px, 줄 높이·자간 포함, 토큰 `--text-hero` 등)와 줄바꿈 `text-balance|pretty`.
 - **모양:** `rounded-xs|sm|md|lg|full`, `shadow-1|2`, `border`(1px `--color-line`, 변마다 `border-t|r|b|l`), `border-dashed`, `ring`, `divide-y`. `border border-accent`처럼 색을 함께 주면 색이 이깁니다. `border-dashed`는 네 변 `border`와 함께 씁니다(reset이 테두리 두께를 0으로 두지 않아 한 변만 그은 요소에서는 나머지 변이 기본 두께로 보입니다).
+- **겹치는 클래스는 좁은 쪽이 이깁니다(Tailwind와 같은 순서):** `m-auto mt-4`의 `mt-4`, `overflow-hidden overflow-y-auto`의 `overflow-y-auto`, `place-items-center items-start`의 `items-start`. 긴 낱말 줄바꿈은 `break-words`(`overflow-wrap: break-word`)이고, flex·grid 항목까지 줄어들게 하려면 `wrap-anywhere`(`anywhere`)를 씁니다.
 - **`ring`과 `shadow-*`는 둘 다 `box-shadow`라 함께 쓰면 뒤에 생성된 `shadow-*`만 남습니다.** 둘 다 필요하면 자기 CSS에서 한 `box-shadow`로 합칩니다.
 - **레이아웃:** `flex`, `grid`, `grid-cols-1…6|12`, `col-span-*`, `items-*`, `justify-*`, `justify-self-start|center|end`, `justify-items-start|center`, `place-items-center`, `content-start`, `w-full`, `max-w-xs…7xl`(320…1280px), `aspect-auto|square|video|4/3|3/2`, `size-*`, `relative`, `sticky`, `overflow-*`, `overscroll-contain`, `sr-only` 등.
 - **반응형 접두사는 레이아웃 계열에만:** `sm:`(640px 이상), `md:`(768px 이상), `lg:`(1024px 이상), `xl:`(1280px 이상), `max-sm:`(640px 미만), `max-md:`(768px 미만). 붙는 클래스는 display, flex 방향·줄바꿈·늘이기, `items-*`·`justify-start|center|end|between`·`self-*`, `grid-cols-*`·`col-span-*`, `gap-*`, `p|px|py-0|2|3|4|6|8`, `w-full|auto`, `text-left|center|right`입니다.
@@ -194,11 +195,11 @@ export function Example() {
 | Table | `DataTable`(+`ColumnsMenu`), `DataTableColumnsMenu`, `SelectionBar`, `Badge` | 정렬(FLIP), 서버 정렬(`manualSort`), 열 표시(`columnVisibility` + "열 표시" 메뉴), 열 크기 조절(끌기·키보드, 끝날 때 한 번 `onColumnSizeChange`), 범위 선택, 고정 열, 로딩·빈 상태, 개수 배지 `max`("99+") (아래 "표") |
 | Form | `Field`, `Form`, `FormValidationContext`, `Input`, `Textarea`, `SearchInput`, `PasswordInput`, `NumberInput`, `Select`, `Fieldset`, `FormSection`, `SaveBar`, `useFormDirty` | 네이티브 제약 검사, Field `validate`, 서버 오류 `validationErrors`(아래 "폼 검증"), 저장 바(⌘S·나가기 확인은 고정 막대만 기본, `docked={false}`면 켜야 함), 섹션 폭으로 쌓이는 FormSection, `.form-row`(아래), Field 밖의 SearchInput은 이름 "검색" |
 | Shell | `AppShell`, `Nav`(+`Brand`·`Search`·`List`·`Section`·`Item`·`Footer`·`RailToggle`), `PageHeader`, `Breadcrumb`, `PageTransition` | 레일 접기(⌘\\ / Ctrl+\\, `shortcut={false}`로 끔), 폰 서랍, 라우터와 무관, Nav.Search ⌘K(`shortcut={false}`로 끔: CommandPalette와 함께 쓸 때), PageHeader `level`, 페이지 안에 넣기(`embedded`, `--shell-height`) |
-| SplitView | `SplitView`(+`List`·`Pane`·`PaneHeader`·`PaneBody`·`PaneFooter`·`Status`), `useSplitViewNavigation` | 크기 조절(끝날 때 한 번 `onSizeCommit`), 미저장 확인, J/K 이동(`shortcuts={false}`로 끔), 폰에서는 전체 화면 시트(틀 안에서는 `sheet="never"`로 늘 나란히). 목록은 320px을 지키되 800px보다 좁은 틀에서는 40%만 지키고 상세가 나머지 60%까지 받음(`minSize`도 그 안으로 양보) |
+| SplitView | `SplitView`(+`List`·`Pane`·`PaneHeader`·`PaneBody`·`PaneFooter`·`Status`), `useSplitViewNavigation` | 크기 조절(끝날 때 한 번 `onSizeCommit`), 미저장 확인, J/K 이동(한글 자판에서도, `shortcuts={false}`로 끔), 폰에서는 전체 화면 시트(틀 안에서는 `sheet="never"`로 늘 나란히). 목록은 320px을 지키되 800px보다 좁은 틀에서는 40%만 지키고 상세가 나머지 60%까지 받음(`minSize`도 그 안으로 양보) |
 | Combobox | `Combobox` | 입력하며 걸러 고르는 단일 선택, 한글 초성·조합 중 매칭, 비동기 로딩·빈 결과, 자유 입력(`allowCustom`) |
 | CommandPalette | `CommandPalette`, 타입 `CommandFilter`·`CommandSearchContext` | ⌘K/Ctrl+K 모달(`trigger` 버튼도), 그룹·플랫폼별 단축키·최근 항목(하위 페이지의 항목도), 검색 필터, 실행하면 닫힘. 하위 페이지(`children`: 입력 앞에 경로 칩과 뒤로 버튼, 빈 입력에서 Backspace·Esc로 뒤로), 사용자 점수 함수(`filter`, `false`면 받은 순서 그대로), 제어형 검색어(`search`·`onSearchChange`), 불러오는 줄(`loading`·`loadingLabel`), 비동기 결과(`onSearch(검색어, { page, signal })`: 입력이 멈춘 뒤 `searchDelay`, 새 검색이 이전 것을 취소, 결과는 맞는 항목 뒤에) |
 | TagInput | `TagInput` | Enter/쉼표/붙여넣기로 추가, Backspace로 삭제, 칩 키보드 이동, 중복 방지, 제안 목록 |
-| DatePicker | `Calendar`, `DatePicker`, `DateRangePicker`, `parseISODate`, `toISODate`, `addDays`, `addMonths`, `todayISO` | ARIA 날짜 그리드, 범위·min/max·비활성 날짜, `Intl` 지역화, YYYY-MM-DD 직접 입력, 폰에서는 아래 시트, Calendar 기본 이름 "날짜 선택"(범위 "기간 선택") |
+| DatePicker | `Calendar`, `DatePicker`, `DateRangePicker`, `parseISODate`, `toISODate`, `addDays`, `addMonths`, `todayISO` | ARIA 날짜 그리드, 범위·min/max·비활성 날짜, `Intl` 지역화, YYYY-MM-DD 직접 입력(하이픈 없는 여덟 자리도), 폰에서는 아래 시트, Calendar 기본 이름 "날짜 선택"(범위 "기간 선택") |
 | Drawer | `Drawer`(+`Header`·`Title`·`Description`·`Body`·`Footer`·`Close`) | 네 방향 모달 시트(Dialog 기반), 크기 sm·md·lg·full, 아래 시트 끌어 닫기 |
 | ContextMenu | `ContextMenu`(+`Item`·`Label`·`Separator`·`RadioGroup`·`RadioItem`) | 오른쪽 클릭·길게 누르기·Shift+F10, 포인터 위치, 가장자리 뒤집기 |
 | HoverCard | `HoverCard` | 지연 미리보기 카드, 카드로 옮겨도 유지, 키보드 포커스로 열림, 터치 무시 |
@@ -213,7 +214,7 @@ export function Example() {
 | Alert | `Alert`(+`Title`·`Description`·`Actions`) | 페이지 안 안내, neutral·info·success·warning·danger, 톤별 아이콘(`icon={null}`로 숨김), 동작 슬롯, 닫기(`onDismiss`), 알림 역할은 `live`로만, 제목 수준 `level` |
 | Card | `Card`(+`Header`·`Title`·`Description`·`Body`·`Footer`) | outline·elevated, 여백 none·sm·md·lg, 그냥 상자로도, `interactive` + `.card-link`로 카드 전체가 링크 |
 | Separator | `Separator` | 가로·세로 1px 선(`<span>`이라 문단 안에도), 기본은 장식(`role="none"`), `decorative={false}`면 `role="separator"` |
-| Kbd | `Kbd` | 키 모양 `<kbd>`, `keys="Mod+K"`는 Mac에서 ⌘·그 밖에서 Ctrl(서버 렌더는 Ctrl 뒤 보정) |
+| Kbd | `Kbd` | 키 모양 `<kbd>`, `keys="Mod+K"`는 Mac에서 ⌘·그 밖에서 Ctrl(서버 렌더는 Ctrl 뒤 보정), `+` 키는 `Mod++`처럼 |
 | Link | CSS `.link` | 본문 속 링크: 강조색, 밑줄 간격, 포인터 위 진해짐, 키보드 포커스 링 (`<a>`·`<button>` 모두) |
 | OtpInput | `OtpInput`, `cleanOtp` | 인증 코드 칸(네이티브 input 하나: 붙여넣기·문자 자동 완성 `one-time-code`·IME·폼 제출), 숫자·영숫자, 전각 숫자 정리, 가리기, Field 연동 |
 | RelativeTime | `RelativeTime`, `formatRelative`, `formatAbsolute` | `<time>`에 "방금·3분 전·어제", 제목에 전체 날짜, 기준 넘으면 날짜로, 타이머 하나로 갱신, 하이드레이션 안전(`now`), `formatRelative`는 서버에서도 |
@@ -230,7 +231,7 @@ export function Example() {
 | Listbox | `Listbox` | 늘 펼쳐진 선택 목록(APG listbox), Tab 정거장 하나와 roving focus, 하나(화살표를 따라 선택)·여러 개(`selectionMode="multiple"`: Space 켜고 끄기, Shift+화살표로 넓히기, Ctrl/⌘+A), 한글 초성 찾기, Select와 같은 옵션(그룹·설명·아이콘·비활성), 가로(`orientation`), Field 연동, 폼 제출(`name`)·초기화, 옮기기 목록의 바탕 |
 | Meter | `Meter`, `meterTone` | `role="meter"` + `aria-valuetext`, `low`·`high`·`optimum`(HTML `<meter>` 규칙)으로 success·warning·danger, 막대·원형(Progress와 같은 모양), 이름·값 글자, `meterTone`은 서버에서도 |
 | Clipboard | `CopyButton`, `CodeBlock`, `copyText`, CSS `.code` | 클립보드 API(안 되면 copy 명령), 아이콘이 체크로 바뀌었다 돌아옴, 결과·실패를 polite 라이브 영역으로(이름은 그대로), 아이콘만·글자 모양. 코드 블록은 제목·언어·모서리 복사·줄 번호(복사·선택 안 됨)·줄바꿈·`maxHeight`, 의존성 없는 색칠(tsx·ts·js·css·sh·json·html, 색은 블록의 `--code-*` 변수: 기본은 키워드·태그 강조색, 문자열 초록, 숫자 주황, 주석·속성 힌트색, 이름은 글자색. 빨강은 오류용으로 남김. 두 테마 모두 블록 배경 대비 4.5:1 이상), 넘치면 이름 있는 포커스 영역. 본문 속 코드는 `.code` |
-| Toggle | `Toggle`, `ToggleGroup`(+`Item`) | 눌린 상태가 남는 버튼(`aria-pressed`), 아이콘만·글자, md·sm·xs. 묶음은 하나(눌린 배경이 미끄러짐, `deselectable`)·여러 개, Tab 정거장 하나에 화살표(RTL 반대)·Home/End, 세로, 비활성 항목, `name`이면 폼 제출·reset |
+| Toggle | `Toggle`, `ToggleGroup`(+`Item`) | 눌린 상태가 남는 버튼(`aria-pressed`), 아이콘만·글자, md·sm·xs. 묶음은 하나(눌린 배경이 미끄러짐, `deselectable`)·여러 개, Tab 정거장 하나에 화살표(RTL 반대)·Home/End, 세로, 비활성 항목, `name`이면 폼 제출·reset(`form`으로 바깥 폼에도, 비활성이면 제출 안 함) |
 | Toolbar | `Toolbar`(+`Group`·`Separator`) | APG 도구 모음: Tab 정거장 하나, 화살표·Home/End로 버튼·토글·ToggleGroup 항목·메뉴 트리거를 오감(마지막 위치 기억), 입력란은 캐럿이 끝에 닿아야 넘어가고 select는 화살표를 그대로 씀, 기본 이름 "도구 모음", 세로 |
 
 하위 부품은 점 접근(`Tabs.List`)과 이름 있는 export(`TabsList`, `MenuItem`, `NavItem`, `AccordionItem`, `PopoverClose`, `BreadcrumbItem`, `ContextMenuItem` 등) 둘 다 됩니다. Next.js 서버 컴포넌트에서는 이름 있는 export를 쓰세요(점 접근은 클라이언트 경계를 넘지 못합니다). `"use client"`는 React를 쓰는 모듈에만 붙어서, `formatBytes`·`pageItems`·`toISODate`·`parseISODate`·`addDays`·`addMonths`·`reducedMotion` 같은 순수 함수는 서버에서도 부를 수 있습니다(`todayISO`는 서버의 시간대를 따르니 브라우저에서 부르세요).
@@ -287,6 +288,8 @@ const columns: Column<Invoice>[] = [
 `Field validate`는 브라우저의 제약 검사(required·type·pattern·컨트롤 자체 검사)를 통과한 뒤 도는 동기 함수입니다. 메시지를 돌려주면 컨트롤이 무효가 되고(`setCustomValidity`), 네이티브 오류와 같은 때(blur, 제출) 같은 모양으로 보입니다. 알림으로 읽히고, 상자가 한 번 흔들리고, 제출 때는 첫 칸으로 포커스가 갑니다. 그 뒤에는 입력을 따라 바뀝니다. `(value, values)`의 `value`는 컨트롤이 제출하는 값이고, 여러 값을 내는 컨트롤(TagInput, 여러 개 Combobox)은 `values`에 모두 들어 있습니다.
 
 `Form validationErrors`(또는 다른 폼 요소를 감싸는 `FormValidationContext`)는 `{ 컨트롤 name: 메시지 | 메시지[] }`인 서버 오류입니다. 같은 이름의 컨트롤이 있는 Field에 제출 오류처럼 보이고, 첫 칸으로 포커스가 갑니다. 그 값을 고치면 사라지고, 다시 보낸 뒤 같은 오류가 오면 다시 보입니다. 고치기 전에는 그 칸이 무효라 폼을 다시 보낼 수 없습니다(보내려 하면 그 칸으로 포커스가 갑니다). 이름은 Field 안 컨트롤의 `name`에서 찾습니다. 비어 있으면 이름 있는 input을 그리지 않는 컨트롤(TagInput 등)에는 Field `name`을 줍니다.
+
+폼을 reset하면 Field에 보이던 오류(서버 오류 포함)가 사라지고 돌아온 값으로 다시 검사합니다. 다만 폼 액션 뒤 React가 하는 자동 reset은 그 제출에 대한 서버 오류를 남깁니다. 값을 가진 컨트롤은 모두 같은 규칙으로 돌아갑니다: 제어하지 않으면 `defaultValue`로, `value`를 주면 마운트 때의 값을 `onValueChange`로 알립니다(Combobox·TagInput·ToggleGroup·DatePicker·OtpInput 포함).
 
 두 기능 모두 Field가 따로 가진 숨은 input(이름 없음, 제출되지 않음)에 걸리므로, `useFieldControl`을 쓰는 컨트롤(Input·Textarea·NumberInput·Select·Combobox·TagInput·DatePicker·OtpInput 등)은 그대로 됩니다.
 
