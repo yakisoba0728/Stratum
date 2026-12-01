@@ -69,7 +69,7 @@ export default function EmptyStatePage() {
       <Examples>
         <Example
           title="검색 결과 없음"
-          description="걸러서 아무것도 남지 않았을 때는 무엇을 찾았는지 말하고, 되돌아갈 길을 줍니다."
+          description="무엇을 찾았는지 말하고 되돌아갈 길을 줍니다."
           code={`{hits.length ? (
   <MemberList members={hits} />
 ) : (
@@ -104,11 +104,11 @@ export default function EmptyStatePage() {
       <Props>
         <PropsTable
           title="EmptyState"
-          note="<div>의 속성도 받습니다. 제목은 기본으로 <p>라 문서 개요에 끼지 않고, level을 주면 그 수준의 머리글이 됩니다."
+          note="<div>의 속성도 받습니다. 제목은 기본이 <p>입니다."
           rows={[
-            { name: "icon", type: "ReactNode", description: "부드러운 둥근 타일 안의 <svg>." },
+            { name: "icon", type: "ReactNode", description: "둥근 타일 안의 <svg>." },
             { name: "title", type: "ReactNode", description: "한 줄 제목." },
-            { name: "level", type: "2 | 3 | 4 | 5 | 6", description: "제목을 이 수준의 머리글(h2–h6)로. 빈 상태가 페이지나 구역의 주 내용일 때 개요에 맞춥니다." },
+            { name: "level", type: "2 | 3 | 4 | 5 | 6", description: "제목을 이 수준의 머리글(h2–h6)로." },
             { name: "description", type: "ReactNode", description: "도움말 한 줄(최대 40자 폭)." },
             { name: "actions", type: "ReactNode", description: "아래쪽 가운데의 버튼·링크." },
             { name: "children", type: "ReactNode", description: "설명과 동작 사이에 들어갑니다." },

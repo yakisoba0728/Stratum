@@ -71,7 +71,7 @@ export default function TagInputPage() {
       <Examples>
         <Example
           title="초대할 이메일"
-          description="validate가 문자열을 돌려주면 칩이 되지 않고 이유가 오류로 뜹니다. max에 닿으면 입력란이 잠깁니다."
+          description="validate가 문자열을 돌려주면 그 이유가 오류로 뜹니다."
           stage="start"
           code={`const email = (v: string) =>
   /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(v) || \`\${v}: 이메일 주소 형식이 아닙니다.\`;
@@ -88,7 +88,7 @@ export default function TagInputPage() {
 
         <Example
           title="제안 목록과 폼 제출"
-          description="suggestions를 주면 입력할 때 목록이 뜹니다. name이 있으면 태그마다 숨은 input으로 제출됩니다."
+          description="name이 있으면 태그마다 숨은 input으로 제출됩니다."
           stage="start"
           code={`<Field label="잘하는 일">
   <TagInput name="skills" suggestions={["디자인", "데이터 분석", "번역", "사진"]} placeholder="예: 사진" />
@@ -104,14 +104,14 @@ export default function TagInputPage() {
       <Props>
         <PropsTable
           title="TagInput"
-          note="네이티브 <input>의 속성(placeholder, name, readOnly, disabled …)도 받습니다."
+          note="네이티브 <input> 속성도 받습니다."
           rows={[
             { name: "value / defaultValue", type: "string[]", default: "[]", description: "태그 목록(제어·비제어)." },
             { name: "onValueChange", type: "(tags: string[]) => void", description: "추가·삭제할 때." },
-            { name: "suggestions", type: "string[]", description: "입력하며 보여 줄 제안. ↓/↑로 고르고 Enter로 추가." },
+            { name: "suggestions", type: "string[]", description: "입력할 때 보여 줄 제안. ↓/↑로 고르고 Enter로 추가." },
             { name: "required", type: "boolean", description: "하나 이상을 요구합니다." },
             { name: "requiredMessage", type: "string", default: '"하나 이상 입력하세요."', description: "비었을 때 오류." },
-            { name: "max", type: "number", description: "최대 개수. 닿으면 입력란이 읽기 전용이 되고 안내가 뜹니다." },
+            { name: "max", type: "number", description: "최대 개수. 닿으면 입력란이 읽기 전용이 됩니다." },
             { name: "maxMessage", type: "(max: number) => string", default: '"최대 N개까지 입력할 수 있습니다."', description: "최대 안내." },
             { name: "validate", type: "(value: string) => string | true", description: "새 값 검사. 문자열이면 거절 이유." },
             { name: "removeLabel", type: "(tag: string) => string", default: '"{tag} 삭제"', description: "칩 삭제 버튼의 이름." },

@@ -230,7 +230,7 @@ export default function LandingPage() {
       <Playground
         controls={controls}
         stage="fill"
-        description="모두 CSS 클래스라 React 없이도 씁니다. 반응형 단계(열 수, 나란히 두기)는 화면 너비를 따르므로, 이 미리보기 안에서는 실제 페이지보다 좁게 보일 수 있습니다."
+        description="모두 CSS 클래스입니다. 반응형 단계는 화면 너비를 따릅니다."
         render={(v) => <Preview v={v} />}
         code={(v) => `import { Button } from "@yakihyuk0728/stratum-ui";\nimport "@yakihyuk0728/stratum-ui/stratum.css";\n\n${code(v)}`}
       />
@@ -238,7 +238,7 @@ export default function LandingPage() {
       <Examples>
         <Example
           title="섹션 머리와 기능 격자"
-          description=".section이 띠 사이 간격을, .section-header가 가운데 머리를 맡습니다. 머리를 시작 쪽에 붙이려면 section-header-start."
+          description="머리를 시작 쪽에 붙이려면 section-header-start."
           stage="fill"
           code={`<section className="section container" aria-labelledby="features">
   <div className="section-header">
@@ -276,7 +276,7 @@ export default function LandingPage() {
 
         <Example
           title="나란한 히어로와 로고 줄"
-          description="hero-split은 넓은 화면에서 글을 시작 쪽, 미디어를 끝 쪽에 둡니다. 로고는 currentColor로 그린 svg나 이미지(흑백, 링크면 포인터를 올릴 때 색이 돌아옴)."
+          description="로고는 흑백으로 보이고, 링크면 hover에 색이 돌아옵니다."
           stage="fill"
           code={`<section className="hero hero-split container">
   <div className="hero-content">
@@ -318,7 +318,7 @@ export default function LandingPage() {
 
         <Example
           title="넓은 비교표"
-          description="좁은 화면에서 넘치는 표는 .table-wrap 안에 둡니다. 가로로 스크롤되는 틀이라 tabIndex={0}·role=&quot;region&quot;·이름을 주어 키보드로도 스크롤되게 합니다. 숫자 칸은 table-num."
+          description="넘치는 표는 .table-wrap에 넣고 tabIndex={0}과 이름을 줍니다."
           stage="fill"
           code={`<div className="table-wrap" tabIndex={0} role="region" aria-label="요금제 비교">
   <table className="table table-hover">
@@ -351,7 +351,7 @@ export default function LandingPage() {
 
         <Example
           title="제목 위 라벨"
-          description=".eyebrow는 강조색 작은 라벨(라틴 문자는 대문자). eyebrow-pill은 알약 모양이고, 링크로 써서 새 소식으로 보낼 수 있습니다. 안의 svg는 16px."
+          description="eyebrow-pill은 링크로 써서 새 소식으로 보낼 수 있습니다."
           code={`<p className="eyebrow">Features</p>
 <p className="eyebrow eyebrow-pill">새 기능 · 0.4</p>
 <a className="eyebrow eyebrow-pill" href="/changelog"><SparklesIcon />일정 자동 정리가 나왔습니다</a>`}
@@ -365,7 +365,7 @@ export default function LandingPage() {
 
         <Example
           title="장식 배경"
-          description="어느 블록에나 붙습니다. 위 가운데에서 흐려지는 격자·점과 강조색 빛. 테마와 강조색을 따르고 강제 색상에서는 사라집니다. 크기는 --bg-size, 흐려지는 모양은 --bg-mask."
+          description="어느 블록에나 붙습니다. 강제 색상 모드에서는 사라집니다."
           stage="fill"
           code={`<div className="bg-grid">…</div>
 <div className="bg-dots" style={{ "--bg-size": "16px" }}>…</div>
@@ -381,54 +381,54 @@ export default function LandingPage() {
         </Example>
       </Examples>
 
-      <Props description="모두 CSS 클래스입니다. 타입 칸에는 붙이는 요소(또는 수식어가 붙는 블록)를 적었습니다. 글자 크기는 유틸리티 text-hero·text-headline·text-lead(화면 너비에 따라 커짐)와 text-balance·text-pretty로 맞춥니다.">
+      <Props description="타입 칸은 클래스를 붙일 요소입니다. 글자 크기는 text-hero 같은 유틸리티로 맞춥니다.">
         <PropsTable
           title="레이아웃과 글자"
           rows={[
-            { name: ".container", type: "div · section", description: "가운데 정렬, 최대 폭 1200px과 좌우 여백 16px(640px부터 24px, 1024px부터 32px). Tailwind의 같은 이름과 겹칩니다." },
+            { name: ".container", type: "div · section", description: "최대 폭 1200px, 좌우 여백 16–32px. Tailwind의 같은 이름과 겹칩니다." },
             { name: ".container-sm | md | lg | full", type: ".container", description: "최대 폭 720·960·1440px 또는 100%. 직접 정하려면 --container-w." },
             { name: ".section", type: "section", description: "띠 위아래 간격(화면에 따라 56→96px)." },
             { name: ".section-sm | lg", type: ".section", description: "더 좁은(32→56px)·더 넓은(72→144px) 간격." },
             { name: ".section-header", type: "div", description: "가운데 정렬된 띠 머리(최대 720px): .eyebrow + .section-title + .section-description." },
             { name: ".section-header-start", type: ".section-header", description: "머리를 시작 쪽에 붙입니다." },
             { name: ".eyebrow", type: "p · a", description: "제목 위 작은 강조색 라벨. 라틴 문자는 대문자로." },
-            { name: ".eyebrow-pill", type: ".eyebrow", description: "부드러운 강조색 알약. a라면 hover에 진해집니다." },
+            { name: ".eyebrow-pill", type: ".eyebrow", description: "강조색 알약. a면 hover에 진해집니다." },
           ]}
         />
         <PropsTable
           title="블록"
           rows={[
-            { name: ".hero", type: "section", description: "가운데 정렬 히어로. 안에 .hero-content(.eyebrow + .hero-title + .hero-lead + .hero-actions)와 .hero-media. 폰에서는 버튼이 한 줄씩 꽉 찹니다." },
-            { name: ".hero-split", type: ".hero", description: "1024px부터 글(시작 쪽)과 미디어(끝 쪽)를 나란히, 그 아래는 글 먼저 쌓습니다." },
+            { name: ".hero", type: "section", description: "가운데 정렬 히어로. 안에 .hero-content(.eyebrow + .hero-title + .hero-lead + .hero-actions)와 .hero-media." },
+            { name: ".hero-split", type: ".hero", description: "1024px부터 글과 미디어를 나란히." },
             { name: ".feature-grid", type: "ul · div", description: "기능 격자. 수식어가 없으면 맞는 만큼의 열." },
             { name: ".feature-grid-2 | 3 | 4", type: ".feature-grid", description: "폰 1열, 640px부터 2열, 1024px부터 3·4열." },
             { name: ".feature", type: "li · div", description: "기능 하나: .icon-tile + .feature-title + .feature-description." },
             { name: ".feature-card", type: ".feature", description: "테두리 있는 면 위에 둡니다." },
             { name: ".icon-tile", type: "span", description: "안의 svg를 절반 크기로 맞추는 40px 강조색 타일." },
             { name: ".icon-tile-sm | lg | solid", type: ".icon-tile", description: "32px·48px, 또는 강조색으로 채움." },
-            { name: ".bento", type: "div", description: "크기가 다른 카드 격자: 폰 1열, 640px부터 2열, 1024px부터 4열. 행은 200px 이상, 빈칸은 채웁니다(dense)." },
+            { name: ".bento", type: "div", description: "크기가 다른 카드 격자. 1024px부터 4열, 빈칸은 채웁니다(dense)." },
             { name: ".bento-3", type: ".bento", description: "넓은 화면에서 3열." },
             { name: ".bento-cell", type: "article · div", description: "카드: .bento-cell-title, .bento-cell-description, 아래로 밀리는 .bento-cell-media." },
             { name: ".bento-wide | tall | lg", type: ".bento-cell", description: "두 칸 너비·두 줄 높이·둘 다. 자리가 있는 너비(640px부터)에서만." },
-            { name: ".bento-cell-accent", type: ".bento-cell", description: "부드러운 강조색 면." },
+            { name: ".bento-cell-accent", type: ".bento-cell", description: "강조색 면." },
             { name: ".cta-band", type: "div · section", description: "마무리 행동 유도 띠: .cta-band-content(.cta-band-title + .cta-band-description) + .cta-band-actions." },
             { name: ".cta-band-split", type: ".cta-band", description: "768px부터 버튼을 글 옆에." },
             { name: ".cta-band-accent", type: ".cta-band", description: "강조색으로 채우고 글자와 버튼을 반전(primary는 흰 알약)." },
-            { name: ".logo-cloud", type: "ul", description: "로고 줄: 28px 높이, 힌트 색, 이미지는 흑백. 링크면 hover에 색이 돌아옵니다." },
+            { name: ".logo-cloud", type: "ul", description: "28px 높이 로고 줄. 링크면 hover에 색이 돌아옵니다." },
             { name: ".logo-cloud-start", type: ".logo-cloud", description: "시작 쪽 정렬." },
-            { name: ".media", type: "figure · div", description: "둥근 틀에 꽉 차는 img·video·iframe과 가장자리 선. 비율은 aspect-video|square|4/3|3/2 유틸리티." },
+            { name: ".media", type: "figure · div", description: "둥근 틀에 꽉 차는 미디어. 비율은 aspect-video 같은 유틸리티로." },
             { name: ".media-contain | elevated", type: ".media", description: "잘라내지 않고 맞춤, 또는 떠 있는 그림자." },
           ]}
         />
         <PropsTable
           title="표와 배경"
           rows={[
-            { name: ".table", type: "table", description: "정적 표(비교표, props 표): 행 사이 선, 힌트 색 머리, 시작 쪽 정렬. 정렬·선택이 필요하면 DataTable." },
+            { name: ".table", type: "table", description: "정적 표. 정렬·선택이 필요하면 DataTable." },
             { name: ".table-zebra | hover | compact", type: ".table", description: "번갈아 칠한 행, 포인터 아래 행 강조, 촘촘한 칸." },
-            { name: ".table-num", type: "th · td", description: "숫자 칸: 끝 쪽 정렬, 고정폭 숫자, 줄바꿈 없음." },
+            { name: ".table-num", type: "th · td", description: "숫자 칸. 끝 쪽 정렬에 고정폭 숫자." },
             { name: ".table-wrap", type: "div", description: "넓은 표의 가로 스크롤 틀. tabIndex={0}, role=\"region\", 이름을 함께." },
             { name: ".bg-grid | bg-dots", type: "아무 블록", description: "위 가운데에서 흐려지는 격자·점 무늬(뒤에 깔린 가상 요소)." },
-            { name: ".bg-glow", type: "아무 블록", description: "위에서 번지는 강조색 빛. 격자·점과 함께 쓸 수 있습니다." },
+            { name: ".bg-glow", type: "아무 블록", description: "위에서 번지는 강조색 빛." },
           ]}
         />
         <PropsTable

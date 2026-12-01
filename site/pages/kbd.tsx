@@ -35,7 +35,7 @@ export default function KbdPage() {
       <Examples>
         <Example
           title="단축키 목록"
-          description="Mod는 Mac에서 ⌘, 그 밖에서 Ctrl로 그립니다. Mac에서는 Shift·Alt·Enter도 ⇧·⌥·↵ 기호가 됩니다."
+          description="Mod는 Mac에서 ⌘, 그 밖에서는 Ctrl입니다."
           code={`<dl className="grid w-full max-w-sm gap-2">
   {shortcuts.map((s) => (
     <div key={s.keys} className="flex items-center justify-between gap-4">
@@ -57,7 +57,7 @@ export default function KbdPage() {
 
         <Example
           title="빈 상태의 힌트"
-          description="키 하나는 children으로 씁니다. 조합 안의 키는 바깥 <kbd> 안에 키마다 <kbd>로 들어갑니다(HTML의 중첩 방식)."
+          description="키 하나는 children으로 씁니다."
           code={`<div className="flex flex-wrap items-center gap-2 text-sm text-text-hint">
   <span>파일을 끌어 놓거나</span>
   <Kbd keys="Mod+V" />
@@ -83,7 +83,7 @@ export default function KbdPage() {
           title="Kbd"
           note="네이티브 <kbd>의 속성을 받습니다."
           rows={[
-            { name: "keys", type: "string", description: "\"Mod+K\"처럼 +로 이은 조합. 키마다 캡 하나. Mod는 Mac에서 ⌘, 그 밖에서 Ctrl. 서버와 하이드레이션 렌더는 Ctrl로 그리고 브라우저에서 고칩니다." },
+            { name: "keys", type: "string", description: "\"Mod+K\"처럼 +로 이은 조합. Mod는 Mac에서 ⌘. SSR에서는 Ctrl로 그린 뒤 브라우저에서 고칩니다." },
             { name: "children", type: "ReactNode", description: "keys가 없을 때 캡 하나에 들어갈 내용." },
           ]}
         />

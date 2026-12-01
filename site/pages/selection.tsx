@@ -140,7 +140,7 @@ export default function SelectionPage() {
       <Examples>
         <Example
           title="알림 설정 행"
-          description="labelPosition=&quot;start&quot;는 레이블을 앞에, 스위치를 줄 끝에 둡니다. 설정 화면의 한 줄 모양입니다."
+          description="labelPosition=&quot;start&quot;면 스위치가 줄 끝으로 갑니다."
           code={`<div className="grid divide-y rounded-lg bg-surface ring">
   <Switch className="px-4 py-3" label="새 댓글" description="내가 참여한 작업에 댓글이 달리면" labelPosition="start" checked={on.comment} onCheckedChange={(c) => set("comment", c)} />
   <Switch className="px-4 py-3" label="일정 변경" description="회의나 마감이 옮겨지면" labelPosition="start" checked={on.schedule} onCheckedChange={(c) => set("schedule", c)} />
@@ -152,7 +152,7 @@ export default function SelectionPage() {
 
         <Example
           title="모두 선택과 개수"
-          description="selectAll은 위에 부모 체크박스를 둡니다. 일부만 고르면 3상태(mixed)가 되고, 누르면 사용할 수 있는 항목을 모두 켜거나 끕니다. after로 줄 끝에 배지를 둡니다."
+          description="일부만 고르면 모두 선택이 mixed가 됩니다. 비활성 항목은 건드리지 않습니다."
           code={`const [value, setValue] = useState(["read", "comment"]);
 
 <CheckboxGroup label="편집자 권한" selectAll="모든 권한" value={value} onValueChange={setValue}>
@@ -168,7 +168,7 @@ export default function SelectionPage() {
 
         <Example
           title="요금제 고르기: 필수 라디오와 약관 동의"
-          description="고르지 않고 제출하면 그룹이 흔들리고 브라우저 메시지가 뜹니다. 화살표 키로 선택을 옮깁니다."
+          description="고르지 않고 제출해 보세요. 선택은 화살표 키로 옮깁니다."
           code={`<form onSubmit={changePlan}>
   <RadioGroup name="plan" label="요금제" description="언제든 바꿀 수 있습니다." required>
     <Radio value="Free" label="Free" description="팀원 3명, 프로젝트 2개" />
@@ -184,14 +184,14 @@ export default function SelectionPage() {
       </Examples>
 
       <Props
-        description="Checkbox·Radio·Switch는 같은 ChoiceProps를 받습니다: 네이티브 <input>의 속성(type·size·children 제외)에 아래 공통 props. className과 style은 줄(<label>)에, 나머지는 <input>에 붙습니다."
+        description="Checkbox·Radio·Switch는 같은 ChoiceProps를 받습니다. className과 style은 <label>에, 나머지는 <input>에 붙습니다."
       >
         <PropsTable
           title="공통 (ChoiceProps)"
           rows={[
             { name: "label", type: "ReactNode", description: "레이블." },
             { name: "description", type: "ReactNode", description: "레이블 아래 보조 줄(aria-describedby)." },
-            { name: "error", type: "ReactNode", description: "오류 문구. invalid를 뜻하고, 나타날 때 줄이 한 번 흔들립니다." },
+            { name: "error", type: "ReactNode", description: "오류 문구. 있으면 invalid입니다." },
             { name: "invalid", type: "boolean", description: "문구 없이 invalid로 표시." },
             { name: "checked / defaultChecked / disabled / name / value / required", type: "네이티브", description: "<input>에 그대로." },
           ]}
@@ -199,7 +199,7 @@ export default function SelectionPage() {
         <PropsTable
           title="Checkbox"
           rows={[
-            { name: "indeterminate", type: "boolean", default: "false", description: "체크 대신 막대(일부 선택). 입력은 mixed로 읽힙니다." },
+            { name: "indeterminate", type: "boolean", default: "false", description: "일부 선택 막대. mixed로 읽힙니다." },
             { name: "onCheckedChange", type: "(checked: boolean) => void", description: "바뀔 때마다." },
             { name: "after", type: "ReactNode", description: "줄 끝의 내용(개수, 배지)." },
           ]}
@@ -222,15 +222,15 @@ export default function SelectionPage() {
         />
         <PropsTable
           title="RadioGroup"
-          note="<fieldset role=&quot;radiogroup&quot;>. Tab은 고른 항목으로 들어오고 화살표가 선택을 옮깁니다(비활성은 건너뜀)."
+          note="<fieldset role=&quot;radiogroup&quot;>. Tab은 고른 항목으로 들어오고 화살표가 선택을 옮깁니다."
           rows={[
             { name: "label / description / error", type: "ReactNode", description: "CheckboxGroup과 같습니다." },
             { name: "name", type: "string", default: "자동 생성", description: "라디오들이 나눠 쓰는 이름." },
             { name: "value", type: "string", description: "고른 값(제어)." },
             { name: "defaultValue", type: "string", description: "비제어 첫 값." },
             { name: "onValueChange", type: "(value: string) => void", description: "고를 때마다." },
-            { name: "required", type: "boolean", description: "고르지 않으면 제약 오류(그룹이 흔들림)." },
-            { name: "orientation", type: '"vertical" | "horizontal"', default: '"vertical"', description: "배치만 바꿉니다(화살표는 두 방향 모두 동작)." },
+            { name: "required", type: "boolean", description: "고르지 않으면 제약 오류." },
+            { name: "orientation", type: '"vertical" | "horizontal"', default: '"vertical"', description: "배치만 바꿉니다. 화살표는 두 방향 모두 동작." },
           ]}
         />
         <PropsTable

@@ -5,9 +5,9 @@ import { ctl, Example, Examples, Playground, Props, PropsTable } from "../lib/do
 import { Mark } from "../lib/mock";
 
 const controls = {
-  sticky: ctl.bool("sticky", true, { description: "스크롤해도 위에 붙어 있습니다. 미리보기 틀을 스크롤해 보세요." }),
+  sticky: ctl.bool("sticky", true, { description: "미리보기 틀을 스크롤해 보세요." }),
   blur: ctl.bool("blur", true, { description: "페이지가 밑으로 지나가면 반투명·흐림(창 스크롤 기준)." }),
-  collapse: ctl.radio("collapse", ["sm", "md", "lg"], "md", { description: "이 너비(640·768·1024px) 아래에서 링크가 메뉴 버튼으로 접힙니다. 창 너비 기준입니다." }),
+  collapse: ctl.radio("collapse", ["sm", "md", "lg"], "md", { description: "이 너비 아래에서 링크가 메뉴로 접힙니다(창 너비 기준)." }),
   size: ctl.select("size", ["sm", "md", "default", "lg", "full"], "default"),
   mark: ctl.bool("Brand mark", true),
   group: ctl.bool("TopNav.Group", true, { description: "묶은 링크를 Menu로." }),
@@ -27,7 +27,7 @@ export default function TopNavPage() {
       <Playground
         controls={controls}
         stage="fill"
-        description="미리보기는 높이가 정해진 틀이라 그 안에서 스크롤됩니다. 서랍은 창을 collapse 너비보다 좁히면(또는 폰에서) 보입니다."
+        description="서랍은 창을 collapse 너비보다 좁혀야 보입니다."
         render={(v) => (
           <div className="overflow-y-auto rounded-lg border bg-bg" style={{ height: 340 }} tabIndex={0} role="region" aria-label="TopNav 미리보기">
             <TopNav
@@ -95,7 +95,7 @@ export default function TopNavPage() {
       <Examples>
         <Example
           title="라우터 링크"
-          description="renderLink를 주면 막대·서랍·브랜드의 모든 링크를 앱 라우터의 링크 컴포넌트로 그립니다. 묶음(Group) 항목은 메뉴 항목(버튼)이라 onNavigate로 이동합니다."
+          description="Group 항목은 버튼이라 renderLink 대신 onNavigate로 이동합니다."
           stage="fill"
           code={`import { Link, useNavigate } from "react-router";
 
@@ -136,8 +136,8 @@ const navigate = useNavigate();
         </Example>
 
         <Example
-          title="문서 사이트의 붙지 않는 막대"
-          description="sticky={false}·blur={false}면 페이지와 함께 스크롤되는 불투명 막대입니다. 링크가 많으면 collapse=&quot;lg&quot;로 더 일찍 접습니다."
+          title="붙지 않는 막대"
+          description="링크가 많으면 collapse=&quot;lg&quot;로 더 일찍 접습니다."
           stage="fill"
           code={`<TopNav label="문서 메뉴" sticky={false} blur={false} collapse="lg" size="full" menuTitle="문서" menuLabel="문서 메뉴 열기">
   <TopNav.Brand>문서</TopNav.Brand>
@@ -162,12 +162,12 @@ const navigate = useNavigate();
       <Props>
         <PropsTable
           title="TopNav"
-          note="<header>의 속성도 받습니다. 자식은 TopNav.Brand, TopNav.Links, TopNav.Actions 순서. TopNav.Links는 직접 자식이어야 좁은 화면의 서랍에 같은 링크가 다시 그려집니다."
+          note="<header>의 속성도 받습니다. TopNav.Links는 직접 자식이어야 서랍에도 그려집니다."
           rows={[
             { name: "label", type: "string", default: '"주 메뉴"', description: "링크 nav 랜드마크의 이름(막대와 서랍)." },
             { name: "sticky", type: "boolean", default: "true", description: "페이지 위에 붙습니다(z-index --z-sticky). false면 함께 스크롤됩니다." },
-            { name: "blur", type: "boolean", default: "true", description: "페이지가 밑으로 지나가면(data-scrolled) 반투명·흐림. false면 불투명. 어느 쪽이든 그때 아래 선이 생깁니다." },
-            { name: "collapse", type: '"sm" | "md" | "lg"', default: '"md"', description: "이 너비(640·768·1024px) 아래에서 링크가 메뉴 버튼 + Drawer로 접힙니다. CSS 미디어 쿼리라 서버 렌더와 일치합니다." },
+            { name: "blur", type: "boolean", default: "true", description: "스크롤되면(data-scrolled) 반투명·흐림. false면 불투명." },
+            { name: "collapse", type: '"sm" | "md" | "lg"', default: '"md"', description: "이 너비(640·768·1024px) 아래에서 메뉴 버튼 + Drawer로 접힙니다." },
             { name: "size", type: '"sm" | "md" | "default" | "lg" | "full"', default: '"default"', description: "내용 폭(.container 크기: 720·960·1200·1440px·100%)." },
             { name: "menuLabel", type: "string", default: '"메뉴 열기"', description: "메뉴 버튼의 이름." },
             { name: "menuTitle", type: "ReactNode", default: '"메뉴"', description: "서랍 제목." },
@@ -183,15 +183,15 @@ const navigate = useNavigate();
           note="<a>의 속성도 받습니다."
           rows={[
             { name: "href", type: "string", description: "보통 홈. 없으면 링크가 아닌 글자입니다." },
-            { name: "mark", type: "ReactNode", description: "이름 앞 작은 표시(svg, img, 글자 하나). 28px 강조색 타일에 들어갑니다." },
+            { name: "mark", type: "ReactNode", description: "이름 앞 표시. 28px 강조색 타일에 들어갑니다." },
           ]}
         />
         <PropsTable
           title="TopNav.Link"
-          note="<a>의 속성도 받습니다. TopNav.Links는 <ul>의 속성을 받는 링크 목록(nav 안)입니다. 서랍 안의 링크를 누르면 서랍이 닫힙니다."
+          note="<a>의 속성도 받습니다. TopNav.Links는 <ul>의 속성을 받습니다."
           rows={[
             { name: "href", type: "string", required: true, description: "이동할 곳." },
-            { name: "current", type: "boolean", description: "지금 페이지: aria-current=\"page\", 글자색과 막대 아래 강조선." },
+            { name: "current", type: "boolean", description: "지금 페이지(aria-current=\"page\")." },
           ]}
         />
         <PropsTable
@@ -204,7 +204,7 @@ const navigate = useNavigate();
         />
         <PropsTable
           title="TopNav.Actions"
-          note="<div>의 속성을 받습니다. 좁은 화면에서도 막대에 남아 메뉴 버튼 앞에 놓입니다(폰에서 숨길 것은 max-sm:hidden)."
+          note="<div>의 속성을 받습니다. 좁은 화면에서도 막대에 남습니다."
           rows={[{ name: "children", type: "ReactNode", description: "로그인·시작하기 같은 버튼." }]}
         />
       </Props>

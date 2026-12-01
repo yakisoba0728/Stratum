@@ -161,7 +161,7 @@ export default function ContextMenuPage() {
     <>
       <Playground
         controls={controls}
-        description="Menu와 같은 메뉴(행, 키보드, 초성 찾기)를 포인터 위치에 엽니다. 화면 가장자리에서는 위·왼쪽으로 뒤집히고(RTL에서는 왼쪽으로 열고 오른쪽으로 뒤집힘), 폰에서는 아래 시트입니다. 체크박스 항목과 하위 메뉴도 Menu의 것을 그대로 씁니다."
+        description="오른쪽 클릭하거나 길게 눌러 보세요. 폰에서는 아래 시트로."
         render={(v) => <Dir rtl={v.rtl}><Demo v={v} /></Dir>}
         code={code}
       />
@@ -169,7 +169,7 @@ export default function ContextMenuPage() {
       <Examples>
         <Example
           title="파일 목록의 행마다 메뉴"
-          description="행마다 ContextMenu를 두고 label로 어떤 파일의 메뉴인지 알려 줍니다. 행에 tabIndex={0}을 주면 Shift+F10·메뉴 키로도 열립니다."
+          description="행에 tabIndex={0}을 주면 Shift+F10으로도 열립니다."
           code={`<ul className="grid divide-y rounded-lg bg-surface ring">
   {files.map((f) => (
     <li key={f.id}>
@@ -193,7 +193,7 @@ export default function ContextMenuPage() {
 
         <Example
           title="캔버스 메뉴와 라디오 항목"
-          description="Menu와 부품이 같아 RadioGroup·Label도 그대로 씁니다."
+          description="부품은 Menu와 같습니다."
           code={`const [zoom, setZoom] = useState("fit");
 
 <ContextMenu label="보드 메뉴" trigger={<div tabIndex={0} className="board">…</div>}>
@@ -215,12 +215,12 @@ export default function ContextMenuPage() {
       <Props>
         <PropsTable
           title="ContextMenu"
-          note="Menu의 props(open·defaultOpen·onOpenChange, div 속성)를 받고 trigger의 뜻만 다르며 align은 없습니다(늘 누른 곳에서 엽니다). 부품은 Menu와 같습니다: ContextMenu.Item·Label·Separator·RadioGroup·RadioItem·CheckboxItem·Sub·SubTrigger·SubContent(이름 있는 export ContextMenuItem, ContextMenuCheckboxItem, ContextMenuSub 등). 각 부품의 props는 Menu 페이지에 있습니다."
+          note="Menu의 props를 받되 align은 없습니다(늘 누른 곳에서 엽니다). ContextMenu.Item 같은 부품의 props는 Menu 페이지에 있습니다."
           rows={[
-            { name: "trigger", type: "ReactElement", required: true, description: "오른쪽 클릭·길게 누르기·Shift+F10·메뉴 키에 답하는 영역. ref를 받는 요소 하나이고 자기 핸들러도 실행됩니다. contextmenu에서 preventDefault하면 브라우저 메뉴가 뜹니다." },
+            { name: "trigger", type: "ReactElement", required: true, description: "메뉴를 여는 영역. ref를 받는 요소 하나. 직접 contextmenu를 preventDefault하면 브라우저 메뉴가 뜹니다." },
             { name: "label", type: "string", default: '"바로 가기 메뉴"', description: "메뉴의 접근 가능한 이름." },
             { name: "children", type: "ReactNode", required: true, description: "ContextMenu.Item 등 메뉴 행." },
-            { name: "open / defaultOpen / onOpenChange", type: "boolean / boolean / (open: boolean) => void", description: "열림 상태 알림·제어." },
+            { name: "open / defaultOpen / onOpenChange", type: "boolean / boolean / (open: boolean) => void", description: "열림 상태 제어." },
           ]}
         />
       </Props>

@@ -42,7 +42,7 @@ export default function AccordionPage() {
   return (
     <>
       <Playground
-        description="↑/↓·Home/End로 머리 사이를 옮기고, 열고 닫는 높이는 지금 위치에서 이어집니다."
+        description="머리에 포커스하고 ↑/↓로 옮겨 보세요."
         stage="start"
         controls={controls}
         render={(v) => (
@@ -69,7 +69,7 @@ export default function AccordionPage() {
       <Examples>
         <Example
           title="혼자 쓰는 Disclosure"
-          description="같은 부품을 Accordion 없이 쓰면 스스로 열림 상태를 가집니다(open·defaultOpen·onOpenChange)."
+          description="Accordion 없이 쓰면 열림 상태를 스스로 가집니다."
           stage="start"
           code={`<Disclosure defaultOpen={false}>
   <Disclosure.Trigger level={4}>고급 설정</Disclosure.Trigger>
@@ -86,7 +86,7 @@ export default function AccordionPage() {
 
         <Example
           title="제어: 모두 펼치기·접기"
-          description="value·onValueChange로 열린 항목을 직접 쥡니다. multiple이 아니면 배열에는 많아야 하나가 들어갑니다."
+          description="multiple이 아니면 value 배열에는 많아야 하나."
           stage="start"
           code={`const [open, setOpen] = useState<string[]>(["profile"]);
 
@@ -105,7 +105,7 @@ export default function AccordionPage() {
 
         <Example
           title="CSS만: <details name>"
-          description="JS 없이 같은 모양. 같은 name을 가진 <details>는 하나만 열립니다. 높이 전환은 interpolate-size를 지원하는 브라우저(Chromium)에서만 움직입니다."
+          description="같은 name끼리는 하나만 열립니다. 높이 전환은 Chromium에서만."
           stage="start"
           code={`<div className="accordion">
   <details className="accordion-item" name="faq" open>
@@ -137,7 +137,7 @@ export default function AccordionPage() {
           title="Accordion"
           note="<div>의 속성도 받습니다."
           rows={[
-            { name: "multiple", type: "boolean", description: "여러 항목을 함께 열어 둡니다. 아니면 하나를 열면 나머지가 닫힙니다." },
+            { name: "multiple", type: "boolean", description: "여러 항목을 함께 열어 둡니다." },
             { name: "value", type: "string[]", description: "열린 항목의 value(제어)." },
             { name: "defaultValue", type: "string[]", default: "[]", description: "비제어일 때 처음 열린 항목." },
             { name: "onValueChange", type: "(value: string[]) => void", description: "열린 항목이 바뀔 때." },
@@ -145,23 +145,23 @@ export default function AccordionPage() {
         />
         <PropsTable
           title="Accordion.Item · Disclosure"
-          note="Disclosure는 Accordion.Item과 같은 부품입니다(Disclosure.Trigger·Disclosure.Content). data-state=&quot;open|closed&quot;를 답니다."
+          note="Disclosure는 Accordion.Item과 같은 부품입니다. data-state=&quot;open|closed&quot;를 답니다."
           rows={[
-            { name: "value", type: "string", description: "Accordion 안에서 항목을 가리킵니다. 혼자 쓸 때는 필요 없습니다." },
+            { name: "value", type: "string", description: "Accordion 안에서만 필요합니다." },
             { name: "disabled", type: "boolean", description: "머리 버튼을 끕니다." },
-            { name: "open", type: "boolean", description: "혼자 쓸 때만: 열림(제어). Accordion 안에서는 뿌리가 정합니다." },
+            { name: "open", type: "boolean", description: "혼자 쓸 때만: 열림(제어)." },
             { name: "defaultOpen", type: "boolean", default: "false", description: "혼자 쓸 때만: 처음 열림." },
             { name: "onOpenChange", type: "(open: boolean) => void", description: "혼자 쓸 때만: 열고 닫을 때." },
           ]}
         />
         <PropsTable
           title="Accordion.Trigger"
-          note="<button>의 속성도 받습니다. 제목 요소(h1–h6) 안의 버튼으로 그려집니다(APG)."
-          rows={[{ name: "level", type: "1 | 2 | 3 | 4 | 5 | 6", default: "3", description: "버튼을 감싸는 제목 수준. 문서 개요에 맞춥니다." }]}
+          note="<button>의 속성도 받습니다. 제목 요소 안에 그려집니다."
+          rows={[{ name: "level", type: "1 | 2 | 3 | 4 | 5 | 6", default: "3", description: "버튼을 감싸는 제목 수준." }]}
         />
         <PropsTable
           title="Accordion.Content"
-          note="<div>의 속성(.accordion-body에 붙음)을 받습니다. 닫혀도 마운트된 채이고 visibility:hidden이라 탭 순서에서 빠집니다."
+          note="<div>의 속성은 .accordion-body로 갑니다. 닫혀도 마운트된 채입니다."
           rows={[{ name: "children", type: "ReactNode", description: "패널 내용." }]}
         />
       </Props>

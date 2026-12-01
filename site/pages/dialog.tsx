@@ -16,7 +16,7 @@ const controls = {
   async: ctl.bool("비동기 onConfirm", true, { when: (v) => v.kind === "confirm" }),
   fail: ctl.bool("작업 실패", false, { when: (v) => v.kind === "confirm" && !!v.async }),
   success: ctl.bool("success(완료 화면)", false, { when: (v) => v.kind === "confirm" }),
-  dismissible: ctl.bool("dismissible", true, { description: "끄면 Esc·바깥 클릭·닫기 요청을 살짝 튕기며 거절합니다." }),
+  dismissible: ctl.bool("dismissible", true, { description: "끄면 Esc나 바깥 클릭을 튕기며 거절합니다." }),
 };
 type V = Values<typeof controls>;
 
@@ -167,7 +167,7 @@ export default function DialogPage() {
     <>
       <Playground
         controls={controls}
-        description="열고 Esc·바깥 클릭·Tab으로 동작을 확인해 보세요. 폰 너비에서는 아래에서 올라오는 시트가 됩니다."
+        description="열고 Esc나 바깥 클릭을 해 보세요. 폰에서는 아래 시트로."
         render={(v) => (v.kind === "dialog" ? <DialogDemo v={v} /> : <ConfirmDemo v={v} />)}
         code={(v) => (v.kind === "dialog" ? dialogCode(v) : confirmCode(v))}
       />
@@ -175,7 +175,7 @@ export default function DialogPage() {
       <Examples>
         <Example
           title="폼이 든 대화상자"
-          description="<form>이 Body와 Actions를 함께 감쌀 수 있습니다. 보내는 동안 dismissible={!busy}로 닫기를 막고, data-autofocus로 첫 포커스를 정합니다."
+          description="보내는 동안 dismissible={!busy}로 닫기를 막습니다. 첫 포커스는 data-autofocus로."
           code={`function InviteDialog() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -217,7 +217,7 @@ export default function DialogPage() {
 
         <Example
           title="이름을 입력해야 지울 수 있는 확인"
-          description="requireText가 정확히 입력될 때까지 확인 버튼이 꺼져 있습니다. onConfirm이 Promise를 돌려주면 끝날 때까지 바쁜 상태로 열려 있습니다."
+          description="onConfirm이 Promise면 끝날 때까지 열려 있습니다."
           code={`<ConfirmDialog
   trigger={<Button variant="danger">작업 공간 삭제</Button>}
   tone="danger"
@@ -249,7 +249,7 @@ export default function DialogPage() {
 
         <Example
           title="세 갈래 선택"
-          description="Dialog.Close로 감싼 버튼은 Esc와 같은 닫기 요청을 보내므로 상태 없이도 닫힙니다. 자기 onClick이 먼저 실행됩니다."
+          description="Dialog.Close로 감싸면 상태 없이도 닫힙니다."
           code={`<Dialog trigger={<Button variant="secondary">편집기 닫기</Button>}>
   <Dialog.Body>
     <Dialog.Icon tone="warning" />
@@ -270,45 +270,45 @@ export default function DialogPage() {
       <Props>
         <PropsTable
           title="Dialog"
-          note="네이티브 <dialog>의 속성을 받습니다(open 제외). 열면 첫 [data-autofocus] 요소에, 없으면 브라우저가 고른 첫 요소에 포커스하고 닫으면 트리거(없으면 연 요소)로 돌려줍니다."
+          note="네이티브 <dialog> 속성을 받습니다(open 제외). 열면 [data-autofocus]에 포커스하고, 닫으면 트리거로 돌려줍니다."
           rows={[
-            { name: "trigger", type: "ReactElement | ((props: TriggerProps) => ReactNode)", description: "여는 버튼. aria-haspopup·aria-expanded·aria-controls가 붙습니다. 자기 onClick이 먼저 실행되고 preventDefault하면 열지 않습니다." },
+            { name: "trigger", type: "ReactElement | ((props: TriggerProps) => ReactNode)", description: "여는 버튼. onClick에서 preventDefault하면 열지 않습니다." },
             { name: "open", type: "boolean", description: "제어 모드. onOpenChange로 바꿉니다." },
             { name: "defaultOpen", type: "boolean", default: "false", description: "비제어 모드에서 처음부터 열기." },
-            { name: "onOpenChange", type: "(open: boolean) => void", description: "Esc·바깥 클릭·Dialog.Close·<form method=\"dialog\">이면 false, trigger를 누르면 true." },
+            { name: "onOpenChange", type: "(open: boolean) => void", description: "닫기 요청이면 false, trigger를 누르면 true." },
             { name: "size", type: '"md" | "lg"', default: '"md"', description: "너비 480px 또는 560px." },
-            { name: "dismissible", type: "boolean", default: "true", description: "false면 Esc·바깥 클릭·닫기 요청을 살짝 튕기며 거절합니다(작업 중 등)." },
+            { name: "dismissible", type: "boolean", default: "true", description: "false면 닫기 요청을 튕기며 거절합니다(작업 중 등)." },
           ]}
         />
         <PropsTable
           title="Dialog의 부품"
           note="점 접근(Dialog.Title)과 이름 있는 export(DialogTitle) 둘 다 됩니다."
           rows={[
-            { name: "Dialog.Body", type: "ComponentProps<\"div\">", description: "아이콘·제목·설명·내용. 넘치면 스크롤되고 위아래 가장자리가 흐려집니다." },
+            { name: "Dialog.Body", type: "ComponentProps<\"div\">", description: "본문. 넘치면 스크롤되고 가장자리가 흐려집니다." },
             { name: "Dialog.Title", type: "ComponentProps<\"h2\">", description: "대화상자의 이름(aria-labelledby)." },
             { name: "Dialog.Description", type: "ComponentProps<\"p\">", description: "설명(aria-describedby)." },
             { name: "Dialog.Actions", type: "ComponentProps<\"div\">", description: "아래쪽 버튼 줄. 폰에서는 세로로 쌓입니다." },
-            { name: "Dialog.Icon", type: '{ tone?: "default" | "danger" | "warning" | "success"; children?: ReactNode }', default: 'tone="default"', description: "제목 위의 둥근 아이콘. children이 없으면 톤에 맞는 기본 아이콘." },
-            { name: "Dialog.Close", type: "{ children: ReactElement }", description: "감싼 버튼이 Esc와 같은 닫기 요청을 보냅니다(dismissible을 따름). 자식 onClick에서 preventDefault하면 건너뜁니다." },
+            { name: "Dialog.Icon", type: '{ tone?: "default" | "danger" | "warning" | "success"; children?: ReactNode }', default: 'tone="default"', description: "제목 위 둥근 아이콘. children이 없으면 톤의 기본 아이콘." },
+            { name: "Dialog.Close", type: "{ children: ReactElement }", description: "감싼 버튼이 Esc와 같은 닫기 요청을 보냅니다(dismissible을 따름)." },
           ]}
         />
         <PropsTable
           title="ConfirmDialog"
-          note="Dialog의 props(open·defaultOpen·onOpenChange·trigger·size·dismissible)를 모두 받습니다. role은 alertdialog입니다."
+          note="Dialog의 props를 모두 받습니다. role은 alertdialog입니다."
           rows={[
             { name: "title", type: "ReactNode", required: true, description: "묻는 문장." },
             { name: "description", type: "ReactNode", description: "결과 설명." },
-            { name: "children", type: "ReactNode", description: "설명과 버튼 사이의 추가 내용(바뀌는 것 목록 등)." },
-            { name: "tone", type: '"default" | "danger" | "warning"', default: '"default"', description: "danger·warning은 제목 위에 톤 아이콘을 둡니다. 확인 버튼은 danger면 danger, warning(되돌릴 수 있지만 주의할 동작)이면 primary." },
+            { name: "children", type: "ReactNode", description: "설명과 버튼 사이의 추가 내용." },
+            { name: "tone", type: '"default" | "danger" | "warning"', default: '"default"', description: "danger·warning은 톤 아이콘을 둡니다. 확인 버튼은 danger면 danger, warning이면 primary." },
             { name: "confirmLabel", type: "ReactNode", default: '"확인"', description: "확인 버튼 문구." },
             { name: "cancelLabel", type: "ReactNode", default: '"취소"', description: "취소 버튼 문구." },
-            { name: "busyLabel", type: "ReactNode", description: "onConfirm의 Promise가 도는 동안의 확인 버튼 문구(기본은 confirmLabel)." },
-            { name: "onConfirm", type: "() => unknown", description: "Promise를 돌려주면 끝날 때까지 바쁜 상태로 열려 있고, 거부되면 그 오류 메시지를 보이고 다시 누를 수 있습니다." },
-            { name: "requireText", type: "string", description: "이 문구를 정확히 입력할 때까지 확인 버튼이 꺼집니다(앞뒤 공백 무시)." },
+            { name: "busyLabel", type: "ReactNode", description: "onConfirm이 도는 동안의 확인 버튼 문구(기본 confirmLabel)." },
+            { name: "onConfirm", type: "() => unknown", description: "Promise면 끝날 때까지 열려 있고, 거부되면 오류를 보입니다." },
+            { name: "requireText", type: "string", description: "이 문구를 입력해야 확인 버튼이 켜집니다(앞뒤 공백 무시)." },
             { name: "requireTextLabel", type: "ReactNode", default: "확인하려면 … 문구를 입력하세요", description: "문구 입력란의 레이블." },
             { name: "mismatchMessage", type: "ReactNode", default: '"입력한 문구가 일치하지 않습니다."', description: "틀린 문구로 Enter를 눌렀을 때의 오류." },
             { name: "errorMessage", type: "ReactNode", default: '"작업을 마치지 못했습니다. 다시 시도해 주세요."', description: "거부가 자기 Error 메시지를 갖지 않을 때." },
-            { name: "success", type: "{ title; description?; children?; closeLabel? }", description: "주면 성공 뒤 닫는 대신 완료 화면으로 바뀝니다(닫기 버튼 기본 \"완료\")." },
+            { name: "success", type: "{ title; description?; children?; closeLabel? }", description: "주면 성공 뒤 닫지 않고 완료 화면으로 바뀝니다." },
           ]}
         />
       </Props>

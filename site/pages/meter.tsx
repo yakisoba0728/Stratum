@@ -44,7 +44,7 @@ export default function MeterPage() {
     <>
       <Playground
         controls={controls}
-        description="진행 중인 작업이 아니라 정해진 범위 안의 양이라 role=&quot;meter&quot;입니다. 톤은 HTML <meter>의 규칙대로: optimum이 있는 구역이면 success, 한 구역 떨어지면 warning, 두 구역이면 danger."
+        description="진행률이 아닌 범위 안의 양에 씁니다. 톤은 HTML <meter> 규칙을 따릅니다."
         render={(v) => {
           const p = PRESETS[v.thresholds as Preset];
           return (
@@ -79,7 +79,7 @@ export default function MeterPage() {
       <Examples>
         <Example
           title="저장 공간"
-          description="valueText는 보이는 값이자 aria-valuetext입니다. 색만으로 상태를 말하지 않도록 글자가 함께 바뀝니다."
+          description="valueText는 보이는 값이자 aria-valuetext입니다."
           code={`<Meter
   label="저장 공간"
   value={used}
@@ -95,7 +95,7 @@ export default function MeterPage() {
 
         <Example
           title="비밀번호 강도"
-          description="높을수록 좋은 값: optimum을 최댓값에 둡니다. 낮은 구역은 danger, 가운데는 warning, 높은 구역은 success."
+          description="높을수록 좋은 값이면 optimum을 최댓값에 둡니다."
           code={`<Meter
   label="비밀번호 강도"
   value={2}
@@ -115,7 +115,7 @@ export default function MeterPage() {
 
         <Example
           title="원형"
-          description="variant=&quot;circle&quot;은 Progress 원형과 같은 고리에 값을 가운데 둡니다. 크기는 --meter-size(기본 56px)."
+          description="크기는 --meter-size로 바꿉니다(기본 56px)."
           code={`<Meter variant="circle" label="배터리" value={64} low={20} high={50} optimum={100} />
 <Meter variant="circle" label="알림 발송" value={8200} max={10000} low={7000} high={9500} optimum={0} />
 <Meter variant="circle" aria-label="CPU" value={23} showValue={false} style={{ "--meter-size": "40px" }} />`}
@@ -129,7 +129,7 @@ export default function MeterPage() {
 
         <Example
           title="meterTone: 같은 규칙을 다른 곳에"
-          description="React가 없는 곳(서버 컴포넌트, 표의 배지 색)에서도 같은 톤을 고릅니다."
+          description="React 밖에서도 같은 톤을 고릅니다. 표의 배지 색 등에."
           code={`import { meterTone } from "@yakihyuk0728/stratum-ui";
 
 meterTone(92, { low: 60, high: 85, optimum: 0 }); // "danger"
@@ -146,16 +146,16 @@ meterTone(30);                                     // "neutral" (low·high 없�
       <Props>
         <PropsTable
           title="Meter"
-          note="네이티브 속성은 바깥 <div>로 가고, aria-label·aria-labelledby·aria-describedby는 role=&quot;meter&quot; 요소로 갑니다. label이 없으면 aria-label이나 aria-labelledby로 이름을 주세요."
+          note="네이티브 속성은 바깥 <div>로, aria-label 계열은 role=&quot;meter&quot; 요소로 갑니다. label이 없으면 aria-label을 주세요."
           rows={[
             { name: "value", type: "number", required: true, description: "값. min–max로 잘립니다." },
             { name: "min", type: "number", default: "0", description: "최솟값." },
             { name: "max", type: "number", default: "100", description: "최댓값(min보다 커야 합니다)." },
             { name: "low", type: "number", description: "낮은 구역의 위쪽 끝(<meter low>)." },
             { name: "high", type: "number", description: "높은 구역의 아래쪽 끝(<meter high>)." },
-            { name: "optimum", type: "number", default: "(min + max) / 2", description: "가장 좋은 값. 그 구역이면 success, 한 구역 떨어지면 warning, 두 구역이면 danger. low·high가 없으면 강조색." },
+            { name: "optimum", type: "number", default: "(min + max) / 2", description: "가장 좋은 값. 그 구역에서 멀어질수록 warning, danger. low·high가 없으면 강조색." },
             { name: "label", type: "ReactNode", description: "보이는 이름(막대 위, 원형은 아래)." },
-            { name: "valueText", type: "string | ((value, ratio) => string)", default: "퍼센트(\"37%\")", description: "값을 글로: 보이는 값이자 aria-valuetext." },
+            { name: "valueText", type: "string | ((value, ratio) => string)", default: "퍼센트(\"37%\")", description: "보이는 값이자 aria-valuetext." },
             { name: "showValue", type: "boolean", default: "label이 있거나 원형이면 true", description: "값 글자를 보입니다." },
             { name: "variant", type: '"linear" | "circle"', default: '"linear"', description: "막대 또는 가운데 값이 있는 고리." },
             { name: "locale", type: "string", default: '"ko-KR"', description: "기본 퍼센트의 로캘." },
@@ -163,7 +163,7 @@ meterTone(30);                                     // "neutral" (low·high 없�
         />
         <PropsTable
           title="meterTone(value, range?)"
-          note="React 없는 순수 함수라 서버에서도 부릅니다."
+          note="순수 함수라 서버에서도 부를 수 있습니다."
           rows={[
             { name: "value", type: "number", required: true, description: "판정할 값." },
             { name: "range", type: "{ min?, max?, low?, high?, optimum? }", description: "Meter와 같은 기준(MeterRange)." },

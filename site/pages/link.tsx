@@ -55,7 +55,7 @@ export default function LinkPage() {
       <Examples>
         <Example
           title="동작을 하는 링크 모양 버튼"
-          description="페이지를 옮기지 않고 무언가를 하는 글자는 <button className=&quot;link&quot;>로 씁니다. 키보드와 스크린리더에 버튼으로 전해집니다."
+          description="이동하지 않는 동작에는 <button className=&quot;link&quot;>를 씁니다."
           code={`<p className="text-sm text-text-hint">
   메일을 받지 못했나요?{" "}
   <button type="button" className="link" onClick={resend}>
@@ -68,7 +68,7 @@ export default function LinkPage() {
 
         <Example
           title="카드 속 안내 문단"
-          description="밑줄이 글자 아래에 조금 떨어져 있어 색만으로 구분하지 않습니다. 방문한 링크도 같은 색입니다."
+          description="밑줄이 있어 색만으로 구분하지 않습니다."
           code={`<Card>
   <p className="text-sm">
     팀원 초대 링크는 7일 동안 유효합니다. 만료되면{" "}
@@ -87,13 +87,13 @@ export default function LinkPage() {
         </Example>
       </Examples>
 
-      <Props description="링크는 React 컴포넌트가 아니라 CSS 클래스입니다. 라우터의 링크 컴포넌트에도 className으로 붙입니다.">
+      <Props description="CSS 클래스입니다. 라우터 링크에도 className으로 붙입니다.">
         <PropsTable
           title=".link"
           rows={[
-            { name: "<a className=\"link\">", type: "HTML", description: "강조색 글자, 1px 밑줄(3px 아래). 포인터를 올리면 밑줄이 진해지고 키보드 포커스에 2px 고리." },
-            { name: "<button className=\"link\">", type: "HTML", description: "버튼의 테두리·배경·글꼴을 지워 링크처럼 보입니다. 페이지를 옮기지 않는 동작에." },
-            { name: ":visited", type: "CSS", description: "방문한 링크도 같은 강조색(앱의 링크는 대부분 탐색이라)." },
+            { name: "<a className=\"link\">", type: "HTML", description: "강조색 글자와 1px 밑줄(3px 아래). 포커스에는 2px 고리." },
+            { name: "<button className=\"link\">", type: "HTML", description: "링크처럼 보이는 버튼. 이동하지 않는 동작에." },
+            { name: ":visited", type: "CSS", description: "방문한 링크도 같은 색." },
             { name: "forced-colors", type: "CSS", description: "고대비 모드에서는 모든 상태가 시스템 LinkText 색." },
           ]}
         />

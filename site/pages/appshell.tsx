@@ -13,7 +13,7 @@ const controls = {
   actions: ctl.bool("actions", true),
   tabs: ctl.bool("tabs", false),
   footer: ctl.bool("Nav.Footer", true),
-  search: ctl.bool("Nav.Search", true, { description: "메뉴를 거르는 칸. 이 사이트는 ⌘K를 명령 팔레트가 쓰니 shortcut={false}." }),
+  search: ctl.bool("Nav.Search", true, { description: "메뉴를 거르는 칸. ⌘K가 겹치면 shortcut={false}." }),
 };
 type Opts = { [K in keyof typeof controls]: boolean };
 
@@ -271,7 +271,7 @@ export default function AppShellPage() {
     <>
       <Playground
         stage="fill"
-        description="아래 상자 안이 하나의 앱입니다. 메뉴를 눌러 페이지를 바꾸고, 바닥의 버튼으로 레일을 접어 보세요. 창을 900px 아래로 줄이면 사이드바가 서랍이 되고 위쪽 막대가 나타납니다."
+        description="메뉴를 눌러 보세요. 창을 900px 아래로 줄이면 서랍이 됩니다."
         controls={controls}
         render={(v) => <DemoShell key={String(v.rail)} {...v} />}
         code={code}
@@ -280,7 +280,7 @@ export default function AppShellPage() {
       <Examples>
         <Example
           title="Breadcrumb"
-          description="마지막 항목은 current로 글자만(aria-current=&quot;page&quot;). AppShell 안에서는 href 항목이 renderLink로 그려집니다."
+          description="마지막 항목은 current로 둡니다. AppShell 안에서는 renderLink로 그립니다."
           code={`<Breadcrumb>
   <Breadcrumb.Item href="/">작업 공간</Breadcrumb.Item>
   <Breadcrumb.Item href="/projects">프로젝트</Breadcrumb.Item>
@@ -293,7 +293,7 @@ export default function AppShellPage() {
 
         <Example
           title="AppShell 없이 쓰는 Nav"
-          description="Nav는 혼자서도 됩니다. href 없이 onSelect만 주면 버튼이 되고, Section은 label을 눌러 접습니다. ↑/↓로 항목 사이를 옮깁니다."
+          description="href 없이 onSelect만 주면 버튼이 됩니다. ↑/↓로 옮겨 보세요."
           code={`function MailNav() {
   const [current, setCurrent] = useState("inbox");
   const item = (id: string, label: string, icon: ReactNode, badge?: ReactNode) => (
@@ -325,7 +325,7 @@ export default function AppShellPage() {
 
         <Example
           title="PageTransition으로 내용 바꾸기"
-          description="page 값이 바뀌면 짧게 떠오르며 들어오고, data-stagger의 자식이 하나씩 이어 들어옵니다. AppShell 안에서는 본문 스크롤도 맨 위로."
+          description="page가 바뀔 때마다 들어옵니다. data-stagger의 자식은 하나씩."
           code={`<PageTransition page={month}>
   <ul data-stagger className="grid gap-2">
     {lines.map((line) => (
@@ -341,8 +341,8 @@ export default function AppShellPage() {
         </Example>
 
         <Example
-          title="페이지 안에 넣은 셸: embedded"
-          description="embedded면 셸이 화면 전체(100dvh) 대신 부모 높이(또는 --shell-height)를 채우고, 폰 서랍·배경막·docked SaveBar·SplitView 시트가 그 틀 안에 머뭅니다. 미리보기, 문서 속 데모, 관리 화면 안의 작은 앱에 씁니다. 900px 기준은 여전히 화면 폭입니다. 제목 수준은 PageHeader level로 바깥 문서에 맞춥니다."
+          title="페이지 안에 넣은 셸"
+          description="embedded면 부모 높이를 채우고 서랍도 그 안에 머뭅니다. 900px 기준은 여전히 화면 폭입니다."
           stage="fill"
           code={`<div style={{ "--shell-height": "300px" }}>
   <AppShell
@@ -370,7 +370,7 @@ export default function AppShellPage() {
       <Props>
         <PropsTable
           title="AppShell"
-          note="사이드바와 본문 영역의 틀. 높이는 100dvh(--shell-height나 embedded로 바꿈). 900px 이하에서는 사이드바가 배경막 있는 서랍(Esc·배경 클릭·가장자리로 밀어 닫기)이 되고 위쪽 막대가 나타납니다."
+          note="높이는 100dvh(--shell-height나 embedded로 바꿈). 900px 이하에서는 사이드바가 서랍이 됩니다."
           rows={[
             { name: "sidebar", type: "ReactNode", required: true, description: "사이드바 내용. 보통 <Nav>." },
             { name: "children", type: "ReactNode", description: "페이지: PageHeader와 본문." },
@@ -379,15 +379,15 @@ export default function AppShellPage() {
             { name: "drawerLabel", type: "string", default: '"메뉴"', description: "열린 서랍(모달 대화상자)의 이름." },
             { name: "menuLabel", type: "string", default: '"메뉴 열기"', description: "폰 막대의 메뉴 버튼 이름." },
             { name: "barActions", type: "ReactNode", description: "폰 위쪽 막대 오른쪽의 동작(보통 IconButton)." },
-            { name: "renderLink", type: "(props: ComponentProps<\"a\"> & { href: string }) => ReactElement", description: "href가 있는 모든 Nav.Item·Nav.Brand·Breadcrumb.Item을 라우터 링크로 그립니다. 기본은 <a>." },
+            { name: "renderLink", type: "(props: ComponentProps<\"a\"> & { href: string }) => ReactElement", description: "href 있는 항목을 라우터 링크로 그립니다. 기본은 <a>." },
             { name: "mainAs", type: '"main" | "div"', default: '"main"', description: "본문 요소. 페이지에 이미 <main>이 있으면 \"div\"." },
             { name: "shortcut", type: "boolean", default: "true", description: "⌘\\ / Ctrl+\\로 레일 접기(입력란 안과 서랍 레이아웃에서는 동작 안 함)." },
-            { name: "embedded", type: "boolean", description: "페이지 안의 셸: 100dvh 대신 부모 높이(또는 --shell-height)를 채우고 서랍·배경막·docked SaveBar·SplitView 시트가 틀 안에 머뭅니다. 900px 기준은 화면 폭 그대로." },
+            { name: "embedded", type: "boolean", description: "100dvh 대신 부모 높이(또는 --shell-height)를 채웁니다. 900px 기준은 화면 폭 그대로." },
           ]}
         />
         <PropsTable
           title="Nav"
-          note="<nav>. 부품: Nav.Brand · Nav.Search · Nav.List · Nav.Section · Nav.Item · Nav.Footer · Nav.RailToggle."
+          note="<nav>로 그립니다."
           rows={[
             { name: "aria-label", type: "string", default: '"주 메뉴"', description: "내비게이션 랜드마크의 이름." },
           ]}
@@ -396,7 +396,7 @@ export default function AppShellPage() {
           title="Nav.Brand"
           rows={[
             { name: "href", type: "string", description: "있으면 링크(<a> 또는 renderLink), 없으면 <span>." },
-            { name: "mark", type: "ReactNode", description: "이름 앞의 작은 표지: 글자, <svg>, <img>." },
+            { name: "mark", type: "ReactNode", description: "이름 앞의 작은 표지." },
             { name: "closeLabel", type: "string", default: '"메뉴 닫기"', description: "AppShell 서랍(900px 이하)의 닫기 버튼 이름." },
           ]}
         />
@@ -408,7 +408,7 @@ export default function AppShellPage() {
             { name: "badge", type: "ReactNode", description: "글자 뒤 개수·짧은 표시." },
             { name: "href / target / rel", type: "string", description: "링크(AppShell의 renderLink가 있으면 그것으로)." },
             { name: "onSelect", type: "(event: MouseEvent<HTMLElement>) => void", description: "href 없으면 버튼. 링크일 때도 이동 전에 불립니다." },
-            { name: "current", type: "boolean", description: "지금 페이지(aria-current=\"page\"). 미끄러지는 강조가 놓입니다." },
+            { name: "current", type: "boolean", description: "지금 페이지(aria-current=\"page\")." },
             { name: "disabled", type: "boolean", description: "aria-disabled 링크로, 누를 수 없음." },
             { name: "tooltip", type: "string", default: "label(문자열일 때)", description: "레일에서 보이는 툴팁." },
             { name: "children", type: "ReactNode", description: "안쪽 항목. 있으면 접히는 그룹 머리가 됩니다." },
@@ -424,32 +424,32 @@ export default function AppShellPage() {
         />
         <PropsTable
           title="Nav.Search"
-          note="입력하면 맞지 않는 항목이 흐려지고 Enter로 첫 항목을 열며 ↓로 목록에 들어갑니다. ⌘K / Ctrl+K로 포커스합니다(레일·서랍이면 먼저 엽니다). CommandPalette가 ⌘K를 쓰면 shortcut={false}로 끄고, 앞선 리스너가 처리한 키(defaultPrevented)에는 반응하지 않습니다."
+          note="Enter로 첫 항목을 엽니다. ⌘K가 CommandPalette와 겹치면 shortcut={false}."
           rows={[
             { name: "value / defaultValue / onValueChange", type: "string / string / (value: string) => void", default: 'defaultValue = ""', description: "거르는 글자(제어·비제어)." },
             { name: "label", type: "string", default: '"메뉴 검색"', description: "입력란의 접근 가능한 이름." },
             { name: "placeholder", type: "string", default: '"검색 또는 이동"', description: "자리 표시 글자." },
-            { name: "shortcut", type: "string | false", default: '"⌘K" | "Ctrl K"', description: "칸 안에 보이는 단축키 힌트. false면 ⌘K / Ctrl+K 리스너와 힌트를 모두 끕니다." },
+            { name: "shortcut", type: "string | false", default: '"⌘K" | "Ctrl K"', description: "단축키 힌트. false면 리스너도 끕니다." },
             { name: "tooltip", type: "string", default: '"검색"', description: "레일에서의 툴팁." },
           ]}
         />
         <PropsTable
           title="Nav.List · Nav.Footer · Nav.RailToggle"
           rows={[
-            { name: "Nav.List", type: "ComponentProps<\"div\">", description: "스크롤되는 항목 목록. ↑/↓/Home/End로 포커스 이동, 강조가 미끄러집니다." },
+            { name: "Nav.List", type: "ComponentProps<\"div\">", description: "스크롤되는 항목 목록. 화살표 키로 포커스를 옮깁니다." },
             { name: "Nav.Footer", type: "ComponentProps<\"div\">", description: "사이드바 바닥: 계정 항목, 레일 토글." },
             { name: "Nav.RailToggle collapseLabel", type: "string", default: '"사이드바 접기"', description: "펼쳐져 있을 때의 이름." },
             { name: "Nav.RailToggle expandLabel", type: "string", default: '"사이드바 펼치기"', description: "레일일 때의 이름." },
-            { name: "Nav.RailToggle shortcut", type: "string", default: '"⌘\\" | "Ctrl \\"', description: "툴팁의 단축키 표시. AppShell 밖에서는 그려지지 않고, 서랍 레이아웃에서는 숨습니다." },
+            { name: "Nav.RailToggle shortcut", type: "string", default: '"⌘\\" | "Ctrl \\"', description: "툴팁의 단축키 표시. AppShell 밖에서는 그리지 않습니다." },
           ]}
         />
         <PropsTable
           title="PageHeader"
-          note="<header>. 제목은 <h1>(level로 바꿈)입니다. 제목이 바뀌면 옛 제목이 사라지며 새 제목이 떠오르고, AppShell 안에서는 폰 막대의 제목이 됩니다."
+          note="제목은 <h1>(level로 바꿈). AppShell 안에서는 폰 막대의 제목도 됩니다."
           rows={[
             { name: "title", type: "ReactNode", required: true, description: "페이지 제목." },
-            { name: "level", type: "1 | 2 | 3 | 4 | 5 | 6", default: "1", description: "제목의 머리글 수준. 페이지 안에 넣은 앱이나 사이트 머리 아래의 페이지처럼 문서 개요에 맞출 때." },
-            { name: "description", type: "ReactNode", description: "제목 아래 설명. 길면 줄을 바꿉니다." },
+            { name: "level", type: "1 | 2 | 3 | 4 | 5 | 6", default: "1", description: "제목의 머리글 수준. 문서 개요에 맞춥니다." },
+            { name: "description", type: "ReactNode", description: "제목 아래 설명." },
             { name: "breadcrumb", type: "ReactNode", description: "제목 위의 <Breadcrumb>." },
             { name: "actions", type: "ReactNode", description: "제목 줄 끝의 버튼들." },
             { name: "tabs", type: "ReactNode", description: "머리 아래의 탭 줄(보통 Tabs.List)." },
@@ -467,7 +467,7 @@ export default function AppShellPage() {
           title="PageTransition"
           note="<div className=&quot;page-content&quot;>로 그립니다(AppShell 본문의 안쪽 여백)."
           rows={[
-            { name: "page", type: "string | number", required: true, description: "페이지의 정체(경로, id). 바뀌면 들어오는 모션과 함께 AppShell 본문을 맨 위로 스크롤." },
+            { name: "page", type: "string | number", required: true, description: "페이지 키(경로, id). 바뀌면 본문을 맨 위로 올립니다." },
             { name: "stagger", type: "string", default: '"[data-stagger] > *"', description: "하나씩 이어 들어올 요소의 선택자(처음 12개)." },
           ]}
         />

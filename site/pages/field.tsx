@@ -232,7 +232,7 @@ export default function FieldPage() {
       <Examples>
         <Example
           title="가입 폼: 네이티브 검사"
-          description="error를 주지 않으면 Field가 브라우저 제약(required, type, minLength)의 메시지를 칸 아래에 보여 줍니다. 비운 채로 '가입하기'를 누르면 첫 오류 칸으로 포커스가 가고 칸이 한 번 흔들립니다."
+          description="비운 채로 '가입하기'를 눌러 보세요. 브라우저 메시지가 칸 아래에 뜹니다."
           code={`<form onSubmit={(e) => { e.preventDefault(); invite(new FormData(e.currentTarget)); }}>
   <Field label="이메일" required description="초대 메일을 받을 주소입니다.">
     <Input type="email" name="email" autoComplete="email" placeholder="name@company.com" />
@@ -252,7 +252,7 @@ export default function FieldPage() {
 
         <Example
           title="앞뒤 표시가 있는 입력"
-          description="prefix·suffix는 칸 안에 단위나 주소 앞부분을 둡니다. 값에는 들어가지 않습니다."
+          description="prefix·suffix는 값에 들어가지 않습니다."
           code={`<Field label="공개 주소">
   <Input prefix="https://" defaultValue="acme.example/spring" />
 </Field>
@@ -272,7 +272,7 @@ export default function FieldPage() {
 
         <Example
           title="목록 거르기"
-          description="SearchInput은 글자가 생기면 지우기 버튼이 나타나고, Esc로 지웁니다. 레이블이 없으니 aria-label을 줍니다."
+          description="Esc로 지웁니다. 레이블이 없으니 aria-label을 줍니다."
           code={`const [q, setQ] = useState("");
 const hits = members.filter((m) => m.includes(q.trim()));
 
@@ -284,7 +284,7 @@ const hits = members.filter((m) => m.includes(q.trim()));
 
         <Example
           title="직접 만든 컨트롤을 Field에 넣기"
-          description="useFieldContext()는 Field 안에서 id, describedBy, invalid, disabled를 돌려줍니다. 이것을 자기 컨트롤에 붙이면 레이블·힌트·오류가 그대로 이어집니다."
+          description="useFieldContext()의 id와 describedBy를 자기 컨트롤에 붙입니다."
           code={`function ColorInput(props) {
   const field = useFieldContext();
   return (
@@ -308,7 +308,7 @@ const hits = members.filter((m) => m.includes(q.trim()));
 
         <Example
           title="자기 검사: Field validate"
-          description="validate(value, values)는 브라우저 제약(required, pattern, minLength …)이 통과한 뒤에 돌아 메시지를 돌려주면 칸이 invalid가 됩니다. 보이는 때는 네이티브 메시지와 같습니다: blur나 제출 뒤, 그다음엔 입력을 따라갑니다. 값을 바꿀 때마다 도니 빠르게 끝나는 검사만 둡니다. 'admin'을 고치지 않고 제출해 보세요."
+          description="'admin'을 고치지 않고 제출해 보세요. validate는 입력마다 도니 가볍게 둡니다."
           code={`const reserved = ["admin", "help", "www"];
 
 <Field
@@ -325,7 +325,7 @@ const hits = members.filter((m) => m.includes(q.trim()));
 
         <Example
           title="서버 오류: Form validationErrors와 useActionState"
-          description="Form은 validationErrors({ 컨트롤 name: 메시지 | 메시지[] })를 안의 Field에 나눠 줍니다. 서버 오류는 제출 오류처럼 칸 아래에 뜨고(알림·한 번 흔들림), 첫 칸으로 포커스가 가며, 값을 고치면 사라집니다. 다시 보내서 같은 오류가 오면 다시 보입니다. 이 예는 0.7초 뒤 답하는 가짜 서버로, 이미 초대한 주소·가득 찬 팀·남은 좌석을 오류로 돌려줍니다."
+          description="validationErrors를 name별로 Field에 나눠 줍니다. 이 예의 서버는 가짜입니다."
           code={`import { startTransition, useActionState } from "react";
 import { Button, Field, Form, Input, NumberInput, Select, type ValidationErrors } from "@yakihyuk0728/stratum-ui";
 
@@ -366,24 +366,24 @@ function InviteForm() {
       <Props>
         <PropsTable
           title="Field"
-          note="<div>의 속성을 받습니다. 안에 든 컨트롤(Input, Select, Slider, OtpInput …)에 id·aria-describedby·aria-invalid·required·disabled를 넘깁니다. 컨트롤에 직접 준 값이 이깁니다."
+          note="<div> 속성을 받습니다. 안의 컨트롤에 id와 aria 속성을 넘기며, 컨트롤에 직접 준 값이 이깁니다."
           rows={[
-            { name: "label", type: "ReactNode", description: "레이블. 컨트롤의 id를 가리키는 <label>로 그립니다." },
-            { name: "description", type: "ReactNode", description: "컨트롤 아래 힌트. 오류가 보이는 동안은 자리를 비켜 줍니다." },
+            { name: "label", type: "ReactNode", description: "컨트롤을 가리키는 <label>." },
+            { name: "description", type: "ReactNode", description: "컨트롤 아래 힌트. 오류가 보이면 비켜 줍니다." },
             { name: "error", type: "ReactNode", description: "오류 문구. 없으면 blur나 제출 뒤 브라우저 제약 메시지를 보여 줍니다." },
             { name: "required", type: "boolean", description: "레이블에 * 표시를 하고 컨트롤에 required를 넘깁니다." },
             { name: "disabled", type: "boolean", description: "컨트롤에 disabled를 넘깁니다." },
             { name: "htmlFor", type: "string", default: "자동 생성", description: "컨트롤의 id." },
-            { name: "validate", type: "(value: string, values: string[]) => string | false | null | undefined", description: "브라우저 제약이 통과한 뒤의 자기 검사. 메시지를 돌려주면 invalid(Field의 숨은 input에 setCustomValidity라 어떤 컨트롤에도 됨). value는 첫 폼 값, values는 모두(TagInput, 여러 개 Combobox)." },
-            { name: "name", type: "string", default: "안 컨트롤의 첫 name", description: "validationErrors를 찾고 validate의 값을 모으는 이름. 비어 있을 때 이름 있는 input을 그리지 않는 컨트롤(TagInput, 여러 개 Combobox)에 줍니다." },
+            { name: "validate", type: "(value: string, values: string[]) => string | false | null | undefined", description: "브라우저 제약 다음의 자기 검사. 메시지를 돌려주면 invalid. value는 첫 값, values는 전부." },
+            { name: "name", type: "string", default: "안 컨트롤의 첫 name", description: "validationErrors와 validate가 쓰는 이름. 비었을 때 input이 없는 컨트롤(TagInput 등)에 줍니다." },
             { name: "children", type: "ReactNode", required: true, description: "컨트롤 하나(또는 useFieldContext를 읽는 자기 컨트롤)." },
           ]}
         />
         <PropsTable
           title="Form"
-          note="<form>의 속성을 모두 받습니다(React 19 action={fn} 포함). 다른 폼 요소(라우터의 <Form>)를 쓸 때는 FormValidationContext를 직접 감싸 같은 오류 객체를 줍니다."
+          note="<form> 속성을 모두 받습니다(React 19 action={fn} 포함). 라우터의 <Form>을 쓰면 FormValidationContext로 직접 감쌉니다."
           rows={[
-            { name: "validationErrors", type: "ValidationErrors", description: "{ [name]: string | readonly string[] | null | undefined }. 이름이 같은 컨트롤이 든 Field에 제출 오류처럼 보이고 첫 칸으로 포커스. 값을 바꾸면 사라지고, 다시 보낸 뒤 같은 오류는 다시 보입니다. 빈 값은 오류가 아닙니다." },
+            { name: "validationErrors", type: "ValidationErrors", description: "{ [name]: string | readonly string[] | null | undefined }. 제출 오류처럼 보이고 값을 바꾸면 사라집니다." },
           ]}
         />
         <PropsTable
@@ -397,9 +397,9 @@ function InviteForm() {
         />
         <PropsTable
           title="Textarea"
-          note="네이티브 <textarea>의 속성을 받습니다. 글자에 맞춰 높이가 늘어나고, Field 안에서는 글자 수가 레이블 줄 끝에 붙습니다."
+          note="네이티브 <textarea> 속성을 받습니다. 글자에 맞춰 높이가 늘어납니다."
           rows={[
-            { name: "limit", type: "number", description: "\"n / limit\" 글자 수(80%부터 경고, 넘으면 위험 색). 넘으면 칸이 invalid가 되지만 입력을 자르지는 않습니다." },
+            { name: "limit", type: "number", description: "\"n / limit\" 글자 수. 넘으면 invalid가 되지만 입력을 자르지는 않습니다." },
             { name: "limitMessage", type: "(over: number, limit: number) => string", default: "\"…자를 넘었습니다. …자를 줄이세요.\"", description: "한도를 넘었을 때의 제약 메시지." },
             { name: "minRows", type: "number", default: "3", description: "가장 작은 줄 수." },
             { name: "maxRows", type: "number", default: "10", description: "이만큼 자란 뒤에는 스크롤합니다." },
@@ -407,9 +407,9 @@ function InviteForm() {
         />
         <PropsTable
           title="SearchInput"
-          note="Input의 props(prefix·suffix·type 제외)를 받습니다. Field 밖에서 aria-label·aria-labelledby·<label>이 모두 없으면 이름은 &quot;검색&quot;입니다(placeholder는 이름이 아닙니다). 읽기 전용이면 지우기 버튼과 Esc가 값을 지우지 않습니다."
+          note="Input의 props(prefix·suffix·type 제외)를 받습니다. 레이블이 없으면 이름은 &quot;검색&quot;입니다."
           rows={[
-            { name: "shortcut", type: "boolean", default: "false", description: "⌘K / Ctrl+K와 (입력란 밖의) /로 이 칸에 포커스. 한 페이지에 하나만 켭니다." },
+            { name: "shortcut", type: "boolean", default: "false", description: "⌘K / Ctrl+K와 /로 포커스. 한 페이지에 하나만 켭니다." },
             { name: "clearLabel", type: "string", default: '"검색어 지우기"', description: "지우기 버튼의 이름." },
             { name: "onClear", type: "() => void", description: "지우기 버튼이나 Esc로 비운 뒤 호출." },
             { name: "placeholder", type: "string", default: '"검색"', description: "자리 표시 글." },
@@ -419,7 +419,7 @@ function InviteForm() {
           title="PasswordInput"
           note="Input의 props(type·suffix 제외)를 받습니다."
           rows={[
-            { name: "revealLabel", type: "string", default: '"비밀번호 보기"', description: "보기 토글 버튼의 이름(aria-pressed로 상태를 알림)." },
+            { name: "revealLabel", type: "string", default: '"비밀번호 보기"', description: "보기 토글 버튼의 이름." },
             { name: "capsLockMessage", type: "ReactNode", default: '"Caps Lock이 켜져 있습니다."', description: "포커스 중 Caps Lock이 켜져 있으면 칸 아래에 보입니다." },
           ]}
         />
@@ -433,7 +433,7 @@ function InviteForm() {
             { name: "invalid", type: "boolean", description: "오류가 보이는 중." },
             { name: "required", type: "boolean | undefined", description: "Field의 required." },
             { name: "disabled", type: "boolean | undefined", description: "Field의 disabled." },
-            { name: "aside", type: "HTMLElement | null", description: "레이블 줄 끝의 빈 자리(Textarea가 글자 수를 포털로 둠)." },
+            { name: "aside", type: "HTMLElement | null", description: "레이블 줄 끝의 빈 자리(Textarea 글자 수 자리)." },
           ]}
         />
       </Props>

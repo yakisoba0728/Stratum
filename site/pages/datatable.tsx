@@ -69,7 +69,7 @@ const controls = {
   loading: ctl.bool("loading"),
   empty: ctl.bool("rows 비우기", false, { description: "empty 슬롯이 보입니다." }),
   rowAction: ctl.bool("onRowAction", true, { description: "행 클릭·Enter." }),
-  keyboardNavigation: ctl.radio("keyboardNavigation", ["row", "cell"], "row", { description: "cell이면 표가 Tab 정거장 하나인 데이터 그리드(화살표로 칸 이동)." }),
+  keyboardNavigation: ctl.radio("keyboardNavigation", ["row", "cell"], "row", { description: "cell이면 화살표로 칸을 옮기는 데이터 그리드." }),
   resizable: ctl.bool("resizable (열)", false, { description: "머리글 끝의 손잡이를 끌거나 ←/→. 두 번 누르면 내용에 맞춤." }),
   columnsMenu: ctl.bool("DataTable.ColumnsMenu", false, { description: "툴바에 \"열 표시\" 메뉴(columnVisibility)." }),
   rtl: rtlControl,
@@ -283,8 +283,8 @@ ${jsx("DataTable", {
 
       <Examples>
         <Example
-          title="청구서: 서버 정렬, 열 표시, 열 크기"
-          description={<>manualSort면 표는 받은 순서대로 그리고 머리글 클릭은 onSortChange·aria-sort로만 알립니다. 서버가 정렬한 한 쪽을 넘기세요. DataTable.ColumnsMenu는 columnVisibility를 고치는 &quot;열 표시&quot; 메뉴이고(hideable: false인 열과 마지막 열은 끌 수 없음), resizable 열은 머리글 끝을 끌거나 손잡이에서 ←/→로 넓힙니다. 선택은 제어하므로 쪽을 넘겨도 남습니다.</>}
+          title="서버에서 정렬하는 청구서"
+          description={<>manualSort면 받은 순서대로 그립니다. 서버가 정렬한 페이지를 넘기세요.</>}
           stage="fill"
           code={`const columns: Column<Invoice>[] = [
   { key: "id", header: "청구서", sticky: true, width: 148, resizable: true, minWidth: 120, maxWidth: 240, hideable: false },
@@ -334,8 +334,8 @@ const { rows, pageCount } = useInvoices({ sort, page }); // 서버가 정렬·�
         </Example>
 
         <Example
-          title="검색, 빈 상태, 되돌릴 수 있는 삭제"
-          description="empty에는 아무 노드나 들어갑니다. 지운 행은 접히며 빠지고, 토스트의 동작 버튼으로 되돌립니다."
+          title="되돌릴 수 있는 삭제"
+          description="지운 행은 토스트의 실행 취소로 되돌립니다."
           stage="fill"
           code={`<section className="data-table-card" aria-labelledby="pm-h">
   <div className="data-table-toolbar">
@@ -367,7 +367,7 @@ toast(\`\${n}명을 프로젝트에서 뺐습니다\`, { action: { label: "실�
 
         <Example
           title="칸 탐색(데이터 그리드)"
-          description={<>keyboardNavigation=&quot;cell&quot;이면 표가 Tab 정거장 하나가 되고 화살표·Home/End·Ctrl+Home/End·PageUp/PageDown으로 칸을 옮깁니다. 머리글 칸에서 Enter/Space는 정렬. 링크나 메뉴 버튼 하나뿐인 칸은 바로 그 위젯에 포커스가 가고, 위젯이 여럿인 칸은 Enter/F2로 들어가 Esc로 나옵니다. 칸을 옮길 때 행을 다시 그리지 않습니다.</>}
+          description={<>화살표로 칸을 옮겨 보세요. 위젯이 여럿인 칸은 Enter로 들어가고 Esc로 나옵니다.</>}
           stage="fill"
           code={`const columns: Column<Share>[] = [
   { key: "file", header: "파일", sortable: true, cell: (s) => <a className="link" href={s.url}>{s.file}</a> },
@@ -393,29 +393,29 @@ toast(\`\${n}명을 프로젝트에서 뺐습니다\`, { action: { label: "실�
       <Props>
         <PropsTable
           title="DataTable<T>"
-          note="기본은 받은 rows를 표가 정렬합니다. 서버가 정렬하면 manualSort. 이름이 필요하니 aria-label이나 aria-labelledby를 주세요. 카드 틀은 .data-table-card·.data-table-toolbar·.data-table-footer 클래스입니다."
+          note="aria-label이나 aria-labelledby가 필요합니다. 카드 틀 클래스는 .data-table-card·.data-table-toolbar·.data-table-footer."
           rows={[
-            { name: "columns", type: "readonly Column<T>[]", required: true, description: "열 정의(아래 Column<T> 표). 정렬 비교 함수는 안정적으로(모듈 수준·memo)." },
+            { name: "columns", type: "readonly Column<T>[]", required: true, description: "열 정의(아래 Column<T> 표). 비교 함수는 모듈 수준이나 memo로 고정하세요." },
             { name: "rows", type: "readonly T[]", required: true, description: "행 데이터." },
             { name: "getRowId", type: "(row: T) => RowId", required: true, description: "행마다 고유한 id(string | number)." },
             { name: "sort / defaultSort", type: "SortState | null", default: "null", description: "{ key, direction: \"ascending\" | \"descending\" }." },
             { name: "onSortChange", type: "(sort: SortState) => void", description: "머리 칸을 누를 때." },
-            { name: "manualSort", type: "boolean", default: "false", description: "rows가 이미 정렬되어 옵니다(서버 정렬·쪽). 받은 순서대로 그리고 클릭은 onSortChange·aria-sort로만 알립니다." },
-            { name: "columnVisibility", type: "ColumnVisibility", description: "{ email: false }처럼 숨길 열. 숨은 열은 머리글·행·고정 오프셋·칸 탐색에서 빠지고 정렬은 그대로. DataTable.ColumnsMenu가 같은 객체를 고칩니다." },
+            { name: "manualSort", type: "boolean", default: "false", description: "rows가 이미 정렬되어 옵니다(서버 정렬). 클릭은 onSortChange로만 알립니다." },
+            { name: "columnVisibility", type: "ColumnVisibility", description: "{ email: false }처럼 숨길 열. DataTable.ColumnsMenu가 같은 객체를 고칩니다." },
             { name: "columnSizes / defaultColumnSizes", type: "ColumnSizes", description: "크기를 조절한 열의 너비(px, 열 key별). 제어·비제어." },
-            { name: "onColumnSizeChange", type: "(sizes: ColumnSizes, key: string) => void", description: "조절이 끝날 때 한 번(놓기, 키를 뗌, 두 번 눌러 맞춤). 끌기 동안은 CSS 변수만 바뀌어 다시 그리지 않습니다." },
+            { name: "onColumnSizeChange", type: "(sizes: ColumnSizes, key: string) => void", description: "조절이 끝날 때 한 번. 끄는 동안에는 다시 그리지 않습니다." },
             { name: "resizeLabel", type: "(name: string) => string", default: '"{name} 열 너비"', description: "크기 손잡이(role=\"separator\")의 이름." },
-            { name: "keyboardNavigation", type: '"row" | "cell"', default: '"row"', description: "row: Tab이 정렬 버튼, 그다음 현재 행으로, ↑/↓로 행 이동. cell: WAI-ARIA 데이터 그리드(Tab 정거장 하나, 화살표로 칸, 머리글 Enter/Space 정렬, F2로 크기 손잡이·칸 안 위젯)." },
+            { name: "keyboardNavigation", type: '"row" | "cell"', default: '"row"', description: "row는 ↑/↓로 행 이동. cell은 Tab 정거장 하나인 WAI-ARIA 데이터 그리드." },
             { name: "locale", type: "string | string[]", default: "<html lang>, 없으면 \"ko\"", description: "글자 정렬 기준." },
-            { name: "selectable", type: "boolean", description: "체크박스 열. selected·defaultSelected·onSelectedChange가 있으면 켜집니다." },
+            { name: "selectable", type: "boolean", description: "체크박스 열. 선택 props가 있으면 저절로 켜집니다." },
             { name: "selected / defaultSelected", type: "ReadonlySet<RowId> / Iterable<RowId>", description: "선택한 행. 제어 선택은 rows에서 빠진 id도 그대로 둡니다." },
             { name: "onSelectedChange", type: "(selected: Set<RowId>) => void", description: "선택이 바뀔 때(Shift로 범위)." },
             { name: "onRowAction", type: "(row: T) => void", description: "행 클릭 또는 현재 행에서 Enter." },
             { name: "empty", type: "ReactNode", default: '"표시할 항목이 없습니다."', description: "행이 없을 때(polite status로 읽힘)." },
-            { name: "loading", type: "boolean", default: "false", description: "행 대신 반짝이는 스켈레톤 행." },
+            { name: "loading", type: "boolean", default: "false", description: "행 대신 스켈레톤 행." },
             { name: "loadingRows", type: "number", default: "6", description: "스켈레톤 행 수." },
             { name: "density", type: '"comfortable" | "compact"', description: "행 높이." },
-            { name: "rowLabel", type: "(row: T) => string", default: "첫 열의 값", description: "행 체크박스의 이름에 쓰입니다." },
+            { name: "rowLabel", type: "(row: T) => string", default: "첫 열의 값", description: "행 체크박스 이름에 씁니다." },
             { name: "selectAllLabel", type: "string", default: '"모두 선택"', description: "머리 체크박스의 이름." },
             { name: "selectRowLabel", type: "(name: string) => string", default: '"{name} 선택"', description: "행 체크박스의 이름." },
           ]}
@@ -430,16 +430,16 @@ toast(\`\${n}명을 프로젝트에서 뺐습니다\`, { action: { label: "실�
             { name: "sortable", type: "boolean", description: "머리글이 정렬 버튼이 됩니다." },
             { name: "sort", type: "(a: T, b: T) => number", default: "숫자·날짜·글자(locale, 숫자 인식)", description: "오름차순 비교 함수." },
             { name: "width", type: "number | string", default: '"minmax(120px, 1fr)" (sticky는 160px)', description: "grid 트랙. 숫자는 px." },
-            { name: "sticky", type: "boolean", description: "가로 스크롤해도 앞쪽 가장자리(RTL에서는 오른쪽)에 고정. 앞쪽 열에 고정 width와 함께." },
+            { name: "sticky", type: "boolean", description: "가로 스크롤에도 앞쪽 가장자리에 고정. 고정 width와 함께 씁니다." },
             { name: "label", type: "string", default: "글자인 header", description: "열 메뉴·크기 손잡이에 쓰는 글자 이름." },
             { name: "hideable", type: "boolean", default: "true", description: "false면 열 메뉴에서 끌 수 없습니다." },
-            { name: "resizable", type: "boolean", description: "머리글 끝의 크기 손잡이: 끌기, ←/→ 8px(Shift 32px, RTL 반전), Home/End 최소·최대, 두 번 눌러 내용에 맞춤, 끌기 중 Esc는 되돌림." },
+            { name: "resizable", type: "boolean", description: "머리글 끝의 크기 손잡이. ←/→는 8px(Shift 32px), 두 번 누르면 내용에 맞춤." },
             { name: "minWidth / maxWidth", type: "number", default: "80 / 960", description: "크기 조절의 한계(px)." },
           ]}
         />
         <PropsTable
           title="DataTable.ColumnsMenu"
-          note="DataTableColumnsMenu로도 가져옵니다. Menu의 나머지 props(align 기본 &quot;end&quot; 등)도 받습니다. 항목은 Menu.CheckboxItem이라 열린 채 여러 개를 끄고 켭니다."
+          note="DataTableColumnsMenu로도 가져옵니다. Menu의 나머지 props도 받습니다(align 기본 &quot;end&quot;)."
           rows={[
             { name: "columns", type: "readonly Column<T>[]", required: true, description: "표의 열 전체(숨은 열 포함)." },
             { name: "columnVisibility", type: "ColumnVisibility | undefined", required: true, description: "표에 준 것과 같은 객체." },
@@ -451,7 +451,7 @@ toast(\`\${n}명을 프로젝트에서 뺐습니다\`, { action: { label: "실�
         />
         <PropsTable
           title="SelectionBar"
-          note="위치가 잡힌 상자(.data-table-card) 안에 두면 그 아래 가장자리에서 올라옵니다. 동작 버튼은 children으로."
+          note="위치가 잡힌 상자(.data-table-card) 아래 가장자리에서 올라옵니다. 동작 버튼은 children으로."
           rows={[
             { name: "count", type: "number", required: true, description: "선택한 수. 0보다 크면 보입니다." },
             { name: "unit", type: "string", default: '"개 선택됨"', description: "숫자 뒤 글자." },

@@ -38,7 +38,7 @@ const controls = {
   guard: ctl.bool("dirty 보호", true, { description: "고친 채 닫거나 옮기면 바닥에서 묻습니다." }),
   minSize: ctl.number("minSize", 380, { min: 280, max: 600, step: 20 }),
   defaultSize: ctl.number("defaultSize", 460, { min: 320, max: 800, step: 20 }),
-  sheet: ctl.radio("sheet", ["auto", "never"], "auto", { description: "auto: 화면 900px 이하에서 전체 화면 시트. never: 틀·패널·대화상자 안이라 늘 나란히." }),
+  sheet: ctl.radio("sheet", ["auto", "never"], "auto", { description: "auto면 900px 이하에서 전체 화면 시트. never면 늘 나란히." }),
 };
 
 function TaskList({ tasks, currentId, onPick }: { tasks: Task[]; currentId: string | null; onPick: (id: string) => void }) {
@@ -211,7 +211,7 @@ export default function SplitViewPage() {
       <Playground
         controls={controls}
         stage="fill"
-        description="행을 눌러 상세 칸을 엽니다. 가장자리를 끌어 너비를 바꾸고, 제목을 고친 채 닫아 보세요. 화면이 900px 이하면 전체 화면 시트입니다(sheet=&quot;never&quot;면 틀 안에서 늘 나란히)."
+        description="행을 눌러 열고, 제목을 고친 채 닫아 보세요."
         render={(v) => <Preview key={`${v.minSize}-${v.defaultSize}`} v={v} />}
         code={(v) =>
           snippet(["SplitView", "useSplitViewNavigation", "Button"], `const [currentId, setCurrentId] = useState<string | null>(null);
@@ -249,7 +249,7 @@ ${jsx("SplitView", {
       <Examples>
         <Example
           title="청구서 보기: 너비 기억하기"
-          description="size·onSizeChange로 너비를 제어하고, 끌기가 끝날 때 한 번 오는 onSizeCommit에서 저장합니다. 여기서는 J/K를 껐습니다(shortcuts={false})."
+          description="끌기가 끝날 때 한 번 오는 onSizeCommit에서 저장합니다."
           stage="fill"
           code={`const [size, setSize] = useState(savedWidth ?? 420);
 
@@ -277,7 +277,7 @@ ${jsx("SplitView", {
 
         <Example
           title="상태 없이 열기: useSplitView"
-          description="SplitView 안의 부품은 useSplitView()로 열림 상태와 openPane·requestClose를 씁니다."
+          description="안쪽 부품에서 openPane·requestClose를 부릅니다."
           stage="fill"
           code={`function OpenButton() {
   const { open, openPane } = useSplitView();
@@ -298,25 +298,25 @@ ${jsx("SplitView", {
         </Example>
       </Examples>
 
-      <Props description="SplitView는 부모의 높이를 채웁니다(height: 100%). 높이가 정해진 상자 안에 두세요.">
+      <Props description="부모 높이를 채웁니다. 높이가 정해진 상자 안에 두세요.">
         <PropsTable
           title="SplitView"
           note="부품: SplitView.List, Pane, PaneHeader, PaneBody, PaneFooter, Status (이름 있는 export: SplitViewList 등)."
           rows={[
             { name: "open / defaultOpen", type: "boolean", default: "false", description: "상세 칸 열림(제어·비제어)." },
-            { name: "onOpenChange", type: "(open: boolean) => void", description: "Esc·닫기·뒤로·스와이프로 닫기를 요청하고 막는 것이 없을 때 false로." },
+            { name: "onOpenChange", type: "(open: boolean) => void", description: "닫기 요청을 막는 것이 없을 때 false로." },
             { name: "size / defaultSize", type: "number", default: "--peek-w 토큰", description: "상세 칸 너비(px). 손잡이를 두 번 누르면 기본값으로." },
             { name: "minSize", type: "number", default: "380", description: "가장 좁은 너비." },
             { name: "maxSize", type: "number", description: "가장 넓은 너비. 목록은 늘 320px 이상 남습니다." },
             { name: "onSizeChange", type: "(size: number) => void", description: "끄는 동안 매번." },
             { name: "onSizeCommit", type: "(size: number) => void", description: "조절이 끝날 때 한 번(저장할 때)." },
-            { name: "shortcuts", type: "boolean", default: "true", description: "J/K로 다음·이전. 포커스가 이 SplitView 안에 있을 때만 동작합니다." },
+            { name: "shortcuts", type: "boolean", default: "true", description: "J/K로 다음·이전. 포커스가 안에 있을 때만." },
             { name: "dirty", type: "boolean", default: "false", description: "저장하지 않은 변경. 닫거나 옮기면 바닥에서 먼저 묻습니다." },
             { name: "onRequestClose", type: "() => boolean | void", description: "닫기 요청마다. false면 거절(저장 중 등)." },
-            { name: "onDiscard", type: "() => void", description: "변경을 버리기로 했을 때, 닫기·이동 직전." },
+            { name: "onDiscard", type: "() => void", description: "변경을 버리기로 했을 때(닫기·이동 직전)." },
             { name: "navigation", type: "SplitViewNavigation", description: "useSplitViewNavigation의 결과." },
             { name: "labels", type: "Partial<SplitViewLabels>", description: "close·back·prev·next·resize·keepEditing·discard*·ask* 문구." },
-            { name: "sheet", type: '"auto" | "never"', default: '"auto"', description: "auto: 화면 폭 900px 이하에서 상세 칸이 전체 화면 시트(페이지 전체인 SplitView). never: 늘 나란히(틀·패널·대화상자 안처럼 화면 폭이 자리를 말해 주지 않을 때). 그래도 목록은 320px를 남깁니다." },
+            { name: "sheet", type: '"auto" | "never"', default: '"auto"', description: "auto면 900px 이하에서 전체 화면 시트, never면 늘 나란히. 패널이나 대화상자 안에서는 never." },
           ]}
         />
         <PropsTable
@@ -331,7 +331,7 @@ ${jsx("SplitView", {
         <PropsTable
           title="SplitView.Status"
           rows={[
-            { name: "state", type: '"idle" | "dirty" | "saved"', default: '"idle"', description: "dirty는 경고 점(글자가 바뀌면 고동), saved는 성공 색." },
+            { name: "state", type: '"idle" | "dirty" | "saved"', default: '"idle"', description: "dirty는 경고 점, saved는 성공 색." },
           ]}
         />
         <PropsTable
@@ -348,7 +348,7 @@ ${jsx("SplitView", {
           title="useSplitView()"
           note="SplitView 안에서만."
           rows={[
-            { name: "반환", type: "{ open, narrow, asking, requestClose, attempt, openPane }", description: "열림·좁은 화면·확인 중 상태와 보호되는 동작." },
+            { name: "반환", type: "{ open, narrow, asking, requestClose, attempt, openPane }", description: "열림 상태와 보호되는 동작." },
           ]}
         />
       </Props>

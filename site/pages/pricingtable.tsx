@@ -4,10 +4,10 @@ import { snippet } from "../lib/code";
 import { ctl, Example, Examples, Playground, Props, PropsTable } from "../lib/docs";
 
 const controls = {
-  billingSwitch: ctl.bool("월간·연간 전환", true, { description: "defaultBilling을 주면 전환이 보입니다. 가격을 결제 주기마다 준 요금제만 바뀝니다." }),
+  billingSwitch: ctl.bool("월간·연간 전환", true, { description: "주기별 가격을 준 요금제만 바뀝니다." }),
   highlighted: ctl.radio("highlighted", [{ value: "none", label: "없음" }, { value: "team", label: "팀" }, { value: "business", label: "기업" }], "team"),
   badge: ctl.text("badge", "", { placeholder: "추천", description: "비우면 강조한 요금제에 \"추천\"." }),
-  excluded: ctl.bool("제외한 기능 보이기", true, { description: "{ label, included: false }는 흐린 줄표로 그리고 \"제외\"로 읽습니다." }),
+  excluded: ctl.bool("제외한 기능 보이기", true, { description: "{ label, included: false }는 흐린 줄표로 그립니다." }),
   description: ctl.bool("description", true),
 };
 
@@ -55,7 +55,7 @@ export default function PricingTablePage() {
       <Playground
         controls={controls}
         stage="fill"
-        description="요금제 카드는 260px 이상씩 들어가는 만큼 나란히 놓이고, 카드 사이 가격·버튼 줄이 맞춰집니다."
+        description="카드는 260px 이상씩 들어가는 만큼 나란히 놓입니다."
         render={(v) => (
           <PricingTable defaultBilling={v.billingSwitch ? "monthly" : undefined}>
             {plans.map((p) => (
@@ -96,8 +96,8 @@ export default function PricingTablePage() {
 
       <Examples>
         <Example
-          title="결제 주기를 부모가 쥐고 문구 바꾸기"
-          description="billing·onBillingChange로 제어하고, billingOptions로 전환의 글자(ReactNode)와 가격 뒤 기간을 바꿉니다. 가격이 바뀌면 숫자가 아래에서 떠오릅니다."
+          title="결제 주기 제어"
+          description="billingOptions로 전환 글자와 가격 뒤 기간을 바꿉니다."
           stage="fill"
           code={`const [billing, setBilling] = useState("yearly");
 
@@ -118,7 +118,7 @@ export default function PricingTablePage() {
 
         <Example
           title="전환 없이, 요금제마다 기간"
-          description="전환에 관한 prop이 없으면 전환은 숨습니다. period로 가격 뒤 글자를 직접 정하고, badge는 강조하지 않은 요금제에도 붙습니다. 카드에 더 넣을 것은 children으로."
+          description="전환 prop이 없으면 전환은 숨습니다. 가격 뒤 글자는 period로."
           stage="fill"
           code={`<PricingTable>
   <PricingTable.Plan name="스타터" price="₩9,000" period="/좌석·월" badge="신규" features={["좌석 10개까지"]} />
@@ -144,7 +144,7 @@ export default function PricingTablePage() {
             { name: "children", type: "ReactNode", required: true, description: "PricingTable.Plan들." },
             { name: "billing / defaultBilling", type: "string", default: "첫 옵션", description: "가격이 보여 줄 결제 주기(제어·비제어)." },
             { name: "onBillingChange", type: "(billing: string) => void", description: "전환에서 고를 때." },
-            { name: "billingOptions", type: "BillingOption[]", default: '월간 "/월", 연간 "/년"', description: "{ value, label: ReactNode, period?: ReactNode } 목록. period는 주기마다 바뀌는 가격 뒤에 붙습니다." },
+            { name: "billingOptions", type: "BillingOption[]", default: '월간 "/월", 연간 "/년"', description: "{ value, label: ReactNode, period?: ReactNode } 목록. period는 가격 뒤에 붙습니다." },
             { name: "billingSwitch", type: "boolean", default: "위 prop 중 하나라도 있으면", description: "전환(SegmentedControl)을 보일지." },
             { name: "billingLabel", type: "string", default: '"결제 주기"', description: "전환의 이름." },
           ]}
@@ -157,9 +157,9 @@ export default function PricingTablePage() {
             { name: "price", type: "PlanValue", required: true, description: "가격. 주기마다 주면 전환에 따라 바뀝니다." },
             { name: "period", type: "PlanValue", default: "주기 옵션의 period", description: "가격 뒤 글자(\"/월\"). 가격이 주기마다 다를 때만 기본값이 붙습니다." },
             { name: "description", type: "ReactNode", description: "이름 아래 한 줄." },
-            { name: "features", type: "(string | { label: ReactNode; included?: boolean })[]", description: "포함한 기능(체크). included: false는 흐린 줄표와 화면 밖 \"제외: \"." },
-            { name: "highlighted", type: "boolean", description: "고르라고 권하는 요금제: 강조 테두리, 떠오름, 배지." },
-            { name: "badge", type: "ReactNode", default: '강조하면 "추천"', description: "이름 옆 배지. false면 숨기고, 강조하지 않은 요금제에도 줄 수 있습니다." },
+            { name: "features", type: "(string | { label: ReactNode; included?: boolean })[]", description: "포함한 기능. included: false는 흐린 줄표로, \"제외\"라 읽힙니다." },
+            { name: "highlighted", type: "boolean", description: "권하는 요금제. 테두리와 배지로 강조합니다." },
+            { name: "badge", type: "ReactNode", default: '강조하면 "추천"', description: "이름 옆 배지. false면 숨깁니다." },
             { name: "cta", type: "ReactNode", description: "가격 아래 동작(보통 href가 있는 Button). 카드 폭을 채웁니다." },
             { name: "level", type: "2 | 3 | 4 | 5 | 6", default: "3", description: "이름의 제목 수준." },
             { name: "excludedLabel", type: "string", default: '"제외"', description: "제외한 기능 앞에 읽는 낱말." },

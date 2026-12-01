@@ -7,7 +7,7 @@ const controls = {
   count: ctl.number("count", 18, { min: 0, max: 200, step: 1 }),
   siblings: ctl.number("siblings", 1, { min: 0, max: 3, step: 1 }),
   boundaries: ctl.number("boundaries", 1, { min: 0, max: 3, step: 1 }),
-  links: ctl.bool("getHref (링크 모드)", false, { description: "항목이 링크. onPageChange가 있으니 그냥 클릭은 이동하지 않고 수식키·가운데 클릭은 새 탭." }),
+  links: ctl.bool("getHref (링크 모드)", false, { description: "항목이 링크가 됩니다. 가운데 클릭으로 새 탭." }),
 };
 
 function Demo({ count, siblings, boundaries, links }: { count: number; siblings: number; boundaries: number; links: boolean }) {
@@ -68,7 +68,7 @@ export default function PaginationPage() {
   return (
     <>
       <Playground
-        description="화면 폭이 600px 미만이면 번호 대신 '5 / 18'로 줄어듭니다. 칸 수는 페이지가 바뀌어도 같아서 화살표가 움직이지 않습니다."
+        description="600px 미만에서는 '5 / 18'로 줄어듭니다."
         controls={controls}
         render={(v) => <Demo {...v} />}
         code={(v) =>
@@ -86,7 +86,7 @@ export default function PaginationPage() {
       <Examples>
         <Example
           title="목록 아래의 쪽 이동"
-          description="항목 범위와 함께 두면 지금 어디쯤인지 알기 쉽습니다. nav의 이름은 aria-label로 바꿉니다."
+          description="nav 이름은 aria-label로 바꿉니다."
           code={`const PER = 5;
 const [page, setPage] = useState(1);
 const rows = invoices.slice((page - 1) * PER, page * PER);
@@ -107,8 +107,8 @@ const rows = invoices.slice((page - 1) * PER, page * PER);
         </Example>
 
         <Example
-          title="링크 모드: 주소가 있는 쪽"
-          description="getHref를 주면 번호와 화살표가 링크가 되어 새 탭으로 열 수 있고 검색 엔진도 따라갑니다. onPageChange까지 주면 앱이 직접 이동한다는 뜻이라 그냥 클릭은 href를 따르지 않고 onPageChange만 부릅니다(Ctrl/⌘/Shift/Alt·가운데 클릭은 브라우저대로 새 탭·새 창). onPageChange 없이 쓰면 그냥 클릭도 href로 갑니다. 라우터의 Link는 renderItem으로 그립니다."
+          title="링크 모드"
+          description="getHref를 주면 링크가 됩니다. 라우터 Link는 renderItem으로."
           code={`// 라우터의 링크로: 그냥 클릭은 Link가 처리하고, page는 주소에서 읽습니다.
 const page = Number(searchParams.get("page") ?? 1);
 
@@ -128,7 +128,7 @@ const page = Number(searchParams.get("page") ?? 1);
 
         <Example
           title="pageItems로 직접 그리기"
-          description="pageItems(page, count, siblings, boundaries)는 React 없는 순수 함수입니다. 서버에서나 다른 모양을 그릴 때 씁니다."
+          description="React 없는 순수 함수라 서버에서도 씁니다."
           code={`pageItems(1, 20)   // [1, 2, 3, 4, 5, "end-ellipsis", 20]
 pageItems(10, 20)  // [1, "start-ellipsis", 9, 10, 11, "end-ellipsis", 20]
 pageItems(10, 20, 2, 0)`}
@@ -142,18 +142,18 @@ pageItems(10, 20, 2, 0)`}
       <Props>
         <PropsTable
           title="Pagination"
-          note="<nav>의 속성도 받습니다(기본 aria-label은 &quot;페이지 이동&quot;). 양 끝 화살표는 aria-disabled라 포커스를 잃지 않습니다."
+          note="<nav> 속성을 받습니다(기본 aria-label은 &quot;페이지 이동&quot;). 끝 화살표는 aria-disabled라 포커스가 남습니다."
           rows={[
             { name: "count", type: "number", required: true, description: "전체 페이지 수." },
             { name: "page", type: "number", description: "현재 페이지(1부터, 제어)." },
             { name: "defaultPage", type: "number", default: "1", description: "비제어일 때 처음 페이지." },
-            { name: "onPageChange", type: "(page: number) => void", description: "다른 페이지를 고를 때. 링크 모드에서 주면 앱이 이동한다는 뜻이라 그냥 클릭은 href를 따르지 않습니다(수식키·가운데 클릭은 브라우저대로)." },
+            { name: "onPageChange", type: "(page: number) => void", description: "다른 페이지를 고를 때. 링크 모드에서 주면 그냥 클릭은 href를 따르지 않습니다." },
             { name: "siblings", type: "number", default: "1", description: "현재 페이지 양쪽에 보일 번호 수." },
             { name: "boundaries", type: "number", default: "1", description: "양 끝에 늘 보일 번호 수." },
             { name: "previousLabel", type: "string", default: '"이전 페이지"', description: "이전 화살표의 이름." },
             { name: "nextLabel", type: "string", default: '"다음 페이지"', description: "다음 화살표의 이름." },
             { name: "pageLabel", type: "(page: number) => string", description: "번호 버튼의 이름. 기본은 숫자 그대로." },
-            { name: "getHref", type: "(page: number) => string", description: "링크 모드: 각 항목(화살표 포함)이 이 주소의 <a>가 됩니다. onPageChange가 없으면 그냥 클릭도 href를 따릅니다." },
+            { name: "getHref", type: "(page: number) => string", description: "링크 모드: 각 항목이 이 주소의 <a>가 됩니다." },
             { name: "renderItem", type: "(props: PaginationLinkProps, page: number) => ReactNode", default: "(props) => <a {...props} />", description: "링크 모드에서 라우터의 Link로 그릴 때." },
           ]}
         />

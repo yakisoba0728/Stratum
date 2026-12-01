@@ -189,7 +189,7 @@ export default function CommandPalettePage() {
     <>
       <Playground
         controls={controls}
-        description={<>이 사이트의 검색(<Kbd keys="Mod+K" />)이 실제로 쓰는 CommandPalette입니다. 여기 데모는 그것과 겹치지 않게 shortcut={"{false}"}로 두고 trigger 버튼으로 엽니다. 하위 페이지 안에서는 빈 검색란의 Backspace나 Esc가 뒤로 갑니다.</>}
+        description={<>데모는 shortcut={"{false}"}라 버튼으로만 열립니다. 하위 페이지에서는 Backspace로 돌아옵니다.</>}
         render={(v) => <Demo v={v} />}
         code={code}
       />
@@ -197,7 +197,7 @@ export default function CommandPalettePage() {
       <Examples>
         <Example
           title="서버 검색: onSearch"
-          description="onSearch(검색어, { page, signal })가 돌려준 항목은 맞는 항목 뒤에 그대로 붙습니다. 입력이 searchDelay만큼 멈춘 뒤 부르고, 기다리는 동안 불러오는 줄을 보이며 이전 결과를 유지합니다. 새 검색은 이전 것을 signal로 취소하고, 늦은 답과 실패는 버립니다."
+          description="결과는 맞는 항목 뒤에 붙습니다. 이전 검색은 signal로 취소됩니다."
           code={`<CommandPalette
   items={localCommands}
   trigger={<Button variant="secondary">문서 검색</Button>}
@@ -218,7 +218,7 @@ export default function CommandPalettePage() {
 
         <Example
           title="점수로 거르기: filter"
-          description="filter는 항목마다 점수를 돌려줍니다. 0이나 false면 숨기고, 높을수록 위, 같으면 원래 순서. 여기서는 앞에서 맞는 것이 가운데에서 맞는 것보다 위입니다. filter={false}면 걸러 내지 않고 items를 받은 그대로 보여 줍니다(서버가 이미 찾았을 때, loading과 함께)."
+          description="점수가 0이나 false면 숨기고, 높을수록 위로 올립니다."
           code={`const prefixFirst: CommandFilter = (item, q) =>
   item.label.startsWith(q) ? 2 : item.label.includes(q) ? 1 : 0;
 
@@ -228,8 +228,8 @@ export default function CommandPalettePage() {
         </Example>
 
         <Example
-          title="최근 항목을 기억하는 팀원 찾기"
-          description="recent를 제어하면 실행한 항목을 브라우저에 저장해 다음 방문에도 보여 줄 수 있습니다. 한글 초성으로도 찾습니다."
+          title="최근 항목 기억"
+          description="recent를 저장해 두면 다음 방문에도 남습니다. 초성으로 찾아 보세요."
           code={`const [recent, setRecent] = useState(() => JSON.parse(localStorage.getItem("recent") ?? "[]"));
 
 <CommandPalette
@@ -255,8 +255,8 @@ export default function CommandPalettePage() {
         </Example>
 
         <Example
-          title="앱 전체 팔레트 (이 사이트의 것)"
-          description="한 페이지에 하나만 두는 앱 팔레트는 shortcut을 기본값(true)으로 두어 ⌘K / Ctrl+K로 엽니다. 이 사이트는 페이지 목록과 테마 명령을 넣어 둡니다. 눌러서 열어 보세요."
+          title="이 사이트의 팔레트"
+          description="shortcut은 페이지에 하나만 켭니다. ⌘K로 열어 보세요."
           code={`const commands: CommandItem[] = [
   { id: "home", label: "소개", group: "시작", icon: <HomeIcon />, onSelect: () => navigate("") },
   ...pages.map((p) => ({
@@ -285,17 +285,17 @@ export default function CommandPalettePage() {
       <Props>
         <PropsTable
           title="CommandPalette"
-          note="Dialog(size=&quot;lg&quot;) 위에 만든 모달입니다. trigger로 열거나, open으로 제어하거나, 단축키를 씁니다. 다른 <dialog> 속성은 그대로 전달됩니다."
+          note="Dialog(size=&quot;lg&quot;) 위의 모달입니다. 다른 <dialog> 속성은 그대로 전달됩니다."
           rows={[
             { name: "items", type: "CommandItem[]", required: true, description: "명령 목록. 같은 group끼리 처음 나온 순서대로 묶입니다." },
             { name: "open / defaultOpen / onOpenChange", type: "boolean / boolean / (open: boolean) => void", default: "defaultOpen=false", description: "제어·비제어 열림." },
-            { name: "trigger", type: "ReactElement | ((props: TriggerProps) => ReactNode)", description: "여는 버튼(Dialog와 같은 모양). aria-haspopup=\"dialog\"·aria-expanded, shortcut이 켜져 있으면 aria-keyshortcuts가 붙고 닫으면 포커스가 돌아옵니다. open 없이 쓰면 열림을 스스로 가집니다." },
-            { name: "shortcut", type: "boolean", default: "true", description: "어디서든 ⌘K / Ctrl+K로 열고 닫습니다. 페이지에 하나만 켜 두세요. 다른 곳에서 이미 처리한(defaultPrevented) ⌘K는 건드리지 않습니다." },
-            { name: "search / onSearchChange", type: "string / (search: string) => void", description: "검색어 제어. 열 때마다 빈 검색에서 시작합니다(비어 있지 않았으면 onSearchChange(\"\"))." },
-            { name: "filter", type: "CommandFilter | false", default: "이름·keywords 부분 일치 + 초성", description: "(item, search) => number | boolean. 0·false면 숨기고 높을수록 위, 같으면 원래 순서. false면 거르지 않고 items 그대로." },
-            { name: "loading", type: "boolean", description: "목록 아래 불러오는 줄을 보이고 loadingLabel을 읽습니다(aria-busy)." },
+            { name: "trigger", type: "ReactElement | ((props: TriggerProps) => ReactNode)", description: "여는 버튼(Dialog와 같은 모양). 닫으면 포커스가 여기로 돌아옵니다." },
+            { name: "shortcut", type: "boolean", default: "true", description: "⌘K / Ctrl+K로 열고 닫습니다. 페이지에 하나만 켜 두세요." },
+            { name: "search / onSearchChange", type: "string / (search: string) => void", description: "검색어 제어. 열 때마다 빈 검색으로 시작합니다." },
+            { name: "filter", type: "CommandFilter | false", default: "이름·keywords 부분 일치 + 초성", description: "(item, search) => number | boolean. 0·false면 숨기고 높을수록 위. false를 주면 거르지 않습니다." },
+            { name: "loading", type: "boolean", description: "목록 아래에 불러오는 줄을 보입니다(aria-busy)." },
             { name: "loadingLabel", type: "string", default: '"불러오는 중…"', description: "불러오는 줄의 문구." },
-            { name: "onSearch", type: "(search: string, context: CommandSearchContext) => Promise<CommandItem[]> | CommandItem[]", description: "비동기 결과. 검색어(빈 것 포함)나 페이지가 바뀔 때 부르고, 돌려준 항목을 맞는 항목 뒤에 붙입니다. context는 { page, signal }: 새 검색이 signal로 이전 것을 취소합니다." },
+            { name: "onSearch", type: "(search: string, context: CommandSearchContext) => Promise<CommandItem[]> | CommandItem[]", description: "검색어나 페이지가 바뀌면 부르고, 결과를 맞는 항목 뒤에 붙입니다. 이전 호출은 signal로 취소됩니다." },
             { name: "searchDelay", type: "number", default: "200", description: "입력이 멈춘 뒤 onSearch를 부르기까지 ms." },
             { name: "backLabel", type: "string", default: '"뒤로"', description: "하위 페이지 안 뒤로 버튼의 이름." },
             { name: "recent / defaultRecent", type: "string[]", default: "defaultRecent=[]", description: "최근 실행한 항목 id(최신 먼저). 검색어가 비었을 때 맨 위에 보입니다." },
@@ -305,8 +305,8 @@ export default function CommandPalettePage() {
             { name: "label", type: "string", default: '"명령 팔레트"', description: "대화상자와 검색란의 접근 가능한 이름." },
             { name: "placeholder", type: "string", default: '"명령 검색"', description: "검색란 자리 문구." },
             { name: "emptyLabel", type: "ReactNode", default: '"일치하는 명령이 없습니다"', description: "결과가 없을 때." },
-            { name: "statusLabel", type: "(count: number) => string", default: "n ? `명령 ${n}개` : \"결과 없음\"", description: "결과 수를 정중하게(polite) 읽어 주는 문구." },
-            { name: "hints", type: "ReactNode", default: "↑↓ 이동 · ↵ 실행 · esc 닫기", description: "목록 아래 키 안내(하위 페이지에서는 ⌫ 뒤로). null이면 숨깁니다." },
+            { name: "statusLabel", type: "(count: number) => string", default: "n ? `명령 ${n}개` : \"결과 없음\"", description: "결과 수를 읽어 주는 문구(polite)." },
+            { name: "hints", type: "ReactNode", default: "↑↓ 이동 · ↵ 실행 · esc 닫기", description: "목록 아래 키 안내. null이면 숨깁니다." },
           ]}
         />
         <PropsTable
@@ -317,11 +317,11 @@ export default function CommandPalettePage() {
             { name: "group", type: "string", description: "묶음 제목." },
             { name: "keywords", type: "string[]", description: "다른 이름으로도 찾게(\"설정\"으로 \"환경설정\")." },
             { name: "description", type: "string", description: "이름 아래 한 줄 설명(검색 대상은 아님)." },
-            { name: "shortcut", type: "string", description: "오른쪽 단축키 표시(\"Mod+Shift+N\": Mac은 ⌘, 그 밖은 Ctrl). 표시만 합니다." },
+            { name: "shortcut", type: "string", description: "오른쪽 단축키 표시(\"Mod+Shift+N\"). 동작은 붙지 않습니다." },
             { name: "icon", type: "ReactNode", description: "앞쪽 아이콘(18px)." },
             { name: "disabled", type: "boolean", description: "보이지만 고를 수 없습니다." },
             { name: "onSelect", type: "() => void", description: "팔레트가 닫히고 포커스가 돌아간 뒤 실행됩니다." },
-            { name: "children", type: "CommandItem[]", description: "이 항목이 여는 하위 페이지의 항목. 고르면 onSelect 대신 그 목록으로 들어가고 이름이 검색란 앞의 경로 칩이 됩니다. 빈 검색란의 Backspace나 Esc로 돌아옵니다. 최근 목록은 하위 페이지의 실행 항목도 찾습니다." },
+            { name: "children", type: "CommandItem[]", description: "하위 페이지의 항목. 고르면 onSelect 대신 그 목록으로 들어갑니다." },
           ]}
         />
       </Props>

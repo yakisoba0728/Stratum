@@ -10,7 +10,7 @@ const controls = {
   side: ctl.select("side", ["bottom", "top", "start", "end", "left", "right"], "bottom", { description: "자리가 모자라면 반대쪽으로 뒤집힙니다." }),
   align: ctl.radio("align", ["start", "center", "end"], "start"),
   sideOffset: ctl.number("sideOffset", 8, { min: 0, max: 32, description: "트리거와 패널 사이(px)." }),
-  arrow: ctl.bool("arrow", false, { description: "트리거 가운데를 가리키는 화살표. 폰 시트에서는 숨습니다." }),
+  arrow: ctl.bool("arrow", false, { description: "폰 시트에서는 숨습니다." }),
   icons: ctl.bool("항목 icon", true),
   shortcuts: ctl.bool("항목 shortcut", true),
   label: ctl.bool("Menu.Label", false),
@@ -179,7 +179,7 @@ export default function MenuPage() {
     <>
       <Playground
         controls={controls}
-        description="열고 ↑/↓·Home/End로 움직이거나, 글자(한글 초성 포함, 예: ㅂ → 복제)를 쳐서 바로 가 보세요. 고르면 강조가 깜박인 뒤 닫히고 포커스가 트리거로 돌아옵니다. '이동'은 →·Enter로 열고 ←·Esc로 닫는 하위 메뉴입니다(RTL에서는 반대)."
+        description="열고 글자를 쳐 보세요. 초성으로도 갑니다(ㅂ → 복제)."
         render={(v) => <Dir rtl={v.rtl}><MenuDemo v={v} /></Dir>}
         code={code}
       />
@@ -187,7 +187,7 @@ export default function MenuPage() {
       <Examples>
         <Example
           title="체크박스 항목과 하위 메뉴"
-          description="Menu.CheckboxItem은 menuitemcheckbox라 눌러도 메뉴가 열린 채 남아 여러 개를 이어서 켜고 끕니다(closeOnSelect로 닫게). 하위 메뉴는 Menu.Sub 안에 SubTrigger(이 메뉴의 행)와 SubContent(그 행들)를 둡니다. 행에 머물면 열리고, 대각선으로 옮겨 가도 닫히지 않으며, 폰에서는 '뒤로' 행이 있는 시트입니다. RadioItem의 closeOnSelect={false}는 체크만 옮기고 열어 둡니다."
+          description="체크박스 항목은 눌러도 메뉴가 닫히지 않습니다. 하위 메뉴는 행에 머물면 열립니다."
           code={`const [cols, setCols] = useState({ owner: true, updated: true, size: false });
 const [density, setDensity] = useState("comfortable");
 
@@ -215,7 +215,7 @@ const [density, setDensity] = useState("comfortable");
 
         <Example
           title="카드의 더 보기 메뉴"
-          description="IconButton 트리거와 align=&quot;end&quot;로 카드 오른쪽 위에 붙입니다."
+          description="IconButton 트리거에 align=&quot;end&quot;."
           code={`<Card>
   <Card.Header>
     <div>
@@ -251,7 +251,7 @@ const [density, setDensity] = useState("comfortable");
 
         <Example
           title="정렬 메뉴"
-          description="Menu.Label이 바로 뒤 RadioGroup의 이름이 됩니다. 트리거 문구가 현재 값을 보여 줍니다."
+          description="Menu.Label이 바로 뒤 RadioGroup의 이름이 됩니다."
           code={`const [sort, setSort] = useState("updated");
 const [dir, setDir] = useState("desc");
 
@@ -273,7 +273,7 @@ const [dir, setDir] = useState("desc");
 
         <Example
           title="렌더 함수 트리거: 계정 메뉴"
-          description="trigger에 함수를 주면 받은 props(ref·id·popovertarget·aria-*)를 직접 만든 버튼에 펼칩니다."
+          description="trigger 함수는 받은 props를 직접 만든 버튼에 펼칩니다."
           code={`<Menu
   align="end"
   trigger={(props) => (
@@ -315,15 +315,15 @@ const [dir, setDir] = useState("desc");
       <Props>
         <PropsTable
           title="Menu"
-          note='버튼마다 네이티브 popover="auto" 패널 하나(WAI-ARIA menu 패턴). 다른 div 속성은 패널로 갑니다. 폰에서는 아래 시트로 뜹니다.'
+          note='네이티브 popover="auto" 패널입니다. 나머지 div 속성은 패널로 가고, 폰에서는 아래 시트로 뜹니다.'
           rows={[
-            { name: "trigger", type: "ReactElement | ((props: TriggerProps) => ReactNode)", required: true, description: "여는 버튼. 요소면 props와 ref를 받고, 함수면 받은 props를 자기 요소에 펼칩니다." },
+            { name: "trigger", type: "ReactElement | ((props: TriggerProps) => ReactNode)", required: true, description: "여는 버튼. 함수면 받은 props를 자기 요소에 펼칩니다." },
             { name: "children", type: "ReactNode", required: true, description: "Menu.Item·CheckboxItem·RadioGroup·Sub·Label·Separator." },
-            { name: "side", type: '"top" | "bottom" | "start" | "end" | "left" | "right"', default: '"bottom"', description: "트리거의 어느 쪽에 열지. 자리가 모자라면 반대쪽으로 뒤집힙니다. start·end는 RTL에서 뒤바뀌고 left·right는 그대로." },
-            { name: "align", type: '"start" | "center" | "end"', default: '"start"', description: "트리거의 어느 가장자리(또는 가운데)에 맞출지. 화면 밖으로 나가면 안으로 밀립니다." },
+            { name: "side", type: '"top" | "bottom" | "start" | "end" | "left" | "right"', default: '"bottom"', description: "자리가 모자라면 반대쪽으로 뒤집힙니다. start·end는 RTL에서 뒤바뀝니다." },
+            { name: "align", type: '"start" | "center" | "end"', default: '"start"', description: "트리거의 어느 가장자리에 맞출지. 화면 밖이면 안으로 밀립니다." },
             { name: "sideOffset", type: "number", default: "8", description: "트리거와 패널 사이(px). arrow가 있으면 화살표 끝까지." },
             { name: "alignOffset", type: "number", default: "0", description: "맞춘 가장자리에서 트리거 안쪽으로 옮기는 거리(px)." },
-            { name: "arrow", type: "boolean", default: "false", description: "트리거 가운데를 가리키는 작은 화살표. 폰 시트에서는 숨습니다." },
+            { name: "arrow", type: "boolean", default: "false", description: "트리거 가운데를 가리키는 화살표. 폰 시트에서는 숨습니다." },
             { name: "open / defaultOpen / onOpenChange", type: "boolean / boolean / (open: boolean) => void", description: "제어·비제어 열림." },
           ]}
         />
@@ -333,8 +333,8 @@ const [dir, setDir] = useState("desc");
           rows={[
             { name: "onSelect", type: "() => void", description: "메뉴가 닫히고 포커스가 트리거로 돌아간 뒤 실행됩니다." },
             { name: "icon", type: "ReactNode", description: "앞쪽 아이콘(18px <svg>)." },
-            { name: "shortcut", type: "string", description: "오른쪽 단축키 표시(\"⌘E\"). 표시만 하며 폰 시트에서는 숨습니다." },
-            { name: "tone", type: '"danger"', description: "위험한 동작(삭제 등)을 붉게." },
+            { name: "shortcut", type: "string", description: "단축키 표시(\"⌘E\")일 뿐입니다. 폰 시트에서는 숨습니다." },
+            { name: "tone", type: '"danger"', description: "위험한 동작을 붉게." },
           ]}
         />
         <PropsTable
@@ -343,7 +343,7 @@ const [dir, setDir] = useState("desc");
           rows={[
             { name: "checked / defaultChecked", type: "boolean", default: "false", description: "켜짐(제어·비제어)." },
             { name: "onCheckedChange", type: "(checked: boolean) => void", description: "누를 때마다." },
-            { name: "closeOnSelect", type: "boolean", default: "false", description: "누른 뒤 메뉴를 닫을지. 기본은 열린 채라 여러 개를 이어서 바꿉니다." },
+            { name: "closeOnSelect", type: "boolean", default: "false", description: "누른 뒤 메뉴를 닫을지." },
             { name: "icon", type: "ReactNode", description: "앞쪽 아이콘." },
           ]}
         />
@@ -352,19 +352,19 @@ const [dir, setDir] = useState("desc");
           rows={[
             { name: "RadioGroup value / defaultValue", type: "string", description: "고른 값(제어·비제어)." },
             { name: "RadioGroup onValueChange", type: "(value: string) => void", description: "항목을 고를 때." },
-            { name: "RadioItem value", type: "string", required: true, description: "이 항목의 값. 고르면 체크 표시가 붙습니다(menuitemradio)." },
+            { name: "RadioItem value", type: "string", required: true, description: "이 항목의 값(menuitemradio)." },
             { name: "RadioItem closeOnSelect", type: "boolean", default: "true", description: "고른 뒤 메뉴를 닫을지. false면 체크만 옮기고 열어 둡니다." },
             { name: "RadioItem icon", type: "ReactNode", description: "앞쪽 아이콘." },
           ]}
         />
         <PropsTable
           title="Menu.Sub · SubTrigger · SubContent"
-          note="Menu.Sub 안에 SubTrigger와 SubContent를 하나씩 둡니다. 하위 메뉴는 행 옆 끝쪽(RTL에서는 왼쪽)에 열리고 자리가 없으면 반대쪽으로. →(RTL ←)·Enter·Space·클릭·머물기로 열고 ←(RTL →)·Esc로 닫습니다. 하위 메뉴 안에 Sub를 또 둘 수 있습니다."
+          note="Menu.Sub 안에 SubTrigger와 SubContent를 하나씩 둡니다. →로 열고 ←·Esc로 닫습니다(RTL에서는 방향 반대)."
           rows={[
             { name: "Sub children", type: "ReactNode", required: true, description: "SubTrigger와 SubContent." },
-            { name: "SubTrigger icon", type: "ReactNode", description: "앞쪽 아이콘. 끝의 화살표는 하위 메뉴가 열리는 쪽을 가리킵니다(aria-haspopup=\"menu\")." },
+            { name: "SubTrigger icon", type: "ReactNode", description: "앞쪽 아이콘. 끝의 화살표는 열리는 쪽을 가리킵니다." },
             { name: "SubContent backLabel", type: "string", default: '"뒤로"', description: "폰 시트 맨 위 '뒤로' 행의 문구." },
-            { name: "SubContent children", type: "ReactNode", description: "하위 메뉴의 행. 강조·키·글자 찾기를 따로 가집니다." },
+            { name: "SubContent children", type: "ReactNode", description: "하위 메뉴의 행. 글자 찾기를 따로 합니다." },
           ]}
         />
         <PropsTable
@@ -373,7 +373,7 @@ const [dir, setDir] = useState("desc");
           rows={[
             { name: "Menu.Label", type: "ComponentProps<\"div\">", description: "구역 제목. 바로 뒤의 RadioGroup 이름이 됩니다." },
             { name: "Menu.Separator", type: "ComponentProps<\"div\">", description: "구분선(role=\"separator\")." },
-            { name: "Menu.Chevron", type: "ComponentProps<\"svg\">", description: "트리거 안에 두는 꺾쇠. 메뉴가 열리면(aria-expanded) 뒤집힙니다." },
+            { name: "Menu.Chevron", type: "ComponentProps<\"svg\">", description: "트리거 안의 꺾쇠. 메뉴가 열리면 뒤집힙니다." },
           ]}
         />
       </Props>

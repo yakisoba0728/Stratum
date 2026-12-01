@@ -43,7 +43,7 @@ export default function AvatarPage() {
       <Examples>
         <Example
           title="팀원 목록"
-          description="이름이 접근 가능한 이름(role=&quot;img&quot;)이 됩니다. 옆에 이름을 글자로 이미 쓴 목록에서는 aria-hidden으로 중복을 없앱니다."
+          description="옆에 이름을 이미 썼다면 aria-hidden으로 중복을 없앱니다."
           code={`<ul className="grid w-full max-w-sm gap-3">
   {members.map((m) => (
     <li key={m.name} className="flex items-center gap-3">
@@ -77,7 +77,7 @@ export default function AvatarPage() {
 
         <Example
           title="문서를 보고 있는 사람"
-          description="AvatarGroup은 max를 넘으면 &quot;+N&quot; 칩으로 접습니다. 칩의 이름은 moreLabel로 바꿉니다(기본 &quot;외 N명&quot;)."
+          description="max를 넘으면 &quot;+N&quot; 칩으로 접습니다. 칩 이름은 moreLabel로."
           code={`<div className="flex flex-wrap items-center gap-3">
   <AvatarGroup max={3} size="sm" aria-label="지금 보고 있는 사람">
     <Tooltip content="김하늘"><Avatar name="김하늘" tabIndex={0} /></Tooltip>
@@ -107,19 +107,19 @@ export default function AvatarPage() {
       <Props>
         <PropsTable
           title="Avatar"
-          note="<span>으로 그리며 네이티브 속성을 받습니다. 이미지가 오기 전과 실패했을 때 이니셜(또는 사람 모양)을 보입니다."
+          note="<span>의 네이티브 속성을 받습니다. 이미지가 없거나 실패하면 이니셜을 보입니다."
           rows={[
-            { name: "name", type: "string", description: "접근 가능한 이름(role=\"img\")과 이니셜. \"김하늘\" → 김, \"Jane Doe\" → JD. 없으면 aria-hidden." },
-            { name: "src", type: "string", description: "이미지 주소. 불러오면 서서히 나타나고, 실패하면 버립니다." },
-            { name: "size", type: '"sm" | "md" | "lg" | "xl"', default: '"md"', description: "24·32·40·56px. AvatarGroup 안에서는 그룹의 크기를 따릅니다." },
+            { name: "name", type: "string", description: "role=\"img\"의 이름이자 이니셜(\"김하늘\" → 김, \"Jane Doe\" → JD). 없으면 aria-hidden." },
+            { name: "src", type: "string", description: "이미지 주소. 실패하면 이니셜로 돌아갑니다." },
+            { name: "size", type: '"sm" | "md" | "lg" | "xl"', default: '"md"', description: "24·32·40·56px. AvatarGroup 안에서는 그룹 크기를 따릅니다." },
           ]}
         />
         <PropsTable
           title="AvatarGroup"
-          note="role=&quot;group&quot; <div>. 아바타가 겹치고 각자 면 색 테두리를 두릅니다."
+          note="role=&quot;group&quot;인 <div>."
           rows={[
-            { name: "max", type: "number", default: "Infinity", description: "이만큼 보이고 나머지는 \"+N\" 칩으로 접습니다." },
-            { name: "size", type: '"sm" | "md" | "lg" | "xl"', description: "크기를 정하지 않은 안쪽 아바타에 적용." },
+            { name: "max", type: "number", default: "Infinity", description: "넘는 만큼은 \"+N\" 칩으로 접습니다." },
+            { name: "size", type: '"sm" | "md" | "lg" | "xl"', description: "size가 없는 안쪽 아바타에 적용." },
             { name: "moreLabel", type: "(hidden: number) => string", default: "(n) => `외 ${n}명`", description: "\"+N\" 칩의 접근 가능한 이름." },
           ]}
         />

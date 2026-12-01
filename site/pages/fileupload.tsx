@@ -127,8 +127,8 @@ ${jsx("FileUpload", {
 
       <Examples>
         <Example
-          title="진행률·오류·다시 시도"
-          description="FileUpload는 직접 올리지 않습니다. 앱이 올리면서 fileStatus로 파일마다 진행률, 오류, 추가 버튼을 넘깁니다. 위 미리보기에서 이름에 '실패'가 들어간 파일을 올려 보세요."
+          title="업로드 진행률"
+          description="업로드는 앱이 하고, 상태는 fileStatus로 넘깁니다."
           stage="start"
           code={`const [files, setFiles] = useState<File[]>([]);
 const [status, setStatus] = useState(new Map<File, FileStatus>());
@@ -156,7 +156,7 @@ const [status, setStatus] = useState(new Map<File, FileStatus>());
 
         <Example
           title="평범한 폼 제출"
-          description="입력의 files를 목록과 맞춰 두어 name과 required가 네이티브 폼에서 그대로 동작합니다."
+          description="name과 required가 네이티브 폼에서 그대로 동작합니다."
           stage="start"
           code={`<form onSubmit={(e) => { e.preventDefault(); const file = new FormData(e.currentTarget).get("receipt"); }}>
   <Field label="영수증" description="PDF나 이미지 한 개." required>
@@ -170,7 +170,7 @@ const [status, setStatus] = useState(new Map<File, FileStatus>());
 
         <Example
           title="acceptsFile · formatBytes"
-          description="네이티브 선택 창과 같은 규칙으로 형식을 검사하고, 크기를 읽기 좋게 씁니다. 서버에서도 부를 수 있습니다."
+          description="서버에서도 부를 수 있습니다."
           stage="start"
           code={`import { acceptsFile, formatBytes } from "@yakihyuk0728/stratum-ui";
 
@@ -185,7 +185,7 @@ formatBytes(5 * 1024 * 1024); // "5 MB"`}
       <Props>
         <PropsTable
           title="FileUpload"
-          note="네이티브 파일 input의 속성(accept, multiple, name, required, disabled, aria-*)은 input으로, className과 style은 바깥 상자로 갑니다."
+          note="네이티브 input 속성은 input으로, className과 style은 바깥 상자로 갑니다."
           rows={[
             { name: "files / defaultFiles", type: "File[]", default: "[]", description: "목록의 파일(제어·비제어)." },
             { name: "onFilesChange", type: "(files: File[]) => void", description: "추가·삭제할 때." },
@@ -194,7 +194,7 @@ formatBytes(5 * 1024 * 1024); // "5 MB"`}
             { name: "maxSize", type: "number", description: "파일 하나의 최대 바이트." },
             { name: "maxFiles", type: "number", default: "multiple ? Infinity : 1", description: "목록의 최대 개수." },
             { name: "fileStatus", type: "(file: File) => FileStatus | undefined", description: "파일마다 { progress?, error?, action? }." },
-            { name: "onReject", type: "(rejections: FileRejection[]) => void", description: "거절된 파일과 이유(type·size·count). 메시지는 드롭존 아래에도 뜹니다." },
+            { name: "onReject", type: "(rejections: FileRejection[]) => void", description: "거절된 파일과 이유(type·size·count)." },
             { name: "children", type: "ReactNode", default: '"파일을 끌어 놓거나 눌러서 고르세요"', description: "드롭존 제목." },
             { name: "hint", type: "ReactNode", description: "드롭존 둘째 줄(형식, 크기 제한)." },
             { name: "messages", type: "Partial<FileUploadMessages>", description: "type·size·count·remove·progress 문구 함수." },

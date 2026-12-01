@@ -67,7 +67,7 @@ export default function MotionPage() {
     <>
       <Playground
         title="직접 해 보기"
-        description="버튼을 누르면 고른 토큰을 duration()·easing()으로 읽어 element.animate에 넘깁니다. OS의 동작 줄이기가 켜져 있으면 duration()이 0을 돌려줍니다."
+        description="토큰을 고르고 눌러 보세요. 동작 줄이기에서는 duration()이 0입니다."
         controls={controls}
         render={(v) => <Runner key={`${v.distance}`} dur={v.dur} ease={v.ease} distance={v.distance} />}
         code={(v) =>
@@ -85,7 +85,7 @@ function slide() {
       <Examples>
         <Example
           title="복사했을 때 살짝 튀기"
-          description="작은 팝에는 --ease-spring을 씁니다. 동작 줄이기에서는 duration()이 0이라 바로 끝납니다."
+          description="작은 팝에는 --ease-spring을 씁니다."
           code={`import { duration, easing, toast } from "@yakihyuk0728/stratum-ui";
 
 function copied(el: HTMLElement) {
@@ -101,7 +101,7 @@ function copied(el: HTMLElement) {
 
         <Example
           title="스크롤 방식 고르기"
-          description="reducedMotion()은 OS 설정(prefers-reduced-motion)이나 <html data-motion=&quot;reduce&quot;>를 봅니다. 부드러운 스크롤 같은 브라우저 동작도 여기에 맞춥니다."
+          description="부드러운 스크롤도 reducedMotion()에 맞춥니다."
           code={`import { reducedMotion } from "@yakihyuk0728/stratum-ui";
 
 el.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });`}
@@ -112,7 +112,7 @@ el.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "cente
         </Example>
       </Examples>
 
-      <Props description="React 컴포넌트가 아니라 함수입니다. 값은 CSS 토큰에서 읽으므로 테마가 토큰을 바꾸면 함께 바뀝니다.">
+      <Props description="값을 CSS 토큰에서 읽어 테마를 따릅니다.">
         <PropsTable
           title="reducedMotion"
           rows={[

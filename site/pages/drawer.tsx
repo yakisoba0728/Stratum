@@ -8,10 +8,10 @@ import { Dir, dirCode, rtlControl } from "../lib/rtl";
 const controls = {
   side: ctl.radio("side", ["start", "end", "top", "bottom"], "end"),
   size: ctl.radio("size", ["sm", "md", "lg", "full"], "md"),
-  dismissible: ctl.bool("dismissible", true, { description: "끄면 Esc·바깥 클릭·닫기 버튼을 거절합니다. 저장 버튼으로 닫아 보세요." }),
+  dismissible: ctl.bool("dismissible", true, { description: "끄면 Esc로 닫히지 않습니다. 저장 버튼으로 닫아 보세요." }),
   closeButton: ctl.bool("머리의 닫기 버튼", true, { description: "Drawer.Header closeLabel={false}로 뺍니다." }),
   footer: ctl.bool("Drawer.Footer", true),
-  rtl: { ...rtlControl, description: "start·end가 오른쪽·왼쪽으로 뒤바뀌고 미끄러지는 방향도 거울처럼 바뀝니다." },
+  rtl: { ...rtlControl, description: "start·end와 미끄러지는 방향이 거울처럼 바뀝니다." },
 };
 type V = Values<typeof controls>;
 
@@ -129,7 +129,7 @@ export default function DrawerPage() {
     <>
       <Playground
         controls={controls}
-        description="Drawer는 Dialog 위에 만든 모달입니다. 같은 모달 쌓기, 스크롤 잠금, 포커스 가두기와 복귀를 따릅니다."
+        description="Dialog 위에 만든 모달이라 포커스와 스크롤 처리가 같습니다."
         render={(v) => <Dir rtl={v.rtl}><DrawerDemo v={v} /></Dir>}
         code={code}
       />
@@ -137,7 +137,7 @@ export default function DrawerPage() {
       <Examples>
         <Example
           title="필터 패널"
-          description="목록 화면 옆에서 여는 작은 패널. 적용하기 전까지 목록은 그대로입니다."
+          description="적용하기 전까지 목록은 그대로입니다."
           code={`const [open, setOpen] = useState(false);
 const [status, setStatus] = useState(["progress", "review"]);
 
@@ -170,7 +170,7 @@ const [status, setStatus] = useState(["progress", "review"]);
 
         <Example
           title="아래 시트"
-          description="side=&quot;bottom&quot;은 손잡이가 붙고 끌어 내려 닫을 수 있습니다. Drawer.Close로 감싼 버튼은 자기 onClick 뒤에 닫습니다."
+          description="손잡이를 끌어 내려 닫아 보세요."
           code={`<Drawer side="bottom" size="sm" trigger={<Button>공유</Button>}>
   <Drawer.Header>
     <Drawer.Title>‘11월 정산 보고서’ 공유</Drawer.Title>
@@ -191,24 +191,24 @@ const [status, setStatus] = useState(["progress", "review"]);
       <Props>
         <PropsTable
           title="Drawer"
-          note="Dialog의 props(open·defaultOpen·onOpenChange·trigger·dismissible)를 모두 받습니다. size만 다릅니다."
+          note="Dialog의 props를 모두 받습니다. size만 다릅니다."
           rows={[
             { name: "side", type: '"start" | "end" | "top" | "bottom"', default: '"end"', description: "미끄러져 나오는 가장자리. start/end는 글 방향의 왼쪽/오른쪽." },
-            { name: "size", type: '"sm" | "md" | "lg" | "full"', default: '"md"', description: "start/end는 너비, top/bottom은 최대 높이(내용에 맞춰 줄어듦). --drawer-size로 직접 정해도 됩니다." },
+            { name: "size", type: '"sm" | "md" | "lg" | "full"', default: '"md"', description: "start/end는 너비, top/bottom은 최대 높이. --drawer-size로도 정합니다." },
             { name: "trigger", type: "ReactElement | ((props: TriggerProps) => ReactNode)", description: "여는 버튼. 상태 없이 열립니다." },
             { name: "open / defaultOpen / onOpenChange", type: "boolean / boolean / (open: boolean) => void", default: "defaultOpen=false", description: "제어·비제어 열림." },
-            { name: "dismissible", type: "boolean", default: "true", description: "false면 Esc·바깥 클릭·머리의 닫기 버튼·Drawer.Close·끌어 닫기를 거절합니다." },
+            { name: "dismissible", type: "boolean", default: "true", description: "false면 닫기 요청을 모두 거절합니다(Esc, 끌어 닫기 등)." },
           ]}
         />
         <PropsTable
           title="Drawer의 부품"
           rows={[
-            { name: "Drawer.Header", type: "ComponentProps<\"div\"> & { closeLabel?: string | false }", default: 'closeLabel="닫기"', description: "제목 줄. 끝에 닫기 버튼(닫기 요청)이 붙고 false면 뺍니다." },
+            { name: "Drawer.Header", type: "ComponentProps<\"div\"> & { closeLabel?: string | false }", default: 'closeLabel="닫기"', description: "제목 줄. 끝에 닫기 버튼이 붙고, false면 뺍니다." },
             { name: "Drawer.Title", type: "ComponentProps<\"h2\">", description: "서랍의 접근 가능한 이름." },
             { name: "Drawer.Description", type: "ComponentProps<\"p\">", description: "제목 아래 설명." },
-            { name: "Drawer.Body", type: "ComponentProps<\"div\">", description: "스크롤되는 본문. 넘치면 키보드로도 스크롤됩니다." },
+            { name: "Drawer.Body", type: "ComponentProps<\"div\">", description: "스크롤되는 본문. 키보드로도 스크롤됩니다." },
             { name: "Drawer.Footer", type: "ComponentProps<\"div\">", description: "아래에 붙는 동작 줄. 주 동작은 마지막에." },
-            { name: "Drawer.Close", type: "{ children: ReactElement }", description: "감싼 버튼이 자기 onClick 뒤에 닫기 요청을 보냅니다(preventDefault하면 건너뜀)." },
+            { name: "Drawer.Close", type: "{ children: ReactElement }", description: "감싼 버튼의 onClick 뒤에 닫습니다. preventDefault하면 건너뜁니다." },
           ]}
         />
       </Props>

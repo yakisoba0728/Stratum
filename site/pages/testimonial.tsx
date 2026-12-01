@@ -44,7 +44,7 @@ export default function TestimonialPage() {
       <Examples>
         <Example
           title="후기 격자"
-          description=".testimonial-grid는 280px 이상, 최대 3열의 균형 잡힌 열에 높이가 다른 카드를 채웁니다. 읽는 순서는 열마다 위에서 아래로."
+          description="280px 이상, 최대 3열입니다. 읽는 순서는 열마다 위에서 아래로."
           stage="fill"
           code={`<div className="testimonial-grid">
   {quotes.map((q) => (
@@ -58,8 +58,8 @@ export default function TestimonialPage() {
         </Example>
 
         <Example
-          title="하나만 크게, 여러 문단과 출처"
-          description="섹션 안에 박아 넣는 인용은 variant=&quot;plain&quot; size=&quot;lg&quot;. quote에 <p>를 여러 개 줄 수 있고, cite는 blockquote의 출처 URL입니다. avatar에 사진 URL을 주면 불러오는 동안(또는 실패하면) 이니셜이 보이고, 요소를 직접 줄 수도 있습니다."
+          title="하나만 크게"
+          description="섹션 안 인용은 variant=&quot;plain&quot; size=&quot;lg&quot;로."
           code={`<Testimonial
   variant="plain"
   size="lg"
@@ -89,14 +89,14 @@ export default function TestimonialPage() {
       <Props>
         <PropsTable
           title="Testimonial"
-          note="<figure>의 속성도 받습니다(role 제외: role은 말한 사람의 직함입니다). figure > blockquote + figcaption(사진·이름·직함)으로 그립니다."
+          note="<figure> 속성도 받습니다(role 제외). figure > blockquote + figcaption으로 그립니다."
           rows={[
-            { name: "quote", type: "ReactNode", required: true, description: "한 말. 문자열은 문단 하나가 되고, 여러 문단은 <p>로 줍니다." },
+            { name: "quote", type: "ReactNode", required: true, description: "한 말. 여러 문단은 <p>로 줍니다." },
             { name: "author", type: "ReactNode", required: true, description: "말한 사람." },
             { name: "role", type: "ReactNode", description: "직함과 회사(\"디자인 리드, 누리랩\"). ARIA role이 아닙니다." },
-            { name: "avatar", type: "string | true | ReactNode", description: "사진 URL(불러오기 전·실패 시 이니셜), true면 이니셜만, 또는 직접 만든 요소." },
+            { name: "avatar", type: "string | true | ReactNode", description: "사진 URL(실패하면 이니셜). true면 이니셜만, 요소도 됩니다." },
             { name: "cite", type: "string", description: "인용의 출처 URL(blockquote cite)." },
-            { name: "variant", type: '"card" | "plain"', default: '"card"', description: "테두리 있는 면, 또는 틀 없이 섹션에 박아 넣기." },
+            { name: "variant", type: '"card" | "plain"', default: '"card"', description: "card는 테두리 있는 면, plain은 틀 없이." },
             { name: "size", type: '"md" | "lg"', default: '"md"', description: "lg는 인용을 lead 크기로, 사진을 xl로." },
           ]}
         />

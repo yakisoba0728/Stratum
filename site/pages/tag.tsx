@@ -93,7 +93,7 @@ export default function TagPage() {
     <>
       <Playground
         controls={controls}
-        description="TagGroup은 Tab 정거장 하나입니다. 화살표·Home/End로 옮기고, Space/Enter로 고르고, Delete/Backspace로 지웁니다."
+        description="Tab 정거장은 하나입니다. 화살표로 옮기고 Delete로 지워 보세요."
         render={(v) => <Dir rtl={v.rtl}>{v.kind === "group" ? <PlayGroup key={`${v.removable}`} v={v} /> : <PlayTag v={v} />}</Dir>}
         code={(v) =>
           v.kind === "group"
@@ -121,7 +121,7 @@ ${dirCode(v.rtl, jsx("TagGroup", {
       <Examples>
         <Example
           title="톤"
-          description="Badge와 같은 다섯 가지 톤입니다. 높이는 TagInput의 칩과 같습니다."
+          description="높이는 TagInput의 칩과 같습니다."
           code={`<div className="flex flex-wrap items-center gap-2">
   <Tag>보관됨</Tag>
   <Tag tone="accent">진행 중</Tag>
@@ -145,7 +145,7 @@ ${dirCode(v.rtl, jsx("TagGroup", {
 
         <Example
           title="걸러 보기 필터"
-          description="onRemove가 있으면 × 버튼(&quot;PDF 삭제&quot;)이 붙습니다. selected·onSelectedChange가 있으면 태그 자체가 토글 버튼(aria-pressed)이 되고 켜지면 체크가 보입니다. 하나의 Tag는 둘을 함께 하지 못합니다(TagGroup은 됩니다)."
+          description="한 Tag에 onRemove와 selected를 함께 쓸 수 없습니다(TagGroup은 됩니다)."
           stage="start"
           code={`const [filters, setFilters] = useState(["PDF", "이미지", "지난 7일"]);
 const [free, setFree] = useState(false);
@@ -161,7 +161,7 @@ const [free, setFree] = useState(false);
 
         <Example
           title="하나만 고르기"
-          description="selectionMode=&quot;single&quot;이면 하나까지(다시 누르면 해제). 값은 늘 배열입니다. disabled 항목은 화살표가 건너뜁니다."
+          description="다시 누르면 해제됩니다. 값은 single에서도 배열입니다."
           stage="start"
           code={`const [size, setSize] = useState<string[]>(["m"]);
 
@@ -179,14 +179,14 @@ const [free, setFree] = useState(false);
       <Props>
         <PropsTable
           title="Tag"
-          note="네이티브 <span>의 속성을 받습니다(고를 수 있는 태그는 <button>이 되어 그 속성을 받습니다)."
+          note="네이티브 <span> 속성을 받습니다. 고를 수 있는 태그는 <button>입니다."
           rows={[
             { name: "tone", type: '"neutral" | "accent" | "success" | "warning" | "danger"', default: '"neutral"', description: "Badge와 같은 색." },
             { name: "size", type: '"md" | "sm"', default: '"md"', description: "칩 높이." },
             { name: "icon", type: "ReactNode", description: "앞쪽 장식 아이콘(14px)." },
             { name: "onRemove", type: "() => void", description: "× 버튼을 붙이고 누르면 부릅니다. 고를 수 있는 태그에서는 쓰지 않습니다." },
             { name: "removeLabel", type: "string", default: '"<글자> 삭제"', description: "× 버튼의 이름. 글자가 아닌 내용이면 기본 \"삭제\"." },
-            { name: "selected / defaultSelected", type: "boolean", description: "주면 태그가 토글 버튼(aria-pressed)이 되고 켜지면 체크를 보입니다." },
+            { name: "selected / defaultSelected", type: "boolean", description: "주면 토글 버튼(aria-pressed)이 됩니다." },
             { name: "onSelectedChange", type: "(selected: boolean) => void", description: "눌러서 바뀔 때. 이것만 줘도 고를 수 있는 태그가 됩니다." },
             { name: "disabled", type: "boolean", description: "흐리게 하고 버튼을 끕니다." },
           ]}
@@ -196,10 +196,10 @@ const [free, setFree] = useState(false);
           note="role=&quot;grid&quot;인 <div>의 속성을 받습니다(defaultValue·onChange 제외)."
           rows={[
             { name: "label", type: "string", default: '"태그"', description: "묶음의 접근 가능한 이름(aria-labelledby가 없을 때)." },
-            { name: "selectionMode", type: '"none" | "single" | "multiple"', default: '"none"', description: "none은 보여 주고 지우기만, single은 하나까지, multiple은 여러 개." },
+            { name: "selectionMode", type: '"none" | "single" | "multiple"', default: '"none"', description: "none이면 고르지 않고 보여 주기만 합니다." },
             { name: "value / defaultValue", type: "string[]", default: "[]", description: "고른 값들(single에서도 길이 0–1인 배열)." },
             { name: "onValueChange", type: "(value: string[]) => void", description: "고른 값이 바뀔 때." },
-            { name: "onRemove", type: "(value: string) => void", description: "있으면 각 태그에 × 버튼이 붙고 Delete/Backspace로 지웁니다. 항목에서 빼야 사라지고, 포커스는 다음 태그로 갑니다." },
+            { name: "onRemove", type: "(value: string) => void", description: "있으면 × 버튼이 붙습니다. 항목에서 직접 빼야 사라집니다." },
             { name: "removeLabel", type: "(text: string) => string", default: '"<글자> 삭제"', description: "× 버튼의 이름." },
             { name: "removedMessage", type: "(text: string) => string", default: '"<글자> 삭제함"', description: "지운 뒤 polite로 읽는 알림. \"\"이면 읽지 않습니다." },
             { name: "emptyLabel", type: "ReactNode", default: '"태그 없음"', description: "태그가 하나도 없을 때." },

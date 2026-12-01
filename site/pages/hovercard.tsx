@@ -39,7 +39,7 @@ export default function HoverCardPage() {
     <>
       <Playground
         controls={controls}
-        description="포인터를 링크에 잠시 올려 두거나 Tab으로 포커스하세요. 카드로 포인터를 옮겨도 닫히지 않고, 열린 동안 Tab은 카드 안의 버튼으로 들어갑니다. 터치에서는 열리지 않습니다."
+        description="링크에 포인터를 올리거나 Tab으로 옮겨 보세요. 터치에서는 열리지 않습니다."
         render={(v) => (
           <p className="max-w-sm text-center">
             이번 주 디자인 리뷰는{" "}
@@ -60,7 +60,7 @@ export default function HoverCardPage() {
       <Examples>
         <Example
           title="팀원 목록의 프로필 미리보기"
-          description="카드 안에 링크와 버튼을 둘 수 있습니다. 트리거는 aria-details로 카드를 가리킵니다."
+          description="트리거는 aria-details로 카드를 가리킵니다."
           stage="start"
           code={`<ul className="grid gap-2">
   {members.map((m) => (
@@ -93,7 +93,7 @@ export default function HoverCardPage() {
 
         <Example
           title="프로젝트 링크 미리보기"
-          description="openDelay를 줄이면 더 빨리, closeDelay를 늘리면 카드로 건너가기 쉬워집니다."
+          description="closeDelay를 늘리면 카드로 건너가기 쉽습니다."
           code={`<HoverCard
   align="end"
   openDelay={300}
@@ -130,16 +130,16 @@ export default function HoverCardPage() {
       <Props>
         <PropsTable
           title="HoverCard"
-          note="비모달이라 포커스를 스스로 옮기지 않습니다. 카드는 트리거를 둘러싼 dialog·popover·main(없으면 body)에 그려집니다. 다른 div 속성은 카드로 갑니다."
+          note="비모달이라 포커스를 옮기지 않습니다. 다른 div 속성은 카드로 갑니다."
           rows={[
-            { name: "children", type: "ReactElement", required: true, description: "ref를 받는 트리거 하나(링크, 버튼). 자기 핸들러는 그대로 실행됩니다." },
-            { name: "content", type: "ReactNode", required: true, description: "카드 내용. 링크와 버튼을 담을 수 있습니다." },
-            { name: "side", type: '"top" | "bottom" | "start" | "end" | "left" | "right"', default: '"bottom"', description: "트리거의 어느 쪽에 보일지. 자리가 모자라면 반대쪽으로 뒤집힙니다. start·end는 RTL에서 뒤바뀝니다." },
-            { name: "align", type: '"start" | "center" | "end"', default: '"start"', description: "트리거의 어느 가장자리(또는 가운데)에 맞출지. 화면 밖으로 나가면 안으로 밀립니다." },
+            { name: "children", type: "ReactElement", required: true, description: "ref를 받는 트리거 하나(링크나 버튼)." },
+            { name: "content", type: "ReactNode", required: true, description: "카드 내용." },
+            { name: "side", type: '"top" | "bottom" | "start" | "end" | "left" | "right"', default: '"bottom"', description: "자리가 모자라면 반대쪽으로. start·end는 RTL에서 뒤바뀝니다." },
+            { name: "align", type: '"start" | "center" | "end"', default: '"start"', description: "트리거의 어느 가장자리에 맞출지." },
             { name: "sideOffset", type: "number", default: "8", description: "트리거와 카드 사이(px)." },
             { name: "alignOffset", type: "number", default: "0", description: "맞춘 가장자리에서 트리거 안쪽으로 옮기는 거리(px)." },
             { name: "arrow", type: "boolean", default: "false", description: "트리거 가운데를 가리키는 작은 화살표." },
-            { name: "openDelay", type: "number", default: "500", description: "포인터(또는 키보드 포커스)가 머문 뒤 열리기까지 ms." },
+            { name: "openDelay", type: "number", default: "500", description: "포인터나 포커스가 머문 뒤 열리기까지 ms." },
             { name: "closeDelay", type: "number", default: "300", description: "떠난 뒤 닫히기까지 ms. 카드로 건너갈 시간." },
             { name: "open / defaultOpen / onOpenChange", type: "boolean / boolean / (open: boolean) => void", default: "defaultOpen=false", description: "제어·비제어 열림." },
           ]}

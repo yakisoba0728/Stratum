@@ -101,7 +101,7 @@ export default function ListboxPage() {
       <Playground
         controls={controls}
         stage="start"
-        description="Tab으로 들어가 ↑/↓로 옮기고(하나 고르기는 옮기는 대로 선택), 글자를 치면 그 항목으로 갑니다. 초성도 됩니다(ㅈ → 정다은)."
+        description="Tab으로 들어가 ㅈ을 쳐 보세요. 초성으로 찾습니다."
         render={(v) => {
           const horizontal = v.orientation === "horizontal";
           const options = v.empty ? [] : horizontal ? sizes : DATA[v.data];
@@ -166,7 +166,7 @@ ${dirCode(v.rtl, body)}`);
       <Examples>
         <Example
           title="옮기기 목록"
-          description="여러 개 고르는 Listbox 둘과 그 사이 버튼: 보일 열 고르기, 초대할 사람 고르기의 바탕입니다. Shift+↑/↓로 넓히고 Shift+클릭으로 더합니다."
+          description="Shift+↑/↓로 선택을 넓혀 보세요."
           stage="start"
           code={`const [shown, setShown] = useState(["이름", "상태", "마감일"]);
 const [pickL, setPickL] = useState<string[]>([]);
@@ -189,7 +189,7 @@ const hidden = COLUMNS.filter((c) => !shown.includes(c));
 
         <Example
           title="폼으로 보내기"
-          description="name이 있으면 고른 값마다 숨은 input이 생겨 제출되고, 폼 reset은 처음 값으로 돌립니다. 그룹 머리글은 목록을 스크롤하는 동안 위에 붙어 있습니다."
+          description="name이 있으면 고른 값마다 숨은 input으로 제출됩니다."
           stage="start"
           code={`<form onSubmit={save}>
   <Field label="알림 받을 곳">
@@ -210,7 +210,7 @@ const hidden = COLUMNS.filter((c) => !shown.includes(c));
 
         <Example
           title="가로 목록"
-          description="orientation=&quot;horizontal&quot;이면 옵션이 한 줄에 놓이고 ←/→(RTL에서 반대)로 옮깁니다. 넘치면 옆으로 스크롤합니다."
+          description="←/→로 옮깁니다. 넘치면 옆으로 스크롤합니다."
           stage="start"
           code={`<Listbox label="글자 크기" orientation="horizontal" defaultValue={["m"]} options={sizes} />`}
         >
@@ -221,14 +221,14 @@ const hidden = COLUMNS.filter((c) => !shown.includes(c));
       <Props>
         <PropsTable
           title="Listbox"
-          note="role=&quot;listbox&quot; <div>의 속성도 받습니다. 길면 style의 maxHeight·height로 스크롤하게 합니다. Field 안에서는 Field의 레이블·설명과 이어지고 disabled를 물려받습니다."
+          note="role=&quot;listbox&quot; <div>의 속성을 받습니다. 길면 style의 maxHeight로 스크롤하게 합니다."
           rows={[
-            { name: "options", type: "ListboxOption[]", required: true, description: "Select와 같은 모양: { value, label, textValue?, disabled?, group?, description?, icon? }. 같은 group은 머리글 아래 모이고, 그룹 없는 옵션이 먼저." },
-            { name: "selectionMode", type: '"single" | "multiple"', default: '"single"', description: "single: 화살표를 따라 선택. multiple: Space로 켜고 끄기, Shift+화살표로 넓히기, Ctrl/⌘+A로 모두." },
+            { name: "options", type: "ListboxOption[]", required: true, description: "Select와 같은 모양: { value, label, textValue?, disabled?, group?, description?, icon? }. 그룹 없는 옵션이 먼저 옵니다." },
+            { name: "selectionMode", type: '"single" | "multiple"', default: '"single"', description: "single은 화살표를 따라 선택, multiple은 Space로 켜고 끕니다." },
             { name: "value / defaultValue", type: "string[]", default: "[]", description: "고른 값(single도 많아야 하나인 배열). 목록 순서대로." },
             { name: "onValueChange", type: "(value: string[]) => void", description: "선택이 바뀔 때." },
             { name: "label", type: "string", description: "접근 가능한 이름. aria-labelledby가 있거나 Field 안이면 쓰지 않습니다." },
-            { name: "orientation", type: '"vertical" | "horizontal"', default: '"vertical"', description: "↑/↓ 또는 ←/→(RTL에서 반대). 가로는 한 줄로 놓입니다." },
+            { name: "orientation", type: '"vertical" | "horizontal"', default: '"vertical"', description: "↑/↓ 또는 ←/→(RTL에서 반대)." },
             { name: "name", type: "string", description: "고른 값마다 숨은 input으로 폼에 제출합니다. 폼 reset은 처음 값으로." },
             { name: "form", type: "string", description: "폼 밖에 있을 때 연결할 폼의 id." },
             { name: "disabled", type: "boolean", description: "목록 전체를 끕니다." },

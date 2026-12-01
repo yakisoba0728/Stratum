@@ -119,7 +119,7 @@ export default function DatePickerPage() {
       <Examples>
         <Example
           title="회의실 예약 폼"
-          description="min과 isDateDisabled로 지난 날과 주말을 막습니다. startName·endName으로 두 값이 폼에 제출되고, 필수·순서는 Field가 오류로 보여 줍니다."
+          description="두 값은 startName·endName으로 폼에 제출됩니다."
           stage="start"
           code={`const isWeekend = (d: string) => [0, 6].includes(new Date(\`\${d}T12:00\`).getDay());
 
@@ -140,7 +140,7 @@ export default function DatePickerPage() {
 
         <Example
           title="보고서 기간과 미리 정한 범위"
-          description="presets는 달력 옆에 한 번에 고르는 목록을 둡니다. months={2}는 넓은 화면에서 두 달을 나란히 보여 줍니다."
+          description="months={2}는 넓은 화면에서만 두 달을 나란히 둡니다."
           stage="start"
           code={`const today = todayISO();
 const first = \`\${today.slice(0, 7)}-01\`;
@@ -160,7 +160,7 @@ const presets: DateRangePreset[] = [
 
         <Example
           title="날짜 함수"
-          description="문자열 날짜를 다루는 순수 함수입니다. 없는 날짜(2월 30일)는 null이고, 달을 더하면 그 달 안에 머뭅니다(1월 31일 + 1달 → 2월 28일). todayISO는 로컬 시간 기준이라 브라우저에서만 뜻이 있습니다(서버는 다른 시간대일 수 있음)."
+          description="없는 날짜(2월 30일)는 null입니다. todayISO는 브라우저에서만 쓰세요."
           stage="start"
           code={`import { addDays, addMonths, parseISODate, todayISO, toISODate } from "@yakihyuk0728/stratum-ui";
 
@@ -175,13 +175,13 @@ addMonths("2026-01-31", 1); // "2026-02-28"`}
         </Example>
       </Examples>
 
-      <Props description={`날짜는 모두 로컬 시간 기준 "YYYY-MM-DD" 문자열입니다. 빈 값은 ""입니다.`}>
+      <Props description={`날짜는 모두 로컬 시간 "YYYY-MM-DD" 문자열, 빈 값은 "".`}>
         <PropsTable
           title="DatePicker"
-          note="네이티브 <input>의 속성(name, placeholder, required, readOnly, disabled …)도 받습니다."
+          note="네이티브 <input> 속성(name, required 등)도 받습니다."
           rows={[
             { name: "value / defaultValue", type: "string", default: '""', description: "고른 날." },
-            { name: "onValueChange", type: "(value: string) => void", description: "입력하거나 고른 허용된 날마다, 지우면 \"\"." },
+            { name: "onValueChange", type: "(value: string) => void", description: "허용된 날을 입력하거나 고를 때마다. 지우면 \"\"." },
             { name: "min / max", type: "string", description: "고를 수 있는 가장 이른·늦은 날." },
             { name: "isDateDisabled", type: "(date: string) => boolean", description: "고를 수 없는 날(포커스는 됩니다)." },
             { name: "locale", type: "string", default: '"ko-KR"', description: "달·요일 이름, 숫자, 주의 첫날." },
@@ -192,7 +192,7 @@ addMonths("2026-01-31", 1); // "2026-02-28"`}
             { name: "unavailableMessage", type: "string", default: '"선택할 수 없는 날짜입니다."', description: "범위 밖·비활성 날을 입력했을 때." },
             { name: "openLabel / dialogLabel", type: "string", default: '"달력 열기" / "날짜 선택"', description: "달력 버튼과 패널의 이름." },
             { name: "prevLabel / nextLabel", type: "string", default: '"이전 달" / "다음 달"', description: "달 이동 버튼의 이름." },
-            { name: "open / defaultOpen / onOpenChange", type: "boolean / (open) => void", description: "달력 열림 제어. disabled·readOnly 동안은 닫혀 있습니다." },
+            { name: "open / defaultOpen / onOpenChange", type: "boolean / (open) => void", description: "달력 열림 제어. disabled·readOnly면 닫혀 있습니다." },
           ]}
         />
         <PropsTable
@@ -210,7 +210,7 @@ addMonths("2026-01-31", 1); // "2026-02-28"`}
         />
         <PropsTable
           title="Calendar"
-          note="mode에 따라 value의 타입이 바뀝니다. 무엇을 고르는지 aria-label이나 aria-labelledby로 알려 주세요."
+          note="mode에 따라 value 타입이 바뀝니다. 무엇을 고르는지 aria-label로 알려 주세요."
           rows={[
             { name: "aria-label", type: "string", default: '"날짜 선택" / "기간 선택"', description: "묶음의 이름(aria-labelledby가 있으면 그것)." },
             { name: "mode", type: '"single" | "range"', default: '"single"', description: "하루 또는 범위." },
@@ -218,7 +218,7 @@ addMonths("2026-01-31", 1); // "2026-02-28"`}
             { name: "onValueChange", type: "(value) => void", description: "range는 첫 선택에 { start, end: \"\" }, 두 번째에 전체 범위." },
             { name: "min / max / isDateDisabled", type: "string / (date) => boolean", description: "고를 수 있는 날." },
             { name: "locale / weekStartsOn", type: "string / number", default: '"ko-KR"', description: "지역화와 주의 첫날." },
-            { name: "defaultMonth", type: "string", description: "값이 없을 때 처음 보여 줄 달의 아무 날(기본 오늘)." },
+            { name: "defaultMonth", type: "string", description: "값이 없을 때 처음 보일 달의 아무 날(기본 오늘)." },
             { name: "months", type: "number", default: "1", description: "나란히 보여 줄 달 수." },
             { name: "prevLabel / nextLabel", type: "string", default: '"이전 달" / "다음 달"', description: "달 이동 버튼의 이름." },
           ]}
@@ -228,9 +228,9 @@ addMonths("2026-01-31", 1); // "2026-02-28"`}
           rows={[
             { name: "parseISODate", type: "(text: string) => string | null", description: "엄격한 YYYY-MM-DD를 실제 날로. 아니면 null." },
             { name: "toISODate", type: "(d: Date) => string", description: "로컬 Date의 날을 \"YYYY-MM-DD\"로." },
-            { name: "todayISO", type: "() => string", description: "오늘(로컬 시간) \"YYYY-MM-DD\". 브라우저에서만 뜻이 있습니다." },
+            { name: "todayISO", type: "() => string", description: "오늘(로컬 시간)의 \"YYYY-MM-DD\". 브라우저에서만 쓰세요." },
             { name: "addDays", type: "(iso: string, n: number) => string", description: "n일 뒤(음수면 앞)의 날." },
-            { name: "addMonths", type: "(iso: string, n: number) => string", description: "n달 뒤의 같은 날. 그 달에 없으면 마지막 날(1월 31일 + 1 → 2월 28·29일)." },
+            { name: "addMonths", type: "(iso: string, n: number) => string", description: "n달 뒤의 같은 날. 없으면 그 달 마지막 날(1월 31일 + 1 → 2월 28·29일)." },
           ]}
         />
       </Props>

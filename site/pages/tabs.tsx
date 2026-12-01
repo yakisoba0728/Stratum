@@ -7,7 +7,7 @@ import { Dir, dirCode, rtlControl } from "../lib/rtl";
 
 const controls = {
   kind: ctl.radio("모양", [{ value: "tabs", label: "Tabs.List" }, { value: "segmented", label: "SegmentedControl" }], "tabs"),
-  orientation: ctl.radio("orientation", ["horizontal", "vertical"], "horizontal", { when: (v) => v.kind === "tabs", description: "vertical: 목록이 세로 열, ↑/↓로 이동, 패널은 옆에." }),
+  orientation: ctl.radio("orientation", ["horizontal", "vertical"], "horizontal", { when: (v) => v.kind === "tabs", description: "목록이 세로가 되고 ↑/↓로 옮깁니다." }),
   activation: ctl.radio("activation", ["automatic", "manual"], "automatic", { description: "manual: 화살표는 포커스만 옮기고 Enter·Space로 엽니다." }),
   icons: ctl.bool("icon"),
   badge: ctl.bool("badge (팀원 수)", true, { when: (v) => v.kind === "tabs" }),
@@ -89,7 +89,7 @@ export default function TabsPage() {
   return (
     <>
       <Playground
-        description="Tabs 안에 Tabs.List나 SegmentedControl을 탭 줄로 두고, Tabs.Panels 안에 패널을 둡니다. ←/→로 탭을 옮기고 패널 높이는 부드럽게 따라갑니다."
+        description="←/→로 탭을 옮겨 보세요. 패널 높이가 따라갑니다."
         stage="start"
         controls={controls}
         render={(v) => <Dir rtl={v.rtl}><Demo {...v} /></Dir>}
@@ -115,7 +115,7 @@ export default function TabsPage() {
       <Examples>
         <Example
           title="제어하는 탭"
-          description="value·onValueChange로 주소나 상태와 묶습니다. 패널은 숨겨져도 마운트된 채라 입력한 값이 남습니다."
+          description="패널은 숨겨져도 마운트된 채라 입력값이 남습니다."
           stage="start"
           code={`const [tab, setTab] = useState("account");
 
@@ -138,7 +138,7 @@ export default function TabsPage() {
 
         <Example
           title="탭 없이 쓰는 SegmentedControl"
-          description="Tabs 밖에서는 aria-pressed 버튼 묶음(role=&quot;group&quot;)입니다. 필터나 기간 전환에 씁니다."
+          description="Tabs 밖에서는 aria-pressed 버튼 묶음입니다."
           stage="start"
           code={`const [range, setRange] = useState("week");
 
@@ -159,7 +159,7 @@ export default function TabsPage() {
 
         <Example
           title="세로 탭: 설정 화면"
-          description={<>orientation=&quot;vertical&quot;이면 목록이 세로 열(aria-orientation=&quot;vertical&quot;, ↑/↓로 이동)이 되고, 표시선이 시작 쪽 가장자리를 따라 미끄러지며, 뿌리가 목록과 패널을 나란히 놓습니다. 목록 폭은 직접 정합니다.</>}
+          description={<>↑/↓로 옮겨 보세요. 목록 폭은 직접 정합니다.</>}
           stage="start"
           code={`<Tabs orientation="vertical" defaultValue="profile">
   <Tabs.List aria-label="계정 설정" style={{ width: 120 }}>
@@ -180,8 +180,8 @@ export default function TabsPage() {
         </Example>
 
         <Example
-          title="수동 활성화: 여는 데 시간이 드는 패널"
-          description={<>activation=&quot;manual&quot;이면 ←/→는 포커스만 옮기고 Enter·Space(또는 클릭)로 엽니다. 패널이 데이터를 불러온다면 화살표로 지나가기만 해도 요청이 나가지 않습니다.</>}
+          title="수동 활성화"
+          description={<>화살표로 지나가도 열리지 않습니다. Enter로 열어 보세요.</>}
           stage="start"
           code={`<Tabs activation="manual" defaultValue="daily" onValueChange={loadReport}>
   <Tabs.List aria-label="보고서">
@@ -197,7 +197,7 @@ export default function TabsPage() {
 
         <Example
           title="넘치는 탭과 스크롤 버튼"
-          description="탭이 많으면 줄이 옆으로 스크롤되고 가려진 쪽만 흐려집니다. scrollButtons를 주면 흐려진 쪽 위에 폭의 70%씩 넘기는 버튼이 뜹니다. 포인터 전용이라 보조 기술과 Tab 순서에서는 빠집니다(화살표로 모든 탭에 닿습니다)."
+          description="scrollButtons는 포인터 전용입니다. 키보드는 화살표로 모든 탭에 닿습니다."
           stage="start"
           code={`<Tabs defaultValue="전체">
   <Tabs.List aria-label="채널" scrollButtons>
@@ -212,8 +212,8 @@ export default function TabsPage() {
         </Example>
 
         <Example
-          title="링크 탭: 탭마다 주소가 있는 페이지"
-          description={<>Tabs.List에 links를 주고 Tab마다 href를 주면 탭 위젯이 아니라 링크 목록(&lt;nav&gt;)이 됩니다(WAI-ARIA APG). Tabs의 value와 같은 링크가 aria-current=&quot;page&quot;이고 표시선을 받습니다. 패널도 화살표 키도 없고 Tab으로 링크 사이를 옮깁니다. 라우터의 Link는 renderLink로(AppShell 안이면 그 renderLink를 씁니다). 수식키를 누른 클릭은 새 탭에서 열리고 값을 바꾸지 않습니다.</>}
+          title="링크 탭"
+          description={<>links와 href를 주면 링크 목록(&lt;nav&gt;)이 됩니다. 라우터 Link는 renderLink로.</>}
           stage="start"
           code={`import { Link, useLocation } from "your-router";
 
@@ -239,18 +239,18 @@ const { pathname } = useLocation();
           rows={[
             { name: "value", type: "string", description: "선택된 탭(제어)." },
             { name: "defaultValue", type: "string", description: "비제어일 때 처음 탭. 없으면 첫 활성 탭." },
-            { name: "onValueChange", type: "(value: string) => void", description: "다른 탭을 고를 때. 선택된 탭이 사라지면 첫 활성 탭으로 알립니다. 링크 탭은 그냥 클릭만 알립니다." },
-            { name: "orientation", type: '"horizontal" | "vertical"', default: '"horizontal"', description: "vertical: 목록이 세로 열(↑/↓, aria-orientation), 표시선이 시작 쪽 가장자리를 따라 움직이고, 뿌리가 목록과 패널을 나란히 놓습니다." },
-            { name: "activation", type: '"automatic" | "manual"', default: '"automatic"', description: "automatic: 화살표가 옮겨 간 탭을 고릅니다. manual: 포커스만 옮기고 Enter·Space로 고릅니다(SegmentedControl 탭 줄도)." },
+            { name: "onValueChange", type: "(value: string) => void", description: "다른 탭을 고를 때. 선택된 탭이 사라지면 첫 활성 탭으로 알립니다." },
+            { name: "orientation", type: '"horizontal" | "vertical"', default: '"horizontal"', description: "vertical이면 목록이 세로(↑/↓)가 되고 패널이 옆에 놓입니다." },
+            { name: "activation", type: '"automatic" | "manual"', default: '"automatic"', description: "automatic은 화살표로 고르고, manual은 Enter·Space로 고릅니다." },
           ]}
         />
         <PropsTable
           title="Tabs.List"
-          note="밑줄이 미끄러지는 탭 줄(role=&quot;tablist&quot;). 넘치면 옆으로(세로 목록은 아래위로) 스크롤되고 가려진 쪽만 흐려집니다."
+          note="밑줄이 미끄러지는 탭 줄(role=&quot;tablist&quot;). 넘치면 스크롤되고 가려진 쪽이 흐려집니다."
           rows={[
             { name: "aria-label", type: "string", description: "탭 묶음의 이름." },
-            { name: "scrollButtons", type: "boolean", description: "넘친 가로 줄의 흐려진 쪽 위에 스크롤 버튼(폭의 70%씩). 포인터 전용(aria-hidden, tabIndex -1). 줄은 .tabs-scroller로 감싸집니다." },
-            { name: "links", type: "boolean", description: "링크 탭: tablist 대신 <nav>의 링크(Tab마다 href), 현재 값의 링크가 aria-current=\"page\". 패널·화살표 키 없음." },
+            { name: "scrollButtons", type: "boolean", description: "넘친 가로 줄에 스크롤 버튼(폭의 70%씩). 포인터 전용입니다." },
+            { name: "links", type: "boolean", description: "tablist 대신 <nav> 링크 목록(Tab마다 href). 패널과 화살표 키는 없습니다." },
             { name: "renderLink", type: "RenderLink", default: "AppShell의 것, 없으면 <a>", description: "링크 탭의 링크를 그리는 함수(라우터의 Link)." },
           ]}
         />
@@ -260,14 +260,14 @@ const { pathname } = useLocation();
           rows={[
             { name: "value", type: "string", required: true, description: "이 탭의 값(같은 값의 Panel과 짝)." },
             { name: "icon", type: "ReactNode", description: "앞쪽 아이콘. 선택되면 강조색." },
-            { name: "badge", type: "ReactNode", description: "글자 뒤의 개수나 짧은 표시. 숫자는 지역 형식으로, 바뀌면 살짝 올라옵니다." },
-            { name: "href", type: "string", description: "링크 탭(Tabs.List links)에서 갈 주소. <a>(또는 renderLink)로 그립니다." },
+            { name: "badge", type: "ReactNode", description: "글자 뒤의 개수나 짧은 표시. 숫자는 지역 형식으로." },
+            { name: "href", type: "string", description: "링크 탭(Tabs.List links)에서 갈 주소." },
             { name: "renderLink", type: "RenderLink", description: "이 링크만 목록의 renderLink 대신." },
           ]}
         />
         <PropsTable
           title="Tabs.Panels · Tabs.Panel"
-          note="Tabs.Panels는 패널 높이 사이를 부드럽게 잇는 틀(<div>)입니다. 패널은 직접 자식일 때만 움직입니다."
+          note="Tabs.Panels는 패널 높이를 잇는 틀(<div>)입니다. 패널은 직접 자식일 때만 움직입니다."
           rows={[{ name: "value", type: "string", required: true, description: "Tabs.Panel: 짝이 되는 탭의 값. 숨겨져도 마운트된 채입니다." }]}
         />
         <PropsTable

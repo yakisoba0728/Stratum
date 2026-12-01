@@ -81,7 +81,7 @@ export default function FooterPage() {
       <Examples>
         <Example
           title="링크를 자식으로"
-          description="links 배열 대신(또는 뒤에) Footer.Link를 자식으로 둘 수 있습니다. 새 창으로 여는 링크처럼 속성이 필요할 때 편합니다. 지금 페이지는 aria-current=&quot;page&quot;로 표시됩니다."
+          description="속성이 필요한 링크는 Footer.Link 자식으로 둡니다."
           stage="fill"
           code={`<Footer size="md">
   <Footer.Columns>
@@ -112,7 +112,7 @@ export default function FooterPage() {
 
         <Example
           title="아래 줄만"
-          description="열 없이 저작권과 약관만 두는 짧은 바닥글. Footer.Bottom은 위에 가는 선을 두고 양쪽으로 벌립니다(좁으면 줄바꿈)."
+          description="열 없이 저작권과 약관만 두는 짧은 바닥글."
           stage="fill"
           code={`<Footer size="full">
   <Footer.Bottom>
@@ -135,26 +135,26 @@ export default function FooterPage() {
       <Props>
         <PropsTable
           title="Footer"
-          note="<footer>의 속성도 받습니다. <main>·<article>·<section> 밖에 두면 페이지의 contentinfo 랜드마크가 됩니다."
+          note="<footer> 속성을 받습니다. <main>이나 <section> 밖에 두면 contentinfo 랜드마크가 됩니다."
           rows={[
             { name: "size", type: '"sm" | "md" | "default" | "lg" | "full"', default: '"default"', description: "내용 폭(.container 크기: 720·960·1200·1440px·100%)." },
           ]}
         />
         <PropsTable
           title="Footer.Column"
-          note="<nav>의 속성도 받습니다. 제목이 그 nav 랜드마크의 이름이 됩니다. 열은 120px 이상(.footer-brand는 그 두 배)으로 줄바꿈되어 폰에서는 두 개씩 놓입니다."
+          note="<nav> 속성을 받고 제목이 nav의 이름이 됩니다. 열은 최소 120px라 폰에서는 두 개씩 놓입니다."
           rows={[
             { name: "title", type: "ReactNode", required: true, description: "열 제목." },
-            { name: "links", type: "FooterLinkItem[]", description: "{ label, href, props? } 목록. props는 target·rel 같은 <a> 속성. children(Footer.Link)은 그 뒤에 붙습니다." },
-            { name: "level", type: "2 | 3 | 4 | 5 | 6", default: "2", description: "열 제목의 제목 수준(페이지 개요에 맞춰)." },
+            { name: "links", type: "FooterLinkItem[]", description: "{ label, href, props? } 목록. props는 <a> 속성. children은 그 뒤에 붙습니다." },
+            { name: "level", type: "2 | 3 | 4 | 5 | 6", default: "2", description: "열 제목의 제목 수준." },
           ]}
         />
         <PropsTable
           title="Footer.Columns · Footer.Link · Footer.Bottom"
           rows={[
-            { name: "Footer.Columns", type: "ComponentProps<\"div\">", description: "열들이 놓이는 줄. 첫 자식으로 <div className=\"footer-brand\">(로고와 소개)를 둘 수 있습니다." },
-            { name: "Footer.Link", type: "ComponentProps<\"a\">", description: "열 안의 링크 하나(목록 항목). 힌트 색, hover에 본문색과 밑줄." },
-            { name: "Footer.Bottom", type: "ComponentProps<\"div\">", description: "가는 선 아래 줄: 한쪽에 저작권, 다른 쪽에 약관(ul.footer-legal)이나 테마 전환." },
+            { name: "Footer.Columns", type: "ComponentProps<\"div\">", description: "열들이 놓이는 줄. 첫 자식으로 <div className=\"footer-brand\">를 둘 수 있습니다." },
+            { name: "Footer.Link", type: "ComponentProps<\"a\">", description: "열 안의 링크 하나(목록 항목)." },
+            { name: "Footer.Bottom", type: "ComponentProps<\"div\">", description: "가는 선 아래 줄. 저작권과 약관(ul.footer-legal)을 양쪽에 둡니다." },
           ]}
         />
       </Props>

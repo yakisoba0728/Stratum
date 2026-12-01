@@ -64,7 +64,7 @@ export default function RevealPage() {
       <Playground
         controls={controls}
         stage="fill"
-        description="Reveal은 처음 그릴 때 화면 아래에 있던 것만 숨겼다가, 스크롤해 들어오면 한 번 떠오르게 합니다. 이 미리보기는 처음부터 화면 안이라 숨지 않으니, '다시 재생'으로 같은 입장을 다시 봅니다."
+        description="처음에 화면 아래에 있던 것만 숨깁니다. '다시 재생'을 눌러 보세요."
         render={(v) => <PlaygroundDemo key={`${v.stagger}-${v.count}`} stagger={v.stagger} count={v.count} gap={v.gap} />}
         code={(v) => snippet(["Reveal"], jsx("Reveal", {
           as: "ul", stagger: v.stagger, className: "feature-grid feature-grid-3",
@@ -75,7 +75,7 @@ export default function RevealPage() {
       <Examples>
         <Example
           title="스크롤해서 보기"
-          description="이 예시는 페이지를 처음 열 때 화면 아래에 있으므로 실제로 숨었다가, 스크롤해 들어오면 카드가 차례로 떠오릅니다. 이미 화면 안에 있거나 위에 있던 것, 스크립트 없이·동작 줄이기에서는 그냥 보입니다."
+          description="이 예시는 실제로 숨었다가 떠오릅니다. 동작 줄이기에서는 그냥 보입니다."
           stage="fill"
           code={`<Reveal stagger as="ul" className="feature-grid feature-grid-3">
   <li className="feature feature-card">…</li>
@@ -96,7 +96,7 @@ export default function RevealPage() {
 
         <Example
           title="훅으로 아무 요소에나"
-          description="useReveal(options)은 ref 콜백을 돌려줍니다. threshold는 요소가 얼마나 보여야 시작할지(0–1), rootMargin은 IntersectionObserver의 여백입니다."
+          description="useReveal은 ref 콜백을 돌려줍니다."
           stage="fill"
           code={`function Callout() {
   const ref = useReveal<HTMLDivElement>({ threshold: 0.5 });
@@ -108,7 +108,7 @@ export default function RevealPage() {
 
         <Example
           title="따로 떨어진 블록의 순서"
-          description="자식이 아닌 블록끼리 차례를 정하려면 각 요소에 --reveal-i를 줍니다(0부터, --reveal-stagger를 곱한 만큼 늦게 시작)."
+          description="떨어진 블록끼리는 --reveal-i로 순서를 줍니다(0부터)."
           stage="fill"
           code={`<div className="grid gap-4 md:grid-cols-3">
   {["가볍게", "차례로", "한 번만"].map((t, i) => (
@@ -130,9 +130,9 @@ export default function RevealPage() {
       <Props>
         <PropsTable
           title="Reveal"
-          note="<div>의 속성(ref 포함)도 받습니다. 붙이는 클래스는 reveal 또는 reveal-group이고, 숨김·입장은 data-reveal=&quot;hidden&quot; | &quot;shown&quot; 속성과 CSS가 맡습니다. 입장이 끝나면 속성을 지웁니다."
+          note="<div>의 속성(ref 포함)을 받습니다. 숨김과 입장은 data-reveal 속성과 CSS가 맡습니다."
           rows={[
-            { name: "stagger", type: "boolean", description: "직접 자식마다 차례로(reveal-group, --reveal-stagger 간격). 처음 12개까지 순서가 매겨집니다." },
+            { name: "stagger", type: "boolean", description: "직접 자식마다 차례로(reveal-group). 순서는 처음 12개만." },
             { name: "as", type: '"div" | "section" | "article" | "header" | "footer" | "ul" | "ol" | "li" | "figure"', default: '"div"', description: "그릴 요소." },
             { name: "threshold", type: "number", default: "0.15", description: "얼마나 보여야 시작할지(0–1). 화면보다 큰 요소는 화면의 그만큼이 차면." },
             { name: "rootMargin", type: "string", default: '"0px 0px -8% 0px"', description: "IntersectionObserver 여백. 기본은 아래 가장자리보다 조금 먼저." },
@@ -144,7 +144,7 @@ export default function RevealPage() {
           rows={[
             { name: "options.threshold", type: "number", default: "0.15", description: "Reveal과 같습니다." },
             { name: "options.rootMargin", type: "string", default: '"0px 0px -8% 0px"', description: "Reveal과 같습니다." },
-            { name: "반환값", type: "ref 콜백", description: "요소에 붙이면 그 자리에서 준비하고, 떼면 되돌립니다. 요소에는 reveal 또는 reveal-group 클래스를 줍니다." },
+            { name: "반환값", type: "ref 콜백", description: "요소에 붙입니다. 요소에는 reveal이나 reveal-group 클래스를 줍니다." },
           ]}
         />
         <PropsTable

@@ -61,7 +61,7 @@ export default function AlertPage() {
       <Examples>
         <Example
           title="폼 제출 실패"
-          description="제목과 목록은 Alert.Title·Alert.Description으로 직접 짤 수 있습니다. 제출 응답으로 새로 나타나는 오류라면 live=&quot;assertive&quot;를 더해 바로 읽게 합니다."
+          description="제출 뒤에 나타나는 오류는 live=&quot;assertive&quot;로 바로 읽게 합니다."
           stage="fill"
           code={`<Alert tone="danger">
   <Alert.Title>팀원을 초대하지 못했습니다</Alert.Title>
@@ -92,7 +92,7 @@ export default function AlertPage() {
 
         <Example
           title="닫을 수 있는 안내"
-          description="Alert는 스스로 사라지지 않습니다. onDismiss에서 상태를 바꿔 직접 지웁니다."
+          description="스스로 사라지지 않습니다. onDismiss에서 직접 지웁니다."
           stage="fill"
           code={`const [shown, setShown] = useState(true);
 
@@ -123,16 +123,16 @@ export default function AlertPage() {
       <Props>
         <PropsTable
           title="Alert"
-          note="<div>의 속성도 받습니다. 하위 부품 Alert.Title(<p>, level을 주면 머리글), Alert.Description(<div>), Alert.Actions(<div>)는 그 밖에 className 등 네이티브 속성을 받습니다."
+          note="<div> 속성도 받습니다. Alert.Title 같은 하위 부품도 네이티브 속성을 받습니다."
           rows={[
             { name: "tone", type: '"neutral" | "info" | "success" | "warning" | "danger"', default: '"neutral"', description: "색과 기본 아이콘." },
-            { name: "title", type: "ReactNode", description: "굵은 첫 줄. 더 세밀하게는 children에 Alert.Title." },
-            { name: "level", type: "2 | 3 | 4 | 5 | 6", description: "title을 이 수준의 머리글(h2–h6)로(문서 개요에 맞출 때). 없으면 <p>. Alert.Title도 같은 prop을 받습니다." },
+            { name: "title", type: "ReactNode", description: "굵은 첫 줄. 직접 짜려면 children에 Alert.Title." },
+            { name: "level", type: "2 | 3 | 4 | 5 | 6", description: "title을 h2–h6 머리글로. 없으면 <p>. Alert.Title도 받습니다." },
             { name: "icon", type: "ReactNode", default: "톤의 아이콘", description: "직접 줄 <svg>. null이면 아이콘을 숨깁니다." },
             { name: "action", type: "ReactNode", description: "내용 아래의 버튼·링크(Alert.Actions와 같음)." },
-            { name: "onDismiss", type: "() => void", description: "주면 닫기 버튼이 생깁니다. 숨기는 일은 여기서 직접 합니다." },
+            { name: "onDismiss", type: "() => void", description: "주면 닫기 버튼이 생깁니다. 숨기는 일은 직접 합니다." },
             { name: "dismissLabel", type: "string", default: '"닫기"', description: "닫기 버튼의 이름." },
-            { name: "live", type: '"polite" | "assertive"', description: "화면 낭독기에 알림: polite는 role=\"status\", assertive는 role=\"alert\". 처음부터 있던 안내에는 두지 않습니다." },
+            { name: "live", type: '"polite" | "assertive"', description: "polite는 role=\"status\", assertive는 role=\"alert\". 처음부터 있던 안내에는 두지 않습니다." },
           ]}
         />
       </Props>

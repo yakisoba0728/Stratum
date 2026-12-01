@@ -68,7 +68,7 @@ export default function ProgressPage() {
       <Examples>
         <Example
           title="파일 업로드 진행"
-          description="값이 바뀔 때마다 채움이 부드럽게 이어집니다. 100에 닿으면 data-state=&quot;complete&quot;가 됩니다."
+          description="100에 닿으면 data-state=&quot;complete&quot;가 됩니다."
           code={`<div className="grid gap-2">
   <div className="flex justify-between text-sm">
     <span>디자인 시안_v3.fig</span>
@@ -82,7 +82,7 @@ export default function ProgressPage() {
 
         <Example
           title="원형 진행과 크기"
-          description="원형은 기본 24px(lg)이고 size=&quot;sm&quot;·&quot;md&quot;면 Spinner와 같은 16·18px입니다. 그 밖의 크기는 CSS 변수 --progress-size로."
+          description="원형 기본은 24px(lg). 다른 크기는 --progress-size로."
           code={`<Progress variant="circle" size="sm" value={45} label="동기화" />
 <Progress variant="circle" value={30} label="저장 공간" />
 <Progress variant="circle" value={72} label="온보딩" style={{ "--progress-size": "40px" } as CSSProperties} />
@@ -98,7 +98,6 @@ export default function ProgressPage() {
 
         <Example
           title="글 안의 스피너"
-          description="스피너는 currentColor 고리를 강조색으로 그립니다. 작은 상태 표시에 씁니다."
           code={`<p className="flex items-center gap-2 text-sm text-text-hint">
   <Spinner size="sm" label="메일 보내는 중" /> 초대 메일 3통을 보내는 중…
 </p>`}
@@ -114,11 +113,11 @@ export default function ProgressPage() {
           title="Progress"
           note="role=&quot;progressbar&quot;와 aria-valuenow를 답니다. <div>의 속성도 받습니다."
           rows={[
-            { name: "value", type: "number | null", description: "현재 값. 생략하거나 null이면 불확정(흐르는 막대·도는 고리)." },
+            { name: "value", type: "number | null", description: "현재 값. 생략하거나 null이면 불확정." },
             { name: "max", type: "number", default: "100", description: "최댓값. 0 이하이면 1로 셉니다(<progress>와 같음)." },
-            { name: "variant", type: '"linear" | "circle"', default: '"linear"', description: "너비를 채우는 막대 또는 고리." },
+            { name: "variant", type: '"linear" | "circle"', default: '"linear"', description: "막대 또는 고리." },
             { name: "label", type: "string", default: '"진행률"', description: "접근 가능한 이름. aria-labelledby가 있으면 쓰지 않습니다." },
-            { name: "size", type: '"sm" | "md" | "lg"', default: '"lg"', description: "고리(circle)의 크기: Spinner와 같은 16·18·24px. 막대는 무시합니다." },
+            { name: "size", type: '"sm" | "md" | "lg"', default: '"lg"', description: "고리 크기(16·18·24px). 막대에서는 무시합니다." },
           ]}
         />
         <PropsTable

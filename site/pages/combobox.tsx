@@ -26,7 +26,7 @@ const skills: ComboboxOption[] = [
 
 const controls = {
   data: ctl.radio("옵션", [{ value: "cities", label: "도시" }, { value: "groups", label: "지역 그룹" }, { value: "plans", label: "설명 있는 요금제" }], "cities"),
-  multiple: ctl.bool("multiple", false, { description: "여러 개를 칩으로 고릅니다. 고른 뒤에도 목록이 열려 있습니다." }),
+  multiple: ctl.bool("multiple", false, { description: "여러 개를 칩으로 고릅니다." }),
   size: ctl.radio("size", ["md", "sm"], "md"),
   placeholder: ctl.text("placeholder", "도시 이름"),
   allowCustom: ctl.bool("allowCustom", false, { description: "목록에 없는 글자도 값이 됩니다.", when: (v) => !v.multiple }),
@@ -153,7 +153,7 @@ ${jsx("Field", { label: v.data === "plans" ? "요금제" : v.multiple ? "방문 
       <Examples>
         <Example
           title="여러 개 고르기"
-          description="multiple이면 값이 string[]이고, 고른 것은 입력란 안의 칩이 됩니다. 고른 뒤에도 목록이 열려 있어 이어서 고르고, 같은 옵션을 다시 고르면 빠집니다. 빈 입력에서 Backspace는 마지막 칩을, ←/→는 칩 사이를 오갑니다. name이 있으면 값마다 숨은 input으로 제출됩니다."
+          description="값은 string[]. 빈 입력에서 Backspace로 마지막 칩을 지워 보세요."
           stage="start"
           code={`const [picked, setPicked] = useState<string[]>(["react"]);
 
@@ -173,7 +173,7 @@ ${jsx("Field", { label: v.data === "plans" ? "요금제" : v.multiple ? "방문 
 
         <Example
           title="옵션 그룹"
-          description="옵션에 group을 주면 그 머리글 아래에 모입니다(role=&quot;group&quot;). 그룹은 처음 나온 순서대로, 걸러서 남은 것이 없는 그룹은 숨습니다."
+          description="옵션에 group을 주면 그 머리글 아래로 모입니다."
           stage="start"
           code={`const regions = [
   { value: "서울", label: "서울", group: "수도권" },
@@ -194,7 +194,7 @@ ${jsx("Field", { label: v.data === "plans" ? "요금제" : v.multiple ? "방문 
 
         <Example
           title="서버에서 찾기"
-          description="입력 글자를 제어하고(inputValue·onInputChange) 받은 결과를 그대로 보여 줍니다(filter={false}). 기다리는 동안 loading."
+          description="inputValue를 제어하고 filter={false}로 결과를 그대로 보여 줍니다."
           stage="start"
           code={`const [text, setText] = useState("");
 const [who, setWho] = useState<string | null>(null);
@@ -219,7 +219,7 @@ const { loading, hits } = useMemberSearch(text); // 서버 검색
 
         <Example
           title="자유 입력"
-          description="allowCustom이면 Enter나 다른 곳으로 옮길 때 입력한 글자가 값이 됩니다."
+          description="Enter를 누르거나 포커스를 옮기면 입력한 글자가 값이 됩니다."
           stage="start"
           code={`<Field label="일정 분류" description="목록에 없으면 입력한 그대로 씁니다.">
   <Combobox options={categories} value={cat} onValueChange={setCat} allowCustom placeholder="분류" />
@@ -230,7 +230,7 @@ const { loading, hits } = useMemberSearch(text); // 서버 검색
 
         <Example
           title="열림을 부모가 제어"
-          description="open·onOpenChange로 목록 열림을 쥡니다. 부모가 열면 입력란으로 포커스가 가고, 거절하면 닫힌 채로 남습니다."
+          description="부모가 열면 입력란으로 포커스가 갑니다."
           stage="start"
           code={`const [open, setOpen] = useState(false);
 
@@ -246,9 +246,9 @@ const { loading, hits } = useMemberSearch(text); // 서버 검색
       <Props>
         <PropsTable
           title="Combobox (공통)"
-          note="ComboboxProps는 ComboboxSingleProps | ComboboxMultipleProps 유니언입니다. 아래는 둘이 함께 받는 것(ComboboxBaseProps)이고, 네이티브 <input>의 속성(placeholder, name, required, readOnly, disabled …)도 받습니다. name이 있으면 숨은 input으로 값이 제출됩니다."
+          note="ComboboxSingleProps | ComboboxMultipleProps 유니언의 공통 prop입니다. 네이티브 <input> 속성도 받고, name이 있으면 값이 제출됩니다."
           rows={[
-            { name: "options", type: "ComboboxOption[]", required: true, description: "{ value, label, textValue?, description?, disabled?, group? } 목록. group이 같은 옵션은 그 머리글 아래에 모입니다." },
+            { name: "options", type: "ComboboxOption[]", required: true, description: "{ value, label, textValue?, description?, disabled?, group? } 목록." },
             { name: "inputValue / defaultInputValue", type: "string", description: "입력란의 글자. 비동기 검색에서 제어합니다." },
             { name: "onInputChange", type: "(text: string) => void", description: "입력할 때마다." },
             { name: "filter", type: "((option, query) => boolean) | false", default: "부분 일치 + 초성", description: "어떤 옵션이 남을지. false면 options를 그대로 보여 줍니다." },
@@ -258,8 +258,8 @@ const { loading, hits } = useMemberSearch(text); // 서버 검색
             { name: "statusLabel", type: "(count: number) => string", default: '"결과 N개"', description: "결과 수를 읽어 주는 polite 알림." },
             { name: "openLabel", type: "string", default: '"목록 열기"', description: "꺾쇠 버튼의 이름." },
             { name: "size", type: '"md" | "sm"', default: '"md"', description: "컨트롤 높이." },
-            { name: "open / defaultOpen", type: "boolean", description: "목록 열림(제어·비제어). disabled·readOnly 동안은 보이지 않습니다." },
-            { name: "onOpenChange", type: "(open: boolean) => void", description: "사용자가 열고 닫을 때 한 번씩." },
+            { name: "open / defaultOpen", type: "boolean", description: "목록 열림(제어·비제어). disabled·readOnly면 열리지 않습니다." },
+            { name: "onOpenChange", type: "(open: boolean) => void", description: "사용자가 열고 닫을 때." },
           ]}
         />
         <PropsTable
@@ -274,10 +274,10 @@ const { loading, hits } = useMemberSearch(text); // 서버 검색
         />
         <PropsTable
           title="ComboboxMultipleProps"
-          note="multiple일 때. 자유 입력은 TagInput의 일이라 allowCustom은 받지 않습니다."
+          note="multiple일 때. 자유 입력은 TagInput으로 하므로 allowCustom이 없습니다."
           rows={[
-            { name: "multiple", type: "true", required: true, description: "여러 개 선택. 고른 것은 지울 수 있는 칩이 되고 목록은 열린 채 남습니다." },
-            { name: "value / defaultValue", type: "string[]", default: "[]", description: "고른 값들, 고른 순서대로. 폼 reset은 defaultValue로 돌아갑니다." },
+            { name: "multiple", type: "true", required: true, description: "여러 개 선택. 고른 뒤에도 목록이 열려 있습니다." },
+            { name: "value / defaultValue", type: "string[]", default: "[]", description: "고른 순서대로. 폼 reset은 defaultValue로 돌아갑니다." },
             { name: "onValueChange", type: "(value: string[]) => void", description: "값이 바뀔 때." },
             { name: "removeLabel", type: "(label: string) => string", default: '"{label} 선택 해제"', description: "칩마다 붙는 지우기 버튼의 이름." },
             { name: "addedMessage / removedMessage", type: "(label: string) => string", default: '"{label} 선택함" / "{label} 선택 해제함"', description: "고르고 뺄 때 읽어 주는 polite 알림." },

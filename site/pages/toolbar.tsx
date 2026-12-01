@@ -47,7 +47,7 @@ export default function ToolbarPage() {
     <>
       <Playground
         controls={controls}
-        description="Tab으로 도구 모음에 들어가 화살표·Home/End로 오가 보세요. 다시 Tab하면 빠져나가고, 돌아오면 마지막에 쓴 컨트롤에 놓입니다."
+        description="Tab으로 들어가 화살표로 오가 보세요. 돌아오면 마지막에 쓴 컨트롤에 놓입니다."
         render={(v) => {
           const vertical = v.orientation === "vertical";
           return (
@@ -116,7 +116,7 @@ export default function ToolbarPage() {
       <Examples>
         <Example
           title="선택한 항목의 동작 막대"
-          description="버튼·메뉴 트리거가 한 Tab 정거장에 모입니다. 열린 메뉴 안의 항목은 툴바 순서에 들지 않습니다."
+          description="메뉴 트리거도 같은 Tab 정거장에 듭니다."
           code={`<Toolbar aria-label="선택한 파일 동작">
   <Badge tone="accent">{count}개 선택</Badge>
   <Toolbar.Separator />
@@ -138,7 +138,7 @@ export default function ToolbarPage() {
 
         <Example
           title="세로 도구 모음"
-          description="orientation=&quot;vertical&quot;이면 ↑/↓로 오가고, 구분선은 가로로 눕습니다. 안의 ToggleGroup도 세로로 맞춰 주세요."
+          description="안의 ToggleGroup도 orientation=&quot;vertical&quot;로 맞춰 주세요."
           code={`<Toolbar aria-label="그리기 도구" orientation="vertical">
   <ToggleGroup type="single" aria-label="도구" orientation="vertical" defaultValue="pen">
     <ToggleGroup.Item value="pen" icon={<PenIcon />} label="펜" />
@@ -164,11 +164,11 @@ export default function ToolbarPage() {
       <Props>
         <PropsTable
           title="Toolbar"
-          note="role=&quot;toolbar&quot; <div>의 속성도 받습니다. 안에 둔 버튼·링크·입력·Toggle·ToggleGroup 항목·메뉴 트리거가 화살표 순서가 됩니다(비활성, 숨은 것, 팝업 안, 안에 겹친 툴바의 것은 빼고). 다른 요소를 넣으려면 data-toolbar-item을 붙입니다. 좁으면 여러 줄로 넘어갑니다."
+          note="role=&quot;toolbar&quot; <div>의 속성도 받습니다. 다른 요소를 화살표 순서에 넣으려면 data-toolbar-item을 붙입니다."
           rows={[
-            { name: "orientation", type: '"horizontal" | "vertical"', default: '"horizontal"', description: "←/→(RTL에서 반대) 또는 ↑/↓. aria-orientation으로도 알립니다." },
+            { name: "orientation", type: '"horizontal" | "vertical"', default: '"horizontal"', description: "←/→(RTL에서 반대) 또는 ↑/↓." },
             { name: "loop", type: "boolean", default: "true", description: "화살표가 끝에서 처음으로 돌아갑니다." },
-            { name: "aria-label", type: "string", default: '"도구 모음"', description: "무엇을 다루는지 말하는 이름(\"서식\", \"파일 동작\"). aria-labelledby가 있으면 무시합니다." },
+            { name: "aria-label", type: "string", default: '"도구 모음"', description: "무엇을 다루는지(\"서식\"). aria-labelledby가 있으면 무시합니다." },
           ]}
         />
         <PropsTable
@@ -176,7 +176,7 @@ export default function ToolbarPage() {
           note="ToolbarGroup·ToolbarSeparator로도 가져옵니다. 둘 다 <div>의 속성을 받습니다."
           rows={[
             { name: "Toolbar.Group", type: "ComponentProps<\"div\">", description: "함께 쓰는 컨트롤 묶음(role=\"group\"). 이름이 필요하면 aria-label." },
-            { name: "Toolbar.Separator", type: "ComponentProps<\"div\">", description: "묶음 사이의 선(role=\"separator\"). 툴바 방향을 가로질러 놓입니다." },
+            { name: "Toolbar.Separator", type: "ComponentProps<\"div\">", description: "묶음 사이의 선(role=\"separator\")." },
           ]}
         />
       </Props>

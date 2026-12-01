@@ -148,15 +148,15 @@ export default function PopoverPage() {
     <>
       <Playground
         controls={controls}
-        description="Popover는 모달이 아닙니다. 바깥을 누르거나 Esc를 누르면 닫히고, 포커스는 열 때 패널로 들어갔다 닫을 때 트리거로 돌아옵니다."
+        description="모달이 아닙니다. 바깥을 누르거나 Esc로 닫힙니다."
         render={(v) => <Dir rtl={v.rtl}><PopoverDemo v={v} /></Dir>}
         code={code}
       />
 
       <Examples>
         <Example
-          title="옆에 붙는 도움말: side·align·arrow"
-          description="side=&quot;end&quot;는 트리거의 끝쪽(LTR 오른쪽, RTL 왼쪽)에 열고, align=&quot;center&quot;로 가운데를 맞추며, arrow가 트리거를 가리킵니다. 오른쪽에 자리가 없으면(폰 등) 반대쪽으로 뒤집히고 폰에서는 아래 시트가 됩니다."
+          title="옆에 붙는 도움말"
+          description="side=&quot;end&quot;는 LTR에서 오른쪽입니다. 폰에서는 아래 시트로."
           code={`<span>월간 활성 사용자</span>
 <Popover
   side="end"
@@ -172,7 +172,7 @@ export default function PopoverPage() {
 
         <Example
           title="그 자리에서 이름 바꾸기"
-          description="content 안의 폼을 footer의 submit 버튼이 form 속성으로 가리킵니다. data-autofocus가 열릴 때 포커스를 받습니다."
+          description="footer의 submit 버튼은 form 속성으로 폼을 가리킵니다."
           code={`const [open, setOpen] = useState(false);
 
 <Popover
@@ -201,7 +201,7 @@ export default function PopoverPage() {
 
         <Example
           title="알림함"
-          description="제목 없이 aria-label로 이름을 줍니다. 트리거 요소는 popovertarget을 받으므로 <button>(Button·IconButton)이어야 합니다."
+          description="제목이 없으면 aria-label로 이름을 줍니다. 트리거는 <button>이어야 합니다."
           code={`<Popover
   aria-label="알림"
   trigger={<IconButton label="알림 3개" icon={<BellIcon />} />}
@@ -232,10 +232,10 @@ export default function PopoverPage() {
           rows={[
             { name: "trigger", type: "ReactElement | ((props: TriggerProps) => ReactNode)", required: true, description: "패널을 여는 버튼. 요소면 popover 속성과 ref를 받고, 함수면 받은 props를 자기 요소에 펼칩니다." },
             { name: "content", type: "ReactNode", required: true, description: "패널 본문. 열 때 포커스를 받을 요소에 data-autofocus를 붙입니다(없으면 패널 자체)." },
-            { name: "title", type: "ReactNode", description: "닫기 버튼이 있는 제목 줄. 패널의 이름도 됩니다. 없으면 aria-label을 주세요(그것도 없으면 트리거가 이름)." },
+            { name: "title", type: "ReactNode", description: "닫기 버튼이 있는 제목 줄이자 패널의 이름. 없으면 aria-label을 줍니다." },
             { name: "footer", type: "ReactNode", description: "본문 아래 동작 줄. Popover.Close로 감싼 버튼은 패널을 닫습니다." },
-            { name: "side", type: '"top" | "bottom" | "start" | "end" | "left" | "right"', default: '"bottom"', description: "트리거의 어느 쪽에 열지. 그쪽에 자리가 모자라면 반대쪽으로 뒤집힙니다. start·end는 논리 방향(RTL에서 뒤바뀜), left·right는 물리 방향." },
-            { name: "align", type: '"start" | "center" | "end"', default: '"end"', description: "트리거의 어느 가장자리(또는 가운데)에 맞출지. 화면 밖으로 나가면 안으로 밀립니다. RTL에서 start는 트리거의 오른쪽 가장자리." },
+            { name: "side", type: '"top" | "bottom" | "start" | "end" | "left" | "right"', default: '"bottom"', description: "열 쪽. 자리가 모자라면 뒤집힙니다. start·end는 RTL에서 뒤바뀝니다." },
+            { name: "align", type: '"start" | "center" | "end"', default: '"end"', description: "맞출 가장자리. 화면 밖으로 나가면 안으로 밀립니다." },
             { name: "sideOffset", type: "number", default: "8", description: "트리거와 패널 사이(px). arrow가 있으면 트리거와 화살표 끝 사이." },
             { name: "alignOffset", type: "number", default: "0", description: "맞춘 가장자리에서 트리거 안쪽으로 옮기는 거리(px). center면 끝쪽으로." },
             { name: "arrow", type: "boolean", default: "false", description: "트리거 가운데를 가리키는 작은 화살표. 폰 시트에서는 숨습니다." },

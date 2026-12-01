@@ -101,7 +101,7 @@ export default function SliderPage() {
     <>
       <Playground
         controls={controls}
-        description="네이티브 range 입력 위에 그려, 키보드·스크린리더·폼 제출이 그대로입니다. 트랙을 누르면 가까운 손잡이가 미끄러져 옵니다. RTL에서는 오른쪽이 최솟값이고 ←/→도 뒤집힙니다."
+        description="트랙을 눌러 보세요. 가까운 손잡이가 옵니다."
         render={(v) => <Dir rtl={v.rtl}><Demo key={`${v.mode}${v.min}${v.max}${v.step}`} {...v} /></Dir>}
         code={(v) => {
           const range = v.mode === "range";
@@ -118,7 +118,7 @@ export default function SliderPage() {
       <Examples>
         <Example
           title="음량: 바뀌는 값과 확정된 값"
-          description="onValueChange는 끄는 동안 계속, onValueCommit은 손을 뗄 때(키보드는 한 단계마다) 한 번 옵니다. 저장은 commit에서 합니다."
+          description="저장은 손을 뗄 때 오는 onValueCommit에서."
           code={`const [volume, setVolume] = useState(60);
 
 <Field label="알림음 크기">
@@ -135,7 +135,7 @@ export default function SliderPage() {
 
         <Example
           title="가격 범위"
-          description="값으로 [낮은, 높은]을 주면 손잡이가 둘인 범위 슬라이더가 됩니다. 두 손잡이는 서로를 넘지 않습니다."
+          description="[낮은, 높은]을 주면 손잡이가 둘이 됩니다."
           code={`const [price, setPrice] = useState<[number, number]>([20000, 60000]);
 const won = (v: number) => \`₩\${v.toLocaleString("ko-KR")}\`;
 
@@ -148,7 +148,7 @@ const won = (v: number) => \`₩\${v.toLocaleString("ko-KR")}\`;
 
         <Example
           title="폼 안의 범위와 레이블 눈금"
-          description="name을 주면 범위는 같은 이름으로 두 값을 보냅니다(FormData.getAll). 폼 reset은 처음 값으로 돌립니다."
+          description="범위는 같은 name으로 두 값을 보냅니다(FormData.getAll)."
           code={`<form onSubmit={(e) => { e.preventDefault(); const [from, to] = new FormData(e.currentTarget).getAll("hours"); }}>
   <Field label="방해 금지 시간" description="이 시간에는 푸시 알림을 보내지 않습니다.">
     <Slider
@@ -172,12 +172,12 @@ const won = (v: number) => \`₩\${v.toLocaleString("ko-KR")}\`;
       <Props>
         <PropsTable
           title="Slider"
-          note="Slider<T extends number | [number, number]>. <div>의 속성을 받습니다. Field 안에 두면 레이블이 슬라이더 이름이 됩니다(밖에서는 aria-label)."
+          note="Slider<T extends number | [number, number]>. <div> 속성을 받고, Field 안에서는 레이블이 이름이 됩니다."
           rows={[
             { name: "value", type: "T", description: "숫자 하나, 또는 범위 [낮은, 높은](제어)." },
             { name: "defaultValue", type: "T", default: "min", description: "비제어 첫 값. 폼 reset이 이 값으로 돌립니다." },
             { name: "onValueChange", type: "(value: T) => void", description: "움직이는 동안 계속." },
-            { name: "onValueCommit", type: "(value: T) => void", description: "포인터를 놓을 때(움직였다면), 키보드·보조 기술은 단계마다." },
+            { name: "onValueCommit", type: "(value: T) => void", description: "포인터를 놓을 때. 키보드는 단계마다." },
             { name: "min", type: "number", default: "0", description: "최솟값." },
             { name: "max", type: "number", default: "100", description: "최댓값." },
             { name: "step", type: "number", default: "1", description: "단계." },
@@ -185,8 +185,8 @@ const won = (v: number) => \`₩\${v.toLocaleString("ko-KR")}\`;
             { name: "name", type: "string", description: "폼에 보낼 이름(범위는 같은 이름으로 두 값)." },
             { name: "disabled", type: "boolean", description: "사용할 수 없음." },
             { name: "format", type: "(value: number) => string", description: "말풍선과 aria-valuetext의 글(\"40%\", \"₩12,000\")." },
-            { name: "bubble", type: "boolean", default: "true", description: "포인터를 올리거나 끌거나 키보드 포커스 중에 값 말풍선." },
-            { name: "marks", type: "boolean | (number | SliderMark)[]", description: "트랙 아래 눈금. true면 단계마다, 목록이면 그 값에({ value, label? })." },
+            { name: "bubble", type: "boolean", default: "true", description: "값 말풍선. 끌거나 포커스할 때 보입니다." },
+            { name: "marks", type: "boolean | (number | SliderMark)[]", description: "트랙 아래 눈금. true면 단계마다, 목록({ value, label? })이면 그 값에." },
             { name: "thumbLabels", type: "[string, string]", default: '["최솟값", "최댓값"]', description: "범위 두 손잡이의 이름(슬라이더 이름 뒤에 붙음)." },
             { name: "orientation", type: '"horizontal" | "vertical"', default: '"horizontal"', description: "세로는 아래가 min. 높이를 주세요(기본 160px)." },
           ]}

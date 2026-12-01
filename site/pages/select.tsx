@@ -31,7 +31,7 @@ const controls = {
   error: ctl.text("error", ""),
   required: ctl.bool("required"),
   disabled: ctl.bool("disabled"),
-  fitContent: ctl.bool("fitContent", false, { description: "트리거가 필드 폭이 아니라 가장 긴 옵션의 폭." }),
+  fitContent: ctl.bool("fitContent", false, { description: "트리거가 가장 긴 옵션의 폭이 됩니다." }),
   matchTriggerWidth: ctl.bool("matchTriggerWidth", true, { description: "끄면 목록이 내용 폭(트리거보다 좁을 수 있음)." }),
 };
 
@@ -122,7 +122,7 @@ export default function SelectPage() {
     <>
       <Playground
         controls={controls}
-        description="버튼에 포커스를 두고 ↑/↓로 열고, 글자를 치면 맞는 항목으로 갑니다(ㄱ처럼 초성 하나도 됩니다). 닫힌 채로 글자를 치면 값이 바로 바뀝니다."
+        description="포커스를 두고 초성을 쳐 보세요. 닫힌 채로도 값이 바뀝니다."
         render={(v) => (
           <Field
             key={`${v.defaultValue}${v.options}`}
@@ -155,8 +155,8 @@ export default function SelectPage() {
 
       <Examples>
         <Example
-          title="초대 폼: 필수 선택과 폼 제출"
-          description="name을 주면 숨은 input이 값을 폼에 실어 보냅니다. 역할을 고르지 않고 제출하면 requiredMessage가 보이고 Select로 포커스가 갑니다."
+          title="필수 선택과 폼 제출"
+          description="고르지 않고 제출해 보세요. requiredMessage가 뜹니다."
           code={`<form onSubmit={(e) => { e.preventDefault(); invite(new FormData(e.currentTarget)); }}>
   <Field label="역할" required>
     <Select name="role" options={roles} requiredMessage="초대할 역할을 고르세요." />
@@ -180,7 +180,7 @@ export default function SelectPage() {
 
         <Example
           title="열림을 부모가 쥐기"
-          description="open·onOpenChange로 제어하면 클릭·키·Esc·바깥 클릭·선택 후 닫힘이 모두 onOpenChange로 한 번씩 옵니다. 부모가 받아 주지 않으면 닫힌 채로 있습니다."
+          description="부모가 onOpenChange를 받아 주지 않으면 닫힌 채로 있습니다."
           code={`const [open, setOpen] = useState(false);
 const [locked, setLocked] = useState(false);
 
@@ -200,7 +200,7 @@ const [locked, setLocked] = useState(false);
 
         <Example
           title="꾸민 항목"
-          description="label은 ReactNode라 배지나 아이콘을 넣을 수 있습니다. 그때는 글자 찾기에 쓸 textValue를 함께 줍니다."
+          description="label이 글자가 아니면 textValue를 함께 줍니다."
           code={`const status = [
   { value: "todo", textValue: "할 일", label: <Badge dot>할 일</Badge> },
   { value: "doing", textValue: "진행 중", label: <Badge dot tone="accent">진행 중</Badge> },
@@ -218,8 +218,8 @@ const [locked, setLocked] = useState(false);
         </Example>
 
         <Example
-          title="그룹, 설명, 아이콘"
-          description={<>group이 같은 옵션은 머리글 아래 함께 놓입니다(role=&quot;group&quot;, 그룹은 처음 나온 순서, 그룹 없는 옵션이 먼저). 목록을 스크롤해도 머리글이 위에 붙어 있고, 키·글자 찾기는 보이는 순서를 따릅니다. description은 이름이 아니라 설명으로 읽히는 둘째 줄이고, icon은 목록과 고른 값의 트리거에 함께 보입니다.</>}
+          title="옵션 그룹"
+          description={<>같은 group은 머리글 아래 모입니다. icon은 트리거에도 보입니다.</>}
           code={`const timezones = [
   { value: "Asia/Seoul", label: "서울", group: "아시아" },
   { value: "Asia/Tokyo", label: "도쿄", group: "아시아" },
@@ -241,8 +241,8 @@ const [locked, setLocked] = useState(false);
         </Example>
 
         <Example
-          title="내용 폭: fitContent와 matchTriggerWidth"
-          description="fitContent면 트리거가 필드 폭을 채우지 않고 가장 긴 옵션의 폭이 됩니다(네이티브 select처럼, 고를 때마다 폭이 바뀌지 않음). 표 바닥의 '쪽당 개수' 같은 자리에 맞습니다. matchTriggerWidth={false}면 목록이 트리거보다 좁아질 수 있습니다. 어느 쪽이든 패널은 트리거 폭을 --anchor-width로 받습니다."
+          title="내용 폭에 맞추기"
+          description="표 바닥의 '쪽당 개수' 같은 자리에는 fitContent를 씁니다."
           code={`<div className="flex items-center gap-2">
   <span id="per-page">쪽당</span>
   <Select aria-labelledby="per-page" size="sm" fitContent options={pageSizes} defaultValue="25" />
@@ -282,8 +282,8 @@ const [locked, setLocked] = useState(false);
             { name: "open", type: "boolean", description: "제어 열림. disabled 동안은 열리지 않습니다." },
             { name: "defaultOpen", type: "boolean", default: "false", description: "비제어: 처음부터 열림." },
             { name: "onOpenChange", type: "(open: boolean) => void", description: "사용자가(또는 브라우저가) 열고 닫을 때마다 한 번. open prop으로 바꾼 것은 알리지 않습니다." },
-            { name: "matchTriggerWidth", type: "boolean", default: "true", description: "목록이 적어도 트리거만큼 넓습니다. false면 내용 폭. 어느 쪽이든 패널에 --anchor-width." },
-            { name: "fitContent", type: "boolean", default: "false", description: "트리거가 필드 폭 대신 가장 긴 옵션의 폭(모든 이름을 보이지 않게 한 칸에 겹쳐 잽니다)." },
+            { name: "matchTriggerWidth", type: "boolean", default: "true", description: "목록이 적어도 트리거만큼 넓습니다. false면 내용 폭." },
+            { name: "fitContent", type: "boolean", default: "false", description: "트리거가 필드 폭 대신 가장 긴 옵션의 폭." },
           ]}
         />
         <PropsTable
@@ -293,7 +293,7 @@ const [locked, setLocked] = useState(false);
             { name: "label", type: "ReactNode", required: true, description: "보이는 이름." },
             { name: "textValue", type: "string", default: "글자인 label", description: "글자 찾기가 맞춰 보는 글자." },
             { name: "disabled", type: "boolean", description: "고를 수 없음." },
-            { name: "group", type: "string", description: "이 머리글 아래 함께 놓입니다(Combobox와 같은 모양). 그룹 없는 옵션이 먼저." },
+            { name: "group", type: "string", description: "이 머리글 아래 모입니다. 그룹 없는 옵션이 먼저." },
             { name: "description", type: "ReactNode", description: "목록에서만 보이는 둘째 줄(설명으로 읽힘). 트리거는 label만." },
             { name: "icon", type: "ReactNode", description: "앞쪽 아이콘(<svg>). 목록과, 고른 뒤 트리거에." },
           ]}

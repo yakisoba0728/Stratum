@@ -116,7 +116,7 @@ export default function FormLayoutPage() {
       <Playground
         controls={controls}
         stage="fill"
-        description="FormSection은 왼쪽에 제목과 설명, 오른쪽에 칸을 두고 760px 아래에서는 쌓입니다. Fieldset의 disabled는 안의 컨트롤을 모두 끕니다(네이티브)."
+        description="760px 아래에서는 제목과 칸이 위아래로 쌓입니다."
         render={(v) => (
           <div className="rounded-lg bg-surface ring">
             <FormSection title={v.title} description={v.description || undefined} level={Number(v.level) as 2 | 3 | 4 | 5 | 6}>
@@ -143,7 +143,7 @@ export default function FormLayoutPage() {
         <Example
           title="프로젝트 설정과 저장 바"
           stage="fill"
-          description="칸을 바꾸면 화면 아래에 저장 바가 올라와 바뀐 수를 셉니다. 되돌리기는 바뀐 칸을 한 번씩 깜빡이고, 저장(⌘S / Ctrl+S)은 폼 검사를 거칩니다. 바꾼 채로 '← 프로젝트 목록'을 누르면 바가 흔들리며 막습니다."
+          description="칸을 바꾼 채 '← 프로젝트 목록'을 눌러 보세요. 저장 바가 막습니다."
           code={`const f = useFormDirty({ name: "봄 워크숍", slug: "spring-workshop", visibility: "team", about: "…", digest: "daily", daily: 20 });
 const [guard, setGuard] = useState(0);
 const leave = () => (f.count ? setGuard((g) => g + 1) : goToList());
@@ -181,7 +181,7 @@ const leave = () => (f.count ? setGuard((g) => g + 1) : goToList());
 
         <Example
           title="카드 안의 저장 바"
-          description="docked={false}면 바가 자기 자리에 놓이고, 바뀐 것이 없을 때는 사라집니다. 한 페이지에 여러 개 둘 수 있게 인라인 바는 ⌘S(shortcut)와 떠날 때 확인(warnOnUnload)이 기본으로 꺼져 있습니다. 이 바 하나만 있는 화면이면 둘 다 켜 주세요."
+          description="docked={false}면 제자리에 놓입니다. 이때 shortcut과 warnOnUnload는 기본으로 꺼집니다."
           code={`const f = useFormDirty({ mention: true, weekly: false, billing: true });
 
 <Switch labelPosition="start" label="나를 언급하면 알림" checked={f.values.mention} onCheckedChange={(c) => f.set("mention", c)} />
@@ -205,7 +205,7 @@ const leave = () => (f.count ? setGuard((g) => g + 1) : goToList());
           rows={[
             { name: "title", type: "ReactNode", required: true, description: "구역 제목." },
             { name: "description", type: "ReactNode", description: "제목 아래 설명." },
-            { name: "level", type: "2 | 3 | 4 | 5 | 6", default: "3", description: "제목의 머리글 수준(페이지 개요에 맞춤)." },
+            { name: "level", type: "2 | 3 | 4 | 5 | 6", default: "3", description: "제목의 머리글 수준." },
           ]}
         />
         <PropsTable
@@ -218,23 +218,23 @@ const leave = () => (f.count ? setGuard((g) => g + 1) : goToList());
         />
         <PropsTable
           title="SaveBar"
-          note="<div role=&quot;region&quot;>의 속성을 받습니다. 폼 안에 두면 그 폼의 submit이 저장이 되고, 밖에 두면 form에 폼 id를 줍니다."
+          note="<div role=&quot;region&quot;> 속성을 받습니다. 폼 밖에 두면 form에 폼 id를 줍니다."
           rows={[
-            { name: "count", type: "number", required: true, description: "저장된 값과 다른 칸의 수. 0보다 크면 올라오고 0이면 내려갑니다." },
-            { name: "onSave", type: "() => unknown", required: true, description: "네이티브 검사를 통과한 뒤 실행. 이행하면 저장됨(그때 기준값을 commit), 거부하면 오류 톤." },
-            { name: "onRevert", type: "() => readonly string[] | void", required: true, description: "저장된 값으로 돌립니다. 돌린 칸의 name 목록을 돌려주면 그 칸이 한 번씩 깜빡입니다." },
-            { name: "guard", type: "number", default: "0", description: "저장 안 한 채 떠나려다 막힐 때마다 1씩 올립니다: 바가 알리고 흔들리며 onDiscard를 내놓습니다." },
-            { name: "onDiscard", type: "() => void", description: "\"버리고 이동\": 변경을 버리고 계속 갑니다." },
+            { name: "count", type: "number", required: true, description: "저장된 값과 다른 칸의 수. 0이면 바가 내려갑니다." },
+            { name: "onSave", type: "() => unknown", required: true, description: "네이티브 검사를 통과한 뒤 실행. 거부하면 오류 톤." },
+            { name: "onRevert", type: "() => readonly string[] | void", required: true, description: "저장된 값으로 돌립니다. 돌린 칸의 name 목록을 돌려주면 그 칸이 깜빡입니다." },
+            { name: "guard", type: "number", default: "0", description: "떠나려다 막힐 때마다 1씩 올립니다. 바가 흔들리며 onDiscard를 내놓습니다." },
+            { name: "onDiscard", type: "() => void", description: "\"버리고 이동\"을 눌렀을 때." },
             { name: "form", type: "string", description: "바가 폼 밖에 있을 때 그 폼의 id." },
-            { name: "docked", type: "boolean", default: "true", description: "화면 아래에 고정. AppShell 안에서는 본문 가운데에 맞춥니다. false면 자기 자리에 놓이는 인라인 바." },
-            { name: "shortcut", type: "boolean", default: "docked일 때 true, 인라인은 false", description: "⌘S / Ctrl+S로 저장(붙어 있는 동안 브라우저 저장 창을 막음)." },
+            { name: "docked", type: "boolean", default: "true", description: "화면 아래에 고정. false면 제자리에 놓이는 인라인 바." },
+            { name: "shortcut", type: "boolean", default: "docked일 때 true, 인라인은 false", description: "⌘S / Ctrl+S로 저장." },
             { name: "warnOnUnload", type: "boolean", default: "docked일 때 true, 인라인은 false", description: "변경이 있는 동안 페이지를 떠나면 브라우저가 묻습니다." },
             { name: "messages", type: "Partial<SaveBarMessages>", description: "문구 바꾸기: dirty, guard, saving, saved, error, save, retry, revert, discard, region." },
           ]}
         />
         <PropsTable
           title="useFormDirty(initial)"
-          note="평평한 값 묶음을 마지막으로 저장한 값과 비교합니다(Object.is: 값은 원시값으로 두거나 바꿀 때 새 객체로). 돌려주는 것:"
+          note="평평한 값 묶음을 저장한 값과 Object.is로 비교합니다(객체는 바꿀 때 새로). 돌려주는 것:"
           rows={[
             { name: "values / saved", type: "T", description: "지금 값과 마지막으로 저장한 값." },
             { name: "set", type: "(key, value) => void", description: "칸 하나를 바꿉니다." },

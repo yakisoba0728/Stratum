@@ -127,7 +127,7 @@ export default function RelativeTimePage() {
       <Examples>
         <Example
           title="활동 피드"
-          description="모든 RelativeTime이 타이머 하나를 나눠 씁니다. 7일을 넘은 항목은 threshold로 날짜를 보입니다. 포인터를 올리면 제목에 전체 날짜."
+          description="7일이 지난 항목은 threshold로 날짜를 보입니다."
           code={`<ul className="grid gap-3">
   {activity.map((a) => (
     <li key={a.id} className="flex items-start gap-3">
@@ -146,7 +146,7 @@ export default function RelativeTimePage() {
 
         <Example
           title="서버에서도 부르는 함수"
-          description="formatRelative·formatAbsolute는 React도 DOM도 없는 순수 함수라 서버 컴포넌트, 메일 본문, CSV에도 씁니다."
+          description="React 없는 순수 함수라 서버에서도 부를 수 있습니다."
           code={`import { formatAbsolute, formatRelative } from "@yakihyuk0728/stratum-ui";
 
 formatRelative(at);                          // "2시간 전"
@@ -161,24 +161,24 @@ formatAbsolute(at, "ko-KR", { dateStyle: "medium" }); // "2026. 11. 30."`}
       <Props>
         <PropsTable
           title="RelativeTime"
-          note="<time datetime>으로 그리며 네이티브 속성을 받습니다. title이 없으면 전체 날짜·시간이 제목이 됩니다."
+          note="<time datetime>으로 그립니다. title이 없으면 전체 날짜가 제목이 됩니다."
           rows={[
-            { name: "date", type: "Date | string | number", required: true, description: "가리키는 순간: Date, ISO 문자열, epoch ms." },
+            { name: "date", type: "Date | string | number", required: true, description: "가리키는 순간. ISO 문자열이나 epoch ms도 됩니다." },
             { name: "numeric", type: '"auto" | "always"', default: '"auto"', description: "auto는 어제·지난주·작년, always는 1일 전·1주 전·1년 전." },
-            { name: "threshold", type: "number", description: "이만큼(ms, 앞뒤 모두) 떨어지면 상대 시간 대신 날짜를 보입니다." },
+            { name: "threshold", type: "number", description: "이만큼(ms, 앞뒤 모두) 떨어지면 날짜로 보입니다." },
             { name: "format", type: "Intl.DateTimeFormatOptions", default: '{ dateStyle: "medium" }', description: "threshold를 넘었을 때 날짜 형식." },
-            { name: "timeZone", type: "string", description: "날짜 표시의 시간대(상대 시간은 시간대와 무관)." },
-            { name: "justNow", type: "string", default: '"방금"', description: "45초 안쪽의 과거를 뭐라고 할지. 한국어가 아니면 그 언어의 \"지금\"." },
+            { name: "timeZone", type: "string", description: "날짜 표시의 시간대. 상대 시간에는 영향이 없습니다." },
+            { name: "justNow", type: "string", default: '"방금"', description: "45초 안쪽 과거의 문구. 한국어가 아니면 그 언어의 \"지금\"." },
             { name: "locale", type: "string", description: "기본은 <html lang>, 없으면 \"ko-KR\"." },
-            { name: "now", type: "Date | string | number", description: "서버 렌더 시각. 주면 서버와 하이드레이션 렌더가 같은 상대 문구를 그립니다. 없으면 그동안 날짜(UTC)를 보입니다." },
-            { name: "live", type: "boolean", default: "true", description: "마운트된 동안 문구를 갱신(모든 인스턴스가 타이머 하나 공유, 탭이 다시 보이면 한꺼번에)." },
+            { name: "now", type: "Date | string | number", description: "서버 렌더 시각. 없으면 하이드레이션 전까지 날짜(UTC)를 보입니다." },
+            { name: "live", type: "boolean", default: "true", description: "마운트된 동안 문구를 갱신합니다. 타이머는 하나를 나눠 씁니다." },
           ]}
         />
         <PropsTable
           title="formatRelative · formatAbsolute"
           rows={[
-            { name: "formatRelative", type: "(date: DateInput, now?: DateInput, locale?: string, options?: FormatRelativeOptions) => string", default: 'now = Date.now(), locale = "ko-KR"', description: "\"방금\", \"3분 전\", \"어제\", \"3개월 후\". 단위는 달력이 아니라 흐른 시간으로 정합니다. 잘못된 날짜는 \"\"." },
-            { name: "formatAbsolute", type: "(date: DateInput, locale?: string, format?: Intl.DateTimeFormatOptions, timeZone?: string) => string", default: '{ dateStyle: "full", timeStyle: "short" }', description: "전체 날짜·시간 문자열. 잘못된 날짜는 \"\"." },
+            { name: "formatRelative", type: "(date: DateInput, now?: DateInput, locale?: string, options?: FormatRelativeOptions) => string", default: 'now = Date.now(), locale = "ko-KR"', description: "\"3분 전\" 같은 문구. 단위는 흐른 시간으로 정합니다. 잘못된 날짜는 \"\"." },
+            { name: "formatAbsolute", type: "(date: DateInput, locale?: string, format?: Intl.DateTimeFormatOptions, timeZone?: string) => string", default: '{ dateStyle: "full", timeStyle: "short" }', description: "전체 날짜와 시간. 잘못된 날짜는 \"\"." },
           ]}
         />
       </Props>

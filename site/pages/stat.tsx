@@ -18,7 +18,7 @@ const controls = {
   label: ctl.text("Label", "매출"),
   value: ctl.text("Value", "₩12,500,000"),
   trend: ctl.radio("trend", ["up", "down", "flat"], "up"),
-  tone: ctl.select("tone", [{ value: "auto", label: "자동 (trend에서)" }, "success", "danger", "neutral"], "auto", { description: "오르면 좋은지 나쁜지. 비용·오류율은 내려갈 때 success." }),
+  tone: ctl.select("tone", [{ value: "auto", label: "자동 (trend에서)" }, "success", "danger", "neutral"], "auto", { description: "내려가서 좋은 값(비용·오류율)은 success." }),
   delta: ctl.text("Delta", "27%"),
   help: ctl.text("Help", "지난달 대비"),
   chart: ctl.bool("Chart", true),
@@ -104,7 +104,7 @@ ${indent([
       <Examples>
         <Example
           title="대시보드 요약 (.stat-grid)"
-          description=".stat-grid는 칸이 최소 180px가 되도록 들어가는 만큼 열을 만들고 사이에 가는 선을 그립니다. 값에 AnimatedNumber를 넣으면 달을 바꿀 때 숫자가 굴러갑니다."
+          description=".stat-grid는 칸을 180px 이상으로 나눕니다. 달을 바꿔 보세요."
           stage="fill"
           code={`<div className="stat-grid">
   <Stat>
@@ -136,21 +136,21 @@ ${indent([
       <Props>
         <PropsTable
           title="Stat"
-          note="<dl> 하나입니다. Label은 <dt>, Value·Delta·Help·Chart는 <dd>라 각자 네이티브 속성을 받습니다. 여러 개는 감싸는 요소에 .stat-grid 클래스를 씁니다."
+          note="<dl> 하나로, Label은 <dt>, 나머지는 <dd>입니다. 여러 개는 .stat-grid로 감쌉니다."
           rows={[
-            { name: "Stat.Label", type: "<dt>", description: "지표 이름(힌트 색 작은 글자)." },
-            { name: "Stat.Value", type: "<dd>", description: "값(크고 tabular-nums). AnimatedNumber를 넣으면 바뀔 때 움직입니다." },
-            { name: "Stat.Delta", type: "<dd>", description: "변화량: 화살표와 톤, 화면 밖 낱말. 아래 표." },
+            { name: "Stat.Label", type: "<dt>", description: "지표 이름." },
+            { name: "Stat.Value", type: "<dd>", description: "큰 값(tabular-nums). AnimatedNumber를 넣어도 됩니다." },
+            { name: "Stat.Delta", type: "<dd>", description: "변화량(아래 표)." },
             { name: "Stat.Help", type: "<dd>", description: "값 아래 짧은 설명(\"지난달 대비\")." },
-            { name: "Stat.Chart", type: "<dd>", description: "글 아래, Stat 폭만큼의 작은 차트 자리. 장식이면 aria-hidden, 정보를 주면 자체 이름이 필요합니다." },
+            { name: "Stat.Chart", type: "<dd>", description: "Stat 폭의 작은 차트 자리. 장식이면 aria-hidden을." },
           ]}
         />
         <PropsTable
           title="Stat.Delta"
           rows={[
-            { name: "trend", type: '"up" | "down" | "flat"', required: true, description: "움직인 방향. 화살표와 기본 톤·낱말을 정합니다." },
-            { name: "tone", type: '"success" | "danger" | "neutral"', default: "up→success, down→danger, flat→neutral", description: "좋은지 나쁜지. 내려가서 좋은 값(비용·오류)은 tone=\"success\"." },
-            { name: "trendLabel", type: "string", default: '"증가" | "감소" | "변동 없음"', description: "양 뒤에 화면 밖으로 읽는 낱말(\"12% 증가\"). \"\"이면 읽지 않습니다." },
+            { name: "trend", type: '"up" | "down" | "flat"', required: true, description: "움직인 방향. 화살표와 기본 톤을 정합니다." },
+            { name: "tone", type: '"success" | "danger" | "neutral"', default: "up→success, down→danger, flat→neutral", description: "내려가서 좋은 값(비용·오류)은 tone=\"success\"." },
+            { name: "trendLabel", type: "string", default: '"증가" | "감소" | "변동 없음"', description: "화면 밖으로 읽는 낱말(\"12% 증가\"). \"\"이면 읽지 않습니다." },
           ]}
         />
       </Props>

@@ -72,8 +72,8 @@ export default function CardPage() {
 
       <Examples>
         <Example
-          title="누를 수 있는 프로젝트 카드 목록"
-          description="interactive 카드의 제목 링크(.card-link)가 카드 전체로 늘어납니다. 안의 메뉴 버튼은 그 위에 남아 따로 눌립니다."
+          title="누를 수 있는 카드"
+          description="어디를 눌러도 제목 링크로 갑니다. 메뉴 버튼은 따로 눌립니다."
           code={`<div className="grid w-full gap-3 md:grid-cols-3">
   {projects.map((p) => (
     <Card key={p.id} interactive>
@@ -114,7 +114,7 @@ export default function CardPage() {
 
         <Example
           title="요금 요약"
-          description="elevated는 떠 있는 면과 부드러운 그림자입니다. padding=&quot;lg&quot;는 부품마다 24px."
+          description="padding=&quot;lg&quot;는 부품마다 24px입니다."
           code={`<Card variant="elevated" padding="lg" className="w-full max-w-sm">
   <Card.Header>
     <Card.Title>Team 요금제</Card.Title>
@@ -148,23 +148,23 @@ export default function CardPage() {
       <Props>
         <PropsTable
           title="Card"
-          note="<div>로 그리며 네이티브 속성을 받습니다. 부품은 Card.Header·Title·Description·Body·Footer(이름 있는 export CardHeader 등도 있음)."
+          note="<div>의 속성을 받습니다. 부품은 CardHeader 같은 이름 있는 export로도 씁니다."
           rows={[
             { name: "variant", type: '"outline" | "elevated"', default: '"outline"', description: "outline은 1px 테두리, elevated는 떠 있는 면과 그림자." },
             { name: "padding", type: '"none" | "sm" | "md" | "lg"', default: '"md"', description: "0·12·16·24px. 부품이 있으면 카드 대신 각 부품에 적용됩니다." },
-            { name: "interactive", type: "boolean", description: "카드 전체가 하나의 대상: 포인터·포커스 모양. 안에 .card-link를 두면 그 링크가 카드 전체를 덮습니다." },
+            { name: "interactive", type: "boolean", description: "카드 전체가 누를 대상. 안의 .card-link가 카드를 덮습니다." },
           ]}
         />
         <PropsTable
           title="Card.Title"
           rows={[
-            { name: "level", type: "2 | 3 | 4 | 5 | 6", default: "3", description: "제목 요소의 수준(h2–h6). 페이지 구조에 맞춥니다." },
+            { name: "level", type: "2 | 3 | 4 | 5 | 6", default: "3", description: "제목 요소의 수준(h2–h6)." },
           ]}
         />
         <PropsTable
           title="Card.Header · Card.Description · Card.Body · Card.Footer"
           rows={[
-            { name: "Card.Header", type: "ComponentProps<\"div\">", description: "제목과 설명. 그 밖의 요소(배지, 메뉴 버튼)는 오른쪽에 섭니다." },
+            { name: "Card.Header", type: "ComponentProps<\"div\">", description: "제목과 설명. 다른 요소는 오른쪽에 섭니다." },
             { name: "Card.Description", type: "ComponentProps<\"p\">", description: "제목 아래 힌트 색 문장." },
             { name: "Card.Body", type: "ComponentProps<\"div\">", description: "본문. 머리 바로 아래면 윗여백을 줄입니다." },
             { name: "Card.Footer", type: "ComponentProps<\"div\">", description: "구분선 아래 동작·메타 줄(flex, 줄바꿈)." },

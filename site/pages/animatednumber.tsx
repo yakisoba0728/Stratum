@@ -76,7 +76,7 @@ export default function AnimatedNumberPage() {
     <>
       <Playground
         controls={controls}
-        description="움직이는 숫자는 보조 기술과 복사에서 숨고, 화면 밖 사본이 최종값만 갖습니다. 동작 줄이기에서는 바로 바뀝니다."
+        description="스크린 리더와 복사에는 최종값만 갑니다. 동작 줄이기에서는 바로 바뀝니다."
         render={(v) => <PlayNumber key={v.format} v={v} />}
         code={(v) => {
           const f = FORMATS[v.format as FormatKey];
@@ -91,7 +91,7 @@ ${jsx("AnimatedNumber", {
       <Examples>
         <Example
           title="세어 올라가는 점수 (count)"
-          description="count는 숫자 전체가 이전 값에서 새 값까지 세어 가며 매 단계를 형식대로 씁니다. 자릿수가 크게 바뀌거나 단위가 붙은 값에 어울립니다."
+          description="자릿수가 크게 바뀌거나 단위가 붙은 값에 어울립니다."
           code={`const [score, setScore] = useState(72);
 
 <p className="text-display font-semibold">
@@ -104,7 +104,7 @@ ${jsx("AnimatedNumber", {
 
         <Example
           title="장바구니 합계"
-          description="Stat.Value 안에 두면 지표가 바뀔 때 움직입니다. 자릿수가 늘면 새 자리는 0에서 굴러 들어옵니다."
+          description="자릿수가 늘면 새 자리는 0에서 굴러 들어옵니다."
           code={`<Stat>
   <Stat.Label>합계 ({qty}개)</Stat.Label>
   <Stat.Value className="text-title">
@@ -119,12 +119,12 @@ ${jsx("AnimatedNumber", {
       <Props>
         <PropsTable
           title="AnimatedNumber"
-          note="네이티브 <span>의 속성을 받습니다(children 제외). 서버 렌더와 첫 렌더는 최종값만 그려 하이드레이션이 일치합니다."
+          note="네이티브 <span> 속성을 받습니다(children 제외). 첫 렌더는 최종값만 그려 하이드레이션이 맞습니다."
           rows={[
-            { name: "value", type: "number", required: true, description: "보여 줄 값. 바뀌면 새 값으로 움직입니다." },
-            { name: "locale", type: "string", default: '"ko-KR"', description: "Intl.NumberFormat의 로캘. 브라우저 로캘이 아니라 고정값이라 서버와 브라우저가 같은 글자를 씁니다." },
-            { name: "format", type: "Intl.NumberFormatOptions", description: "통화·퍼센트·단위·줄임·소수 자릿수 등." },
-            { name: "animation", type: '"roll" | "count"', default: '"roll"', description: "roll은 자리마다 0–9 바퀴가 굴러가고(일의 자리부터 차례로), count는 숫자 전체가 세어 갑니다." },
+            { name: "value", type: "number", required: true, description: "보여 줄 값. 바뀌면 움직입니다." },
+            { name: "locale", type: "string", default: '"ko-KR"', description: "Intl.NumberFormat 로캘. 고정값이라 서버와 브라우저 출력이 같습니다." },
+            { name: "format", type: "Intl.NumberFormatOptions", description: "Intl.NumberFormat 옵션(통화, 퍼센트 등)." },
+            { name: "animation", type: '"roll" | "count"', default: '"roll"', description: "roll은 자리마다 0–9가 굴러가고, count는 숫자 전체를 세어 갑니다." },
           ]}
         />
       </Props>
