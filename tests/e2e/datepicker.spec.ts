@@ -171,7 +171,9 @@ test("DatePicker: a browsed month stays put while the panel leaves, and the next
   await page.keyboard.press("PageDown");
   await page.keyboard.press("PageDown");
   await expect(title(p)).toHaveText("2027년 2월");
-  await stretch(page);
+  // ×60: in WebKit, which at times drops the exit transition, only the closing hold (a timer on the same tokens) keeps
+  // the panel shown, and ×20 of it ran out before the last sample on a busy CI host.
+  await stretch(page, 60);
   await page.keyboard.press("Escape");
   // Moments through the exit itself (closed but still shown), all on the browsed month. Not required to be moving in
   // WebKit: it at times drops the panel's exit transition (the closing hold still keeps it shown).

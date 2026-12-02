@@ -14,7 +14,7 @@ const notifications = [
   { who: "김민수", what: "‘3분기 로드맵’에 댓글을 남겼습니다", at: T0 - 3 * M },
   { who: "박지훈", what: "팀 일정 ‘디자인 리뷰’를 바꿨습니다", at: T0 - 5 * H },
   { who: "최유진", what: "파일 report.pdf를 공유했습니다", at: T0 - 26 * H },
-  { who: "정하늘", what: "프로젝트 ‘앱 리뉴얼’에 초대했습니다", at: T0 - 9 * D },
+  { who: "정하늘", what: "프로젝트 ‘앱 리뉴얼’에 초대했습니다", at: T0 - 7 * D - 2 * H },
   { who: "Alex Kim", what: "청구서 #2026-10을 보냈습니다", at: T0 - 45 * D },
 ];
 
@@ -106,7 +106,7 @@ export default function RelativeTimePage() {
           </select>
         </div>
         <dl className="grid gap-2 text-sm" style={{ gridTemplateColumns: "auto 1fr" }} data-testid="locales">
-          {[20 * S, 3 * M, 5 * H, D, 9 * D, 400 * D].map((ms) => (
+          {[20 * S, 3 * M, 5 * H, D, 7 * D + 2 * H, 400 * D].map((ms) => (
             <div key={ms} className="contents">
               <dt className="font-mono text-text-hint">{formatRelative(T0 - ms, T0, "ko-KR", { numeric: "always" })}</dt>
               <dd><RelativeTime date={T0 - ms} locale={locale} /></dd>
