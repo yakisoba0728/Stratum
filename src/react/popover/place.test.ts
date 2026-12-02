@@ -65,6 +65,64 @@ const size = { w: 200, h: 120 };
 // The default gap (GAP in place.ts), read rather than restated.
 const gap = layout(box(), size, { view }).y - box().bottom;
 
+describe("place on a closed panel (measured on a hidden clone)", () => {
+  /** jsdom has no layout: a clone is 420px wide under [data-wide] (as a --popover-w set there would make it), else
+   * 300px, and has no box at all under [hidden]. Where each clone was measured is kept. */
+  function measured() {
+    const seen: { inWide: boolean; box: CSSStyleDeclaration | undefined }[] = [];
+    const size = (el: HTMLElement, w: number) => {
+      if (!el.classList.contains("panel") || el.closest("[hidden]")) return 0;
+      if (w === 420) seen.push({ inWide: !!el.closest("[data-wide]"), box: el.parentElement?.style });
+      return el.closest("[data-wide]") ? w : 300;
+    };
+    const proto = HTMLElement.prototype;
+    const w = Object.getOwnPropertyDescriptor(proto, "offsetWidth")!, h = Object.getOwnPropertyDescriptor(proto, "offsetHeight")!;
+    Object.defineProperty(proto, "offsetWidth", { configurable: true, get() { return size(this, 420); } });
+    Object.defineProperty(proto, "offsetHeight", { configurable: true, get() { return size(this, 0) && 120; } });
+    return { seen, restore: () => { Object.defineProperty(proto, "offsetWidth", w); Object.defineProperty(proto, "offsetHeight", h); } };
+  }
+  function setup(attr: "data-wide" | "hidden") {
+    const host = document.body.appendChild(document.createElement("div"));
+    host.setAttribute(attr, "");
+    const anchor = document.body.appendChild(document.createElement("button"));
+    anchor.getBoundingClientRect = () => ({ left: 400, right: 500, top: 100, bottom: 132, width: 100, height: 32, x: 400, y: 100, toJSON() {} });
+    const panel = host.appendChild(document.createElement("div"));
+    panel.className = "panel";
+    panel.setAttribute("popover", "auto");
+    return { anchor, panel, host };
+  }
+
+  it("measures it beside the panel, so what it inherits there (a width set on a wrapper) counts on the first open", () => {
+    const m = measured();
+    try {
+      const { anchor, panel, host } = setup("data-wide");
+      place(panel, anchor, "end");
+      // End-aligned: its right edge on the anchor's, at the width it has there (not the 300px it would have elsewhere).
+      expect(panel.style.left).toBe("80px");
+      expect(m.seen.map((s) => s.inWide)).toEqual([true]);
+      // Inside a box that stands in for the viewport (an ancestor's transform can't cap its width) and scrolls nothing.
+      const box = m.seen[0]!.box!;
+      expect([box.position, box.width, box.height, box.contain, box.visibility]).toEqual(["fixed", `${innerWidth}px`, "0px", "layout paint", "hidden"]);
+      expect(host.children).toHaveLength(1);
+      expect(document.querySelectorAll(".panel")).toHaveLength(1);
+    } finally {
+      m.restore();
+    }
+  });
+
+  it("in a hidden subtree (no box there) it is measured at the end of the body instead", () => {
+    const m = measured();
+    try {
+      const { anchor, panel } = setup("hidden");
+      place(panel, anchor, "end");
+      expect(panel.style.left).toBe("200px");
+      expect(document.querySelectorAll(".panel")).toHaveLength(1);
+    } finally {
+      m.restore();
+    }
+  });
+});
+
 describe("layout", () => {
   it("defaults to below, start-aligned, a small gap away, growing from the corner nearest the anchor", () => {
     expect(layout(box(), size, { view })).toEqual({ side: "bottom", x: 400, y: 332 + gap, bottom: 800 - 300 + gap, maxHeight: 800 - 332 - 8 - gap, arrow: 50, origin: "left top" });

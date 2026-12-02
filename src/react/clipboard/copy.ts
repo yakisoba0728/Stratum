@@ -35,12 +35,32 @@ function legacyCopy(text: string, near?: Element | null): boolean {
   return ok;
 }
 
+type Policy = { allowsFeature?: (feature: string) => boolean };
+
+/** The page's permissions policy refuses the Clipboard API (a frame embedded without `allow="clipboard-write"`).
+ *  Only Chromium can tell (`document.featurePolicy`); elsewhere nothing gates it, so it isn't known to be refused. */
+function writeBlocked(): boolean {
+  if (typeof document === "undefined") return false;
+  const d = document as Document & { permissionsPolicy?: Policy; featurePolicy?: Policy };
+  const policy = d.permissionsPolicy ?? d.featurePolicy;
+  try {
+    return policy?.allowsFeature?.("clipboard-write") === false;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Copies `text`: the Clipboard API when the page may use it, else the copy command on a hidden textarea. Resolves true
  * when the text was written, false when both ways were refused (then ask the user to select and copy it by hand).
+ *
+ * Call it straight from the click (or key) handler: the copy command needs that user gesture. When the Clipboard API is
+ * missing, not allowed here (no secure context) or refused by the permissions policy, the command runs at once, before
+ * this returns. Only a write the API refuses later falls back after the await, outside the handler: Chromium lets it
+ * through for a few seconds after the click; it is the last try either way.
  */
 export async function copyText(text: string, near?: Element | null): Promise<boolean> {
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText && (typeof isSecureContext === "undefined" || isSecureContext)) {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText && (typeof isSecureContext === "undefined" || isSecureContext) && !writeBlocked()) {
     try {
       await navigator.clipboard.writeText(text);
       return true;

@@ -114,6 +114,40 @@ test("a failure shows the warning mark, says what to do, and puts it in the titl
   expect((await icons(page, "copy-fail")).failed.o).toBe(1);
 });
 
+test("in a frame whose permissions policy refuses clipboard-write, the copy command runs inside the click @chromium", async ({ page }) => {
+  // The Clipboard API would be refused there, and the copy command run after that await, outside the click: only
+  // Chromium's few seconds of activation let it through. The policy says so up front, so the command runs in the click.
+  await page.evaluate(() => {
+    const f = document.createElement("iframe");
+    f.id = "policy-frame";
+    f.allow = "clipboard-write 'none'";
+    f.src = "/#clipboard";
+    f.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;border:0;background:white";
+    document.body.append(f);
+  });
+  const frame = (await (await page.locator("#policy-frame").elementHandle())!.contentFrame())!;
+  await frame.waitForFunction(() => document.documentElement.dataset.page === "clipboard");
+  const allowed = await frame.evaluate(() => {
+    const w = window as unknown as { __log: string[] };
+    w.__log = [];
+    const exec = document.execCommand.bind(document);
+    document.execCommand = (cmd: string, ...rest: [boolean?, string?]) => {
+      w.__log.push(`${cmd} in ${window.event?.type ?? "no event"}`);
+      return exec(cmd, ...rest);
+    };
+    const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+    navigator.clipboard.writeText = (t: string) => (w.__log.push("writeText"), write(t));
+    const d = document as Document & { featurePolicy?: { allowsFeature(f: string): boolean } };
+    return d.featurePolicy?.allowsFeature("clipboard-write");
+  });
+  expect(allowed).toBe(false);
+  const b = frame.getByTestId("copy-icon");
+  await b.click();
+  await expect(b).toHaveAttribute("data-state", "copied");
+  expect(await frame.evaluate(() => (window as unknown as { __log: string[] }).__log)).toEqual(["copy in click"]);
+  expect(await frame.evaluate(() => navigator.clipboard.readText())).toBe("TEAM-2026-ALPHA");
+});
+
 test("keyboard: Enter and Space copy, and focus stays on the button", async ({ page }) => {
   await page.getByTestId("copy-icon").focus();
   await page.keyboard.press("Enter");

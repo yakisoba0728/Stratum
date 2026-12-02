@@ -1,6 +1,7 @@
 /* ContextMenu: the menu itself is Menu's (menu.css, popover.css). This file holds the point it opens from and the
    area's touch behaviour. The anchor is an empty, aria-hidden 0×0 span at the pointer (the menu has its own aria-label).
-   Physical top/left on purpose: the component sets them from clientX/clientY, which are physical in RTL too. */
+   Physical top/left on purpose: the component sets them from clientX/clientY, which are physical in RTL too (mapped
+   back through an ancestor that holds a fixed box: a transform, filter or paint containment). */
 .contextmenu-anchor { position: fixed; top: 0; left: 0; width: 0; height: 0; overflow: hidden; pointer-events: none; outline: 0; }
 /* A long press opens the menu, not the system's link or image callout. */
 [data-contextmenu] { -webkit-touch-callout: none; }

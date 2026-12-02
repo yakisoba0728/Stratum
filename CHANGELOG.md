@@ -19,6 +19,8 @@
 - CommandPalette: 다시 열면 지난 검색어의 비동기 결과가 남던 것, ⌘K/Ctrl+K를 누르고 있으면 열고 닫기를 되풀이하던 것.
 - Popover·Menu·Tooltip·ContextMenu·Select·Combobox: 스크롤바가 보이는 데스크톱에서 오른쪽 끝 패널이 스크롤바 밑으로 들어가던 것(한계를 보이는 폭으로).
 - ContextMenu: 화면 읽기 프로그램이 보이지 않는 "바로 가기 메뉴" 글자를 읽던 것.
+- ContextMenu: `transform`·`filter`·`contain: paint`가 걸린 요소 안에서는 메뉴가 누른 곳이 아니라 그 요소의 위치만큼 밀려(크기 변환이면 비율대로) 열리던 것.
+- Popover·Menu·ContextMenu: 감싼 요소에 건 `--popover-w` 같은 상속값을 처음 열 때 크기를 재며 빠뜨려, 기본 `align="end"` Popover가 처음 한 번 트리거 끝에서 벗어나던 것.
 
 ### 고친 것 — 폼
 - Field: reset해도 오류 줄·`aria-invalid`가 남고 `validate`가 reset 전 메시지로 유효한 폼의 제출을 막던 것.
@@ -59,6 +61,7 @@
 - Card.Header: 부가 요소(배지·메뉴 버튼)를 둘 이상 넣으면 겹치던 것. PricingTable.Plan: children이 둘 이상이면 카드에 열이 하나 더 생기던 것(이제 `.plan-extra` 하나에). 제외 기능 대시 대비 2.84 → 3:1 이상.
 - Badge: 긴 글자가 말줄임표 없이 잘리던 것(글자는 `.badge-label`에). Kbd: `keys="Mod++"`에서 `+` 키가 사라지던 것. Avatar: `aria-labelledby`만 주면 보조 기술에서 숨겨지던 것.
 - `Nav.Brand`의 `mark`에 `<svg>`를 주면 크기가 정해지지 않아 타일 밖으로 커지던 것: TopNav처럼 아이콘 크기로, `<img>`는 타일을 채움.
+- `copyText`·CopyButton·CodeBlock: 권한 정책이 클립보드 쓰기를 막은 iframe(`allow="clipboard-write"` 없음)에서는 Clipboard API를 건너뛰고 copy 명령을 클릭 안에서 바로 실행(전에는 거절을 기다린 뒤라 사용자 동작 밖이었음).
 
 ### 사이트
 - 랜딩 홈을 글자 중심의 담백한 구성으로 다시 짬: 왼쪽 정렬 제목과 설명, 실제 동작하는 앱 화면, 구분선으로 나눈 특징 목록(키 조합·초성 검색·CSS 한 줄·이 페이지에 바로 적용되는 강조색 견본), 칸이 선을 함께 쓰는 견본판, 색인식 전체 목록. 오로라·그라데이션 글자·떠 있는 카드·마키·숫자 띠는 뺌.

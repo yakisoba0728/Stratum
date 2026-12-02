@@ -18,6 +18,22 @@ type Area = {
   onClickCapture?: (e: MouseEvent<HTMLElement>) => void;
 };
 
+/**
+ * Puts the anchor's box at a point on screen, `w` wide. It is a plain fixed element (the menu is in the top layer, it
+ * isn't): an ancestor with a transform, filter or paint containment becomes its containing block, and set from
+ * clientX/clientY it would land offset (and scaled) with that ancestor. Its box at a known place and size shows how that
+ * ancestor maps it, and the point is mapped back through that. A rotated or skewed ancestor isn't undone.
+ */
+function pin(a: HTMLElement) {
+  const s = a.style;
+  Object.assign(s, { left: "0px", top: "0px", width: "100px", height: "100px" });
+  const r = a.getBoundingClientRect();
+  s.height = "";
+  // Without layout (jsdom) it reports no box: as if nothing held it.
+  const [ox, oy, kx, ky] = r.width && r.height ? [r.left, r.top, r.width / 100, r.height / 100] : [0, 0, 1, 1];
+  return (x: number, y: number, w: number) => Object.assign(s, { left: `${(x - ox) / kx}px`, top: `${(y - oy) / ky}px`, width: `${w / kx}px` });
+}
+
 /** Menu's props without its placement: a context menu opens at the pointer (or under the focused element), so side,
  * offsets and an arrow would mean nothing there. */
 export interface ContextMenuProps extends Omit<MenuProps, "trigger" | "align" | "side" | "sideOffset" | "alignOffset" | "arrow"> {
@@ -50,9 +66,8 @@ export function ContextMenu({ trigger, label = "바로 가기 메뉴", children,
     if (!p || !a) return;
     const was = p.matches(":popover-open");
     if (!was) from.current = document.activeElement;
-    a.style.left = `${x}px`;
-    a.style.top = `${y}px`;
-    a.style.width = "0px";
+    const put = pin(a);
+    put(x, y, 0);
     const at = target ?? a;
     aim.current(at);
     if (was) place(p, at, { align: "start", sideOffset: target ? undefined : POINT_GAP }, true);
@@ -64,8 +79,7 @@ export function ContextMenu({ trigger, label = "바로 가기 메뉴", children,
       const w = p.offsetWidth;
       const fitsRight = x + w <= viewport().w - EDGE, fitsLeft = x - w >= EDGE;
       const toLeft = getComputedStyle(a).direction === "rtl" ? fitsLeft || !fitsRight : !fitsRight && fitsLeft;
-      a.style.left = `${toLeft ? x - w : x}px`;
-      a.style.width = `${w}px`;
+      put(toLeft ? x - w : x, y, w);
       place(p, a, { align: "start", sideOffset: POINT_GAP }, true);
       p.style.transformOrigin = p.style.transformOrigin.replace(/^(left|right)/, toLeft ? "right" : "left");
     }

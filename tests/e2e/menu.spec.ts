@@ -42,6 +42,29 @@ async function exit<T>(page: Page, selector: string, read: () => Promise<T>) {
   return out;
 }
 
+test("a menu in a narrow transformed row opens at its own width on the first open, right edge on the trigger's @cross", async ({ page }) => {
+  // The closed panel is measured on a clone beside it; a transformed row would be that clone's containing block and cap
+  // its width at the row's. No minimum width here, so the width is the content's.
+  const row = page.getByTestId("row-menu-0").locator("xpath=..");
+  await row.evaluate((li) => li.style.setProperty("--menu-w", "0px"));
+  const trigger = page.getByTestId("row-0"), menu = page.getByTestId("row-menu-0");
+  const open = async () => {
+    await trigger.click();
+    await expect.poll(() => isOpen(page, "row-menu-0")).toBe(true);
+    await settled(page);
+    const t = (await trigger.boundingBox())!, m = (await menu.boundingBox())!;
+    expect(Math.abs(m.x + m.width - (t.x + t.width))).toBeLessThan(2);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => isOpen(page, "row-menu-0")).toBe(false);
+    await settled(page);
+    return m.width;
+  };
+  const wide = await open();
+  await row.evaluate((li) => Object.assign(li.style, { width: "80px", transform: "translateX(0px)" }));
+  expect(wide).toBeGreaterThan(80 + 20);
+  expect(Math.abs((await open()) - wide)).toBeLessThan(1);
+});
+
 test("the panel grows in mid-flight and rows stagger in", async ({ page }) => {
   const panelSel = "[data-testid=row-menu-0]", rowSel = "[data-testid=row-menu-0] [role=menuitem]:last-of-type";
   await stretch(page);

@@ -63,6 +63,31 @@ test("it grows out of the pointer's corner; near the right and bottom edges it o
   expect(await boardMenu(page).evaluate((el) => el.style.transformOrigin)).toMatch(/^right bottom/);
 });
 
+test("inside a transformed, filtered or paint-contained ancestor it still opens at the pointer @cross", async ({ page }) => {
+  // The anchor is an ordinary fixed box (the menu is in the top layer): such an ancestor becomes its containing block,
+  // so set from clientX/clientY it landed offset (and scaled) with it, and the menu followed it there.
+  const holder = page.getByTestId("board").locator("xpath=..");
+  for (const style of [
+    { transform: "translate(30px, 20px) scale(0.8)", transformOrigin: "0 0", filter: "", contain: "" },
+    { transform: "", transformOrigin: "", filter: "saturate(1)", contain: "" },
+    { transform: "", transformOrigin: "", filter: "", contain: "paint" },
+  ]) {
+    await holder.evaluate((el, s) => Object.assign(el.style, s), style);
+    const board = (await page.getByTestId("board").boundingBox())!;
+    const x = Math.round(board.x + 60), y = Math.round(board.y + 40);
+    await page.mouse.click(x, y, { button: "right" });
+    await settled(page);
+    expect(await isOpen(page, "board-menu")).toBe(true);
+    const m = (await boardMenu(page).boundingBox())!;
+    expect(Math.abs(m.x - x), JSON.stringify(style)).toBeLessThanOrEqual(1);
+    expect(m.y - y, JSON.stringify(style)).toBeGreaterThanOrEqual(0);
+    expect(m.y - y, JSON.stringify(style)).toBeLessThanOrEqual(6);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => isOpen(page, "board-menu")).toBe(false);
+    await settled(page);
+  }
+});
+
 test("a second right-click while open moves it; a click outside closes it", async ({ page }) => {
   const board = (await page.getByTestId("board").boundingBox())!;
   await page.mouse.click(board.x + 40, board.y + 30, { button: "right" });

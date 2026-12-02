@@ -56,9 +56,25 @@ function measure(panel: HTMLElement, open: boolean) {
   // Appended, not replaced: an inline width the owner set (a listbox as wide as its box) must be measured too, or a panel
   // aligned by its right edge (RTL start, LTR end) lands off by the difference. The last placement's sides are reset.
   probe.style.cssText += ";position:fixed;inset:0 auto auto 0;visibility:hidden;max-height:none;display:block;--available-height:none";
-  document.body.append(probe);
-  const size = { w: probe.offsetWidth, h: probe.offsetHeight };
-  probe.remove();
+  // Measured beside the panel, not at the end of the body: it inherits what the panel does (a --popover-w set on a
+  // wrapper) and matches the same selectors. The box around it stands in for the viewport the open panel is laid out in
+  // (the top layer's containing block): an ancestor with a transform, filter or containment (a menu mid-entrance, around
+  // a submenu) would otherwise hold the clone and cap its width at its own. 0 tall and clipping: the clone adds no scrolling.
+  const box = document.createElement("div");
+  box.style.cssText = `position:fixed;inset:0 auto auto 0;width:${viewport().w}px;height:0;overflow:clip;contain:layout paint;visibility:hidden;pointer-events:none`;
+  box.append(probe);
+  const read = () => ({ w: probe.offsetWidth, h: probe.offsetHeight });
+  let size = { w: 0, h: 0 };
+  if (panel.parentNode) {
+    panel.after(box);
+    size = read();
+  }
+  // No box there (a hidden subtree; jsdom has no layout at all): the body, as before.
+  if (!size.w && !size.h) {
+    document.body.append(box);
+    size = read();
+  }
+  box.remove();
   return size;
 }
 

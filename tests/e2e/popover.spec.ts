@@ -98,6 +98,21 @@ test("the panel's height eases when its content grows and shrinks", async ({ pag
   await expect.poll(async () => Math.round((await panel.boundingBox())!.height)).toBe(Math.round(h0));
 });
 
+test("a width set on a wrapper (--popover-w) counts from the first open: end-aligned, its right edge on the trigger's @cross", async ({ page }) => {
+  // Placed before it opens from a clone of the closed panel: measured at the end of the body, the clone lost what the
+  // panel inherits and was 300px wide, so the wider panel stuck out past the trigger until a scroll re-placed it.
+  await page.getByTestId("view-popover").evaluate((p) => p.parentElement!.style.setProperty("--popover-w", "360px"));
+  const trigger = page.getByTestId("view");
+  await trigger.click();
+  await expect.poll(() => isOpen(page, "view-popover")).toBe(true);
+  await settled(page);
+  const t = (await trigger.boundingBox())!;
+  const p = (await page.getByTestId("view-popover").boundingBox())!;
+  expect(Math.round(p.width)).toBe(360);
+  expect(t.x + t.width).toBeGreaterThan(360 + 8); // room on the left: nothing shifts it
+  expect(Math.abs(p.x + p.width - (t.x + t.width))).toBeLessThan(2);
+});
+
 test("Popover.Close in the footer closes it and focus returns", async ({ page }) => {
   const trigger = page.getByTestId("view");
   await trigger.click();

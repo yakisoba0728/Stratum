@@ -153,6 +153,47 @@ describe("copyText", () => {
     host.remove();
   });
 
+  it("without the Clipboard API the copy command runs at once, inside the caller's gesture (not after an await)", async () => {
+    const exec = vi.fn(() => true);
+    Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
+    const done = copyText("x");
+    expect(exec).toHaveBeenCalledWith("copy");
+    expect(await done).toBe(true);
+  });
+
+  it("when the permissions policy refuses clipboard-write it doesn't try the API: the copy command runs at once", async () => {
+    clipboard(() => Promise.reject(new Error("blocked by permissions policy")));
+    const exec = vi.fn(() => true);
+    Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
+    const allowsFeature = vi.fn((f: string) => f !== "clipboard-write");
+    Object.defineProperty(document, "featurePolicy", { value: { allowsFeature }, configurable: true });
+    try {
+      const done = copyText("x");
+      expect(exec).toHaveBeenCalledWith("copy");
+      expect(await done).toBe(true);
+      expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+      expect(allowsFeature).toHaveBeenCalledWith("clipboard-write");
+    } finally {
+      Reflect.deleteProperty(document, "featurePolicy");
+    }
+  });
+
+  it("a policy that allows it (or none to ask) leaves the API first; a write it refuses later still falls back", async () => {
+    clipboard(() => Promise.reject(new Error("denied")));
+    const exec = vi.fn(() => true);
+    Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
+    Object.defineProperty(document, "featurePolicy", { value: { allowsFeature: () => true }, configurable: true });
+    try {
+      const done = copyText("x");
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith("x");
+      expect(exec).not.toHaveBeenCalled();
+      expect(await done).toBe(true);
+      expect(exec).toHaveBeenCalledWith("copy");
+    } finally {
+      Reflect.deleteProperty(document, "featurePolicy");
+    }
+  });
+
   it("without a secure context it skips the Clipboard API", async () => {
     vi.stubGlobal("isSecureContext", false);
     clipboard(async () => {});

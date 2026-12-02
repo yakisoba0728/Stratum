@@ -66,6 +66,24 @@ describe("ContextMenu", () => {
     expect([anchor.style.left, anchor.style.top]).toEqual(["120px", "80px"]);
   });
 
+  it("inside a transformed ancestor (the anchor's containing block) the anchor is mapped back so its box is at the pointer", () => {
+    render(<Files />);
+    const anchor = document.querySelector<HTMLElement>(".contextmenu-anchor")!;
+    // jsdom has no layout: as an ancestor with translate(30px, 20px) scale(0.5) would show the anchor.
+    const box = () => {
+      const s = anchor.style, w = parseFloat(s.width) || 0, h = s.height === "100px" ? 100 : 0;
+      const left = 30 + 0.5 * parseFloat(s.left), top = 20 + 0.5 * parseFloat(s.top);
+      return { left, top, right: left + 0.5 * w, bottom: top + 0.5 * h, width: 0.5 * w, height: 0.5 * h, x: left, y: top, toJSON() {} };
+    };
+    anchor.getBoundingClientRect = box;
+    fireEvent.contextMenu(screen.getByText("회의록.docx"), { clientX: 200, clientY: 100 });
+    expect(isOpen()).toBe(true);
+    expect([anchor.style.left, anchor.style.top, anchor.style.height]).toEqual(["340px", "160px", ""]);
+    expect([box().left, box().top]).toEqual([200, 100]);
+    // The menu (in the top layer) follows that box: at the pointer, a small gap below it.
+    expect([menu().style.left, menu().style.top]).toEqual(["200px", "104px"]);
+  });
+
   it("a contextmenu handler that prevents default lets the browser's menu through", () => {
     render(
       <ContextMenu trigger={<div onContextMenu={(e) => e.preventDefault()}>영역</div>}>
