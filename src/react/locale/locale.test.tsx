@@ -104,7 +104,7 @@ describe("LocaleProvider", () => {
           </>,
         ),
       );
-      expect(document.querySelector(".dropzone-title")!.textContent).toBe("Drop files here or click to choose");
+      expect(document.querySelector(".dropzone-title")!.textContent).toBe("Drop files here or click to browse");
       expect(screen.getByRole("navigation", { name: "Pagination" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Previous page" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Next page" })).toBeInTheDocument();

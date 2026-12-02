@@ -361,7 +361,7 @@ export const en: Messages = {
     remove: (l) => `Remove ${l}`,
     added: (l) => `${l} selected`,
     removed: (l) => `${l} removed`,
-    list: "Selected",
+    list: "Selected items",
     required: "Select at least one.",
   },
   commandPalette: {
@@ -406,7 +406,7 @@ export const en: Messages = {
   },
   drawer: { close: "Close" },
   fileUpload: {
-    dropzone: "Drop files here or click to choose",
+    dropzone: "Drop files here or click to browse",
     type: (f) => `${f.name}: This file type isn't accepted.`,
     size: (f, max) => `${f.name}: Larger than ${formatBytes(max)}.`,
     count: (f, max) => `${f.name}: You can upload up to ${max} ${plural(max, "file", "files")}.`,

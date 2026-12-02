@@ -151,7 +151,7 @@ export default function CopyButtonPage() {
             { name: "value", type: "string | (() => string)", required: true, description: tr("복사할 글자 또는 그것을 돌려주는 함수. 함수가 던지면 실패.", "The text to copy, or a function that returns it. A throw counts as failure.") },
             { name: "label", type: "string", default: tr('"복사"', '"Copy"'), description: tr("접근 가능한 이름이자 showLabel일 때의 글자. 복사 뒤에도 그대로.", "Accessible name, and the text with showLabel. Unchanged after copying.") },
             { name: "copiedLabel", type: "string", default: tr('"복사했습니다"', '"Copied"'), description: tr("복사한 뒤 읽어 주는 문구(showLabel이면 보임).", "Announced after copying (shown with showLabel).") },
-            { name: "failedLabel", type: "string", default: tr('"복사하지 못했습니다. 직접 선택해 복사하세요"', '"Couldn\'t copy. Select the text and copy it manually"'), description: tr("클립보드가 거절했을 때 읽어 주는 문구. title로도 보입니다.", "Announced when the clipboard refuses. Also shown as title.") },
+            { name: "failedLabel", type: "string", default: tr('"복사하지 못했습니다. 직접 선택해 복사하세요"', '"Couldn\'t copy. Select the text and copy it yourself"'), description: tr("클립보드가 거절했을 때 읽어 주는 문구. title로도 보입니다.", "Announced when the clipboard refuses. Also shown as title.") },
             { name: "timeout", type: "number", default: "1500", description: tr("체크 표시가 머무는 시간(ms). 실패 표시는 최소 3초.", "How long the check stays (ms). The failure state lasts at least 3s.") },
             { name: "showLabel", type: "boolean", description: tr("아이콘 옆에 label을 보입니다(Button 모양).", "Shows label next to the icon (Button style).") },
             { name: "variant", type: '"primary" | "secondary" | "transparent"', default: '"secondary"', description: tr("showLabel일 때 Button의 변형.", "The Button variant with showLabel.") },

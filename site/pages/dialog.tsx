@@ -344,7 +344,7 @@ export default function DialogPage() {
             { name: "requireText", type: "string", description: tr("이 문구를 입력해야 확인 버튼이 켜집니다(앞뒤 공백 무시).", "The confirm button enables only once this text is typed (surrounding spaces ignored).") },
             { name: "requireTextLabel", type: "ReactNode", default: tr("확인하려면 … 문구를 입력하세요", "Type … to confirm"), description: tr("문구 입력란의 레이블.", "Label of the text field.") },
             { name: "mismatchMessage", type: "ReactNode", default: tr('"입력한 문구가 일치하지 않습니다."', '"The text doesn\'t match."'), description: tr("틀린 문구로 Enter를 눌렀을 때의 오류.", "Error when Enter is pressed with the wrong text.") },
-            { name: "errorMessage", type: "ReactNode", default: tr('"작업을 마치지 못했습니다. 다시 시도해 주세요."', '"Something went wrong. Please try again."'), description: tr("거부가 자기 Error 메시지를 갖지 않을 때.", "Used when the rejection has no Error message of its own.") },
+            { name: "errorMessage", type: "ReactNode", default: tr('"작업을 마치지 못했습니다. 다시 시도해 주세요."', '"Something went wrong. Try again."'), description: tr("거부가 자기 Error 메시지를 갖지 않을 때.", "Used when the rejection has no Error message of its own.") },
             { name: "success", type: "{ title; description?; children?; closeLabel? }", description: tr("주면 성공 뒤 닫지 않고 완료 화면으로 바뀝니다.", "When given, success switches to a done screen instead of closing.") },
           ]}
         />

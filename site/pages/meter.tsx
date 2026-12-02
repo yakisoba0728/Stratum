@@ -164,7 +164,7 @@ meterTone(30);                                     // "neutral" ${tr("(low·high
             { name: "valueText", type: "string | ((value, ratio) => string)", default: tr("퍼센트(\"37%\")", "percentage (\"37%\")"), description: tr("보이는 값이자 aria-valuetext.", "The visible value and aria-valuetext.") },
             { name: "showValue", type: "boolean", default: tr("label이 있거나 원형이면 true", "true with a label or as a circle"), description: tr("값 글자를 보입니다.", "Shows the value text.") },
             { name: "variant", type: '"linear" | "circle"', default: '"linear"', description: tr("막대 또는 가운데 값이 있는 고리.", "A bar, or a ring with the value in the middle.") },
-            { name: "locale", type: "string", default: '"ko-KR"', description: tr("기본 퍼센트의 로캘.", "The locale of the default percentage.") },
+            { name: "locale", type: "string", default: tr('LocaleProvider, 없으면 "ko-KR"', 'LocaleProvider, else "ko-KR"'), description: tr("기본 퍼센트의 로캘.", "The locale of the default percentage.") },
           ]}
         />
         <PropsTable

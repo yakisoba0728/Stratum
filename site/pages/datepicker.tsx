@@ -196,7 +196,7 @@ addMonths("2026-01-31", 1); // "2026-02-28"`}
             { name: "onValueChange", type: "(value: string) => void", description: tr("허용된 날을 입력하거나 고를 때마다. 지우면 \"\".", "Called whenever an allowed day is typed or picked. \"\" when cleared.") },
             { name: "min / max", type: "string", description: tr("고를 수 있는 가장 이른·늦은 날.", "Earliest and latest selectable days.") },
             { name: "isDateDisabled", type: "(date: string) => boolean", description: tr("고를 수 없는 날(포커스는 됩니다).", "Days that can't be picked (still focusable).") },
-            { name: "locale", type: "string", default: '"ko-KR"', description: tr("달·요일 이름, 숫자, 주의 첫날.", "Month and weekday names, digits, first day of the week.") },
+            { name: "locale", type: "string", default: tr('LocaleProvider, 없으면 "ko-KR"', 'LocaleProvider, else "ko-KR"'), description: tr("달·요일 이름, 숫자, 주의 첫날.", "Month and weekday names, digits, first day of the week.") },
             { name: "weekStartsOn", type: "number", description: tr("주의 첫날을 덮어씁니다(0 = 일요일).", "Overrides the first day of the week (0 = Sunday).") },
             { name: "months", type: "number", default: "1", description: tr("패널에 나란히 둘 달 수(폰에서는 1).", "Months side by side in the panel (1 on phones).") },
             { name: "size", type: '"md" | "sm"', default: '"md"', description: tr("컨트롤 높이.", "Control height.") },
@@ -215,7 +215,7 @@ addMonths("2026-01-31", 1); // "2026-02-28"`}
             { name: "onValueChange", type: "(value: DateRange) => void", description: tr("두 끝이 모두 허용되고 순서가 맞을 때.", "Called when both ends are allowed and in order.") },
             { name: "startName / endName", type: "string", description: tr("두 입력의 폼 이름.", "Form names of the two inputs.") },
             { name: "startLabel / endLabel", type: "string", default: tr('"시작 날짜" / "끝 날짜"', '"Start date" / "End date"'), description: tr("두 입력의 접근 가능한 이름.", "Accessible names of the two inputs.") },
-            { name: "orderMessage", type: "string", default: tr('"끝 날짜가 시작 날짜보다 빠릅니다."', '"End date is before start date."'), description: tr("끝이 시작보다 이를 때의 오류.", "Error when the end is earlier than the start.") },
+            { name: "orderMessage", type: "string", default: tr('"끝 날짜가 시작 날짜보다 빠릅니다."', '"The end date is before the start date."'), description: tr("끝이 시작보다 이를 때의 오류.", "Error when the end is earlier than the start.") },
             { name: "presets", type: "DateRangePreset[]", description: tr("{ label, range } 목록. 범위 밖이면 비활성.", "A list of { label, range }. Disabled when out of range.") },
             { name: "presetsLabel", type: "string", default: tr('"빠른 선택"', '"Presets"'), description: tr("미리 정한 범위 목록의 이름.", "Accessible name of the preset list.") },
           ]}

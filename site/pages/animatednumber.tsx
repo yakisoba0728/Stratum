@@ -127,7 +127,7 @@ ${jsx("AnimatedNumber", {
           note={tr("네이티브 <span> 속성을 받습니다(children 제외). 첫 렌더는 최종값만 그려 하이드레이션이 맞습니다.", "Takes native <span> attributes (except children). The first render draws only the final value, so hydration matches.")}
           rows={[
             { name: "value", type: "number", required: true, description: tr("보여 줄 값. 바뀌면 움직입니다.", "The value to show. Animates when it changes.") },
-            { name: "locale", type: "string", default: '"ko-KR"', description: tr("Intl.NumberFormat 로캘. 고정값이라 서버와 브라우저 출력이 같습니다.", "Intl.NumberFormat locale. Fixed, so server and browser output match.") },
+            { name: "locale", type: "string", default: tr('LocaleProvider, 없으면 "ko-KR"', 'LocaleProvider, else "ko-KR"'), description: tr("Intl.NumberFormat 로캘. 고정값이라 서버와 브라우저 출력이 같습니다.", "Intl.NumberFormat locale. Fixed, so server and browser output match.") },
             { name: "format", type: "Intl.NumberFormatOptions", description: tr("Intl.NumberFormat 옵션(통화, 퍼센트 등).", "Intl.NumberFormat options (currency, percent, and so on).") },
             { name: "animation", type: '"roll" | "count"', default: '"roll"', description: tr("roll은 자리마다 0–9가 굴러가고, count는 숫자 전체를 세어 갑니다.", "roll spins 0–9 in each digit; count counts the whole number up or down.") },
           ]}

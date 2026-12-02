@@ -352,7 +352,7 @@ const [locked, setLocked] = useState(false);
             { name: "name", type: "string", description: tr("폼에 이 이름으로 값을 보냅니다(숨은 input).", "Submits the value under this name (via a hidden input).") },
             { name: "form", type: "string", description: tr("폼 밖에 둘 때 그 폼의 id.", "The form's id, when placed outside it.") },
             { name: "required", type: "boolean", description: tr("고르지 않으면 제약 오류.", "A constraint error when nothing is selected.") },
-            { name: "requiredMessage", type: "string", default: tr('"항목을 선택하세요."', '"Select an item."'), description: tr("required일 때의 제약 메시지.", "The constraint message when required.") },
+            { name: "requiredMessage", type: "string", default: tr('"항목을 선택하세요."', '"Select an option."'), description: tr("required일 때의 제약 메시지.", "The constraint message when required.") },
             { name: "placeholder", type: "ReactNode", default: `"${PLACEHOLDER}"`, description: tr("값이 없을 때 보이는 글.", "Shown when there is no value.") },
             { name: "size", type: '"md" | "sm"', default: '"md"', description: tr("높이.", "Height.") },
             { name: "open", type: "boolean", description: tr("제어 열림. disabled 동안은 열리지 않습니다.", "Controlled open state. Never opens while disabled.") },

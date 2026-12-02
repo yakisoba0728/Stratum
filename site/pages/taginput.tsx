@@ -124,7 +124,7 @@ export default function TagInputPage() {
             { name: "required", type: "boolean", description: tr("하나 이상을 요구합니다.", "Requires at least one.") },
             { name: "requiredMessage", type: "string", default: tr('"하나 이상 입력하세요."', '"Enter at least one."'), description: tr("비었을 때 오류.", "The error when empty.") },
             { name: "max", type: "number", description: tr("최대 개수. 닿으면 입력란이 읽기 전용이 됩니다.", "The maximum count. Once reached, the field turns read-only.") },
-            { name: "maxMessage", type: "(max: number) => string", default: tr('"최대 N개까지 입력할 수 있습니다."', '"You can enter up to N."'), description: tr("최대 안내.", "The limit notice.") },
+            { name: "maxMessage", type: "(max: number) => string", default: tr('"최대 N개까지 입력할 수 있습니다."', '"You can add up to N."'), description: tr("최대 안내.", "The limit notice.") },
             { name: "validate", type: "(value: string) => string | true", description: tr("새 값 검사. 문자열이면 거절 이유.", "Checks a new value. A string is the reason it's rejected.") },
             { name: "removeLabel", type: "(tag: string) => string", default: tr('"{tag} 삭제"', '"Remove {tag}"'), description: tr("칩 삭제 버튼의 이름.", "The name of a chip's remove button.") },
             { name: "addedMessage / removedMessage / duplicateMessage", type: "(…) => string", description: tr("polite 알림 문구.", "Polite announcement text.") },

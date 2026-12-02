@@ -422,7 +422,7 @@ export default function AppShellPage() {
           title="Nav"
           note={tr("<nav>로 그립니다.", "Renders a <nav>.")}
           rows={[
-            { name: "aria-label", type: "string", default: tr('"주 메뉴"', '"Main menu"'), description: tr("내비게이션 랜드마크의 이름.", "The name of the navigation landmark.") },
+            { name: "aria-label", type: "string", default: tr('"주 메뉴"', '"Main"'), description: tr("내비게이션 랜드마크의 이름.", "The name of the navigation landmark.") },
           ]}
         />
         <PropsTable

@@ -189,7 +189,7 @@ formatAbsolute(at, "en-US", { dateStyle: "medium" }); // "Nov 30, 2026"`)}
             { name: "format", type: "Intl.DateTimeFormatOptions", default: '{ dateStyle: "medium" }', description: tr("threshold를 넘었을 때 날짜 형식.", "The date format past the threshold.") },
             { name: "timeZone", type: "string", description: tr("날짜 표시와 auto 낱말이 따르는 달력의 시간대. 기본은 브라우저.", "The time zone for the date and the auto words' calendar. The browser's by default.") },
             { name: "justNow", type: "string", default: tr('"방금"', '"now"'), description: tr("45초 안쪽 과거의 문구. 한국어가 아니면 그 언어의 \"지금\".", "The text for under 45 seconds ago. The locale's word for “now” (\"방금\" in Korean).") },
-            { name: "locale", type: "string", description: tr("기본은 <html lang>, 없으면 \"ko-KR\".", "Defaults to <html lang>, else \"ko-KR\".") },
+            { name: "locale", type: "string", default: tr('LocaleProvider → <html lang> → "ko-KR"', 'LocaleProvider → <html lang> → "ko-KR"'), description: tr("날짜를 쓰는 로캘.", "The locale to format in.") },
             { name: "now", type: "Date | string | number", description: tr("서버 렌더 시각. 없으면 하이드레이션 전까지 날짜(UTC)를 보입니다.", "The server render time. Without it, shows the date (UTC) until hydration.") },
             { name: "live", type: "boolean", default: "true", description: tr("마운트된 동안 문구를 갱신합니다. 타이머는 하나를 나눠 씁니다.", "Keeps the text current while mounted, on one shared timer.") },
           ]}

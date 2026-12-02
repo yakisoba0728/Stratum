@@ -42,7 +42,9 @@ export function setLang(lang: Lang) {
   } catch {
     // keep ?lang=
   }
-  location.replace(url.toString());
+  // The same URL with a #hash is only a fragment navigation (no reload): reload then.
+  if (url.toString() === location.href) location.reload();
+  else location.replace(url.toString());
 }
 
 export const LANGS: { value: Lang; label: string }[] = [

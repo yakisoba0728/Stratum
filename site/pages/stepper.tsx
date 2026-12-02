@@ -172,7 +172,7 @@ const [step, setStep] = useState(1);
             { name: "onValueChange", type: "(index: number) => void", description: tr("있으면 갈 수 있는 단계가 버튼이 됩니다. 인자는 누른 단계 번호.", "When set, reachable steps become buttons. Receives the clicked step's index.") },
             { name: "orientation", type: '"horizontal" | "vertical"', default: '"horizontal"', description: tr("가로는 600px보다 좁으면 요약 한 줄로 접힙니다.", "Horizontal collapses to a one-line summary below 600px.") },
             { name: "linear", type: "boolean", default: "true", description: tr("켜면 다다른 단계만 누를 수 있습니다. 끄면 disabled가 아닌 모든 단계.", "On: only steps already reached can be clicked. Off: any step that isn't disabled.") },
-            { name: "label", type: "string", default: tr('"진행 단계"', '"Progress"'), description: tr("단계 목록(<ol>)의 접근 가능한 이름.", "The accessible name of the step list (<ol>).") },
+            { name: "label", type: "string", default: tr('"진행 단계"', '"Steps"'), description: tr("단계 목록(<ol>)의 접근 가능한 이름.", "The accessible name of the step list (<ol>).") },
             { name: "statusLabels", type: "Partial<Record<StepperStatus, string>>", default: tr('{ complete: "완료", error: "오류" }', '{ complete: "completed", error: "error" }'), description: tr("제목 뒤에 화면 밖으로 읽는 상태 낱말. \"\"이면 읽지 않습니다.", "The status word read to screen readers after the title. \"\" reads nothing.") },
             { name: "summaryLabel", type: "(step: number, total: number) => string", default: tr('"단계 N/M"', '"Step N of M"'), description: tr("폰 요약 줄의 위치 글자.", "The position text on the phone summary line.") },
           ]}

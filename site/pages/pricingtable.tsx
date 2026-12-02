@@ -182,7 +182,7 @@ export default function PricingTablePage() {
             { name: "onBillingChange", type: "(billing: string) => void", description: tr("전환에서 고를 때.", "Called when the switch changes.") },
             { name: "billingOptions", type: "BillingOption[]", default: tr('월간 "/월", 연간 "/년"', 'Monthly "/mo", Yearly "/yr"'), description: tr("{ value, label: ReactNode, period?: ReactNode } 목록. period는 가격 뒤에 붙습니다.", "A list of { value, label: ReactNode, period?: ReactNode }. period follows the price.") },
             { name: "billingSwitch", type: "boolean", default: tr("위 prop 중 하나라도 있으면", "when any prop above is set"), description: tr("전환(SegmentedControl)을 보일지.", "Whether to show the switch (a SegmentedControl).") },
-            { name: "billingLabel", type: "string", default: tr('"결제 주기"', '"Billing cycle"'), description: tr("전환의 이름.", "The switch's name.") },
+            { name: "billingLabel", type: "string", default: tr('"결제 주기"', '"Billing period"'), description: tr("전환의 이름.", "The switch's name.") },
           ]}
         />
         <PropsTable

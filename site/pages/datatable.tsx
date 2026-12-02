@@ -441,7 +441,7 @@ toast(\`Removed \${n} from the project\`, { action: { label: "Undo", onClick: re
             { name: "onColumnSizeChange", type: "(sizes: ColumnSizes, key: string) => void", description: tr("조절이 끝날 때 한 번. 끄는 동안에는 다시 그리지 않습니다.", "Once, when a resize ends. Nothing re-renders while dragging.") },
             { name: "resizeLabel", type: "(name: string) => string", default: tr('"{name} 열 너비"', '"{name} column width"'), description: tr("크기 손잡이(role=\"separator\")의 이름.", "The name of the resize handle (role=\"separator\").") },
             { name: "keyboardNavigation", type: '"row" | "cell"', default: '"row"', description: tr("row는 ↑/↓로 행 이동. cell은 Tab 정거장 하나인 WAI-ARIA 데이터 그리드.", "row moves between rows with ↑/↓. cell is a WAI-ARIA data grid with a single Tab stop.") },
-            { name: "locale", type: "string | string[]", default: tr("<html lang>, 없으면 \"ko\"", "<html lang>, else \"ko\""), description: tr("글자 정렬 기준.", "The locale for sorting text.") },
+            { name: "locale", type: "string | string[]", default: tr('LocaleProvider → <html lang> → "ko-KR"', 'LocaleProvider → <html lang> → "ko-KR"'), description: tr("글자 정렬 기준.", "The locale for sorting text.") },
             { name: "selectable", type: "boolean", description: tr("체크박스 열. 선택 props가 있으면 저절로 켜집니다.", "A checkbox column. Turns on by itself when selection props are given.") },
             { name: "selected / defaultSelected", type: "ReadonlySet<RowId> / Iterable<RowId>", description: tr("선택한 행. 제어 선택은 rows에서 빠진 id도 그대로 둡니다.", "The selected rows. Controlled selection keeps ids that left rows.") },
             { name: "onSelectedChange", type: "(selected: Set<RowId>) => void", description: tr("선택이 바뀔 때(Shift로 범위).", "When the selection changes (Shift for a range).") },
@@ -490,7 +490,7 @@ toast(\`Removed \${n} from the project\`, { action: { label: "Undo", onClick: re
           rows={[
             { name: "count", type: "number", required: true, description: tr("선택한 수. 0보다 크면 보입니다.", "How many are selected. Shown when above 0.") },
             { name: "unit", type: "string", default: tr('"개 선택됨"', '" selected"'), description: tr("숫자 뒤 글자.", "The text after the number.") },
-            { name: "label", type: "string", default: tr('"선택한 항목"', '"Selected items"'), description: tr("영역의 접근 가능한 이름.", "The region's accessible name.") },
+            { name: "label", type: "string", default: tr('"선택한 항목"', '"Selection"'), description: tr("영역의 접근 가능한 이름.", "The region's accessible name.") },
             { name: "onClear", type: "() => void", description: tr("있으면 선택 해제(×) 버튼을 보입니다.", "When set, shows a clear (×) button.") },
             { name: "clearLabel", type: "string", default: tr('"선택 해제"', '"Clear selection"'), description: tr("× 버튼의 이름.", "The × button's name.") },
           ]}
