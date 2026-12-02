@@ -1,0 +1,55 @@
+# The explorer site (site/, `npm run site:build`) on GitHub Pages: https://yaki.kr/Stratum/ (the account's Pages domain)
+# Every push to master that touches the site or the library it shows, and manual runs. The build uses relative asset URLs
+# and hash routing (site/vite.config.ts), so it works under /Stratum/ with no server rules.
+name: Pages
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "site/**"
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer push waits rather than cutting a deployment off midway.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: 사이트 빌드
+    runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__pages-build', github.run_id, github.run_attempt) }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24 # lts/* resolved to Node 26, whose binary does not start on the runner image (exit 127)
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npm run site:build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site/dist
+
+  deploy:
+    name: Pages에 올리기
+    needs: build
+    runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__pages-deploy', github.run_id, github.run_attempt) }}
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
