@@ -102,7 +102,9 @@ test("checkbox, radio and switch: keyboard focus is an outline, and none rests o
   const ring = await outline(page, track);
   expect(ring.style).toBe("solid");
   expect(ring.width).toBeGreaterThanOrEqual(2);
-  expect(ring.color).toBe(await system(page, "Highlight"));
+  // The ring's colour eases in (the outline transitions with the track): read it once it has settled.
+  const highlight = await system(page, "Highlight");
+  await expect.poll(async () => (await outline(page, track)).color).toBe(highlight);
 });
 
 test("tabs: the selected tab's underline and the segmented thumb are Highlight", async ({ page }) => {
