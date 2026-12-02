@@ -1,5 +1,5 @@
 import { test, expect, type Page, stretch, scrub, release, settled } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // Stat and AnimatedNumber (playground/pages/stat.tsx): the stat grid's layout, the change read as a word, digits that
 // roll (ones first, decelerating, no overshoot) or count, while assistive technology only ever gets the final value.

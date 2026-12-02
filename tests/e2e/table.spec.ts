@@ -1,5 +1,5 @@
 import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 const TABLE = "[data-testid=members-table]";
 const SELBAR = "[data-testid=members-selbar]";

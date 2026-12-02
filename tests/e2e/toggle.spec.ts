@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator, settled, stretch, seek, scrub, release } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // Toggle and ToggleGroup. The single-mode background glides like SegmentedControl's thumb: the shape is checked by
 // scrubbing the frozen transition. Logical layout and keys only (nothing engine-specific), so Chromium only.

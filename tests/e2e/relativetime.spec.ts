@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 test.describe.configure({ timeout: 60_000 });
 
@@ -18,7 +18,9 @@ test("says how long ago, with a machine date and the full date as the title", as
   const [dateTime, title] = await first.evaluate((el) => [el.getAttribute("datetime")!, el.getAttribute("title")!]);
   expect(Math.abs(Date.parse(dateTime) - (T.getTime() - 3 * 60_000))).toBeLessThan(60_000); // loaded a moment after T
   expect(title).toMatch(/^2026년 11월 29일 일요일 (오전|오후) \d{1,2}:\d{2}$/);
-  await expect(page.getByTestId("schedule").locator("time")).toHaveText(["30초 후", "2시간 후", "1일 후", "2주 후"]);
+  // Thirty seconds ahead at load; the clock runs and seconds ahead are counted down every second, so a slow engine
+  // may already read a few less.
+  await expect(page.getByTestId("schedule").locator("time")).toHaveText([/^(1\d|2\d|30)초 후$/, "2시간 후", "1일 후", "2주 후"]);
 });
 
 test("keeps itself current: one minute on, the text has moved", async ({ page }) => {

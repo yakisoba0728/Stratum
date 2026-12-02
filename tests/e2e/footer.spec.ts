@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // Footer (playground/pages/footer.tsx): link columns as named navigation landmarks that wrap by width, and the bottom row.
 

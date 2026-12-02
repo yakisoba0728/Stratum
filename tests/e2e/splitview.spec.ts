@@ -1,5 +1,5 @@
 import { test, expect, type Page, settled, seek, stretch, scrub, release } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 const INBOX = "[data-testid=inbox]";
 const TEAM = "[data-testid=team]";

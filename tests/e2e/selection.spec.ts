@@ -1,5 +1,5 @@
 import { test, expect, type Page, settled, stretch, scrub, release } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // One test after another per engine keeps a busy machine from starving the browsers.
 test.describe.configure({ mode: "default" });

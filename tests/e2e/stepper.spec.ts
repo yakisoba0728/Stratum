@@ -1,5 +1,5 @@
 import { test, expect, type Page, stretch, seek, scrub, release, settled } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // Stepper (playground/pages/stepper.tsx): the line between steps fills (and empties) with motion, the tick draws
 // itself, reached steps are buttons, horizontal steppers collapse to a summary on phones, RTL mirrors the fill.

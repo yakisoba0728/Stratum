@@ -1,5 +1,5 @@
 import { test, expect, seek, release, stretch, type Locator, type Page } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // PricingTable (playground/pages/pricing.tsx): plans side by side with their calls to action lined up, the highlighted
 // plan, excluded features, and the billing switch that changes the prices (the new price rises into place).

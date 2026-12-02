@@ -1,5 +1,5 @@
 import { test, expect, settled, type Locator, type Page } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // TopNav (playground/pages/topnav.tsx): a sticky site bar that turns translucent once the page scrolls under it, the
 // current link, the narrow-screen fold into a menu button + Drawer, and a group of links in a Menu.

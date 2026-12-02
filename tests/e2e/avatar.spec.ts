@@ -1,5 +1,5 @@
 import { test, expect, type Page, stretch, scrub, release } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 test.describe.configure({ timeout: 60_000 });
 

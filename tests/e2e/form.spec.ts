@@ -1,5 +1,5 @@
 import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 import { expectSlowSpin, reduceMotion } from "./motion.js";
 
 test.beforeEach(async ({ page }) => {

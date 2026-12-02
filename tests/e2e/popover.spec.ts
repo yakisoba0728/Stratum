@@ -1,5 +1,5 @@
 import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // WebKit follows the macOS default: Tab skips buttons, Option+Tab reaches them.
 let ALT = "";

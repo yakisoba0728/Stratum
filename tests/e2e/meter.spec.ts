@@ -1,5 +1,5 @@
 import { test, expect, type Page, stretch, seek, scrub, release, settled } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // Meter (playground/pages/meter.tsx): role meter with a value text, Progress's look, the thresholds' tone, a fill that
 // eases to each value, the ring, right to left and reduced motion.

@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // Testimonial (playground/pages/testimonial.tsx): a figure named by who said it, the author row at the bottom of the card,
 // and the balanced-column grid.

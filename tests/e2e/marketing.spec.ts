@@ -1,5 +1,5 @@
 import { test, expect, seek, release, settled, stretch, type Locator, type Page } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // Landing-page CSS (src/css/components/marketing.css, plaintable.css) on playground/pages/marketing.tsx: layout and type
 // that follow the viewport, the blocks' arrangement at each breakpoint, the decorative backgrounds, and the reveal on

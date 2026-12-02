@@ -1,5 +1,5 @@
 import { test, expect, type Page, settled } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/#listbox");

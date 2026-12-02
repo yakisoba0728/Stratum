@@ -1,5 +1,5 @@
 import { test, expect, type Page, settled, stretch, scrub, release } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 const shown = (page: Page, id: string) => page.getByTestId(id).evaluate((el) => el.matches(":popover-open"));
 

@@ -1,5 +1,5 @@
 import { test, expect, type Page, settled } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // Toolbar (on the Toggle page): one tab stop, arrow keys across buttons, toggles, ToggleGroup items, a Menu trigger and a
 // text field. Keys and logical layout only, so Chromium only. Focus is checked by CSS locators (no name lookups, which

@@ -1,5 +1,5 @@
 import { test, expect, type Page, stretch, scrub, release, settled } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // Tag and TagGroup (playground/pages/tag.tsx): the chip looks like TagInput's, tones as Badge; the group is a grid with
 // one Tab stop, arrow keys, Space/Enter selection and Delete removal (fade out + the rest slide).

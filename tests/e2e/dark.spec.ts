@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 import { readdirSync } from "node:fs";
 
 // Dark theme regressions: every playground page and the common overlays pass axe (colour contrast included) under

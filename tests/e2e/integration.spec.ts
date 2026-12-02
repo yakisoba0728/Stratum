@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // Cross-component rules on one composite screen (playground/pages/integration.tsx): overlays stacked on each other,
 // toasts over a real modal Dialog, Escape order, themes and reduced motion across the page, and the user-reported

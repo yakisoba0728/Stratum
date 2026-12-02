@@ -1,5 +1,5 @@
 import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // CopyButton and CodeBlock. Nothing here differs between engines (the fallback path is covered by unit tests), so it runs
 // in Chromium by default; `--full` runs it everywhere. Only Chromium lets Playwright grant clipboard permissions

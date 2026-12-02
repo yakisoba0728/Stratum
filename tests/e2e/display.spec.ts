@@ -1,5 +1,5 @@
 import { test, expect, settled, type Locator, type Page } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // Alert, Card, Separator, Kbd and the .link class (playground/pages/display.tsx): static display pieces, so the tests
 // check layout (alignment, padding, hairlines), the interactive card's stretched link and focus ring, and a11y.

@@ -1,5 +1,5 @@
 import { test, expect, type Page, settled } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 const go = async (page: Page) => {
   await page.goto("/#start");

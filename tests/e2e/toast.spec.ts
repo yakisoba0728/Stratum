@@ -1,5 +1,5 @@
 import { test, expect, type Page, settled, stretch, scrub, release } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 import { expectSlowSpin, reduceMotion } from "./motion.js";
 
 // Toast clocks are real (5s, 8s with an action), so these tests wait in real time. Timings are measured inside the

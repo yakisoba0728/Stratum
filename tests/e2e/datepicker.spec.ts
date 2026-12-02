@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // Not page.clock: faking time makes WebKit report stale WAAPI values. Days that depend on today are computed in the page.
 let errors: string[] = [];

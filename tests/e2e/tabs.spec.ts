@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Locator, settled, stretch, scrub, release } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 // Motion shape without the clock: stretch() the tokens, act, then scrub() walks the frozen animations through their run
 // and reads each moment. Timing at the real speed is checked separately.

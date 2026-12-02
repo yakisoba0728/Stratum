@@ -1,5 +1,5 @@
 import { test, expect, type Page, settled, stretch, seek, scrub, release } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 
 const fileMenu = (page: Page) => page.getByTestId("file-menu");
 const boardMenu = (page: Page) => page.getByTestId("board-menu");

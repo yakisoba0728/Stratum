@@ -1,5 +1,5 @@
 import { test, expect, type Page, settled } from "./fixtures";
-import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "./axe";
 import { readFileSync } from "node:fs";
 
 test.describe.configure({ timeout: 60_000 });
