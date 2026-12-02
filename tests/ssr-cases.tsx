@@ -229,6 +229,7 @@ export const cases: Record<string, ReactElement[]> = {
     <CommandPalette trigger={<Button>명령</Button>} items={[{ id: "new", label: "일정 추가" }]} />,
   ],
   TagInput: [<TagInput aria-label="라벨" defaultValue={["디자인", "긴급"]} suggestions={["번역", "사진"]} />],
+  LocaleProvider: [<S.LocaleProvider locale="en-US"><S.Calendar defaultValue="2026-11-23" /></S.LocaleProvider>],
   Calendar: [<Calendar defaultValue="2026-11-23" />, <Calendar aria-label="회의 날짜" defaultValue="2026-11-23" />, <Calendar mode="range" aria-label="기간" defaultValue={{ start: "2026-11-02", end: "2026-11-05" }} />],
   DatePicker: [<Field label="마감일"><DatePicker defaultValue="2026-11-23" /></Field>],
   DateRangePicker: [<DateRangePicker startLabel="체크인" endLabel="체크아웃" />],
