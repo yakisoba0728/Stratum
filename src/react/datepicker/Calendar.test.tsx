@@ -33,6 +33,12 @@ describe("Calendar", () => {
     expect(within(grid).getAllByRole("row")).toHaveLength(7); // header + six weeks
   });
 
+  it("falls back to Korean for a malformed locale tag instead of throwing", () => {
+    render(<Calendar locale="ko_KR" defaultValue="2026-11-23" />);
+    expect(screen.getByRole("grid", { name: "2026년 11월" })).toBeInTheDocument();
+    expect(day("2026년 11월 23일 월요일")).toBeInTheDocument();
+  });
+
   it("uses the locale's names and week start, or weekStartsOn", () => {
     const { unmount } = render(<Calendar locale="en-GB" defaultValue="2026-11-23" />);
     expect(screen.getByRole("grid", { name: "November 2026" })).toBeInTheDocument();

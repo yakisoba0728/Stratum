@@ -113,13 +113,22 @@ export function Calendar(props: CalendarProps) {
   if (lead !== view) setView(lead);
   const shown = lead ? Array.from({ length: count }, (_, k) => shift(lead, k)) : Array.from({ length: count }, () => "");
 
-  const fmt = useMemo(() => ({
-    title: new Intl.DateTimeFormat(locale, { year: "numeric", month: "long" }),
-    full: new Intl.DateTimeFormat(locale, { dateStyle: "full" }),
-    short: new Intl.DateTimeFormat(locale, { weekday: "short" }),
-    long: new Intl.DateTimeFormat(locale, { weekday: "long" }),
-    num: new Intl.NumberFormat(locale, { useGrouping: false }),
-  }), [locale]);
+  const fmt = useMemo(() => {
+    // A malformed tag ("ko_KR") makes Intl throw a RangeError mid-render: Korean then, as AnimatedNumber and Meter do.
+    let l = locale;
+    try {
+      Intl.getCanonicalLocales(locale);
+    } catch {
+      l = "ko-KR";
+    }
+    return {
+      title: new Intl.DateTimeFormat(l, { year: "numeric", month: "long" }),
+      full: new Intl.DateTimeFormat(l, { dateStyle: "full" }),
+      short: new Intl.DateTimeFormat(l, { weekday: "short" }),
+      long: new Intl.DateTimeFormat(l, { weekday: "long" }),
+      num: new Intl.NumberFormat(l, { useGrouping: false }),
+    };
+  }, [locale]);
   // 2024-01-07 is a Sunday; column i shows weekday (first + i) % 7.
   const columns = Array.from({ length: 7 }, (_, i) => fromISODate(addDays("2024-01-07", (first + i) % 7)));
 

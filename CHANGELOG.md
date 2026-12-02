@@ -44,7 +44,7 @@
 - DataTable: 제어 `columnSizes`에 항목이 없는 열은 앱이 반영하지 않아도 바꾼 너비가 남던 것. 행 탐색(기본)에서 `loading`이 켜지면 포커스가 문서 처음으로 떨어지던 것(이제 로딩 중 표에, 끝나면 원래 행으로).
 - SplitView: 한글 자판에서 J/K가 안 먹던 것. "버리고 이동" 뒤 포커스가 사라지던 것. 창 내용을 `key`로 다시 마운트하면 토스트가 footer에 겹치던 것. `SplitView.List` 자체가 스크롤되면 현재 항목을 따라가지 않던 것.
 - RelativeTime·`formatRelative`: 같은 해 1월을 "작년", 같은 날 22시간 전을 "어제", 같은 달을 "다음 달"이라 하던 것 — 이제 달력 경계를 실제로 넘을 때만 낱말(주는 일요일 시작, `timeZone` 기준), 아니면 숫자. 1분 안의 미래("40초 후")가 15초씩 멈춰 있던 것. `Infinity`·범위 밖 숫자·알 수 없는 `timeZone`에 화면이 깨지던 것.
-- AnimatedNumber·Meter: 잘못된 `locale`에 화면이 깨지던 것(이제 한국어로).
+- AnimatedNumber·Meter·Calendar(DatePicker·DateRangePicker 포함): 잘못된 `locale`(`ko_KR` 같은)에 화면이 깨지던 것(이제 한국어로).
 - `.stat-grid`: 마지막 줄이 덜 차면 빈 칸이 회색 덩어리로 보이던 것.
 
 ### 고친 것 — 틀·모션
