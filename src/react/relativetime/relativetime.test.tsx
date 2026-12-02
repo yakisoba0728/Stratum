@@ -12,7 +12,7 @@ describe("formatRelative", () => {
   it("says how long ago in Korean by default", () => {
     const cases: [number, string][] = [
       [0, "방금"], [44 * S, "방금"], [50 * S, "1분 전"], [3 * M, "3분 전"], [44 * M, "44분 전"], [50 * M, "1시간 전"],
-      [5 * H, "5시간 전"], [23 * H, "어제"], [2 * D, "그저께"], [5 * D, "5일 전"], [8 * D, "지난주"], [15 * D, "2주 전"],
+      [5 * H, "5시간 전"], [23 * H, "어제"], [2 * D, "그저께"], [5 * D, "5일 전"], [7 * D, "지난주"], [8 * D, "1주 전"], [15 * D, "2주 전"],
       [40 * D, "지난달"], [100 * D, "3개월 전"], [400 * D, "작년"], [800 * D, "2년 전"],
     ];
     for (const [ms, text] of cases) expect([ms, formatRelative(ago(ms), NOW)]).toEqual([ms, text]);
@@ -75,6 +75,9 @@ describe("formatRelative", () => {
     expect(say("2026-11-30T12:00:00", "2026-12-01T23:30:00")).toBe("어제");
     expect(say("2026-11-29T09:00:00", "2026-12-01T08:00:00")).toBe("그저께");
     expect(say("2026-11-23T09:00:00", "2026-12-01T08:00:00")).toBe("지난주");
+    // Weeks start on Sunday: the Sunday eight days before a Monday is 지난주, the Saturday before it is not.
+    expect(say("2026-11-22T09:00:00", "2026-11-30T08:00:00")).toBe("지난주");
+    expect(say("2026-11-21T09:00:00", "2026-11-30T08:00:00")).toBe("1주 전");
     expect(say("2026-11-03T09:00:00", "2026-12-01T08:00:00")).toBe("지난달");
     expect(say("2025-02-01T09:00:00", "2026-01-05T08:00:00")).toBe("작년");
     expect(say("2027-01-02T09:00:00", "2026-12-01T08:00:00")).toBe("다음 달");

@@ -4,7 +4,7 @@ export type DateInput = Date | string | number;
 
 export interface FormatRelativeOptions {
   /**
-   * `"auto"` says 어제 / 지난주 / 작년 when the date really is in the calendar day / week (from Monday) / month / year
+   * `"auto"` says 어제 / 지난주 / 작년 when the date really is in the calendar day / week (from Sunday) / month / year
    * that word names, and 1일 전 / 1주 전 / 1년 전 otherwise; `"always"` always says the number.
    */
   numeric?: "auto" | "always";
@@ -57,11 +57,11 @@ function calendarOf(t: number, timeZone: string | undefined) {
   // A year before 1 reads as era "BC" with a positive year; such dates only need to differ, not be exact.
   return { day: Date.UTC(p.year, p.month - 1, p.day) / DAY, month: p.year * 12 + p.month, year: p.year };
 }
-/** How many calendar units `t` is from `n`: days, ISO weeks (from Monday), months or years. */
+/** How many calendar units `t` is from `n`: days, weeks (from Sunday, as Korean calendars start them), months or years. */
 function calendarDiff(unit: "day" | "week" | "month" | "year", t: number, n: number, timeZone: string | undefined) {
   const a = calendarOf(t, timeZone), b = calendarOf(n, timeZone);
-  // Day 4 (1970-01-05) was a Monday.
-  if (unit === "week") return Math.floor((a.day - 4) / 7) - Math.floor((b.day - 4) / 7);
+  // Day 3 (1970-01-04) was a Sunday.
+  if (unit === "week") return Math.floor((a.day - 3) / 7) - Math.floor((b.day - 3) / 7);
   return a[unit] - b[unit];
 }
 

@@ -164,7 +164,7 @@ formatAbsolute(at, "ko-KR", { dateStyle: "medium" }); // "2026. 11. 30."`}
           note="<time datetime>으로 그립니다. title이 없으면 전체 날짜가 제목이 됩니다."
           rows={[
             { name: "date", type: "Date | string | number", required: true, description: "가리키는 순간. ISO 문자열이나 epoch ms도 됩니다." },
-            { name: "numeric", type: '"auto" | "always"', default: '"auto"', description: "auto는 달력상 맞을 때만 어제·지난주(월요일 시작)·작년, 아니면 숫자. always는 늘 숫자." },
+            { name: "numeric", type: '"auto" | "always"', default: '"auto"', description: "auto는 달력상 맞을 때만 어제·지난주(일요일 시작)·작년, 아니면 숫자. always는 늘 숫자." },
             { name: "threshold", type: "number", description: "이만큼(ms, 앞뒤 모두) 떨어지면 날짜로 보입니다." },
             { name: "format", type: "Intl.DateTimeFormatOptions", default: '{ dateStyle: "medium" }', description: "threshold를 넘었을 때 날짜 형식." },
             { name: "timeZone", type: "string", description: "날짜 표시와 auto 낱말이 따르는 달력의 시간대. 기본은 브라우저." },
