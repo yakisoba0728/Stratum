@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import {
-  AnimatedNumber, Button, CodeBlock, Combobox, ContextMenu, CopyButton, DatePicker, Field, Footer, Kbd, Menu, Meter, SegmentedControl,
-  Stat, Stepper, Tabs, ToggleGroup, TopNav, toast, type ComboboxOption, type StepperStep,
+  AnimatedNumber, Button, Calendar, CodeBlock, Combobox, ContextMenu, CopyButton, Field, Footer, Kbd, Menu, Meter, SegmentedControl,
+  Stat, Stepper, Switch, Tabs, ToggleGroup, TopNav, toast, type ComboboxOption, type StepperStep,
 } from "@yakihyuk0728/stratum-ui";
 import { INSTALL, NPM, REPO, SearchButton, START, ThemeMenu, VERSION, goToSection, section, sectionInHash } from "../lib/chrome";
 import { I } from "../lib/icons";
@@ -84,7 +84,8 @@ function Install({ className }: { className?: string }) {
   );
 }
 
-/** The mini app in a browser-like window, with a (decorative) workspace sidebar beside it on wide screens. */function Showcase() {
+/** The mini app in a browser-like window, with a (decorative) workspace sidebar beside it on wide screens. */
+function Showcase() {
   const item = (icon: ReactNode, label: string, extra?: { current?: boolean; count?: number }) => (
     <span className="site-home-rail-item" data-current={extra?.current || undefined}>
       {icon}<span className="truncate">{label}</span>
@@ -119,20 +120,25 @@ function Install({ className }: { className?: string }) {
   );
 }
 
-/** Small cards floating over the window's edges on wide screens: a saved toast, an accessibility meter, the search
- * shortcut. Built from the same components, but only decoration (hidden from assistive tech and out of the tab order). */
+/** The title, a lead and the way in; below, the mini app's window standing on the band the next section continues. */
 function Hero() {
   return (
     <section className="container site-home-hero" aria-labelledby="home-title">
       <div className="site-home-intro">
-        <h1 id="home-title" className="site-home-title">CSS 파일 하나로 쓰는<br />React 컴포넌트</h1>
+        <div className="site-home-intro-main">
+          <h1 id="home-title" className="site-home-title">CSS 파일 하나로 쓰는<br />React 컴포넌트</h1>
+          <Install />
+        </div>
         <div className="site-home-intro-side">
+          <p className="site-home-lead">
+            토큰, 컴포넌트, 유틸리티 클래스가 한 파일에 들어 있습니다. 키보드와 화면 읽기 프로그램, 한글 입력, 동작 줄이기까지
+            처음부터 챙겼습니다.
+          </p>
           <div className="site-home-actions">
             <Button href={section("components")} onClick={sectionLink("components").onClick}>컴포넌트 보기</Button>
             <Button href={REPO} target="_blank" rel="noreferrer" variant="secondary" icon={I.github}>GitHub</Button>
             <a className="site-home-release" href={CHANGELOG} target="_blank" rel="noreferrer">v{VERSION} 변경 기록</a>
           </div>
-          <Install />
         </div>
       </div>
       <figure className="site-home-figure">
@@ -181,33 +187,45 @@ function AccentSwatches() {
   );
 }
 
-const FEATURES: { title: string; text: string; proof?: ReactNode }[] = [
-  { title: "키보드", text: "마우스 없이 다 됩니다.", proof: <span className="site-home-keys"><Kbd>↑</Kbd><Kbd>↓</Kbd><Kbd>Home</Kbd><Kbd>End</Kbd><Kbd>Esc</Kbd></span> },
-  { title: "한글", text: "초성으로 찾습니다. 조합 중인 Enter는 무시합니다.", proof: <span className="site-home-ime"><code>ㄱㅎ</code><span aria-hidden>→</span><span>김하늘</span></span> },
-  { title: "CSS 한 파일", text: "빌드 설정은 필요 없고, 직접 쓴 CSS가 이깁니다.", proof: <code className="site-home-proof-code">@import "@yakihyuk0728/stratum-ui/stratum.css";</code> },
-  { title: "테마", text: "--color-accent만 바꾸면 됩니다. 눌러 보세요.", proof: <AccentSwatches /> },
-  { title: "모션", text: "짧게 움직입니다. 동작 줄이기를 켜면 페이드만 남습니다." },
-  { title: "React 19", text: "ref는 그냥 prop입니다. 서버 컴포넌트에서 import해도 됩니다." },
+/** "동작 줄이기" for this page only: the same switch the OS setting flips (`<html data-motion="reduce">`). */
+function MotionSwitch() {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!reduce) return;
+    root.dataset.motion = "reduce";
+    return () => { delete root.dataset.motion; };
+  }, [reduce]);
+  return <Switch size="sm" checked={reduce} onCheckedChange={setReduce} label="이 페이지에서 동작 줄이기" />;
+}
+
+const FEATURES: { title: string; text: string; proof: ReactNode }[] = [
+  { title: "키보드", text: "마우스 없이 다 됩니다. 포커스는 열린 곳에 갇히고, 닫으면 제자리로 돌아옵니다.", proof: <span className="site-home-keys"><Kbd>↑</Kbd><Kbd>↓</Kbd><Kbd>Home</Kbd><Kbd>End</Kbd><Kbd>Esc</Kbd></span> },
+  { title: "한글", text: "초성으로 찾고, 조합 중에 누른 Enter는 무시합니다. 한글 자판에서도 단축키가 먹습니다.", proof: <span className="site-home-ime"><code>ㄱㅎ</code><span aria-hidden>→</span><span>김하늘</span></span> },
+  { title: "CSS 한 파일", text: "빌드 설정도 Tailwind도 필요 없습니다. 직접 쓴 CSS가 언제나 이깁니다.", proof: <code className="site-home-proof-code">@import "@yakihyuk0728/stratum-ui/stratum.css";</code> },
+  { title: "테마", text: "--color-accent 하나로 바뀝니다. 라이트와 다크를 함께 줍니다. 눌러 보세요.", proof: <AccentSwatches /> },
+  { title: "모션", text: "짧고 조용하게 움직입니다. 동작 줄이기를 켜면 이동은 빠지고 페이드만 남습니다.", proof: <MotionSwitch /> },
+  { title: "React 19", text: "ref는 그냥 prop이고, 서버 컴포넌트에서 import해도 됩니다.", proof: <code className="site-home-proof-code">{"<Input ref={ref} />"}</code> },
 ];
 
 function Features() {
   return (
-    <section className="site-home-section container" aria-labelledby="home-how">
-      <div className="site-home-split">
-        <header className="site-home-head site-home-sticky">
+    <section className="site-home-section site-home-band site-home-band-under" aria-labelledby="home-how">
+      <div className="container">
+        <header className="site-home-head">
           <h2 id="home-how">신경 쓴 것</h2>
+          <p>잘 보이지 않는 곳에서 차이가 납니다.</p>
         </header>
-        <dl className="site-home-facts">
-          {FEATURES.map((f) => (
-            <div key={f.title} className="site-home-fact">
-              <dt>{f.title}</dt>
-              <dd>
-                <p>{f.text}</p>
-                {f.proof && <div className="site-home-proof">{f.proof}</div>}
-              </dd>
-            </div>
+        <ul className="site-home-features">
+          {FEATURES.map((f, i) => (
+            <li key={f.title} className="site-home-feature">
+              <span className="site-home-feature-num" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+              <div className="site-home-proof">{f.proof}</div>
+            </li>
           ))}
-        </dl>
+        </ul>
       </div>
     </section>
   );
@@ -357,7 +375,7 @@ function MenuCell() {
     <article className="bento-cell" aria-labelledby="bento-menu">
       <h3 id="bento-menu" className="bento-cell-title">Menu · ContextMenu</h3>
       <p className="bento-cell-description">아래 칸은 오른쪽 클릭.</p>
-      <div className="bento-cell-media grid gap-3">
+      <div className="bento-cell-media site-home-fill">
         <Menu trigger={<Button variant="secondary" icon={H.eye}>보기 설정</Button>}>
           <Menu.Label>패널</Menu.Label>
           <Menu.CheckboxItem checked={sidebar} onCheckedChange={setSidebar}>사이드바</Menu.CheckboxItem>
@@ -421,12 +439,10 @@ function ToastCell() {
 function DateCell() {
   return (
     <article className="bento-cell" aria-labelledby="bento-date">
-      <h3 id="bento-date" className="bento-cell-title">DatePicker</h3>
-      <p className="bento-cell-description">직접 쳐도 됩니다.</p>
+      <h3 id="bento-date" className="bento-cell-title">Calendar</h3>
+      <p className="bento-cell-description">DatePicker 안의 그 달력. 방향키로 옮기고 Enter로 고릅니다.</p>
       <div className="bento-cell-media">
-        <Field label="마감일">
-          <DatePicker defaultValue="2026-12-20" min="2026-01-01" />
-        </Field>
+        <Calendar aria-label="마감일" defaultValue="2026-12-20" min="2026-01-01" className="site-home-calendar" />
       </div>
     </article>
   );
@@ -457,20 +473,21 @@ function CodeCell() {
 
 function Bento() {
   return (
-    <section className="site-home-section site-home-band" aria-labelledby="home-live">
+    <section className="site-home-section" aria-labelledby="home-live">
       <div className="container">
         <header className="site-home-head">
           <h2 id="home-live">직접 써 보기</h2>
+          <p>아래는 모두 진짜 컴포넌트입니다. 눌러 보고, 키보드로도 다뤄 보세요.</p>
         </header>
         <div className="bento site-home-specimen">
           <StatCell />
           <MeterCell />
           <ToggleCell />
           <StepperCell />
-          <DateCell />
+          <ComboboxCell />
           <ToastCell />
           <CodeCell />
-          <ComboboxCell />
+          <DateCell />
           <MenuCell />
         </div>
       </div>
@@ -502,11 +519,12 @@ const STEPS_START = [
 function Start() {
   const [tab, setTab] = useState("usage");
   return (
-    <section id="start" className="site-home-section container site-home-start" aria-labelledby="home-start">
-      <div className="site-home-start-grid">
+    <section id="start" className="site-home-section site-home-band site-home-start" aria-labelledby="home-start">
+      <div className="container site-home-start-grid">
         <div className="grid content-start gap-8">
           <header className="site-home-head">
             <h2 id="home-start">시작하기</h2>
+            <p>세 단계면 됩니다.</p>
           </header>
           <ol className="site-home-steps">
             {STEPS_START.map((s, i) => (
@@ -551,10 +569,11 @@ function Start() {
 
 function Index() {
   return (
-    <section id="components" className="site-home-section site-home-band" aria-labelledby="home-components">
+    <section id="components" className="site-home-section" aria-labelledby="home-components">
       <div className="container">
         <header className="site-home-head">
           <h2 id="home-components">전체 목록</h2>
+          <p>컴포넌트 {PAGES.length}개를 쓰임새별로 모았습니다.</p>
         </header>
         <div className="site-home-index">
           {CATEGORIES.map((cat) => {

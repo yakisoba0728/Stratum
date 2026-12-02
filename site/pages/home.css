@@ -10,7 +10,10 @@
 .site-home :is(section[id]) { scroll-margin-top: var(--header); }
 
 /* A tinted band between plain ones, for rhythm: a breath of the text colour over the page. */
-.site-home-band { background: color-mix(in srgb, var(--color-text) 2.5%, var(--site-page)); border-block: 1px solid var(--color-line); }
+.site-home { --site-band: color-mix(in srgb, var(--color-text) 2.5%, var(--site-page)); }
+.site-home-band { background: var(--site-band); border-block: 1px solid var(--color-line); }
+/* The band the hero's window stands on goes on under the next section: no line between them. */
+.site-home-band-under { border-block-start: 0; padding-block-start: clamp(56px, 32px + 4vw, 88px); }
 
 /* ---------- Sections ---------- */
 .site-home-section { padding-block: clamp(64px, 40px + 5vw, 112px); }
@@ -20,7 +23,7 @@
 .site-home-head > p { margin: 0; color: var(--color-text-hint); font-size: var(--text-lead); line-height: var(--text-lead--line-height); text-wrap: pretty; }
 
 /* ---------- Hero ---------- */
-.site-home-hero { padding-block: clamp(48px, 24px + 5vw, 96px) clamp(56px, 32px + 5vw, 104px); }
+.site-home-hero { padding-block: clamp(48px, 24px + 5vw, 96px) 0; }
 /* The title on the left, the lead and the buttons beside it on wide screens, their last lines on one baseline. */
 .site-home-intro { display: grid; gap: 28px; }
 @media (min-width: 1024px) {
@@ -30,7 +33,17 @@
   margin: 0; font-size: clamp(2.375rem, 1.25rem + 4.2vw, 4.5rem); line-height: 1.08; letter-spacing: -0.045em; font-weight: 700;
   text-wrap: balance;
 }
-.site-home-intro-side { display: grid; gap: 24px; justify-items: start; }
+.site-home-intro-main, .site-home-intro-side { display: grid; gap: 24px; justify-items: start; }
+.site-home-intro-main { gap: 32px; }
+/* Stacked (below 1024px): title, lead, buttons, then the install command, one column. */
+@media (max-width: 1023.98px) {
+  .site-home-intro-main, .site-home-intro-side { display: contents; }
+  .site-home-intro > * > .site-home-install { order: 1; justify-self: start; }
+}
+.site-home-lead {
+  margin: 0; max-width: 34rem; color: var(--color-text-hint);
+  font-size: var(--text-lead); line-height: var(--text-lead--line-height); text-wrap: pretty;
+}
 .site-home-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
 .site-home-release {
   margin-inline-start: 4px; color: var(--color-text-hint); font: var(--text-sm) / var(--text-sm--line-height) var(--font-mono);
@@ -50,7 +63,13 @@
 .site-home-install-prompt { color: var(--color-text-hint); user-select: none; }
 .site-home-install > .copy-btn { flex: none; border-radius: 9999px; }
 
-.site-home-figure { margin: clamp(48px, 32px + 3vw, 72px) 0 0; }
+/* The window stands on the band: from a little under its top, the tint runs full width down into the next section
+   (a pseudo-element behind it; the page clips it sideways). */
+.site-home-figure { position: relative; isolation: isolate; margin: clamp(48px, 32px + 3vw, 72px) 0 0; }
+.site-home-figure::before {
+  content: ""; position: absolute; z-index: -1; inset: clamp(96px, 20%, 200px) -100vmax 0;
+  background: var(--site-band); border-block-start: 1px solid var(--color-line);
+}
 .site-home-caption { margin-block-start: 14px; color: var(--color-text-hint); font-size: var(--text-sm); text-wrap: pretty; }
 
 /* The showcase: the mini app in a browser-like window. A hairline and a soft, neutral shadow; no glow. */
@@ -99,18 +118,15 @@
 }
 .site-home-rail-label { padding: 16px 8px 4px; color: var(--color-text-hint); font-size: var(--text-xs); font-weight: 500; }
 
-/* ---------- How it is made: a heading that stays put beside a list of facts ---------- */
-.site-home-split { display: grid; gap: 8px; }
-@media (min-width: 1024px) {
-  .site-home-split { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); column-gap: 64px; align-items: start; }
-  .site-home-sticky { position: sticky; top: calc(var(--header) + 32px); }
-}
-.site-home-facts { margin: 0; border-block-start: 1px solid var(--color-line); }
-.site-home-fact { display: grid; gap: 8px 32px; padding-block: 24px; border-block-end: 1px solid var(--color-line); }
-@media (min-width: 640px) { .site-home-fact { grid-template-columns: 9rem minmax(0, 1fr); } }
-.site-home-fact > dt { font-weight: 600; text-wrap: balance; }
-.site-home-fact > dd { display: grid; gap: 14px; margin: 0; }
-.site-home-fact > dd > p { margin: 0; color: var(--color-text-hint); text-wrap: pretty; }
+/* ---------- How it is made: six facts in a grid, each under a hairline, its small proof at the bottom ---------- */
+.site-home-features { display: grid; gap: 0 32px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 640px) { .site-home-features { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .site-home-features { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 40px; } }
+.site-home-feature { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding-block: 20px 32px; border-block-start: 1px solid var(--color-line); }
+.site-home-feature-num { color: var(--color-text-hint); font: 500 var(--text-xs) / 1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.site-home-feature > h3 { margin: 4px 0 0; font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 600; letter-spacing: -0.01em; }
+.site-home-feature > p { margin: 0; max-width: 30rem; color: var(--color-text-hint); text-wrap: pretty; }
+.site-home-feature > .site-home-proof { margin-block-start: auto; padding-block-start: 12px; min-height: 44px; }
 .site-home-proof { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .site-home-keys { display: flex; flex-wrap: wrap; gap: 6px; }
 .site-home-ime { display: inline-flex; align-items: center; gap: 10px; font-size: var(--text-sm); }
@@ -153,6 +169,10 @@
   font-size: var(--text-sm); text-align: center; cursor: context-menu;
 }
 .site-home-context > svg { width: 20px; height: 20px; color: var(--color-accent); }
+/* The Menu cell fills its (tall) row: the right-click area takes what the button leaves. */
+.site-home-fill { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.site-home-fill > .site-home-context { flex: 1; }
+.site-home-calendar { max-width: 20rem; }
 .site-home-context:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 @media (min-width: 480px) { .site-home .bento-cell .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* A phone stacks the cells: each as tall as its content, not the 200px floor. */
