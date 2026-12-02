@@ -2,7 +2,7 @@
 
 [한국어](CHANGELOG.md) · **English**
 
-## Next version (unreleased)
+## 0.5.0
 
 ### Added
 - **English — `LocaleProvider`:** wrap the app in `<LocaleProvider locale="en-US">` and every component's built-in text (labels, empty states, status lines, error messages, screen reader announcements) is English, and dates, numbers and sorting default to that locale. A `locale` starting with ko picks the Korean table, any other language the English one. `messages` overrides texts per component (`{ combobox: { empty: "Nothing found" } }`); a component's own prop beats both. A nested provider replaces the outer one. `koMessages`, `enMessages` and the `Messages` / `PartialMessages` types are exported. Without a provider everything stays Korean (no behavior change). Korean initial-consonant search works in every language.

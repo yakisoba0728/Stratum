@@ -10,7 +10,7 @@
 
 **문서·탐색 사이트: https://yaki.kr/Stratum/** (모든 컴포넌트를 직접 만져 보고 코드를 복사할 수 있습니다)
 
-> 상태: 0.4.1. 공개 npm에 `@yakihyuk0728/stratum-ui`로 올라가 있습니다(Apache-2.0, `stratum-ui`는 npm이 기존 `stratumui`와 비슷하다며 거부).
+> 상태: 0.5.0. 공개 npm에 `@yakihyuk0728/stratum-ui`로 올라가 있습니다(Apache-2.0, `stratum-ui`는 npm이 기존 `stratumui`와 비슷하다며 거부).
 
 ## 설치와 사용
 
@@ -18,7 +18,7 @@
 npm install @yakihyuk0728/stratum-ui react react-dom
 ```
 
-새 버전은 `package.json`의 `version`을 올려 커밋하고 같은 이름의 태그(`v0.4.2`)를 push하면 `.github/workflows/release.yml`이 점검을 거쳐 npm에 올립니다(저장소 비밀값 `NPM_TOKEN` 필요).
+새 버전은 `package.json`의 `version`을 올려 커밋하고 같은 이름의 태그(`v0.5.1`)를 push하면 `.github/workflows/release.yml`이 점검을 거쳐 npm에 올립니다(저장소 비밀값 `NPM_TOKEN` 필요).
 
 ### CSS 불러오기
 
@@ -212,22 +212,22 @@ export function Root() {
 | --- | --- | --- |
 | Button | `Button`, `IconButton` | primary·secondary·transparent·danger, md·sm(IconButton은 md·sm·xs), 로딩(포커스 유지), `href`를 주면 같은 모양의 링크 `<a>`(비활성이면 href 없는 비활성 링크) |
 | Dialog | `Dialog`(+`Title`·`Description`·`Body`·`Actions`·`Icon`·`Close`), `ConfirmDialog` | 네이티브 `<dialog>`, 문구 입력 확인, 비동기 작업 중 상태, 폰에서는 아래 시트 |
-| Menu | `Menu`(+`Item`·`Label`·`Separator`·`RadioGroup`·`RadioItem`) | 버튼마다 popover, 미끄러지는 강조, 한글 초성 찾기 |
+| Menu | `Menu`(+`Item`·`Label`·`Separator`·`RadioGroup`·`RadioItem`·`CheckboxItem`·`Sub`·`SubTrigger`·`SubContent`·`Chevron`) | 버튼마다 popover, 미끄러지는 강조, 체크·라디오 항목, 하위 메뉴(→/Enter/Space로 열고 ←/Esc로 닫음, 머물면 열림, 폰에서는 '뒤로' 행이 있는 시트), 한글 초성 찾기 |
 | Popover | `Popover` | 비모달 패널, 폰에서는 아래 시트 |
 | Tooltip | `Tooltip` | 지연(`delay`, 기본 500ms)·워밍업·미끄러짐, 키보드 포커스 시 바로 표시, 글자 또는 ReactNode `content`(앵커의 설명은 그 글자), 모달 안에서는 말풍선도 모달 안 |
 | Toast | `toast()`, `toast.promise()`, `Toaster` | 톤 neutral(기본)·success·info·warning·danger·loading, 카드마다 따로 세는 시간, 마우스를 올리면 펼침·멈춤, 숨은 탭에서도 멈춤, 모달 위에 표시, 라이브 영역 읽기(위험은 assertive), Alt+T로 최근 알림에 포커스(`hotkey`). 톤 없는 `handle.update()`는 톤을 유지하되 loading은 neutral로. 위치는 `:root`의 CSS 변수로: `--toaster-inset-inline-start`·`--toaster-inset-inline-end`(사이드바만큼 비운 자리의 가운데에 쌓이고 그 폭에 맞게 좁아짐, RTL에서는 시작이 오른쪽), `--toaster-offset`(아래 간격, 기본 24px). 단위 있는 길이로 줍니다 |
 | Tabs | `Tabs`(+`List`·`Tab`·`Panels`·`Panel`), `SegmentedControl` | 감속 밑줄, 방향 전환, 높이 따라가기, 세로 탭(`orientation="vertical"`: ↑/↓, 표시선이 세로로), 수동 활성화(`activation="manual"`: 화살표는 포커스만, Enter/Space로 선택), 넘친 줄의 스크롤 버튼(`List scrollButtons`, 포인터 전용), 링크 탭(`List links` + `Tab href`, 라우터는 `renderLink`: tablist가 아닌 `<nav>`의 링크, 현재 페이지 `aria-current="page"`) |
 | Selection | `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `Switch` | 네이티브 input 스타일링, 모두 선택 3상태 |
 | Table | `DataTable`(+`ColumnsMenu`), `DataTableColumnsMenu`, `SelectionBar`, `Badge` | 정렬(FLIP), 서버 정렬(`manualSort`), 열 표시(`columnVisibility` + "열 표시" 메뉴), 열 크기 조절(끌기·키보드, 끝날 때 한 번 `onColumnSizeChange`), 범위 선택, 고정 열, 로딩·빈 상태, 개수 배지 `max`("99+") (아래 "표") |
-| Form | `Field`, `Form`, `FormValidationContext`, `Input`, `Textarea`, `SearchInput`, `PasswordInput`, `NumberInput`, `Select`, `Fieldset`, `FormSection`, `SaveBar`, `useFormDirty` | 네이티브 제약 검사, Field `validate`, 서버 오류 `validationErrors`(아래 "폼 검증"), 저장 바(⌘S·나가기 확인은 고정 막대만 기본, `docked={false}`면 켜야 함), 섹션 폭으로 쌓이는 FormSection, `.form-row`(아래), Field 밖의 SearchInput은 이름 "검색" |
+| Form | `Field`, `Form`, `FormValidationContext`, `Input`, `Textarea`, `SearchInput`, `PasswordInput`, `NumberInput`, `Select`, `Fieldset`, `FormSection`, `SaveBar`, `useFormDirty`, `useFieldContext` | 네이티브 제약 검사, Field `validate`, 서버 오류 `validationErrors`(아래 "폼 검증"), 저장 바(⌘S·나가기 확인은 고정 막대만 기본, `docked={false}`면 켜야 함), 섹션 폭으로 쌓이는 FormSection, `.form-row`(아래), Field 밖의 SearchInput은 이름 "검색" |
 | Shell | `AppShell`, `Nav`(+`Brand`·`Search`·`List`·`Section`·`Item`·`Footer`·`RailToggle`), `PageHeader`, `Breadcrumb`, `PageTransition` | 레일 접기(⌘\\ / Ctrl+\\, `shortcut={false}`로 끔), 폰 서랍, 라우터와 무관, Nav.Search ⌘K(`shortcut={false}`로 끔: CommandPalette와 함께 쓸 때), PageHeader `level`, 페이지 안에 넣기(`embedded`, `--shell-height`) |
-| SplitView | `SplitView`(+`List`·`Pane`·`PaneHeader`·`PaneBody`·`PaneFooter`·`Status`), `useSplitViewNavigation` | 크기 조절(끝날 때 한 번 `onSizeCommit`), 미저장 확인, J/K 이동(한글 자판에서도, `shortcuts={false}`로 끔), 폰에서는 전체 화면 시트(틀 안에서는 `sheet="never"`로 늘 나란히). 목록은 320px을 지키되 800px보다 좁은 틀에서는 40%만 지키고 상세가 나머지 60%까지 받음(`minSize`도 그 안으로 양보) |
-| Combobox | `Combobox` | 입력하며 걸러 고르는 단일 선택, 한글 초성·조합 중 매칭, 비동기 로딩·빈 결과, 자유 입력(`allowCustom`) |
+| SplitView | `SplitView`(+`List`·`Pane`·`PaneHeader`·`PaneBody`·`PaneFooter`·`Status`), `useSplitView`, `useSplitViewNavigation` | 크기 조절(끝날 때 한 번 `onSizeCommit`), 미저장 확인, J/K 이동(한글 자판에서도, `shortcuts={false}`로 끔), 폰에서는 전체 화면 시트(틀 안에서는 `sheet="never"`로 늘 나란히). 목록은 320px을 지키되 800px보다 좁은 틀에서는 40%만 지키고 상세가 나머지 60%까지 받음(`minSize`도 그 안으로 양보) |
+| Combobox | `Combobox` | 입력하며 걸러 고르는 목록: 하나 선택 또는 여러 개(`multiple`: 고른 것은 지울 수 있는 칩, 고르는 동안 목록은 열린 채, `name`이면 값마다 제출), 옵션 그룹(`group`), 한글 초성·조합 중 매칭, 비동기 로딩·빈 결과, 자유 입력(`allowCustom`) |
 | CommandPalette | `CommandPalette`, 타입 `CommandFilter`·`CommandSearchContext` | ⌘K/Ctrl+K 모달(`trigger` 버튼도), 그룹·플랫폼별 단축키·최근 항목(하위 페이지의 항목도), 검색 필터, 실행하면 닫힘. 하위 페이지(`children`: 입력 앞에 경로 칩과 뒤로 버튼, 빈 입력에서 Backspace·Esc로 뒤로), 사용자 점수 함수(`filter`, `false`면 받은 순서 그대로), 제어형 검색어(`search`·`onSearchChange`), 불러오는 줄(`loading`·`loadingLabel`), 비동기 결과(`onSearch(검색어, { page, signal })`: 입력이 멈춘 뒤 `searchDelay`, 새 검색이 이전 것을 취소, 결과는 맞는 항목 뒤에) |
 | TagInput | `TagInput` | Enter/쉼표/붙여넣기로 추가, Backspace로 삭제, 칩 키보드 이동, 중복 방지, 제안 목록 |
 | DatePicker | `Calendar`, `DatePicker`, `DateRangePicker`, `parseISODate`, `toISODate`, `addDays`, `addMonths`, `todayISO` | ARIA 날짜 그리드, 범위·min/max·비활성 날짜, `Intl` 지역화, YYYY-MM-DD 직접 입력(하이픈 없는 여덟 자리도), 폰에서는 아래 시트, Calendar 기본 이름 "날짜 선택"(범위 "기간 선택") |
 | Drawer | `Drawer`(+`Header`·`Title`·`Description`·`Body`·`Footer`·`Close`) | 네 방향 모달 시트(Dialog 기반), 크기 sm·md·lg·full, 아래 시트 끌어 닫기 |
-| ContextMenu | `ContextMenu`(+`Item`·`Label`·`Separator`·`RadioGroup`·`RadioItem`) | 오른쪽 클릭·길게 누르기·Shift+F10, 포인터 위치, 가장자리 뒤집기 |
+| ContextMenu | `ContextMenu`(+`Item`·`Label`·`Separator`·`RadioGroup`·`RadioItem`·`CheckboxItem`·`Sub`·`SubTrigger`·`SubContent`) | 오른쪽 클릭·길게 누르기·Shift+F10, 포인터 위치, 가장자리 뒤집기, 체크 항목과 하위 메뉴(Menu와 같은 부품) |
 | HoverCard | `HoverCard` | 지연 미리보기 카드, 카드로 옮겨도 유지, 키보드 포커스로 열림, 터치 무시 |
 | Accordion | `Accordion`(+`Item`·`Trigger`·`Content`), `Disclosure` | 하나만·여러 개 열기, ↑/↓·Home/End, 높이가 현재 위치에서 이어짐, `<details name>` CSS만 버전 |
 | Avatar | `Avatar`, `AvatarGroup` | 이미지 실패 시 이니셜, sm·md·lg·xl, 겹침과 +N |
@@ -259,6 +259,8 @@ export function Root() {
 | Clipboard | `CopyButton`, `CodeBlock`, `copyText`, CSS `.code` | 클립보드 API(안 되면 copy 명령), 아이콘이 체크로 바뀌었다 돌아옴, 결과·실패를 polite 라이브 영역으로(이름은 그대로), 아이콘만·글자 모양. 코드 블록은 제목·언어·모서리 복사·줄 번호(복사·선택 안 됨)·줄바꿈·`maxHeight`, 의존성 없는 색칠(tsx·ts·js·css·sh·json·html, 색은 블록의 `--code-*` 변수: 기본은 키워드·태그 강조색, 문자열 초록, 숫자 주황, 주석·속성 힌트색, 이름은 글자색. 빨강은 오류용으로 남김. 두 테마 모두 블록 배경 대비 4.5:1 이상), 넘치면 이름 있는 포커스 영역. 본문 속 코드는 `.code` |
 | Toggle | `Toggle`, `ToggleGroup`(+`Item`) | 눌린 상태가 남는 버튼(`aria-pressed`), 아이콘만·글자, md·sm·xs. 묶음은 하나(눌린 배경이 미끄러짐, `deselectable`)·여러 개, Tab 정거장 하나에 화살표(RTL 반대)·Home/End, 세로, 비활성 항목, `name`이면 폼 제출·reset(`form`으로 바깥 폼에도, 비활성이면 제출 안 함) |
 | Toolbar | `Toolbar`(+`Group`·`Separator`) | APG 도구 모음: Tab 정거장 하나, 화살표·Home/End로 버튼·토글·ToggleGroup 항목·메뉴 트리거를 오감(마지막 위치 기억), 입력란은 캐럿이 끝에 닿아야 넘어가고 select는 화살표를 그대로 씀, 기본 이름 "도구 모음", 세로 |
+| Locale | `LocaleProvider`, `koMessages`, `enMessages`, 타입 `Messages`·`PartialMessages` | 내장 문구의 언어(한국어 기본, 영어)와 Intl 기본 locale, 문구 덮어쓰기(위 "언어") |
+| 모션 도구 | `reducedMotion`, `duration`, `easing` | 동작 줄이기 판정(OS 설정 또는 `<html data-motion="reduce">`), 토큰과 같은 시간·곡선 값(서버에서도 호출 가능) |
 
 하위 부품은 점 접근(`Tabs.List`)과 이름 있는 export(`TabsList`, `MenuItem`, `NavItem`, `AccordionItem`, `PopoverClose`, `BreadcrumbItem`, `ContextMenuItem` 등) 둘 다 됩니다. Next.js 서버 컴포넌트에서는 이름 있는 export를 쓰세요(점 접근은 클라이언트 경계를 넘지 못합니다). `"use client"`는 React를 쓰는 모듈에만 붙어서, `formatBytes`·`pageItems`·`toISODate`·`parseISODate`·`addDays`·`addMonths`·`reducedMotion` 같은 순수 함수는 서버에서도 부를 수 있습니다(`todayISO`는 서버의 시간대를 따르니 브라우저에서 부르세요).
 

@@ -2,7 +2,7 @@
 
 **한국어** · [English](CHANGELOG.en.md)
 
-## 다음 버전 (미배포)
+## 0.5.0
 
 ### 새 기능
 - **영어 지원 — `LocaleProvider`:** `<LocaleProvider locale="en-US">`로 감싸면 모든 컴포넌트의 내장 문구(이름표, 빈 목록, 상태 안내, 오류 문구, 화면 읽기 프로그램 알림)가 영어로, 날짜·숫자·정렬의 기본 locale이 그 locale로. `locale`이 ko로 시작하면 한국어 표, 그 밖의 언어는 영어 표. `messages`로 컴포넌트별로 덮어쓰고(`{ combobox: { empty: "Nothing found" } }`), 컴포넌트의 prop이 둘 다 이김. 안쪽 provider가 바깥 것을 대신함. `koMessages`·`enMessages`와 `Messages`·`PartialMessages` 타입도 export. provider가 없으면 지금처럼 한국어(동작 변화 없음). 한글 초성 검색은 어느 언어에서도 켜져 있음.
