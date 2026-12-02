@@ -1,6 +1,7 @@
 import { useId, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { inlineStep } from "../internal/direction.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
@@ -44,10 +45,12 @@ const textOf = (o: ListboxOption) => o.textValue ?? (typeof o.label === "string"
  * Ctrl/⌘+A selects all (or none). Options may sit in groups under headings, with a description and an icon, as in
  * Select; inside a Field the label names it.
  */
-export function Listbox({
-  options, selectionMode = "single", value, defaultValue = [], onValueChange, label, orientation = "vertical", name, form, disabled,
-  emptyLabel = "항목이 없습니다", className, onKeyDown, onFocus, onClick, onMouseDown, "aria-label": ariaLabel, ref, ...rest
-}: ListboxProps) {
+export function Listbox(props: ListboxProps) {
+  const m = useMessages().listbox;
+  const {
+    options, selectionMode = "single", value, defaultValue = [], onValueChange, label, orientation = "vertical", name, form, disabled,
+    emptyLabel = m.empty, className, onKeyDown, onFocus, onClick, onMouseDown, "aria-label": ariaLabel, ref, ...rest
+  } = props;
   const ctx = useFieldContext();
   const field = useFieldControl({ id: rest.id, "aria-describedby": rest["aria-describedby"], disabled });
   const [selected, setSelected] = useControllable(value, defaultValue, onValueChange);

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "../button/Button.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { Menu, MenuCheckboxItem, MenuChevron, MenuLabel, type MenuProps } from "../menu/Menu.js";
 import type { Column, ColumnVisibility } from "./DataTable.js";
 
@@ -21,9 +22,9 @@ export interface DataTableColumnsMenuProps<T> extends Omit<MenuProps, "trigger" 
  * A "열 표시" menu for a DataTable's toolbar: one checkbox row per column, named by its `label` or `header` (the menu stays
  * open, so several can be toggled). A column with `hideable: false`, and the last one showing, can't be hidden.
  */
-export function DataTableColumnsMenu<T>({
-  columns, columnVisibility, onColumnVisibilityChange, trigger, label = "열 표시", heading, align = "end", ...rest
-}: DataTableColumnsMenuProps<T>) {
+export function DataTableColumnsMenu<T>(props: DataTableColumnsMenuProps<T>) {
+  const m = useMessages().columnsMenu;
+  const { columns, columnVisibility, onColumnVisibilityChange, trigger, label = m.label, heading, align = "end", ...rest } = props;
   const vis = columnVisibility ?? {};
   const shown = (c: Column<T>) => vis[c.key] !== false;
   const count = columns.filter(shown).length;

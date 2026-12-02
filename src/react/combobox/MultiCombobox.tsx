@@ -9,7 +9,8 @@ import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import type { ComboboxMultipleProps } from "./Combobox.js";
 import { optionText, useListbox, type ComboboxOption } from "./listbox.js";
-import { CHEVRON, X, defaultFilter, defaultStatus } from "./parts.js";
+import { CHEVRON, X, defaultFilter } from "./parts.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 
 const NONE: string[] = [];
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -22,14 +23,16 @@ const sameList = (a: string[], b: string[]) => a.length === b.length && a.every(
  * in and fade out while the others slide into place; past a few rows the box scrolls. A native form reset puts back
  * the values it mounted with (reported through onValueChange when controlled).
  */
-export function MultiCombobox({
-  options, value: valueProp, defaultValue, onValueChange, inputValue, defaultInputValue = "", onInputChange,
-  filter = defaultFilter, loading, loadingLabel = "불러오는 중…", emptyLabel = "결과가 없습니다", statusLabel = defaultStatus,
-  openLabel = "목록 열기", size = "md", open, defaultOpen, onOpenChange,
-  removeLabel = (l) => `${l} 선택 해제`, addedMessage = (l) => `${l} 선택함`, removedMessage = (l) => `${l} 선택 해제함`,
-  listLabel = "선택한 항목", requiredMessage = "하나 이상 선택하세요.",
-  multiple: _multiple, allowCustom: _custom, required, name, form, className, style, placeholder, onKeyDown, onBlur, onClick, ref, ...rest
-}: ComboboxMultipleProps) {
+export function MultiCombobox(props: ComboboxMultipleProps) {
+  const m = useMessages().combobox;
+  const {
+    options, value: valueProp, defaultValue, onValueChange, inputValue, defaultInputValue = "", onInputChange,
+    filter = defaultFilter, loading, loadingLabel = m.loading, emptyLabel = m.empty, statusLabel = m.status,
+    openLabel = m.open, size = "md", open, defaultOpen, onOpenChange,
+    removeLabel = m.remove, addedMessage = m.added, removedMessage = m.removed,
+    listLabel = m.list, requiredMessage = m.required,
+    multiple: _multiple, allowCustom: _custom, required, name, form, className, style, placeholder, onKeyDown, onBlur, onClick, ref, ...rest
+  } = props;
   const ctx = useFieldContext();
   const field = useFieldControl({ ...rest, required });
   const readOnly = !!rest.readOnly;

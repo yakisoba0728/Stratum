@@ -4,6 +4,7 @@ import { matchQuery } from "../combobox/match.js";
 import { Reveal, shake, useFieldContext, useFieldControl } from "../form/Field.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { inlineStep } from "../internal/direction.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
@@ -44,7 +45,6 @@ const X = (
 const same = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
 const SPLIT = /[,\n\t]/;
 const separators = (s: string) => s.split(SPLIT).length - 1;
-const defaultStatus = (n: number) => (n ? `제안 ${n}개` : "");
 
 /**
  * Several values typed as chips. Enter or a comma adds (a pasted list adds every item), Backspace in the empty input
@@ -52,13 +52,15 @@ const defaultStatus = (n: number) => (n ? `제안 ${n}개` : "");
  * remove, Escape goes back to the input. A duplicate isn't added: its chip shakes. Chips pop in and fade out while the
  * others slide into place. `name` submits one hidden input per tag.
  */
-export function TagInput({
-  value: valueProp, defaultValue = [], onValueChange, suggestions, required, requiredMessage = "하나 이상 입력하세요.",
-  removeLabel = (t) => `${t} 삭제`, addedMessage = (t) => `${t.join(", ")} 추가함`, removedMessage = (t) => `${t} 삭제함`,
-  duplicateMessage = (t) => `${t}은(는) 이미 있습니다`, listLabel = "입력한 항목", statusLabel = defaultStatus, size = "md",
-  max, maxMessage = (n) => `최대 ${n}개까지 입력할 수 있습니다.`, validate,
-  name, form, className, style, onKeyDown, onPaste, onBlur, ref, ...rest
-}: TagInputProps) {
+export function TagInput(props: TagInputProps) {
+  const m = useMessages().tagInput;
+  const {
+    value: valueProp, defaultValue = [], onValueChange, suggestions, required, requiredMessage = m.required,
+    removeLabel = m.remove, addedMessage = m.added, removedMessage = m.removed,
+    duplicateMessage = m.duplicate, listLabel = m.list, statusLabel = m.status, size = "md",
+    max, maxMessage = m.max, validate,
+    name, form, className, style, onKeyDown, onPaste, onBlur, ref, ...rest
+  } = props;
   const ctx = useFieldContext();
   const field = useFieldControl({ ...rest, required });
   // Read-only shows the tags but changes none (the browser already blocks typing).

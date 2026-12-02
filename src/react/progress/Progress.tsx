@@ -1,5 +1,6 @@
 import type { ComponentProps, CSSProperties } from "react";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 
 export interface ProgressProps extends ComponentProps<"div"> {
   /** Omit (or null) for indeterminate: work is happening but how much is left is unknown. */
@@ -14,7 +15,9 @@ export interface ProgressProps extends ComponentProps<"div"> {
 }
 
 /** A progress bar or ring (role progressbar). The fill eases to each new value; indeterminate sweeps instead. */
-export function Progress({ value, max: maxProp = 100, variant = "linear", label = "진행률", size, className, style, children, ...rest }: ProgressProps) {
+export function Progress(props: ProgressProps) {
+  const m = useMessages().progress;
+  const { value, max: maxProp = 100, variant = "linear", label = m.label, size, className, style, children, ...rest } = props;
   // As <progress>: a max that isn't above 0 counts as 1 (so 0 of 0 is empty, anything more is complete, never NaN).
   const max = maxProp > 0 && Number.isFinite(maxProp) ? maxProp : 1;
   const known = value !== undefined && value !== null && !Number.isNaN(value);
@@ -52,6 +55,8 @@ export interface SpinnerProps extends ComponentProps<"span"> {
 }
 
 /** A small turning arc for inline busy states (an indeterminate progressbar with a name). */
-export function Spinner({ size, label = "불러오는 중", className, ...rest }: SpinnerProps) {
+export function Spinner(props: SpinnerProps) {
+  const m = useMessages().progress;
+  const { size, label = m.spinner, className, ...rest } = props;
   return <span role="progressbar" aria-label={label} className={cx("spinner", size && size !== "md" && `spinner-${size}`, className)} {...rest} />;
 }

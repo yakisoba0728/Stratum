@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { useAnchored } from "../popover/place.js";
 import { useControllable, useOpenState } from "../internal/controllable.js";
 import { useMergedRefs } from "../internal/refs.js";
@@ -65,10 +66,12 @@ const textOf = (o: SelectOption) => o.textValue ?? (typeof o.label === "string" 
  * `open`/`defaultOpen`/`onOpenChange` work as on Popover; any open, the parent's included, focuses the button (where the
  * keys work), never the list.
  */
-export function Select({
-  options, value: valueProp, defaultValue = "", onValueChange, name, form, required, requiredMessage = "항목을 선택하세요.", placeholder = "선택하세요",
-  size = "md", open: openProp, defaultOpen = false, onOpenChange, matchTriggerWidth = true, fitContent, className, onKeyDown, onKeyUp, onPointerDown, ref, ...rest
-}: SelectProps) {
+export function Select(props: SelectProps) {
+  const m = useMessages().select;
+  const {
+    options, value: valueProp, defaultValue = "", onValueChange, name, form, required, requiredMessage = m.required, placeholder = m.placeholder,
+    size = "md", open: openProp, defaultOpen = false, onOpenChange, matchTriggerWidth = true, fitContent, className, onKeyDown, onKeyUp, onPointerDown, ref, ...rest
+  } = props;
   const ctx = useFieldContext();
   const field = useFieldControl({ ...rest, required });
   const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);

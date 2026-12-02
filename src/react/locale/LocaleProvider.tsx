@@ -27,6 +27,11 @@ export interface LocaleProviderProps {
  * Sets the language of the text Stratum's components show and announce when you pass none (labels, empty states,
  * status lines, error messages), and the locale they format dates and numbers in. Without one, components speak Korean.
  * Props still win: `<Combobox emptyLabel="…">` keeps its text under any provider. Nested providers replace the outer one.
+ *
+ * Every component with built-in text reads it, from its own section of `Messages` (`combobox`, `datePicker`, `saveBar`,
+ * `toaster`…). Everything that formats with Intl takes its locale too, unless given a `locale` of its own: Calendar and
+ * the date pickers, AnimatedNumber, Meter, RelativeTime, DataTable's sorting, Tabs' counts. Hangul matching stays on in
+ * any language: a lone initial consonant still matches in Combobox, Select, Menu and CommandPalette.
  */
 export function LocaleProvider({ locale, messages, children }: LocaleProviderProps) {
   const value = useMemo<LocaleValue>(() => {

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { canAnimate, focusHere, IN, ms, OUT, play } from "./play.js";
@@ -28,7 +29,9 @@ const X = () => (
  * bar hands focus to the table in the same container (its current row or cell, else the grid), so it doesn't fall to the page.
  * Move it yourself to override this (an undo button, say): the bar only acts if focus is still inside it.
  */
-export function SelectionBar({ count, label = "선택한 항목", unit = "개 선택됨", onClear, clearLabel = "선택 해제", className, children, ref, ...rest }: SelectionBarProps) {
+export function SelectionBar(props: SelectionBarProps) {
+  const m = useMessages().selectionBar;
+  const { count, label = m.label, unit = m.unit, onClear, clearLabel = m.clear, className, children, ref, ...rest } = props;
   const open = count > 0;
   // While sliding away, keep showing the last count instead of 0.
   const [last, setLast] = useState(count);

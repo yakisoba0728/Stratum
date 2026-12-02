@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { createPortal } from "react-dom";
 import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { isKey } from "../internal/keys.js";
 import { useIsMac } from "../internal/platform.js";
@@ -86,7 +87,9 @@ export interface TextareaProps extends ComponentProps<"textarea"> {
 const tone = (n: number, limit?: number) => (!limit ? undefined : n > limit ? "danger" : n >= limit * 0.8 ? "warning" : undefined);
 
 /** A textarea that grows with its text. Inside a Field its counter sits at the end of the label row. */
-export function Textarea({ limit, limitMessage = (over, max) => `${max}자를 넘었습니다. ${over}자를 줄이세요.`, minRows = 3, maxRows = 10, className, onChange, ref, ...rest }: TextareaProps) {
+export function Textarea(props: TextareaProps) {
+  const m = useMessages().textarea;
+  const { limit, limitMessage = m.limit, minRows = 3, maxRows = 10, className, onChange, ref, ...rest } = props;
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
   const el = useRef<HTMLTextAreaElement>(null);
@@ -178,7 +181,9 @@ export interface SearchInputProps extends Omit<InputProps, "type" | "prefix" | "
  * A search field: the clear button pops in once there is text; Escape clears (or leaves an empty field). Outside a Field,
  * without aria-label, aria-labelledby or a <label> of its own, it is named "검색" (a placeholder is not a name).
  */
-export function SearchInput({ size = "md", shortcut, clearLabel = "검색어 지우기", onClear, placeholder = "검색", className, style, onChange, onKeyDown, ref, ...rest }: SearchInputProps) {
+export function SearchInput(props: SearchInputProps) {
+  const m = useMessages().searchInput;
+  const { size = "md", shortcut, clearLabel = m.clear, onClear, placeholder = m.placeholder, className, style, onChange, onKeyDown, ref, ...rest } = props;
   const field = useFieldControl(rest);
   const input = useRef<HTMLInputElement>(null);
   const inputRef = useMergedRefs(input, ref);
@@ -244,7 +249,7 @@ export function SearchInput({ size = "md", shortcut, clearLabel = "검색어 지
         }}
         {...rest}
         {...field}
-        aria-label={rest["aria-label"] ?? (named ? undefined : "검색")}
+        aria-label={rest["aria-label"] ?? (named ? undefined : m.label)}
       />
       <span className="field-trail">
         {shortcut && <kbd aria-hidden>{mac ? "⌘K" : "Ctrl K"}</kbd>}
@@ -275,7 +280,9 @@ export interface PasswordInputProps extends Omit<InputProps, "type" | "suffix"> 
 }
 
 /** A password field with a reveal toggle (the caret stays where it was) and a Caps Lock warning. */
-export function PasswordInput({ size = "md", prefix, revealLabel = "비밀번호 보기", capsLockMessage = "Caps Lock이 켜져 있습니다.", className, style, onKeyDown, onKeyUp, onBlur, ref, ...rest }: PasswordInputProps) {
+export function PasswordInput(props: PasswordInputProps) {
+  const m = useMessages().passwordInput;
+  const { size = "md", prefix, revealLabel = m.reveal, capsLockMessage = m.capsLock, className, style, onKeyDown, onKeyUp, onBlur, ref, ...rest } = props;
   const field = useFieldControl(rest);
   const input = useRef<HTMLInputElement>(null);
   const inputRef = useMergedRefs(input, ref);
@@ -350,17 +357,17 @@ const never = () => () => {};
 const useIsIPhone = () => useSyncExternalStore(never, () => /iPhone|iPod/.test(navigator.userAgent), () => false);
 const decimals = (n: number) => (String(n).split(".")[1] ?? "").length;
 const parse = (t: string) => (t.trim() === "" || isNaN(Number(t)) ? null : Number(t));
-const defaultRange = (min?: number, max?: number) =>
-  min != null && max != null ? `${min}에서 ${max} 사이로 입력하세요.` : min != null ? `${min} 이상으로 입력하세요.` : max != null ? `${max} 이하로 입력하세요.` : "숫자를 입력하세요.";
 
 /**
  * A number field (role spinbutton) with steppers: press and hold repeats, faster after eight steps, and stops at the
  * limit. ↑/↓ step (Shift ×10), Home/End jump to min/max. Each change ticks the value in from the side it moves toward.
  */
-export function NumberInput({
-  size = "md", prefix, suffix, value: valueProp, defaultValue = null, onValueChange, min, max, step = 1, decrementLabel = "줄이기", incrementLabel = "늘리기",
-  rangeMessage = defaultRange, className, style, onChange, onKeyDown, onBlur, ref, ...rest
-}: NumberInputProps) {
+export function NumberInput(props: NumberInputProps) {
+  const m = useMessages().numberInput;
+  const {
+    size = "md", prefix, suffix, value: valueProp, defaultValue = null, onValueChange, min, max, step = 1, decrementLabel = m.decrement, incrementLabel = m.increment,
+    rangeMessage = m.range, className, style, onChange, onKeyDown, onBlur, ref, ...rest
+  } = props;
   const field = useFieldControl(rest);
   const input = useRef<HTMLInputElement>(null);
   const inputRef = useMergedRefs(input, ref);

@@ -9,6 +9,7 @@ import type { Align } from "../popover/index.js";
 import type { RenderLink } from "../shell/index.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { useMergedRefs } from "../internal/refs.js";
 
 /** Where a part is drawn: in the bar, or again in the narrow-screen drawer. */
@@ -94,11 +95,13 @@ export interface TopNavProps extends Omit<ComponentProps<"header">, "children"> 
  * button that opens a Drawer with the same links. Server-safe: the fold is CSS (a media or container query), so the
  * server and the first render agree whatever the width. The background is `--topnav-bg` (default `--color-bg`).
  */
-function TopNavRoot({
-  children, label = "주 메뉴", sticky = true, blur = true, collapse = "md", collapseOn = "viewport", scrollTarget, size = "default",
-  menuLabel = "메뉴 열기", menuTitle = "메뉴", menuFooter, open: openProp, defaultOpen = false, onOpenChange, renderLink, onNavigate,
-  className, ref, ...rest
-}: TopNavProps) {
+function TopNavRoot(props: TopNavProps) {
+  const m = useMessages().topNav;
+  const {
+    children, label = m.label, sticky = true, blur = true, collapse = "md", collapseOn = "viewport", scrollTarget, size = "default",
+    menuLabel = m.menu, menuTitle = m.menuTitle, menuFooter, open: openProp, defaultOpen = false, onOpenChange, renderLink, onNavigate,
+    className, ref, ...rest
+  } = props;
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
   const header = useRef<HTMLElement>(null);
   const headerRef = useMergedRefs(header, ref);

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import { shake, useFieldContext, useFieldControl } from "../form/Field.js";
@@ -31,12 +32,14 @@ export interface OtpInputProps extends Omit<ComponentProps<"input">, "type" | "v
  * The box under the caret is active: typing over a filled box replaces it and moves on, Backspace deletes and moves
  * back, ←/→/Home/End move between boxes, a click puts the caret in the box under the pointer.
  */
-export function OtpInput({
-  length = 6, value: valueProp, defaultValue = "", onValueChange, onComplete, type = "numeric", mask, invalid, size = "md",
-  incompleteMessage = (missing, n) => `${n}자리를 모두 입력하세요. ${missing}자리가 남았습니다.`,
-  className, style, ref, onChange, onKeyDown, onFocus, onBlur, onSelect, onPaste, onDrop, onMouseDown, onPointerDown, onClick,
-  onCompositionStart, onCompositionEnd, onInvalid, ...rest
-}: OtpInputProps) {
+export function OtpInput(props: OtpInputProps) {
+  const m = useMessages().otpInput;
+  const {
+    length = 6, value: valueProp, defaultValue = "", onValueChange, onComplete, type = "numeric", mask, invalid, size = "md",
+    incompleteMessage = m.incomplete,
+    className, style, ref, onChange, onKeyDown, onFocus, onBlur, onSelect, onPaste, onDrop, onMouseDown, onPointerDown, onClick,
+    onCompositionStart, onCompositionEnd, onInvalid, ...rest
+  } = props;
   const ctx = useFieldContext();
   const field = useFieldControl({ ...rest, "aria-invalid": rest["aria-invalid"] ?? (invalid || undefined) });
   const [value, setOwn] = useControllable(valueProp, defaultValue, onValueChange);
@@ -174,7 +177,7 @@ export function OtpInput({
 
   const text = draft ?? shown;
   const [s, e] = sel ?? [-1, -1];
-  const name = rest["aria-label"] ?? (rest["aria-labelledby"] || ctx?.labelId || labelled ? undefined : "인증 코드");
+  const name = rest["aria-label"] ?? (rest["aria-labelledby"] || ctx?.labelId || labelled ? undefined : m.label);
   const readOnly = !!rest.readOnly;
 
   return (

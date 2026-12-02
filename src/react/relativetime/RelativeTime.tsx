@@ -1,6 +1,7 @@
 import { useEffect, useReducer, type ComponentProps } from "react";
 import { cx } from "../internal/cx.js";
-import { useDocumentLang, useHydrated } from "../internal/platform.js";
+import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
+import { useHydrated } from "../internal/platform.js";
 import { DAY, HOUR, MINUTE, SECOND, formatAbsolute, formatRelative, toTime, type DateInput, type FormatRelativeOptions } from "./format.js";
 
 /**
@@ -55,7 +56,7 @@ function subscribe(sub: Sub) {
 export interface RelativeTimeProps extends Omit<ComponentProps<"time">, "dateTime" | "children">, FormatRelativeOptions {
   /** The moment: a Date, an ISO string or epoch ms. */
   date: DateInput;
-  /** Default: the page's `<html lang>`, else "ko-KR" (like DataTable and Tabs). */
+  /** Default: LocaleProvider's, else the page's `<html lang>`, else "ko-KR" (like DataTable and Tabs). */
   locale?: string;
   /**
    * The time the server rendered at. The server render and the hydrating render then both say the relative text from
@@ -74,8 +75,9 @@ export interface RelativeTimeProps extends Omit<ComponentProps<"time">, "dateTim
  */
 export function RelativeTime({ date, locale, now, live = true, numeric, threshold, format, timeZone, justNow, className, title, ...rest }: RelativeTimeProps) {
   const hydrated = useHydrated();
-  const lang = useDocumentLang();
-  const loc = locale ?? (lang || "ko-KR");
+  const m = useMessages().relativeTime;
+  const loc = useIntlLocale(locale, true);
+  const said = justNow ?? m.justNow;
   const t = toTime(date);
   const valid = !Number.isNaN(t);
   const [, render] = useReducer((n: number) => n + 1, 0);
@@ -85,7 +87,7 @@ export function RelativeTime({ date, locale, now, live = true, numeric, threshol
     return subscribe({ due: Date.now() + next(), next, render });
   }, [t, valid, live]);
 
-  const options = { numeric, threshold, format, timeZone, justNow };
+  const options = { numeric, threshold, format, timeZone, justNow: said };
   // Before hydration the calendar words (어제, 지난주) follow `timeZone`, else UTC, like the absolute date: the server's
   // zone and the browser's may differ.
   const text = !valid ? ""

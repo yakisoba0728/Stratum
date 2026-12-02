@@ -1,11 +1,13 @@
 import { useLayoutEffect, useMemo, useRef, type ComponentProps, type CSSProperties } from "react";
 import { cx } from "../internal/cx.js";
+import { useIntlLocale } from "../locale/LocaleProvider.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { cubicBezier } from "./bezier.js";
 
 export interface AnimatedNumberProps extends Omit<ComponentProps<"span">, "children"> {
   value: number;
-  /** Locale for `Intl.NumberFormat`. Fixed by default (not the browser's), so the server and the browser write the same text. */
+  /** Locale for `Intl.NumberFormat`. Default: LocaleProvider's, else "ko-KR" (never the browser's, so the server and the
+   * browser write the same text). */
   locale?: string;
   /** `Intl.NumberFormat` options: currency, percent, units, compact, fraction digits… */
   format?: Intl.NumberFormatOptions;
@@ -47,7 +49,8 @@ function chars(fmt: Intl.NumberFormat, digits: string[], value: number): Char[] 
  * a screen reader (and a text selection) only ever gets the number it lands on. The server renders the final value
  * (no animation on the first render), so hydration matches. Reduced motion changes it at once.
  */
-export function AnimatedNumber({ value, locale = "ko-KR", format, animation = "roll", className, ...rest }: AnimatedNumberProps) {
+export function AnimatedNumber({ value, locale: localeProp, format, animation = "roll", className, ...rest }: AnimatedNumberProps) {
+  const locale = useIntlLocale(localeProp);
   const key = JSON.stringify(format ?? {});
   const fmt = useMemo(() => numberFormat(locale, format), [locale, key]);
   // The ten digits as this format writes them (Arabic-Indic, Devanagari… as well as 0–9).

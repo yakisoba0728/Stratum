@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ComponentProps, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
 import { useChange, useShell } from "./AppShell.js";
@@ -94,7 +95,9 @@ export interface BreadcrumbProps extends ComponentProps<"nav"> {
 }
 
 /** Where the page sits: a trail of links ending in the current page. */
-function BreadcrumbRoot({ "aria-label": label = "위치", className, children, ...rest }: BreadcrumbProps) {
+function BreadcrumbRoot(props: BreadcrumbProps) {
+  const m = useMessages().breadcrumb;
+  const { "aria-label": label = m.label, className, children, ...rest } = props;
   return (
     <nav aria-label={label} className={cx("breadcrumb", className)} {...rest}>
       <ol>{children}</ol>

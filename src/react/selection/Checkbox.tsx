@@ -4,6 +4,7 @@ import { duration, reducedMotion, staggerDelay } from "../internal/motion.js";
 import { useFormReset } from "../internal/reset.js";
 import { ChoiceRow, hasContent, pop, useControllable, useGroupText, useShake, type ChoiceProps } from "./Choice.js";
 import { useMergedRefs } from "../internal/refs.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 
 export interface CheckboxProps extends ChoiceProps {
   /** Shows a bar instead of the tick ("some selected"); the input reports `mixed`. */
@@ -107,6 +108,7 @@ export function CheckboxGroup({
   label, description, error, value: valueProp, defaultValue = [], onValueChange, name, selectAll, showCount = true,
   orientation = "vertical", className, children, ...rest
 }: CheckboxGroupProps) {
+  const m = useMessages().checkbox;
   const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
   const [initial] = useState(() => valueProp ?? defaultValue);
   const [items, setItems] = useState<Item[]>([]);
@@ -178,7 +180,7 @@ export function CheckboxGroup({
       {selectAll ? (
         <Checkbox
           className="check-all"
-          label={selectAll === true ? "모두 선택" : selectAll}
+          label={selectAll === true ? m.selectAll : selectAll}
           checked={all}
           indeterminate={total > 0 && !all}
           disabled={enabled.length === 0}

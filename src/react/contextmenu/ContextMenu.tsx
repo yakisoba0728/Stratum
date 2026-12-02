@@ -1,5 +1,6 @@
 import { cloneElement, useEffect, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactElement } from "react";
 import { returnFocus } from "../internal/focus.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { Menu, type MenuProps } from "../menu/index.js";
 import { place, viewport } from "../popover/place.js";
@@ -50,7 +51,9 @@ export interface ContextMenuProps extends Omit<MenuProps, "trigger" | "align" | 
  * of the point near the screen's edges (in RTL it opens to the left and flips right); on a phone it is a bottom sheet.
  * Focus returns to where it was. Checkbox items and submenus are Menu's (`ContextMenu.CheckboxItem`, `ContextMenu.Sub`).
  */
-export function ContextMenu({ trigger, label = "바로 가기 메뉴", children, onContextMenu, ref, ...rest }: ContextMenuProps) {
+export function ContextMenu(props: ContextMenuProps) {
+  const m = useMessages().contextMenu;
+  const { trigger, label = m.label, children, onContextMenu, ref, ...rest } = props;
   const panel = useRef<HTMLDivElement>(null);
   const panelRef = useMergedRefs(panel, ref);
   const anchor = useRef<HTMLSpanElement>(null);

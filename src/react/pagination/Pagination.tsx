@@ -1,5 +1,6 @@
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { useControllable } from "../internal/controllable.js";
 import { pageItems } from "./items.js";
 
@@ -51,11 +52,13 @@ export interface PaginationProps extends Omit<ComponentProps<"nav">, "onChange">
  * modified and middle clicks are left to the browser. A disabled end is a link too (to the page it stands on, with
  * `aria-disabled`) whose clicks go nowhere.
  */
-export function Pagination({
-  count, page: pageProp, defaultPage = 1, onPageChange, siblings = 1, boundaries = 1,
-  previousLabel = "이전 페이지", nextLabel = "다음 페이지", pageLabel, getHref, renderItem = (props) => <a {...props} />,
-  className, "aria-label": ariaLabel = "페이지 이동", ...rest
-}: PaginationProps) {
+export function Pagination(props: PaginationProps) {
+  const m = useMessages().pagination;
+  const {
+    count, page: pageProp, defaultPage = 1, onPageChange, siblings = 1, boundaries = 1,
+    previousLabel = m.prev, nextLabel = m.next, pageLabel, getHref, renderItem = (props) => <a {...props} />,
+    className, "aria-label": ariaLabel = m.label, ...rest
+  } = props;
   const [raw, setPage] = useControllable(pageProp, defaultPage, onPageChange);
   const page = Math.min(Math.max(1, raw), Math.max(1, count));
   const go = (p: number) => (e: MouseEvent) => {

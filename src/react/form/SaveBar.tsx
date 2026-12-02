@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Button } from "../button/index.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { isKey } from "../internal/keys.js";
 import { animateOnce, duration, easing, reducedMotion, replayClass } from "../internal/motion.js";
 import { useIsMac } from "../internal/platform.js";
@@ -19,19 +20,6 @@ export interface SaveBarMessages {
   discard: string;
   region: string;
 }
-
-const MESSAGES: SaveBarMessages = {
-  dirty: (n) => <>저장하지 않은 변경 {n}건</>,
-  guard: (n) => <>변경 {n}건을 저장하지 않아 이동하지 않았습니다. 저장하거나 버리고 이동하세요.</>,
-  saving: "저장하는 중…",
-  saved: "저장했습니다",
-  error: (n, e) => <>저장하지 못했습니다{e instanceof Error && e.message ? ` (${e.message})` : ""}. 변경 {n}건은 그대로 있습니다.</>,
-  save: "저장",
-  retry: "다시 시도",
-  revert: "되돌리기",
-  discard: "버리고 이동",
-  region: "저장",
-};
 
 export interface SaveBarProps extends Omit<ComponentProps<"div">, "children"> {
   /** How many fields differ from the saved values; the bar rises above 0 and slides away at 0. */
@@ -109,7 +97,7 @@ export function SaveBar({
   // The page-wide keys and the unload prompt belong to the page's one docked bar; an inline bar opts in.
   const shortcut = shortcutProp ?? docked;
   const warnOnUnload = warnProp ?? docked;
-  const m = { ...MESSAGES, ...messages };
+  const m: SaveBarMessages = { ...useMessages().saveBar, ...messages };
   const mac = useIsMac();
   const bar = useRef<HTMLDivElement>(null);
   const barRef = useMergedRefs(bar, ref);

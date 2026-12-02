@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { matchesTypeahead } from "../internal/typeahead.js";
 import { duration, reducedMotion, replayClass } from "../internal/motion.js";
 import { returnFocus } from "../internal/focus.js";
@@ -591,7 +592,9 @@ export interface MenuSubContentProps extends ComponentProps<"div"> {
 }
 
 /** A submenu's rows: a nested `popover="auto"` menu beside its row, with its own highlight, keys and typeahead. */
-function MenuSubContent({ backLabel = "뒤로", className, children, onKeyDown, ref, id, ...rest }: MenuSubContentProps) {
+function MenuSubContent(props: MenuSubContentProps) {
+  const m = useMessages().menu;
+  const { backLabel = m.back, className, children, onKeyDown, ref, id, ...rest } = props;
   const sub = useSub("SubContent");
   useGivenId(sub, "content", id);
   const tree = useContext(MenuContext);

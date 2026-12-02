@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "../button/index.js";
 import { useControllable } from "../internal/controllable.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { animateOnce, duration, easing, replayClass } from "../internal/motion.js";
 import { Dialog, type DialogProps } from "./Dialog.js";
 
@@ -30,11 +31,13 @@ export interface ConfirmDialogProps extends Omit<DialogProps, "children" | "titl
 const isThenable = (v: unknown): v is PromiseLike<unknown> => typeof (v as PromiseLike<unknown> | null)?.then === "function";
 
 /** A Dialog that asks one question: title, description, cancel + confirm, optionally typed-phrase gated and async. */
-export function ConfirmDialog({
-  open: openProp, defaultOpen = false, onOpenChange: onOpenChangeProp, title, description, children, confirmLabel = "확인", cancelLabel = "취소", busyLabel, tone = "default",
-  requireText, requireTextLabel, mismatchMessage = "입력한 문구가 일치하지 않습니다.", errorMessage = "작업을 마치지 못했습니다. 다시 시도해 주세요.",
-  onConfirm, success, dismissible = true, ...rest
-}: ConfirmDialogProps) {
+export function ConfirmDialog(props: ConfirmDialogProps) {
+  const m = useMessages().confirmDialog;
+  const {
+    open: openProp, defaultOpen = false, onOpenChange: onOpenChangeProp, title, description, children, confirmLabel = m.confirm, cancelLabel = m.cancel, busyLabel, tone = "default",
+    requireText, requireTextLabel, mismatchMessage = m.mismatch, errorMessage = m.error,
+    onConfirm, success, dismissible = true, ...rest
+  } = props;
   const [open, onOpenChange] = useControllable(openProp, defaultOpen, onOpenChangeProp);
   const [typed, setTyped] = useState("");
   const [invalid, setInvalid] = useState(false);
@@ -105,7 +108,7 @@ export function ConfirmDialog({
           <Dialog.Actions key="done-actions">
             {/* Focus lands here inside the same dialog, so its new name isn't read: the button carries it. */}
             <Button ref={doneBtn} aria-describedby={success.description ? `${fieldId}-done ${fieldId}-done-desc` : `${fieldId}-done`} onClick={() => onOpenChange(false)}>
-              {success.closeLabel ?? "완료"}
+              {success.closeLabel ?? m.done}
             </Button>
           </Dialog.Actions>
         </>
@@ -119,7 +122,7 @@ export function ConfirmDialog({
             {requireText !== undefined && (
               <div className="field">
                 <label className="field-label" htmlFor={fieldId}>
-                  {requireTextLabel ?? <>확인하려면 <b className="mono">{requireText}</b> 문구를 입력하세요</>}
+                  {requireTextLabel ?? m.requireText(<b className="mono">{requireText}</b>)}
                 </label>
                 <input
                   id={fieldId} className="field-control mono" value={typed} disabled={busy}

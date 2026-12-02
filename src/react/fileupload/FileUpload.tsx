@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type ComponentProps, type DragEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useControllable } from "../internal/controllable.js";
 import { useFormReset } from "../internal/reset.js";
@@ -52,13 +53,6 @@ export interface FileUploadProps extends Omit<ComponentProps<"input">, "type" | 
   messages?: Partial<FileUploadMessages>;
 }
 
-const defaults: FileUploadMessages = {
-  type: (f) => `${f.name}: 받을 수 없는 형식입니다.`,
-  size: (f, max) => `${f.name}: ${formatBytes(max)}보다 큽니다.`,
-  count: (f, max) => `${f.name}: 최대 ${max}개까지 올릴 수 있습니다.`,
-  remove: (f) => `${f.name} 삭제`,
-  progress: (f) => `${f.name} 업로드`,
-};
 const same = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
 const hasFiles = (e: DragEvent) => [...e.dataTransfer.types].includes("Files");
 const keys = new WeakMap<File, string>();
@@ -93,7 +87,8 @@ export function FileUpload({
 }: FileUploadProps) {
   const field = useFieldControl(input);
   const fieldLabel = useFieldContext()?.labelId;
-  const msg = { ...defaults, ...messages };
+  const { dropzone, ...defaults } = useMessages().fileUpload;
+  const msg: FileUploadMessages = { ...defaults, ...messages };
   const uid = useId();
   const [files, setFiles] = useControllable(filesProp, defaultFiles, onFilesChange);
   const [initial] = useState(() => filesProp ?? defaultFiles);
@@ -266,7 +261,7 @@ export function FileUpload({
           onInvalid={(e) => { shake(zone.current); input.onInvalid?.(e); }}
         />
         {upIcon}
-        <span id={titleId} className="dropzone-title">{children ?? "파일을 끌어 놓거나 눌러서 고르세요"}</span>
+        <span id={titleId} className="dropzone-title">{children ?? dropzone}</span>
         {hasContent(hint) && <span id={hintId} className="dropzone-hint">{hint}</span>}
       </label>
       <Reveal open={errors.length > 0} tone="danger" id={errorId} role="alert">{errors.join("\n")}</Reveal>

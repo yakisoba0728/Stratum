@@ -1,8 +1,9 @@
-import { Children, createContext, isValidElement, useContext, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { Children, createContext, isValidElement, useContext, useLayoutEffect, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
 import { Badge } from "../badge/index.js";
 import { SegmentedControl } from "../tabs/index.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
 
 export interface BillingOption {
@@ -15,11 +16,6 @@ export interface BillingOption {
 
 /** A price or period: one value, or one per billing option (`{ monthly: "₩12,000", yearly: "₩120,000" }`). */
 export type PlanValue = ReactNode | { [billing: string]: ReactNode };
-
-const DEFAULT_OPTIONS: BillingOption[] = [
-  { value: "monthly", label: "월간", period: "/월" },
-  { value: "yearly", label: "연간", period: "/년" },
-];
 
 interface PricingContextValue {
   billing: string;
@@ -50,10 +46,14 @@ export interface PricingTableProps extends Omit<ComponentProps<"div">, "children
  * Plans side by side: a list (`ul.pricing-plans`) of PricingTable.Plan cards, with an optional monthly/yearly
  * SegmentedControl above that switches every plan's price. Columns as many as fit (each at least 260px wide).
  */
-function PricingTableRoot({
-  children, billing: billingProp, defaultBilling, onBillingChange, billingOptions, billingSwitch, billingLabel = "결제 주기", className, ...rest
-}: PricingTableProps) {
-  const options = billingOptions ?? DEFAULT_OPTIONS;
+function PricingTableRoot(props: PricingTableProps) {
+  const m = useMessages().pricingTable;
+  const { children, billing: billingProp, defaultBilling, onBillingChange, billingOptions, billingSwitch, billingLabel = m.billing, className, ...rest } = props;
+  const defaults = useMemo<BillingOption[]>(
+    () => [{ value: "monthly", label: m.monthly, period: m.perMonth }, { value: "yearly", label: m.yearly, period: m.perYear }],
+    [m.monthly, m.perMonth, m.yearly, m.perYear],
+  );
+  const options = billingOptions ?? defaults;
   const [billing, setBilling] = useControllable(billingProp, defaultBilling ?? options[0]?.value ?? "", onBillingChange);
   const showSwitch = billingSwitch ?? (billingProp !== undefined || defaultBilling !== undefined || !!onBillingChange || !!billingOptions);
   return (
@@ -109,15 +109,15 @@ const Dash = () => (
 );
 
 /** One plan: name (and badge), description, price and period, the call to action, and its features. */
-function Plan({
-  name, price, period, description, features, highlighted, badge, cta, level = 3, excludedLabel = "제외", className, children, ...rest
-}: PlanProps) {
+function Plan(props: PlanProps) {
+  const m = useMessages().pricingTable;
+  const { name, price, period, description, features, highlighted, badge, cta, level = 3, excludedLabel = m.excluded, className, children, ...rest } = props;
   const ctx = useContext(PricingContext);
   const billing = ctx?.billing ?? (isMap(price) ? Object.keys(price)[0] : undefined) ?? "";
   const pick = (v: PlanValue) => (isMap(v) ? v[billing] : v);
   const shownPrice = pick(price);
   const shownPeriod = period !== undefined ? pick(period) : isMap(price) ? ctx?.options.find((o) => o.value === billing)?.period : undefined;
-  const shownBadge = badge === undefined ? (highlighted ? "추천" : null) : badge;
+  const shownBadge = badge === undefined ? (highlighted ? m.recommended : null) : badge;
   const H = `h${level}` as const;
 
   // A price that changes with the billing rises into place (a quick second switch starts over: the number changed again).

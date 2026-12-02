@@ -1,7 +1,7 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
+import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
 import { reducedMotion, staggerDelay } from "../internal/motion.js";
-import { useDocumentLang } from "../internal/platform.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { canAnimate, focusHere, ms, OUT, play } from "./play.js";
 import { aside, CELL, isRtl, pageSize, reveal, stopOf, widgetsOf, WIDGETS } from "./grid.js";
@@ -80,7 +80,7 @@ export interface DataTableProps<T> extends Omit<ComponentProps<"div">, "children
   onColumnSizeChange?: (sizes: ColumnSizes, key: string) => void;
   /** The resize handle's name. Default: "‹열 이름› 열 너비". */
   resizeLabel?: (name: string) => string;
-  /** Collation for sorting text. Default: the page's `<html lang>`, else "ko". */
+  /** Collation for sorting text. Default: LocaleProvider's, else the page's `<html lang>`, else "ko-KR". */
   locale?: string | string[];
   /** Shows a checkbox column. Implied by `selected`, `defaultSelected` or `onSelectedChange`. */
   selectable?: boolean;
@@ -175,14 +175,16 @@ const Arrow = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg>
 );
 
-export function DataTable<T>({
-  columns: allColumns, rows, getRowId, sort: sortProp, defaultSort = null, onSortChange, manualSort = false, locale,
-  columnVisibility, columnSizes: sizesProp, defaultColumnSizes, onColumnSizeChange, resizeLabel = (name) => `${name} 열 너비`,
-  selectable, selected: selectedProp, defaultSelected, onSelectedChange, onRowAction,
-  empty = "표시할 항목이 없습니다.", loading = false, loadingRows = 6, density,
-  rowLabel, selectAllLabel = "모두 선택", selectRowLabel = (name) => `${name} 선택`, keyboardNavigation = "row",
-  className, style, onScroll, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, ref, ...rest
-}: DataTableProps<T>) {
+export function DataTable<T>(props: DataTableProps<T>) {
+  const m = useMessages().dataTable;
+  const {
+    columns: allColumns, rows, getRowId, sort: sortProp, defaultSort = null, onSortChange, manualSort = false, locale,
+    columnVisibility, columnSizes: sizesProp, defaultColumnSizes, onColumnSizeChange, resizeLabel = m.resize,
+    selectable, selected: selectedProp, defaultSelected, onSelectedChange, onRowAction,
+    empty = m.empty, loading = false, loadingRows = 6, density,
+    rowLabel, selectAllLabel = m.selectAll, selectRowLabel = m.selectRow, keyboardNavigation = "row",
+    className, style, onScroll, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, ref, ...rest
+  } = props;
   const [ownSort, setOwnSort] = useState(defaultSort);
   const sort = sortProp !== undefined ? sortProp : ownSort;
   // Hidden columns are left out of everything below (tracks, pins, cell navigation); sorting still knows them all.
@@ -199,8 +201,8 @@ export function DataTable<T>({
   const [current, setCurrent] = useState<RowId | null>(null);
   const anchor = useRef<RowId | null>(null);
   const shift = useRef(false);
-  const pageLang = useDocumentLang();
-  const sortLocale = locale ?? (pageLang || "ko");
+  const fallbackLocale = useIntlLocale(undefined, true);
+  const sortLocale = locale ?? fallbackLocale;
 
   // Keyed on the sorted column's key and comparator, not the columns array: columns written inline are a new array
   // every render, and re-sorting thousands of rows for that would be wasted.

@@ -5,6 +5,7 @@ import {
 import { flushSync } from "react-dom";
 import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { isRtl } from "../internal/direction.js";
 import { topModal } from "../internal/layers.js";
 import { useMergedRefs } from "../internal/refs.js";
@@ -97,10 +98,12 @@ export interface AppShellProps extends Omit<ComponentProps<"div">, "children"> {
  * off-canvas drawer with a backdrop (Escape, backdrop click or a swipe toward its edge closes it, focus stays inside it and
  * returns to the menu button), and a top bar appears whose title takes over as the page's large title scrolls away.
  */
-export function AppShell({
-  sidebar, children, rail: railProp, defaultRail = false, onRailChange, drawerOpen, defaultDrawerOpen = false, onDrawerOpenChange,
-  drawerLabel = "메뉴", barActions, renderLink, mainAs: Main = "main", menuLabel = "메뉴 열기", shortcut = true, embedded, className, ref, ...rest
-}: AppShellProps) {
+export function AppShell(props: AppShellProps) {
+  const m = useMessages().appShell;
+  const {
+    sidebar, children, rail: railProp, defaultRail = false, onRailChange, drawerOpen, defaultDrawerOpen = false, onDrawerOpenChange,
+    drawerLabel = m.drawer, barActions, renderLink, mainAs: Main = "main", menuLabel = m.menu, shortcut = true, embedded, className, ref, ...rest
+  } = props;
   const phone = usePhone();
   const [railInner, setRailInner] = useState(defaultRail);
   const railPref = railProp ?? railInner;

@@ -1,5 +1,6 @@
 import { Fragment, useId, useRef, useState, type ComponentProps, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { isRtl } from "../internal/direction.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useControllable } from "../internal/controllable.js";
@@ -46,11 +47,13 @@ const decimals = (n: number) => (String(n).split(".")[1] ?? "").length;
  * In right-to-left text a horizontal slider is mirrored: min on the right, and ←/→ move the thumb the way they point
  * (→ lowers the value), as a native range input does.
  */
-export function Slider<T extends SliderValue = number>({
-  value: valueProp, defaultValue, onValueChange, onValueCommit, orientation = "horizontal", min = 0, max = 100, step = 1, pageStep, name, disabled, format, bubble = true, marks,
-  thumbLabels = ["최솟값", "최댓값"], id, "aria-label": ariaLabel, "aria-labelledby": labelledBy, "aria-describedby": describedBy,
-  "aria-invalid": ariaInvalid, className, style, ref, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture, ...rest
-}: SliderProps<T>) {
+export function Slider<T extends SliderValue = number>(props: SliderProps<T>) {
+  const m = useMessages().slider;
+  const {
+    value: valueProp, defaultValue, onValueChange, onValueCommit, orientation = "horizontal", min = 0, max = 100, step = 1, pageStep, name, disabled, format, bubble = true, marks,
+    thumbLabels = [m.min, m.max], id, "aria-label": ariaLabel, "aria-labelledby": labelledBy, "aria-describedby": describedBy,
+    "aria-invalid": ariaInvalid, className, style, ref, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture, ...rest
+  } = props;
   const field = useFieldControl({ id, "aria-describedby": describedBy, "aria-invalid": ariaInvalid, disabled });
   const fieldLabel = useFieldContext()?.labelId;
   const labelId = labelledBy ?? fieldLabel;

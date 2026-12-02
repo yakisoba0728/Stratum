@@ -19,7 +19,7 @@ interface CalendarBaseProps extends Omit<ComponentProps<"div">, "defaultValue" |
   max?: string;
   /** Days that can't be chosen (they stay focusable, like the APG date grid). */
   isDateDisabled?: (date: string) => boolean;
-  /** Month, weekday and digit names and the first day of the week. */
+  /** Month, weekday and digit names and the first day of the week. Default: LocaleProvider's, else "ko-KR". */
   locale?: string;
   /** Overrides the locale's first day of the week: 0 = Sunday … 6 = Saturday. */
   weekStartsOn?: number;

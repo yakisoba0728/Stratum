@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { IconButton } from "../button/index.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { useIsMac } from "../internal/platform.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { isKey } from "../internal/keys.js";
@@ -51,7 +52,9 @@ export interface NavProps extends ComponentProps<"nav"> {
  * The sidebar navigation. Put a Nav.Brand, a Nav.Search, a Nav.List (sections and items) and a Nav.Footer inside, in
  * that order or any other. Works on its own or as an AppShell's `sidebar` (rail, drawer, router links).
  */
-function NavRoot({ className, children, ref, "aria-label": label = "주 메뉴", ...rest }: NavProps) {
+function NavRoot(props: NavProps) {
+  const m = useMessages().nav;
+  const { className, children, ref, "aria-label": label = m.label, ...rest } = props;
   const [query, setQuery] = useState("");
   const list = useRef<HTMLDivElement>(null);
   return (
@@ -75,7 +78,9 @@ export interface NavBrandProps extends HTMLAttributes<HTMLElement> {
 }
 
 /** The top row: the brand, and (in an AppShell drawer) the close button. */
-function NavBrand({ href, mark, closeLabel = "메뉴 닫기", className, children, onClick, ...rest }: NavBrandProps) {
+function NavBrand(brandProps: NavBrandProps) {
+  const m = useMessages().nav;
+  const { href, mark, closeLabel = m.close, className, children, onClick, ...rest } = brandProps;
   const shell = useShell();
   const props = {
     ...rest,
@@ -109,9 +114,11 @@ export interface NavSearchProps extends Omit<ComponentProps<"input">, "value" | 
 }
 
 /** Filters the items as you type (non-matches dim); Enter opens the first match, ↓ moves into the list. ⌘K focuses it (`shortcut={false}` turns that off). */
-function NavSearch({
-  value, defaultValue = "", onValueChange, label = "메뉴 검색", placeholder = "검색 또는 이동", shortcut: shortcutProp, tooltip = "검색", className, onKeyDown, onFocus, ref, ...rest
-}: NavSearchProps) {
+function NavSearch(props: NavSearchProps) {
+  const m = useMessages().nav;
+  const {
+    value, defaultValue = "", onValueChange, label = m.search, placeholder = m.searchPlaceholder, shortcut: shortcutProp, tooltip = m.searchTooltip, className, onKeyDown, onFocus, ref, ...rest
+  } = props;
   const nav = useNav("Nav.Search");
   const shell = useShell();
   const input = useRef<HTMLInputElement>(null);
@@ -413,7 +420,9 @@ export interface NavRailToggleProps extends Omit<ComponentProps<"button">, "chil
 }
 
 /** Collapses the AppShell's sidebar to the rail and back (⌘\). Hidden in the drawer layout. */
-function NavRailToggle({ collapseLabel = "사이드바 접기", expandLabel = "사이드바 펼치기", shortcut: shortcutProp, className, onClick, ...rest }: NavRailToggleProps) {
+function NavRailToggle(props: NavRailToggleProps) {
+  const m = useMessages().nav;
+  const { collapseLabel = m.collapse, expandLabel = m.expand, shortcut: shortcutProp, className, onClick, ...rest } = props;
   const shell = useShell();
   const mac = useIsMac();
   const shortcut = shortcutProp ?? (mac ? "⌘\\" : "Ctrl \\");

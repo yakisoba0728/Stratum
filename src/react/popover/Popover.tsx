@@ -1,6 +1,7 @@
 import { cloneElement, createContext, isValidElement, useContext, useEffect, useId, useLayoutEffect, useRef, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { focusMarked } from "../internal/focus.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { Tooltip } from "../tooltip/Tooltip.js";
@@ -39,7 +40,9 @@ const X = () => (
  * A non-modal panel anchored to its trigger (`popover="auto"`, role="dialog"). Focus moves in on open and back to the
  * trigger on close; a click outside or Escape closes it. When its content grows or shrinks, the height eases.
  */
-export function Popover({ trigger, content, title, footer, side = "bottom", align = "end", sideOffset, alignOffset, arrow = false, closeLabel = "닫기", open, defaultOpen, onOpenChange, id: idProp, ref, className, ...rest }: PopoverProps) {
+export function Popover(props: PopoverProps) {
+  const m = useMessages().popover;
+  const { trigger, content, title, footer, side = "bottom", align = "end", sideOffset, alignOffset, arrow = false, closeLabel = m.close, open, defaultOpen, onOpenChange, id: idProp, ref, className, ...rest } = props;
   const titleId = useId();
   const contentRef = useRef<HTMLDivElement>(null);
   const { id, panelRef, triggerRef, openRef, triggerProps } = useAnchored({ side, align, sideOffset, alignOffset, arrow }, (now, panel) => {

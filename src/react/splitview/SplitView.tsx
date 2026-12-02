@@ -3,6 +3,7 @@ import {
   type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject,
 } from "react";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { isRtl } from "../internal/direction.js";
 import { animateOnce, duration, easing, reducedMotion, replayClass } from "../internal/motion.js";
 import { useControllable } from "../internal/controllable.js";
@@ -37,18 +38,6 @@ export interface SplitViewLabels {
   askClose: string;
   askSwitch: string;
 }
-const LABELS: SplitViewLabels = {
-  close: "닫기",
-  back: "목록으로",
-  prev: "이전 항목",
-  next: "다음 항목",
-  resize: "상세 칸 너비",
-  keepEditing: "계속 편집",
-  discardClose: "버리고 닫기",
-  discardSwitch: "버리고 이동",
-  askClose: "저장하지 않은 변경 사항을 버리고 닫을까요?",
-  askSwitch: "저장하지 않은 변경 사항을 버리고 다른 항목으로 옮길까요?",
-};
 
 type Kind = "close" | "switch";
 type Guard = (run: () => void) => void;
@@ -228,6 +217,7 @@ function SplitViewRoot({
   open: openProp, defaultOpen = false, onOpenChange, size, defaultSize, minSize = 380, maxSize, onSizeChange, onSizeCommit, shortcuts = true,
   dirty = false, onRequestClose, onDiscard, navigation, labels: labelsProp, sheet = "auto", className, style, children, ref, ...rest
 }: SplitViewProps) {
+  const m = useMessages().splitView;
   const id = useId();
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
   const narrow = useNarrow() && sheet !== "never";
@@ -421,7 +411,7 @@ function SplitViewRoot({
   }, []);
 
   const value: Ctx = {
-    open, narrow, labels: { ...LABELS, ...labelsProp }, ids: { pane: `${id}-pane`, title: `${id}-title` },
+    open, narrow, labels: { ...m, ...labelsProp }, ids: { pane: `${id}-pane`, title: `${id}-title` },
     width, min, max, setWidth, setOpen, startResize, commitResize,
     resetWidth: () => { startResize(); setWidth(base); commitResize(); },
     attempt: ctx.attempt, requestClose: ctx.requestClose, asking, keep: ctx.keep, discard: ctx.discard,

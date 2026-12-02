@@ -1,6 +1,7 @@
 import { cloneElement, isValidElement, useEffect, useRef, type ComponentProps, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
 import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { useControllable } from "../internal/controllable.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { Dialog, DialogDescription, DialogTitle, type DialogProps } from "../dialog/index.js";
@@ -93,7 +94,9 @@ export interface DrawerHeaderProps extends ComponentProps<"div"> {
 
 /** The top row: put Drawer.Title (and Drawer.Description) in it; a close button sits at the end. It asks to close the
  * way Escape does, so a drawer that isn't dismissible refuses it with a nudge. */
-function DrawerHeader({ closeLabel = "닫기", className, children, ...rest }: DrawerHeaderProps) {
+function DrawerHeader(props: DrawerHeaderProps) {
+  const m = useMessages().drawer;
+  const { closeLabel = m.close, className, children, ...rest } = props;
   const close = useCloseRequest();
   return (
     <div className={cx("drawer-header", className)} {...rest}>

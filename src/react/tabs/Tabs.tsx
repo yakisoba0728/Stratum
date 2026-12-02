@@ -3,8 +3,8 @@ import {
   type ComponentProps, type MouseEvent, type PointerEvent, type ReactNode, type Ref, type RefObject, type UIEvent,
 } from "react";
 import { cx } from "../internal/cx.js";
+import { useIntlLocale } from "../locale/LocaleProvider.js";
 import { useMergedRefs } from "../internal/refs.js";
-import { useDocumentLang } from "../internal/platform.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
 import { useShell, type RenderLink } from "../shell/AppShell.js";
 import { arrowKey, edges, hover, place, placedOn, reveal, scrollRow, still, swapPanels } from "./motion.js";
@@ -259,8 +259,8 @@ const count = (n: number, lang: string) => {
 function Badge({ children }: { children: ReactNode }) {
   const span = useRef<HTMLSpanElement>(null);
   const prev = useRef(children);
-  // `<html lang>`, not the runtime's default locale: the server's would differ from the browser's.
-  const lang = useDocumentLang();
+  // LocaleProvider's, else `<html lang>`, not the runtime's default locale: the server's would differ from the browser's.
+  const lang = useIntlLocale(undefined, true);
   useEffect(() => {
     const was = prev.current;
     prev.current = children;

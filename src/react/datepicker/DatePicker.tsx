@@ -3,6 +3,7 @@ import { IconButton } from "../button/index.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
 import { useControllable, useOpenState } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { flushSync } from "react-dom";
 import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
@@ -63,7 +64,9 @@ function useOpen(openProp: boolean | undefined, defaultOpen = false, onOpenChang
 const tidy = (t: string) => (/^\d{8}$/.test(t.trim()) ? t.trim().replace(/^(\d{4})(\d{2})/, "$1-$2-") : t);
 
 /** Text → day: "" for empty, null when it isn't an allowed day. */
-function useDayText({ min, max, isDateDisabled, invalidMessage = "YYYY-MM-DD 형식의 날짜를 입력하세요.", unavailableMessage = "선택할 수 없는 날짜입니다." }: PickerBase) {
+function useDayText(props: PickerBase) {
+  const m = useMessages().datePicker;
+  const { min, max, isDateDisabled, invalidMessage = m.invalid, unavailableMessage = m.unavailable } = props;
   const off = (d: string) => !!((min && d < min) || (max && d > max) || isDateDisabled?.(d));
   return {
     day: (t: string) => {
@@ -91,7 +94,9 @@ interface ShellProps extends PickerBase {
 }
 
 /** The field box (inputs + calendar button) and the Popover with the calendar. */
-function Shell({ open, setOpen, disabled, size = "md", className, style, inputs, calendar, openLabel = "달력 열기", dialogLabel = "날짜 선택" }: ShellProps) {
+function Shell(props: ShellProps) {
+  const m = useMessages().datePicker;
+  const { open, setOpen, disabled, size = "md", className, style, inputs, calendar, openLabel = m.open, dialogLabel = m.dialog } = props;
   // Each open after a close starts fresh, on the chosen month, whatever month was browsed to. Remounted as it opens,
   // not after a close (nothing changes while the panel fades out), and before the toggle event focuses a day in it: the
   // native click opens the panel before React hears of it, so a microtask after beforetoggle, flushed at once.
@@ -331,10 +336,12 @@ export interface DateRangePickerProps extends Omit<InputBase, "name" | "placehol
  * closes). Each input is checked like DatePicker's; an end before the start is an error on the end input. A native form
  * reset puts back the range it mounted with.
  */
-export function DateRangePicker({
-  value: valueProp, defaultValue = { start: "", end: "" }, onValueChange, min, max, isDateDisabled, locale, weekStartsOn, months, size, invalidMessage, unavailableMessage, openLabel, dialogLabel,
-  prevLabel, nextLabel, startName, endName, startLabel = "시작 날짜", endLabel = "끝 날짜", orderMessage = "끝 날짜가 시작 날짜보다 빠릅니다.", presets, presetsLabel = "빠른 선택", open: openProp, defaultOpen, onOpenChange, className, style, onBlur, onKeyDown, ref, ...rest
-}: DateRangePickerProps) {
+export function DateRangePicker(props: DateRangePickerProps) {
+  const m = useMessages().datePicker;
+  const {
+    value: valueProp, defaultValue = { start: "", end: "" }, onValueChange, min, max, isDateDisabled, locale, weekStartsOn, months, size, invalidMessage, unavailableMessage, openLabel, dialogLabel,
+    prevLabel, nextLabel, startName, endName, startLabel = m.start, endLabel = m.end, orderMessage = m.order, presets, presetsLabel = m.presets, open: openProp, defaultOpen, onOpenChange, className, style, onBlur, onKeyDown, ref, ...rest
+  } = props;
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
   const endId = useId();

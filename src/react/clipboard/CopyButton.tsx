@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { copyText } from "./copy.js";
 
@@ -43,11 +44,13 @@ const Svg = ({ className, children }: { className: string; children: ReactNode }
  * clipboard refused), and a polite live region beside the button reads the result. The button's name stays `label`
  * throughout, so it isn't read out twice.
  */
-export function CopyButton({
-  value, label = "복사", copiedLabel = "복사했습니다", failedLabel = "복사하지 못했습니다. 직접 선택해 복사하세요",
-  timeout = 1500, showLabel, variant = "secondary", size, onCopied, onCopyError,
-  className, type = "button", onClick, ref, disabled, title, ...rest
-}: CopyButtonProps) {
+export function CopyButton(props: CopyButtonProps) {
+  const m = useMessages().copyButton;
+  const {
+    value, label = m.label, copiedLabel = m.copied, failedLabel = m.failed,
+    timeout = 1500, showLabel, variant = "secondary", size, onCopied, onCopyError,
+    className, type = "button", onClick, ref, disabled, title, ...rest
+  } = props;
   const [state, setState] = useState<State>("idle");
   const [said, setSaid] = useState("");
   const button = useRef<HTMLButtonElement>(null);

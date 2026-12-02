@@ -1,5 +1,6 @@
 import { useId, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
+import { useIntlLocale } from "../locale/LocaleProvider.js";
 import { meterTone } from "./tone.js";
 
 // Bundlers replace process.env.NODE_ENV in an app's build; without one (a plain browser) there is no process: no warning.
@@ -36,7 +37,7 @@ export interface MeterProps extends Omit<ComponentProps<"div">, "children"> {
   showValue?: boolean;
   /** linear: a bar (default). circle: a ring with the value in the middle. */
   variant?: "linear" | "circle";
-  /** Locale of the default percentage. */
+  /** Locale of the default percentage. Default: LocaleProvider's, else "ko-KR". */
   locale?: string;
 }
 
@@ -58,9 +59,10 @@ function percent(locale: string) {
  * text, so the colour is never the only sign. The fill eases to each new value; reduced motion sets it at once.
  */
 export function Meter({
-  value, min = 0, max: maxProp = 100, low, high, optimum, label, valueText, showValue, variant = "linear", locale = "ko-KR",
+  value, min = 0, max: maxProp = 100, low, high, optimum, label, valueText, showValue, variant = "linear", locale: localeProp,
   className, style, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, "aria-describedby": ariaDescribedby, ...rest
 }: MeterProps) {
+  const locale = useIntlLocale(localeProp);
   const max = maxProp > min && Number.isFinite(maxProp) ? maxProp : min + 1;
   if (max !== maxProp) devWarn(`Meter: max (${maxProp}) must be a number above min (${min}); using ${max}.`);
   const v = Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;

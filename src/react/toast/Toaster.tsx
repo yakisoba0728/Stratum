@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore, type ComponentProps, type FocusEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { returnFocus } from "../internal/focus.js";
 import { useHydrated } from "../internal/platform.js";
 import { subscribeModals, topModal } from "../internal/layers.js";
@@ -66,7 +67,9 @@ const Icon = ({ children }: { children: ReactNode }) => (
  * A warning stays polite: it asks for attention later, not now, and an assertive one would cut off whatever the
  * screen reader is saying (often the result of the very action that raised it). Something failed: that is `danger`.
  */
-export function Toaster({ label = "알림", closeLabel = "닫기", hotkey = "Alt+T", className, onPointerLeave, onFocus, onBlur, ...rest }: ToasterProps) {
+export function Toaster(props: ToasterProps) {
+  const m = useMessages().toaster;
+  const { label = m.label, closeLabel = m.close, hotkey = "Alt+T", className, onPointerLeave, onFocus, onBlur, ...rest } = props;
   const items = useSyncExternalStore(subscribe, getItems, getItems);
   const modal = useSyncExternalStore(subscribeModals, topModal, () => null);
   // The portal only exists in the browser; the server and the hydrating render both draw nothing.

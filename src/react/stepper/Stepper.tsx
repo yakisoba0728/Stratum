@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 
 export type StepperStatus = "complete" | "current" | "upcoming" | "error";
 
@@ -42,8 +43,6 @@ export interface StepperProps extends Omit<ComponentProps<"div">, "children" | "
   summaryLabel?: (step: number, total: number) => string;
 }
 
-// The current step is already announced by aria-current="step"; a word there too would be read twice (statusLabels.current adds one).
-const STATUS_LABELS: Record<StepperStatus, string> = { complete: "완료", current: "", upcoming: "", error: "오류" };
 const check = (enter: boolean) => <svg className="stepper-check" data-enter={enter || undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" pathLength="1" /></svg>;
 const ALERT = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden><path d="M12 7v6M12 17h.01" /></svg>;
 
@@ -54,13 +53,16 @@ const ALERT = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeW
  * itself. With `onValueChange`, steps the user may go to are buttons. A horizontal stepper narrower than 520px (its own
  * width: a container query) collapses to a line of text ("단계 2/4 · 결제 정보") over a bar.
  */
-export function Stepper({
-  steps, value: valueProp, defaultValue = 0, onValueChange, orientation = "horizontal", linear = true, label = "진행 단계",
-  statusLabels, summaryLabel = (n, total) => `단계 ${n}/${total}`, className, ...rest
-}: StepperProps) {
+export function Stepper(props: StepperProps) {
+  const m = useMessages().stepper;
+  const {
+    steps, value: valueProp, defaultValue = 0, onValueChange, orientation = "horizontal", linear = true, label = m.label,
+    statusLabels, summaryLabel = m.summary, className, ...rest
+  } = props;
   const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
   const total = steps.length;
-  const labels = { ...STATUS_LABELS, ...statusLabels };
+  // The current step is already announced by aria-current="step"; a word there too would be read twice (statusLabels.current adds one).
+  const labels: Record<StepperStatus, string> = { complete: m.complete, current: "", upcoming: "", error: m.error, ...statusLabels };
   // The furthest step reached: in linear mode the user may go back and then forward again up to it.
   const [reached, setReached] = useState(value);
   if (value > reached) setReached(value);

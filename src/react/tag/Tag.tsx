@@ -4,6 +4,7 @@ import {
 } from "react";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { inlineStep } from "../internal/direction.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
@@ -57,6 +58,7 @@ export function Tag({
   tone = "neutral", icon, size = "md", onRemove, removeLabel, selected: selectedProp, defaultSelected, onSelectedChange, disabled,
   className, children, ref, ...rest
 }: TagProps) {
+  const m = useMessages().tag;
   const selectable = selectedProp !== undefined || defaultSelected !== undefined || onSelectedChange !== undefined;
   if (selectable && onRemove)
     devWarn("Tag: a selectable tag can't also be removable (a button can't hold another button), so onRemove is ignored. For chips that do both, use TagGroup with selectionMode and onRemove.");
@@ -86,7 +88,7 @@ export function Tag({
         {label}
       </button>
     );
-  const name = removeLabel ?? (typeof children === "string" || typeof children === "number" ? `${children} 삭제` : "삭제");
+  const name = removeLabel ?? (typeof children === "string" || typeof children === "number" ? m.remove(String(children)) : m.removeUnnamed);
   return (
     <span ref={ref} className={classes} data-disabled={disabled || undefined} {...rest}>
       {label}
@@ -170,10 +172,12 @@ const measure = (row: HTMLElement, rows: HTMLElement[], text: string, focused: b
  * (Delete/Backspace or the × button), after the React Aria TagGroup: a `grid` whose rows are the tags. ←/→ follow the
  * writing direction, ↑/↓ also step, Home/End go to the ends. A removed tag fades out while the rest slide into place.
  */
-function TagGroupRoot({
-  label = "태그", selectionMode = "none", value, defaultValue = [], onValueChange, onRemove, removeLabel = (t) => `${t} 삭제`,
-  removedMessage = (t) => `${t} 삭제함`, emptyLabel = "태그 없음", size = "md", disabled = false, className, children, onKeyDown, ref, ...rest
-}: TagGroupProps) {
+function TagGroupRoot(props: TagGroupProps) {
+  const m = useMessages().tag;
+  const {
+    label = m.group, selectionMode = "none", value, defaultValue = [], onValueChange, onRemove, removeLabel = m.remove,
+    removedMessage = m.removed, emptyLabel = m.empty, size = "md", disabled = false, className, children, onKeyDown, ref, ...rest
+  } = props;
   const [selected, setSelected] = useControllable(value, defaultValue, onValueChange);
   const items = collect(children);
   const [focused, setFocused] = useState<string | undefined>();

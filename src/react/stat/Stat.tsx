@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 
 export type StatProps = ComponentProps<"dl">;
 
@@ -32,7 +33,6 @@ export interface StatDeltaProps extends ComponentProps<"dd"> {
   trendLabel?: string;
 }
 
-const TREND_LABEL = { up: "증가", down: "감소", flat: "변동 없음" } as const;
 const ARROW: Record<StatDeltaProps["trend"], ReactNode> = {
   up: <path d="M12 19V5M5 12l7-7 7 7" />,
   down: <path d="M12 5v14M19 12l-7 7-7-7" />,
@@ -43,7 +43,9 @@ const ARROW: Record<StatDeltaProps["trend"], ReactNode> = {
  * The change: an arrow and the amount ("12%"), in the tone. The arrow is hidden from assistive technology; a visually
  * hidden word after the amount says the direction ("12% 증가"), so it never rests on the colour or the arrow alone.
  */
-function StatDelta({ trend, tone, trendLabel = TREND_LABEL[trend], className, children, ...rest }: StatDeltaProps) {
+function StatDelta(props: StatDeltaProps) {
+  const m = useMessages().stat;
+  const { trend, tone, trendLabel = m[trend], className, children, ...rest } = props;
   const t = tone ?? (trend === "up" ? "success" : trend === "down" ? "danger" : "neutral");
   return (
     <dd className={cx("stat-delta", className)} data-trend={trend} data-tone={t} {...rest}>

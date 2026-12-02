@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { hasContent } from "../internal/content.js";
 import { IconButton } from "../button/Button.js";
 
@@ -47,7 +48,9 @@ const CLOSE = <Svg><path d="M18 6 6 18" /><path d="m6 6 12 12" /></Svg>;
  * An inline message in the flow of the page: a tone, an icon, an optional bold title, the text and what to do about it.
  * A plain block by default (no live region); `live` makes it announce itself.
  */
-function AlertRoot({ tone = "neutral", title, level, icon, action, onDismiss, dismissLabel = "닫기", live, className, children, ...rest }: AlertProps) {
+function AlertRoot(props: AlertProps) {
+  const m = useMessages().alert;
+  const { tone = "neutral", title, level, icon, action, onDismiss, dismissLabel = m.dismiss, live, className, children, ...rest } = props;
   const mark = icon === undefined ? ICONS[tone] : icon;
   return (
     <div

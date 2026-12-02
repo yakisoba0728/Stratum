@@ -4,6 +4,8 @@ import { matchQuery } from "../combobox/match.js";
 import { Dialog } from "../dialog/index.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
+import type { Messages } from "../locale/messages.js";
 import { isRtl } from "../internal/direction.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
 import { useIsMac } from "../internal/platform.js";
@@ -111,19 +113,12 @@ const MORE = (
   <svg className="command-palette-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 18 6-6-6-6" /></svg>
 );
 
-const HINTS = (
-  <>
-    <span><kbd>↑</kbd><kbd>↓</kbd> 이동</span>
-    <span><kbd>↵</kbd> 실행</span>
-    <span><kbd>esc</kbd> 닫기</span>
-  </>
-);
 // Inside a page, Escape goes back first.
-const PAGE_HINTS = (
+const hintsFor = (m: Messages["commandPalette"], page: boolean) => (
   <>
-    <span><kbd>↑</kbd><kbd>↓</kbd> 이동</span>
-    <span><kbd>↵</kbd> 실행</span>
-    <span><kbd>⌫</kbd> 뒤로</span>
+    <span><kbd>↑</kbd><kbd>↓</kbd>{` ${m.hintMove}`}</span>
+    <span><kbd>↵</kbd>{` ${m.hintRun}`}</span>
+    {page ? <span><kbd>⌫</kbd>{` ${m.hintBack}`}</span> : <span><kbd>esc</kbd>{` ${m.hintClose}`}</span>}
   </>
 );
 
@@ -146,12 +141,14 @@ interface Section { key: string; title?: string; items: CommandItem[] }
  * An item with `children` opens them as a page (Backspace in the empty search or Escape goes back); `filter` scores the
  * matches, `onSearch` adds async results, and `loading` shows a loading row.
  */
-export function CommandPalette({
-  items, open: openProp, defaultOpen = false, onOpenChange, shortcut = true, trigger, recent: recentProp, defaultRecent = [], onRecentChange,
-  recentLimit = 5, recentLabel = "최근", label = "명령 팔레트", placeholder = "명령 검색", emptyLabel = "일치하는 명령이 없습니다",
-  statusLabel = (n) => (n ? `명령 ${n}개` : "결과 없음"), hints, search, onSearchChange, filter, loading: loadingProp,
-  loadingLabel = "불러오는 중…", onSearch, searchDelay = 200, backLabel = "뒤로", className, ...rest
-}: CommandPaletteProps) {
+export function CommandPalette(props: CommandPaletteProps) {
+  const m = useMessages().commandPalette;
+  const {
+    items, open: openProp, defaultOpen = false, onOpenChange, shortcut = true, trigger, recent: recentProp, defaultRecent = [], onRecentChange,
+    recentLimit = 5, recentLabel = m.recent, label = m.label, placeholder = m.placeholder, emptyLabel = m.empty,
+    statusLabel = m.status, hints, search, onSearchChange, filter, loading: loadingProp,
+    loadingLabel = m.loading, onSearch, searchDelay = 200, backLabel = m.back, className, ...rest
+  } = props;
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
   const [recent, setRecent] = useControllable(recentProp, defaultRecent, onRecentChange);
   const [innerQuery, setInnerQuery] = useState("");
@@ -458,7 +455,7 @@ export function CommandPalette({
           !flat.length && <p className="command-palette-empty">{emptyLabel}</p>
         )}
       </Dialog.Body>
-      {hints !== null && <div className="command-palette-hints" aria-hidden>{hints === undefined ? (stack.length ? PAGE_HINTS : HINTS) : hints}</div>}
+      {hints !== null && <div className="command-palette-hints" aria-hidden>{hints === undefined ? hintsFor(m, stack.length > 0) : hints}</div>}
       <span role="status" className="command-palette-status">
         {!open ? "" : loading ? loadingLabel : q || page ? `${page ? `${page.label}: ` : ""}${statusLabel(flat.length)}` : ""}
       </span>

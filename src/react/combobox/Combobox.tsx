@@ -3,11 +3,12 @@ import { IconButton } from "../button/index.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import { optionText, useListbox, type ComboboxOption } from "./listbox.js";
 import { MultiCombobox } from "./MultiCombobox.js";
-import { CHEVRON, defaultFilter, defaultStatus } from "./parts.js";
+import { CHEVRON, defaultFilter } from "./parts.js";
 
 export type { ComboboxOption } from "./listbox.js";
 
@@ -89,12 +90,14 @@ export function Combobox(props: ComboboxProps) {
   return props.multiple ? <MultiCombobox {...props} /> : <SingleCombobox {...props} />;
 }
 
-function SingleCombobox({
-  options, value: valueProp, defaultValue = null, onValueChange, inputValue, defaultInputValue, onInputChange,
-  filter = defaultFilter, loading, loadingLabel = "불러오는 중…", emptyLabel = "결과가 없습니다", statusLabel = defaultStatus,
-  allowCustom, openLabel = "목록 열기", size = "md", open, defaultOpen, onOpenChange, name, form, className, style, placeholder, onKeyDown, onBlur, onClick, ref,
-  multiple: _single, ...rest
-}: ComboboxSingleProps) {
+function SingleCombobox(props: ComboboxSingleProps) {
+  const m = useMessages().combobox;
+  const {
+    options, value: valueProp, defaultValue = null, onValueChange, inputValue, defaultInputValue, onInputChange,
+    filter = defaultFilter, loading, loadingLabel = m.loading, emptyLabel = m.empty, statusLabel = m.status,
+    allowCustom, openLabel = m.open, size = "md", open, defaultOpen, onOpenChange, name, form, className, style, placeholder, onKeyDown, onBlur, onClick, ref,
+    multiple: _single, ...rest
+  } = props;
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
   const input = useRef<HTMLInputElement>(null);

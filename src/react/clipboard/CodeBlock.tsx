@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { CopyButton } from "./CopyButton.js";
 import { highlights, tokenLines } from "./highlight.js";
 
@@ -36,10 +37,13 @@ export interface CodeBlockProps extends Omit<ComponentProps<"div">, "children" |
  * Code in a box: an optional bar with a title and the language, a copy button in the corner, line numbers, and
  * wrapping or sideways scrolling. A block that scrolls is a named, focusable region so a keyboard can scroll it.
  */
-export function CodeBlock({
-  code, language, title, showLanguage = true, highlight = true, copy = true, copyLabel = "코드 복사", copiedLabel = "복사했습니다",
-  lineNumbers, startLine = 1, wrap, maxHeight, label, className, style, ...rest
-}: CodeBlockProps) {
+export function CodeBlock(props: CodeBlockProps) {
+  const m = useMessages().codeBlock;
+  // copiedLabel left undefined falls to CopyButton's own text.
+  const {
+    code, language, title, showLanguage = true, highlight = true, copy = true, copyLabel = m.copy, copiedLabel,
+    lineNumbers, startLine = 1, wrap, maxHeight, label, className, style, ...rest
+  } = props;
   // One trailing newline (how files end) is not an empty last line.
   const text = code.replace(/\r\n?/g, "\n").replace(/\n$/, "");
   const lines = useMemo(() => tokenLines(text, highlight ? language : undefined), [text, highlight, language]);
@@ -59,7 +63,7 @@ export function CodeBlock({
 
   const lang = showLanguage && language && language.toLowerCase() !== "text" ? language : undefined;
   const header = title !== undefined && title !== null && title !== false ? true : !!lang;
-  const name = label ?? (typeof title === "string" ? title : "코드");
+  const name = label ?? (typeof title === "string" ? title : m.name);
   const copyButton = copy && <CopyButton value={code} label={copyLabel} copiedLabel={copiedLabel} size="xs" className="code-block-copy" />;
   const last = startLine + lines.length - 1;
 
