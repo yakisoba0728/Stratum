@@ -34,7 +34,7 @@ Stratum은 **어떤 앱에나 쓰는 범용 컴포넌트 라이브러리**입니
 ## React
 - 함수 컴포넌트, `ref`는 prop으로(React 19). 네이티브 요소와 속성을 먼저 쓴다(`<dialog>`, `popover`, `popovertarget`, `<input type=checkbox>`).
 - 접근성: 역할·이름·키보드(WAI-ARIA APG 패턴), 포커스 이동과 복귀, `aria-live`.
-- 문구 기본값은 한국어. 바꿀 수 있게 prop으로 연다.
+- 내장 문구는 `src/react/locale/messages.ts`의 한국어(`ko`)·영어(`en`) 표에 두고 `useMessages()`로 읽는다(provider가 없으면 한국어). 바꿀 수 있게 prop으로도 열고, prop이 표를 이긴다. 문구를 새로 넣으면 두 표에 함께 넣는다.
 - 의존성 추가 금지(필요하면 보고).
 
 ## 테스트

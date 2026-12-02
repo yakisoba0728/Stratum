@@ -34,7 +34,7 @@ Only the lead edits `src/react/index.ts`, `src/css/components/index.css`, `packa
 ## React
 - Function components, `ref` as a prop (React 19). Reach for native elements and attributes first (`<dialog>`, `popover`, `popovertarget`, `<input type=checkbox>`).
 - Accessibility: roles, names, keyboard (WAI-ARIA APG patterns), moving and restoring focus, `aria-live`.
-- Default copy is in Korean. Expose it as props so it can be changed.
+- Built-in text lives in the Korean (`ko`) and English (`en`) tables in `src/react/locale/messages.ts`, read with `useMessages()` (Korean without a provider). Expose it as props as well; a prop beats the table. New text goes into both tables.
 - No new dependencies (report it if you need one).
 
 ## Tests

@@ -4,7 +4,14 @@
 
 ## Next version (unreleased)
 
+### Added
+- **English — `LocaleProvider`:** wrap the app in `<LocaleProvider locale="en-US">` and every component's built-in text (labels, empty states, status lines, error messages, screen reader announcements) is English, and dates, numbers and sorting default to that locale. A `locale` starting with ko picks the Korean table, any other language the English one. `messages` overrides texts per component (`{ combobox: { empty: "Nothing found" } }`); a component's own prop beats both. A nested provider replaces the outer one. `koMessages`, `enMessages` and the `Messages` / `PartialMessages` types are exported. Without a provider everything stays Korean (no behavior change). Korean initial-consonant search works in every language.
+
+### Docs
+- English `README.en.md`, `CHANGELOG.en.md` and `CONVENTIONS.en.md`. A language section in the README.
+
 ### Site
+- English version: switch with the language menu (한국어/English) in the header. The first visit follows the browser's language and the choice is remembered; share with `?lang=en`. Every page's text, sample data and code samples come in both languages (demos of Korean text handling, like initial-consonant search, keep Korean data in English too).
 - Polished the landing home: a description paragraph beside the heading, and the app window sits on a band that runs into the next section. "What we cared about" is now a numbered three-column grid (every item has a small live example, from a switch that turns on reduced motion on this page for motion, to a ref example for React 19). In "Try it yourself", an inline Calendar, and the menu cell's right-click area fills the cell. A one-line description per section, with bands and white backgrounds alternating. On narrow screens the order is heading, description, buttons, install command.
 
 ## 0.4.1
