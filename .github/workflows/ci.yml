@@ -1,6 +1,6 @@
 # CI on the self-hosted Runquill fleet (one Ubuntu 24.04 container per job). The runs-on label must be unique per job
 # run, so it carries the run id, attempt and a job suffix (matrix jobs add strategy.job-index).
-# Every push: types, build and package checks beside the unit tests in two shards (~1.5 min). Browser tests: pull
+# Every push: types, build and package checks beside the unit tests (~1 min). Browser tests: pull
 # requests and manual runs only (scripts/ci-e2e.sh dispatches them for a branch).
 # The fleet is one host with 24 CPUs and 48 GB, every job a container capped at 2 CPUs and 3.5 GB: past ~12 jobs at once
 # they only share the CPUs, and the motion tests that sample frames start missing them (an --all run of 15 jobs failed
@@ -57,15 +57,11 @@ jobs:
       - run: npm run check:pack
       - run: npm run size
 
-  # jsdom is set up again for every test file (about half the time); two jobs side by side halve it.
+  # Beside the checks; the test files share one jsdom per worker (vitest.config.ts), ~25 s on the job's 2 CPUs.
   unit:
-    name: 단위 시험 (${{ matrix.shard }})
-    runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__unit-{2}', github.run_id, github.run_attempt, strategy.job-index) }}
+    name: 단위 시험
+    runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__unit', github.run_id, github.run_attempt) }}
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ["1/2", "2/2"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -73,7 +69,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm ci --no-audit --no-fund
-      - run: npx vitest run --shard=${{ matrix.shard }}
+      - run: npm test
 
   e2e:
     name: 브라우저 시험 (${{ matrix.browser }} ${{ matrix.shard }})
@@ -86,8 +82,8 @@ jobs:
     strategy:
       fail-fast: false
       # A few specs (scripts/ci-e2e.sh): one job per engine (WebKit in two). The whole suite: Chromium in 5 shards,
-      # WebKit/Firefox on the @cross tests. all_engines (manual): every test in every engine, in 12 jobs, the most the
-      # host runs without the CPUs being shared.
+      # WebKit/Firefox on the @cross tests. all_engines (manual): every test in every engine, in 12 jobs, about the
+      # most the host runs without the CPUs being shared.
       matrix:
         include: ${{ fromJSON(inputs.specs != '' && '[{"browser":"chromium","shard":"1/1"},{"browser":"webkit","shard":"1/2","workers":1},{"browser":"webkit","shard":"2/2","workers":1},{"browser":"firefox","shard":"1/1"}]' || inputs.all_engines && '[{"browser":"chromium","shard":"1/3"},{"browser":"chromium","shard":"2/3"},{"browser":"chromium","shard":"3/3"},{"browser":"webkit","shard":"1/6","workers":1},{"browser":"webkit","shard":"2/6","workers":1},{"browser":"webkit","shard":"3/6","workers":1},{"browser":"webkit","shard":"4/6","workers":1},{"browser":"webkit","shard":"5/6","workers":1},{"browser":"webkit","shard":"6/6","workers":1},{"browser":"firefox","shard":"1/3"},{"browser":"firefox","shard":"2/3"},{"browser":"firefox","shard":"3/3"}]' || '[{"browser":"chromium","shard":"1/5"},{"browser":"chromium","shard":"2/5"},{"browser":"chromium","shard":"3/5"},{"browser":"chromium","shard":"4/5"},{"browser":"chromium","shard":"5/5"},{"browser":"webkit","shard":"1/2","workers":1},{"browser":"webkit","shard":"2/2","workers":1},{"browser":"firefox","shard":"1/1"}]') }}
     steps:
