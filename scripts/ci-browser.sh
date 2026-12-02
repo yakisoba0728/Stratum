@@ -4,7 +4,7 @@
 #   scripts/ci-browser.sh chromium|firefox|webkit
 #
 # `playwright install --with-deps` spent 1–2.5 min per job in dpkg (WebKit: ~330 packages unpacked and configured one by
-# one), on a fleet that is one 24-CPU host shared by every job. Here apt only resolves and downloads the packages
+# one), on the self-hosted fleet this was written for (one 24-CPU host shared by every job). Here apt only resolves and downloads the packages
 # (~10 s), each is unpacked straight into / in parallel, and the few caches their install scripts would have built are
 # built once (libraries, fonts, pixbuf loaders, GIO modules, schemas, MIME types). The job container is thrown away, so
 # dpkg's database never learns of them. The browser itself downloads from Playwright's CDN meanwhile. If anything in

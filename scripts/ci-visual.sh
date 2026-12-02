@@ -1,5 +1,5 @@
 #!/bin/sh
-# Takes the screenshots for visual review on CI (the Runquill runners) and downloads them here.
+# Takes the screenshots for visual review on CI (GitHub-hosted runners) and downloads them here.
 # It commits HEAD plus the working tree to a throwaway branch ci/visual-<name> (through a temporary index, so the shared
 # checkout, its index and other people's uncommitted work are untouched), and pushing that branch runs
 # .github/workflows/visual.yml; it waits, downloads every screens-* artifact and merges the shards into one tree with one

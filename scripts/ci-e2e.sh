@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs e2e specs on CI (the Runquill runners) instead of this machine.
+# Runs e2e specs on CI (GitHub-hosted runners) instead of this machine.
 # It commits HEAD plus the working-tree state of the given files to a throwaway branch ci/<name> (through a temporary
 # index, so the shared checkout, its index and other people's uncommitted work are untouched), dispatches the CI
 # workflow there with only those specs, waits, and prints the result. Exit status is the run's.

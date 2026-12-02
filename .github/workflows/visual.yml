@@ -1,5 +1,5 @@
-# Screenshots for visual review (tests/visual/screens.spec.ts, playwright.visual.config.ts) on the self-hosted Runquill
-# fleet: every page of the explorer site and the playground, a few open overlays and frames of a few entrances, uploaded
+# Screenshots for visual review (tests/visual/screens.spec.ts, playwright.visual.config.ts) on GitHub-hosted
+# runners: every page of the explorer site and the playground, a few open overlays and frames of a few entrances, uploaded
 # as screens-* artifacts. Nothing is compared; people and agents look at the PNGs.
 # scripts/ci-visual.sh pushes HEAD + the working tree to ci/visual-<name> (the push runs this; a `Screens:` line in the
 # commit message narrows it) and downloads the result. A manual run (workflow_dispatch) takes the same list as `pages`.
@@ -26,7 +26,7 @@ concurrency:
 jobs:
   screens:
     name: 스크린샷 (${{ matrix.shard }})
-    runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__visual-{2}', github.run_id, github.run_attempt, strategy.job-index) }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     # A job container has 2 CPUs: the full set (~240 shots) runs in 3 shards side by side, a narrowed one in a single job.
     strategy:
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24 # lts/* resolved to Node 26, whose binary does not start on the runner image (exit 127)
-          package-manager-cache: false # no caches: see ci.yml
+          cache: npm
       - run: npm ci --no-audit --no-fund
       # For the fallback in ci-browser.sh (dpkg): no fsyncs, docs, man pages or man-db trigger (ci.yml).
       - name: apt 설치 빠르게

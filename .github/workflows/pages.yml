@@ -25,14 +25,14 @@ concurrency:
 jobs:
   build:
     name: 사이트 빌드
-    runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__pages-build', github.run_id, github.run_attempt) }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24 # lts/* resolved to Node 26, whose binary does not start on the runner image (exit 127)
-          package-manager-cache: false
+          cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run site:build
       - uses: actions/upload-pages-artifact@v4
@@ -42,7 +42,7 @@ jobs:
   deploy:
     name: Pages에 올리기
     needs: build
-    runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__pages-deploy', github.run_id, github.run_attempt) }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       pages: write
