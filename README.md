@@ -1,5 +1,7 @@
 # Stratum
 
+**한국어** · [English](README.en.md)
+
 어떤 앱에나 쓰는 범용 UI 컴포넌트 라이브러리입니다. PgBase 관리자 UI의 디자인 규칙(토큰, 밀도, 모션)을 다듬어 만들었습니다.
 
 - **CSS 파일 하나로 동작합니다.** 토큰, 최소 reset, 기본 스타일, 컴포넌트 클래스(`.btn`, `.dialog`, `.menu` …), 유틸리티 클래스가 `stratum.css` 하나에 들어 있습니다. 앱 쪽 빌드 단계는 필요 없습니다.
@@ -181,6 +183,28 @@ export function Example() {
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 ```
+
+### 언어
+
+컴포넌트의 문구는 기본이 한국어입니다. 앱을 `LocaleProvider`(`@yakihyuk0728/stratum-ui`에서 export)로 감싸고 `locale="en-US"`를 주면 내장 라벨, 빈 상태, 화면 읽기 프로그램 안내, 메시지가 영어로 바뀌고, 날짜·숫자·정렬에 쓰는 `Intl`의 기본 locale도 그 값이 됩니다.
+
+```tsx
+import { LocaleProvider } from "@yakihyuk0728/stratum-ui";
+
+export function Root() {
+  return (
+    <LocaleProvider locale="en-US" messages={{ combobox: { empty: "Nothing found" } }}>
+      <App />
+    </LocaleProvider>
+  );
+}
+```
+
+- `locale`은 BCP 47 태그입니다. `ko`로 시작하면 한국어 문구 표를, 그 밖의 언어는 영어 표를 씁니다.
+- `messages`는 문구를 컴포넌트 구역별로 덮어씁니다. 컴포넌트마다 자기 구역이 있고, 어떤 구역과 키가 있는지는 `Messages` 타입에서 봅니다.
+- 컴포넌트에 직접 준 prop(예: `emptyLabel`)은 둘 다 이깁니다.
+- Provider를 겹치면 안쪽 것이 바깥 것을 대신합니다.
+- 문구 표 `koMessages`·`enMessages`와 타입 `Messages`·`PartialMessages`도 export합니다.
 
 ## 컴포넌트
 
