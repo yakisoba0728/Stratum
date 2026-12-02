@@ -2,6 +2,7 @@
 // beforetoggle/toggle events (synchronous here), popovertarget clicks, auto popovers closing each other, and the
 // :popover-open / :focus-visible selectors. Not exported from the package.
 const open = new WeakSet<Element>();
+const CLICKS = Symbol.for("stratum.test.popoverClicks");
 
 export function installPopoverShim() {
   const proto = HTMLElement.prototype as HTMLElement & { __shim?: boolean };
@@ -35,7 +36,13 @@ export function installPopoverShim() {
     if (selector === ":focus-visible") return document.activeElement === this;
     return matches.call(this, selector);
   } as typeof matches;
+  // Test files share one document (tests/setup.ts puts the prototypes back after each file, but can't take a listener
+  // off), so the click handling is added once and stands down while the shim isn't installed.
+  const g = globalThis as { [CLICKS]?: true };
+  if (g[CLICKS]) return;
+  g[CLICKS] = true;
   document.addEventListener("click", (e) => {
+    if (!(HTMLElement.prototype as HTMLElement & { __shim?: boolean }).__shim) return;
     const button = (e.target as Element).closest?.("[popovertarget]");
     if (!button || e.defaultPrevented) return;
     const target = document.getElementById(button.getAttribute("popovertarget")!);
