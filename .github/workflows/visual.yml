@@ -38,21 +38,16 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24 # lts/* resolved to Node 26, whose binary does not start on the runner image (exit 127)
-          cache: npm
-      - run: npm ci
-      # Same key as ci.yml's Chromium jobs: one cached browser for both workflows.
-      - uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('package-lock.json') }}
-      # dpkg skips its fsyncs in the throwaway container and leaves out docs, man pages and the man-db trigger (ci.yml).
+          package-manager-cache: false # no caches: see ci.yml
+      - run: npm ci --no-audit --no-fund
+      # For the fallback in ci-browser.sh (dpkg): no fsyncs, docs, man pages or man-db trigger (ci.yml).
       - name: apt 설치 빠르게
         run: |
           s=; [ "$(id -u)" = 0 ] || s=sudo
           echo force-unsafe-io | $s tee /etc/dpkg/dpkg.cfg.d/unsafe-io >/dev/null
           printf 'path-exclude=/usr/share/doc/*\npath-exclude=/usr/share/man/*\npath-exclude=/usr/share/info/*\n' | $s tee /etc/dpkg/dpkg.cfg.d/excludes >/dev/null
           $s rm -f /var/lib/man-db/auto-update
-      - run: npx --no-install playwright install --with-deps chromium
+      - run: scripts/ci-browser.sh chromium
       - name: 찍을 화면
         env:
           EVENT: ${{ github.event_name }}

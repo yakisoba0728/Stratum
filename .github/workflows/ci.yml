@@ -1,7 +1,12 @@
 # CI on the self-hosted Runquill fleet (one Ubuntu 24.04 container per job). The runs-on label must be unique per job
 # run, so it carries the run id, attempt and a job suffix (matrix jobs add strategy.job-index).
-# Every push: types, unit tests, build and package checks (~1.5 min). Browser tests: pull requests and manual runs only
-# (scripts/ci-e2e.sh dispatches them for a branch).
+# Every push: types, build and package checks beside the unit tests in two shards (~1.5 min). Browser tests: pull
+# requests and manual runs only (scripts/ci-e2e.sh dispatches them for a branch).
+# The fleet is one host with 24 CPUs and 48 GB, every job a container capped at 2 CPUs and 3.5 GB: past ~12 jobs at once
+# they only share the CPUs, and the motion tests that sample frames start missing them (an --all run of 15 jobs failed
+# that way). So the matrices stay near 12 jobs, and each job's fixed cost is kept small: no caches (the cache service
+# serves ~1.5 MB/s and is per branch, slower than npm's registry and Playwright's CDN), system libraries unpacked in
+# parallel instead of through dpkg (scripts/ci-browser.sh), the playground built while they unpack.
 name: CI
 
 on:
@@ -34,7 +39,7 @@ concurrency:
 
 jobs:
   check:
-    name: 타입·단위 시험·빌드·패키지 점검
+    name: 타입·빌드·패키지 점검
     runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__check', github.run_id, github.run_attempt) }}
     timeout-minutes: 15
     steps:
@@ -42,61 +47,79 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24 # lts/* resolved to Node 26, whose binary does not start on the runner image (exit 127)
-          cache: npm
-      - run: npm ci
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
       # Generated files must match scripts/tokens.mjs (an edit to the script without `npm run tokens`, or a hand edit).
       - name: 생성 파일 일치 (tokens.mjs)
         run: npm run tokens && git diff --exit-code src/css/tokens.css src/css/utilities.css design/tokens.json
       - run: npm run typecheck
-      - run: npm test
       - run: npm run build
       - run: npm run check:pack
       - run: npm run size
+
+  # jsdom is set up again for every test file (about half the time); two jobs side by side halve it.
+  unit:
+    name: 단위 시험 (${{ matrix.shard }})
+    runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__unit-{2}', github.run_id, github.run_attempt, strategy.job-index) }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/2", "2/2"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npx vitest run --shard=${{ matrix.shard }}
 
   e2e:
     name: 브라우저 시험 (${{ matrix.browser }} ${{ matrix.shard }})
     if: github.event_name != 'push'
     runs-on: ${{ format('runquill-{0}-{1}-os__ubuntu2404__e2e-{2}', github.run_id, github.run_attempt, strategy.job-index) }}
     timeout-minutes: 30
-    # (The Playwright image was tried: every ephemeral runner pulls it again, 2–2.5 min, slower than install + cache.)
-    # Each Runquill job container gets 2 CPUs and 3.5 GB (the host has many more), so the suite is split into shards that
-    # run side by side, two Playwright workers each. Chromium runs every test; WebKit and Firefox only the @cross ones (top-layer exits, touch, native inputs).
+    # (The Playwright image was tried: every ephemeral runner pulls it again, 2–2.5 min, slower than this install.)
+    # Each job runs two Playwright workers (WebKit one: more got it OOM-killed in 3.5 GB). Chromium runs every test;
+    # WebKit and Firefox only the @cross ones (top-layer exits, touch, native inputs).
     strategy:
       fail-fast: false
-      # A few specs (scripts/ci-e2e.sh): one job per engine (WebKit in two). The whole suite: Chromium in 4 shards, WebKit/Firefox on the @cross tests. all_engines (manual): every test in every
-      # engine, in more shards so it still takes about as long.
+      # A few specs (scripts/ci-e2e.sh): one job per engine (WebKit in two). The whole suite: Chromium in 5 shards,
+      # WebKit/Firefox on the @cross tests. all_engines (manual): every test in every engine, in 12 jobs, the most the
+      # host runs without the CPUs being shared.
       matrix:
-        include: ${{ fromJSON(inputs.specs != '' && '[{"browser":"chromium","shard":"1/1"},{"browser":"webkit","shard":"1/2","workers":1},{"browser":"webkit","shard":"2/2","workers":1},{"browser":"firefox","shard":"1/1"}]' || inputs.all_engines && '[{"browser":"chromium","shard":"1/4"},{"browser":"chromium","shard":"2/4"},{"browser":"chromium","shard":"3/4"},{"browser":"chromium","shard":"4/4"},{"browser":"webkit","shard":"1/6","workers":1},{"browser":"webkit","shard":"2/6","workers":1},{"browser":"webkit","shard":"3/6","workers":1},{"browser":"webkit","shard":"4/6","workers":1},{"browser":"webkit","shard":"5/6","workers":1},{"browser":"webkit","shard":"6/6","workers":1},{"browser":"firefox","shard":"1/4"},{"browser":"firefox","shard":"2/4"},{"browser":"firefox","shard":"3/4"},{"browser":"firefox","shard":"4/4"}]' || '[{"browser":"chromium","shard":"1/4"},{"browser":"chromium","shard":"2/4"},{"browser":"chromium","shard":"3/4"},{"browser":"chromium","shard":"4/4"},{"browser":"webkit","shard":"1/2","workers":1},{"browser":"webkit","shard":"2/2","workers":1},{"browser":"firefox","shard":"1/1"}]') }}
+        include: ${{ fromJSON(inputs.specs != '' && '[{"browser":"chromium","shard":"1/1"},{"browser":"webkit","shard":"1/2","workers":1},{"browser":"webkit","shard":"2/2","workers":1},{"browser":"firefox","shard":"1/1"}]' || inputs.all_engines && '[{"browser":"chromium","shard":"1/3"},{"browser":"chromium","shard":"2/3"},{"browser":"chromium","shard":"3/3"},{"browser":"webkit","shard":"1/6","workers":1},{"browser":"webkit","shard":"2/6","workers":1},{"browser":"webkit","shard":"3/6","workers":1},{"browser":"webkit","shard":"4/6","workers":1},{"browser":"webkit","shard":"5/6","workers":1},{"browser":"webkit","shard":"6/6","workers":1},{"browser":"firefox","shard":"1/3"},{"browser":"firefox","shard":"2/3"},{"browser":"firefox","shard":"3/3"}]' || '[{"browser":"chromium","shard":"1/5"},{"browser":"chromium","shard":"2/5"},{"browser":"chromium","shard":"3/5"},{"browser":"chromium","shard":"4/5"},{"browser":"chromium","shard":"5/5"},{"browser":"webkit","shard":"1/2","workers":1},{"browser":"webkit","shard":"2/2","workers":1},{"browser":"firefox","shard":"1/1"}]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24 # lts/* resolved to Node 26, whose binary does not start on the runner image (exit 127)
-          cache: npm
-      - run: npm ci
-      # Browsers are cached per engine and Playwright version; the system libraries still come from apt each run.
-      - uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('package-lock.json') }}
-      # The system libraries (WebKit's ~330 packages) are most of this step: dpkg skips its fsyncs in the throwaway
-      # container and leaves out docs, man pages and the man-db trigger.
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      # For the fallback in ci-browser.sh (dpkg): no fsyncs in the throwaway container, no docs, man pages or man-db trigger.
       - name: apt 설치 빠르게
         run: |
           s=; [ "$(id -u)" = 0 ] || s=sudo
           echo force-unsafe-io | $s tee /etc/dpkg/dpkg.cfg.d/unsafe-io >/dev/null
           printf 'path-exclude=/usr/share/doc/*\npath-exclude=/usr/share/man/*\npath-exclude=/usr/share/info/*\n' | $s tee /etc/dpkg/dpkg.cfg.d/excludes >/dev/null
           $s rm -f /var/lib/man-db/auto-update
-      - run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: 브라우저 설치, playground 빌드
+        run: |
+          npx --no-install vite build --config playground/vite.config.ts --logLevel warn &
+          build=$!
+          scripts/ci-browser.sh ${{ matrix.browser }}
+          wait "$build"
       - name: 러너 사양
         run: |
-          echo "nproc: $(nproc)"; free -m | head -2
+          echo "nproc: $(nproc)  host: $(cat /proc/sys/kernel/random/boot_id)  load: $(cat /proc/loadavg)"; free -m | head -2
           cat /sys/fs/cgroup/cpu.max 2>/dev/null || true; cat /sys/fs/cgroup/memory.max 2>/dev/null || true
       - name: playwright test
         env:
           BROWSER: ${{ matrix.browser }}
           SHARD: ${{ matrix.shard }}
           PW_WORKERS: ${{ matrix.workers || 2 }}
+          PW_PREBUILT: 1
           SPECS: ${{ inputs.specs }}
           # Every test in every engine only when asked (all_engines); otherwise WebKit/Firefox run @cross only.
           PW_ALL_ENGINES: ${{ inputs.all_engines && '1' || '0' }}
@@ -107,6 +130,12 @@ jobs:
           [ -n "$PW_FULL_SPECS" ] && [ "$BROWSER" != chromium ] && [ "$PW_ALL_ENGINES" != 1 ] && projects="$projects --project=$BROWSER-full"
           # shellcheck disable=SC2086 # word splitting on purpose: one argument per spec path / project
           npx --no-install playwright test $projects --shard="$SHARD" --pass-with-no-tests $SPECS
+      # How busy the job and the host were: CPU time used and time throttled at the 2-CPU cap, the host's load.
+      - name: CPU 사용량
+        if: always()
+        run: |
+          echo "load: $(cat /proc/loadavg)"
+          cat /sys/fs/cgroup/cpu.stat 2>/dev/null || true
       - if: failure()
         uses: actions/upload-artifact@v7.0.2
         with:

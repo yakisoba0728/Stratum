@@ -9,8 +9,8 @@
 #   scripts/ci-e2e.sh --full tests/e2e/menu.spec.ts wave -- (whole suite; menu.spec in full on every engine)
 #
 # With no specs after `--`, the whole suite runs. Chromium runs every test; WebKit and Firefox only those tagged @cross,
-# except the --full specs (new or reworked behaviour: every test in every engine), or everything with --all (slow: twice
-# the jobs the runner fleet takes at once; keep it for releases). The branch is force-pushed on every call and can be
+# except the --full specs (new or reworked behaviour: every test in every engine), or everything with --all (slower: 12
+# jobs, all the runner host takes at once; keep it for releases). The branch is force-pushed on every call and can be
 # deleted after.
 set -eu
 
@@ -54,7 +54,7 @@ done
 [ -n "$id" ] || { echo "ci-e2e: run not found" >&2; exit 1; }
 echo "ci-e2e: https://github.com/$(gh repo view --json nameWithOwner -q .nameWithOwner)/actions/runs/$id"
 
-until [ "$(gh run view "$id" --json status -q .status)" = "completed" ]; do sleep 20; done
+until [ "$(gh run view "$id" --json status -q .status)" = "completed" ]; do sleep 10; done
 gh run view "$id" --json jobs -q '.jobs[] | "  " + .name + ": " + (.conclusion // "-")'
 conclusion=$(gh run view "$id" --json conclusion -q .conclusion)
 if [ "$conclusion" != "success" ]; then

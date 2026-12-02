@@ -34,7 +34,8 @@ export default defineConfig({
   outputDir: `test-results/${port}`,
   use: { baseURL: `http://127.0.0.1:${port}`, trace: "retain-on-failure" },
   webServer: {
-    command: `npx vite build --config playground/vite.config.ts --logLevel warn && npx vite preview --config playground/vite.config.ts --port ${port} --strictPort`,
+    // PW_PREBUILT=1: the workflow has built the playground already (while the browser installed), so only serve it.
+    command: `${process.env.PW_PREBUILT === "1" ? "" : "npx vite build --config playground/vite.config.ts --logLevel warn && "}npx vite preview --config playground/vite.config.ts --port ${port} --strictPort`,
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: !ci,
     timeout: 120_000,
