@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { reducedMotion } from "@yakihyuk0728/stratum-ui";
+import { tr } from "./i18n";
 
 // "이 페이지": the page's h2 (sections) and h3 (examples, props tables) beside the column on wide screens, the one
 // being read marked. Read from the DOM, since pages load lazily and build their headings themselves.
@@ -56,8 +57,8 @@ export function PageToc({ route }: { route: string }) {
 
   if (items.length < 2) return <aside className="site-toc" aria-hidden />;
   return (
-    <nav className="site-toc" aria-label="이 페이지">
-      <p className="site-toc-title">이 페이지</p>
+    <nav className="site-toc" aria-label={tr("이 페이지", "On this page")}>
+      <p className="site-toc-title">{tr("이 페이지", "On this page")}</p>
       <ul>
         {items.map((it) => (
           <li key={it.id} data-level={it.level}>

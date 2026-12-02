@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { Button, Field, Input, NumberInput, Radio, RadioGroup, Select, Switch } from "@yakihyuk0728/stratum-ui";
 import { CodeBlock } from "./CodeBlock";
+import { tr } from "./i18n";
 
 // The building blocks of every component page: Section, Playground (preview + controls + live code), Example (live
 // render + its static code) and PropsTable. Pages only describe their component; the frame lives here.
@@ -99,7 +100,7 @@ export interface PlaygroundProps<C extends Controls> {
 }
 
 /** The hands-on block: the preview, a panel of Stratum controls that drive its props, and the matching code. */
-export function Playground<C extends Controls>({ controls, render, code, stage = "center", stageClassName, title = "직접 해 보기", description }: PlaygroundProps<C>) {
+export function Playground<C extends Controls>({ controls, render, code, stage = "center", stageClassName, title = tr("직접 해 보기", "Try it"), description }: PlaygroundProps<C>) {
   const [values, setValues] = useState(() => defaults(controls));
   const panel = useId();
   const changed = Object.keys(controls).some((k) => values[k] !== controls[k]!.default);
@@ -111,8 +112,8 @@ export function Playground<C extends Controls>({ controls, render, code, stage =
         </div>
         <div role="group" aria-labelledby={panel} className="site-controls">
           <div className="flex items-center justify-between gap-2">
-            <h3 id={panel} className="text-sm font-semibold">속성</h3>
-            <Button size="sm" variant="transparent" disabled={!changed} onClick={() => setValues(defaults(controls))}>초기화</Button>
+            <h3 id={panel} className="text-sm font-semibold">{tr("속성", "Props")}</h3>
+            <Button size="sm" variant="transparent" disabled={!changed} onClick={() => setValues(defaults(controls))}>{tr("초기화", "Reset")}</Button>
           </div>
           {Object.entries(controls).map(([name, control]) =>
             control.when && !control.when(values) ? null : (
@@ -120,7 +121,7 @@ export function Playground<C extends Controls>({ controls, render, code, stage =
             ),
           )}
         </div>
-        <CodeBlock code={code(values)} className="site-play-code" label="현재 설정의 코드" />
+        <CodeBlock code={code(values)} className="site-play-code" label={tr("현재 설정의 코드", "Code for the current settings")} />
       </div>
     </Section>
   );
@@ -147,7 +148,7 @@ export function Example({ title, description, code, stage = "center", stageClass
       </header>
       <div className="site-example">
         <div className={`site-stage ${stageClassName ?? ""}`} data-stage={stage}>{children}</div>
-        <CodeBlock code={code} label={`${title} 코드`} />
+        <CodeBlock code={code} label={tr(`${title} 코드`, `${title} code`)} />
       </div>
     </article>
   );
@@ -155,7 +156,7 @@ export function Example({ title, description, code, stage = "center", stageClass
 
 /** Example blocks one under another. */
 export function Examples({ children }: { children: ReactNode }) {
-  return <Section title="예시">{<div className="grid gap-8">{children}</div>}</Section>;
+  return <Section title={tr("예시", "Examples")}>{<div className="grid gap-8">{children}</div>}</Section>;
 }
 
 export interface PropRow {
@@ -179,15 +180,15 @@ export function PropsTable({ title, rows, note }: { title: string; rows: PropRow
         {/* Fixed shares, so every table on a page lines its columns up. */}
         <colgroup><col className="site-props-name" /><col className="site-props-type" /><col className="site-props-default" /><col /></colgroup>
         <thead>
-          <tr><th scope="col">이름</th><th scope="col">타입</th><th scope="col">기본값</th><th scope="col">설명</th></tr>
+          <tr><th scope="col">{tr("이름", "Name")}</th><th scope="col">{tr("타입", "Type")}</th><th scope="col">{tr("기본값", "Default")}</th><th scope="col">{tr("설명", "Description")}</th></tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.name}>
-              <th scope="row"><code>{r.name}</code>{r.required && <span className="site-props-req" title="필수">필수</span>}</th>
-              <td data-label="타입"><code>{r.type}</code></td>
-              <td data-label="기본값">{r.default ? <code>{r.default}</code> : <span className="text-text-hint">—</span>}</td>
-              <td data-label="설명">{r.description}</td>
+              <th scope="row"><code>{r.name}</code>{r.required && <span className="site-props-req" title={tr("필수", "Required")}>{tr("필수", "Required")}</span>}</th>
+              <td data-label={tr("타입", "Type")}><code>{r.type}</code></td>
+              <td data-label={tr("기본값", "Default")}>{r.default ? <code>{r.default}</code> : <span className="text-text-hint">—</span>}</td>
+              <td data-label={tr("설명", "Description")}>{r.description}</td>
             </tr>
           ))}
         </tbody>
@@ -199,7 +200,7 @@ export function PropsTable({ title, rows, note }: { title: string; rows: PropRow
 /** The "Props" section: one or more PropsTables. */
 export function Props({ children, description }: { children: ReactNode; description?: ReactNode }) {
   return (
-    <Section title="Props" description={description ?? "표에 없는 네이티브 속성(className, style, aria-*)도 넘길 수 있습니다."}>
+    <Section title="Props" description={description ?? tr("표에 없는 네이티브 속성(className, style, aria-*)도 넘길 수 있습니다.", "Native attributes not listed (className, style, aria-*) pass through too.")}>
       <div className="grid gap-8">{children}</div>
     </Section>
   );

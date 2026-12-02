@@ -1,3 +1,5 @@
+import { tr } from "./i18n";
+
 // Stand-ins for the landing-page demos (TopNav, Footer, 랜딩 블록, Reveal …): a screenshot drawn with tokens, a brand
 // mark and customer logos. Nothing here is part of Stratum; real pages put their own images in these places.
 
@@ -30,7 +32,7 @@ export const Arrow = () => (
   </svg>
 );
 
-export const LOGOS = ["누리랩", "한빛", "온다", "모아", "가람", "바로"];
+export const LOGOS = tr(["누리랩", "한빛", "온다", "모아", "가람", "바로"], ["Lumen", "Arbor", "Onda", "Kite", "Fernway", "Atlas"]);
 
 /** A customer logo: a dot and the name, drawn in currentColor (the logo cloud's hint colour). */
 export const Logo = ({ name }: { name: string }) => (

@@ -1,4 +1,5 @@
 import { CodeBlock as StratumCodeBlock } from "@yakihyuk0728/stratum-ui";
+import { tr } from "./i18n";
 
 // The explorer's code panels are the library's own CodeBlock (highlighting, corner copy button, focusable scroll region):
 // the site dogfoods it instead of keeping a highlighter of its own. Token colours are set for the site in site.css.
@@ -16,7 +17,7 @@ export interface CodeBlockProps {
 }
 
 /** Code with a copy button; long code scrolls inside the block. */
-export function CodeBlock({ code, language = "tsx", label = "코드", title, className }: CodeBlockProps) {
+export function CodeBlock({ code, language = "tsx", label = tr("코드", "Code"), title, className }: CodeBlockProps) {
   return (
     <StratumCodeBlock
       code={code}

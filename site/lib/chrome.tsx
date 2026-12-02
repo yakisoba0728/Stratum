@@ -26,17 +26,17 @@ export const START = section("start");
 export const goToStart = () => goToSection("start");
 
 export const THEMES: { value: Theme; label: string; icon: typeof I.sun }[] = [
-  { value: "light", label: "라이트", icon: I.sun },
-  { value: "dark", label: "다크", icon: I.moon },
-  { value: "system", label: "시스템 설정", icon: I.monitor },
+  { value: "light", label: tr("라이트", "Light"), icon: I.sun },
+  { value: "dark", label: tr("다크", "Dark"), icon: I.moon },
+  { value: "system", label: tr("시스템 설정", "System"), icon: I.monitor },
 ];
 
 export function ThemeMenu({ size }: { size?: "md" | "sm" }) {
   const theme = useTheme();
   const current = THEMES.find((t) => t.value === theme)!;
   return (
-    <Menu align="end" trigger={<IconButton size={size} label={`테마: ${current.label}`} icon={current.icon} />}>
-      <Menu.Label>테마</Menu.Label>
+    <Menu align="end" trigger={<IconButton size={size} label={`${tr("테마", "Theme")}: ${current.label}`} icon={current.icon} />}>
+      <Menu.Label>{tr("테마", "Theme")}</Menu.Label>
       <Menu.RadioGroup value={theme} onValueChange={(v) => setTheme(v as Theme)}>
         {THEMES.map((t) => <Menu.RadioItem key={t.value} value={t.value} icon={t.icon}>{t.label}</Menu.RadioItem>)}
       </Menu.RadioGroup>
@@ -57,7 +57,7 @@ export function LangMenu({ size }: { size?: "md" | "sm" }) {
 }
 
 /** The "search" button: opens the command palette (⌘K / Ctrl+K opens it from anywhere too). On a phone only the icon. */
-export function SearchButton({ onOpen, label = "컴포넌트 검색" }: { onOpen: () => void; label?: string }) {
+export function SearchButton({ onOpen, label = tr("컴포넌트 검색", "Search components") }: { onOpen: () => void; label?: string }) {
   return (
     <Button
       variant="secondary"
