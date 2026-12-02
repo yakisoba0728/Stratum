@@ -48,3 +48,4 @@ export * from "./clipboard/index.js";
 export * from "./toggle/index.js";
 export * from "./toolbar/index.js";
 export * from "./listbox/index.js";
+export * from "./locale/index.js";

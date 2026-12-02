@@ -3,7 +3,7 @@ import {
   AnimatedNumber, Button, Calendar, CodeBlock, Combobox, ContextMenu, CopyButton, Field, Footer, Kbd, Menu, Meter, SegmentedControl,
   Stat, Stepper, Switch, Tabs, ToggleGroup, TopNav, toast, type ComboboxOption, type StepperStep,
 } from "@yakihyuk0728/stratum-ui";
-import { INSTALL, NPM, REPO, SearchButton, START, ThemeMenu, VERSION, goToSection, section, sectionInHash } from "../lib/chrome";
+import { INSTALL, LangMenu, NPM, REPO, SearchButton, START, ThemeMenu, VERSION, goToSection, section, sectionInHash } from "../lib/chrome";
 import { I } from "../lib/icons";
 import { CATEGORIES, PAGES } from "../lib/registry";
 import { href } from "../lib/router";
@@ -67,6 +67,7 @@ function SiteTopNav({ onSearch }: { onSearch: () => void }) {
       </TopNav.Links>
       <TopNav.Actions>
         <SearchButton onOpen={onSearch} />
+        <LangMenu size="sm" />
         <ThemeMenu size="sm" />
       </TopNav.Actions>
     </TopNav>

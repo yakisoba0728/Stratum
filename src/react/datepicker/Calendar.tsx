@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type KeyboardEvent } from "react";
+import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
 import { IconButton } from "../button/index.js";
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
@@ -78,10 +79,14 @@ const isPhone = () => typeof matchMedia !== "undefined" && matchMedia(PHONE).mat
  */
 export function Calendar(props: CalendarProps) {
   const {
-    mode = "single", value: valueProp, defaultValue, onValueChange, min, max, isDateDisabled, locale = "ko-KR", weekStartsOn, defaultMonth,
-    prevLabel = "이전 달", nextLabel = "다음 달", months = 1, className, ref,
+    mode = "single", value: valueProp, defaultValue, onValueChange, min, max, isDateDisabled, locale: localeProp, weekStartsOn, defaultMonth,
+    prevLabel: prevProp, nextLabel: nextProp, months = 1, className, ref,
     "aria-label": ariaLabel, "aria-labelledby": labelledBy, ...rest
   } = props as CalendarBaseProps & { mode?: "single" | "range"; value?: string | DateRange; defaultValue?: string | DateRange; onValueChange?: (v: string | DateRange) => void };
+  const m = useMessages().calendar;
+  const locale = useIntlLocale(localeProp);
+  const prevLabel = prevProp ?? m.prev;
+  const nextLabel = nextProp ?? m.next;
   const range = mode === "range";
   const [value, setValue] = useControllable<string | DateRange>(valueProp, defaultValue ?? (range ? EMPTY : ""), onValueChange);
   const sel = range ? (value as DateRange) : { start: value as string, end: value as string };
@@ -212,7 +217,7 @@ export function Calendar(props: CalendarProps) {
       ref={rootRef}
       role="group"
       // A group needs a name; without one of yours it says what it picks.
-      aria-label={ariaLabel ?? (labelledBy ? undefined : range ? "기간 선택" : "날짜 선택")}
+      aria-label={ariaLabel ?? (labelledBy ? undefined : range ? m.range : m.single)}
       aria-labelledby={labelledBy}
       className={cx("calendar", className)}
       data-months={count > 1 ? count : undefined}

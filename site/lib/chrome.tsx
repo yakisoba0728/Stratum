@@ -1,5 +1,6 @@
 import { Button, IconButton, Kbd, Menu, reducedMotion } from "@yakihyuk0728/stratum-ui";
 import { I } from "./icons";
+import { LANG, LANGS, setLang, tr, type Lang } from "./i18n";
 import { setTheme, useTheme, type Theme } from "./router";
 import { version } from "../../package.json";
 
@@ -38,6 +39,18 @@ export function ThemeMenu({ size }: { size?: "md" | "sm" }) {
       <Menu.Label>테마</Menu.Label>
       <Menu.RadioGroup value={theme} onValueChange={(v) => setTheme(v as Theme)}>
         {THEMES.map((t) => <Menu.RadioItem key={t.value} value={t.value} icon={t.icon}>{t.label}</Menu.RadioItem>)}
+      </Menu.RadioGroup>
+    </Menu>
+  );
+}
+
+/** The language menu: 한국어 / English. Choosing one reloads the page in it (lib/i18n.ts). */
+export function LangMenu({ size }: { size?: "md" | "sm" }) {
+  return (
+    <Menu align="end" trigger={<IconButton size={size} label={tr("언어: 한국어", "Language: English")} icon={I.globe} />}>
+      <Menu.Label>{tr("언어", "Language")}</Menu.Label>
+      <Menu.RadioGroup value={LANG} onValueChange={(v) => v !== LANG && setLang(v as Lang)}>
+        {LANGS.map((l) => <Menu.RadioItem key={l.value} value={l.value} lang={l.value}>{l.label}</Menu.RadioItem>)}
       </Menu.RadioGroup>
     </Menu>
   );

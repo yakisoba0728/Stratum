@@ -1,4 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef, type ComponentProps } from "react";
+import { useMessages } from "../locale/LocaleProvider.js";
 import { cx } from "../internal/cx.js";
 import { inlineStep } from "../internal/direction.js";
 import { useMergedRefs } from "../internal/refs.js";
@@ -94,7 +95,8 @@ function ToolbarRoot({ orientation = "horizontal", loop = true, className, child
     return () => mo.disconnect();
   }, []);
 
-  const label = rest["aria-labelledby"] ? rest["aria-label"] : (rest["aria-label"] ?? "도구 모음");
+  const m = useMessages().toolbar;
+  const label = rest["aria-labelledby"] ? rest["aria-label"] : (rest["aria-label"] ?? m.label);
   return (
     <div
       ref={refs}

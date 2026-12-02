@@ -1,12 +1,13 @@
+import { LANG } from "./lib/i18n";
 import { lazy, StrictMode, Suspense, useEffect, useMemo, useState, type ComponentType, type LazyExoticComponent } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  AppShell, Breadcrumb, Button, CommandPalette, EmptyState, IconButton, Nav, PageHeader, PageTransition, Skeleton, Toaster,
+  AppShell, Breadcrumb, Button, CommandPalette, EmptyState, IconButton, LocaleProvider, Nav, PageHeader, PageTransition, Skeleton, Toaster,
   type CommandItem,
 } from "@yakihyuk0728/stratum-ui";
 import "@yakihyuk0728/stratum-ui/stratum.css";
 import "./site.css";
-import { REPO, START, SearchButton, THEMES, ThemeMenu, VERSION, goToStart } from "./lib/chrome";
+import { LangMenu, REPO, START, SearchButton, THEMES, ThemeMenu, VERSION, goToStart } from "./lib/chrome";
 import { I } from "./lib/icons";
 import { CATEGORIES, PAGES, byId } from "./lib/registry";
 import { PageToc } from "./lib/toc";
@@ -71,7 +72,7 @@ function Docs({ route, onSearch }: { route: string; onSearch: () => void }) {
       <AppShell
         sidebar={<SiteNav route={route} />}
         shortcut={false}
-        barActions={<><IconButton label="컴포넌트 검색" icon={I.search} onClick={onSearch} /><ThemeMenu /></>}
+        barActions={<><IconButton label="컴포넌트 검색" icon={I.search} onClick={onSearch} /><LangMenu /><ThemeMenu /></>}
       >
         <PageHeader
           title={page?.title ?? "없는 페이지"}
@@ -92,7 +93,7 @@ function Docs({ route, onSearch }: { route: string; onSearch: () => void }) {
             </Breadcrumb>
           )}
           // At ≤900px the shell's top bar carries search and theme instead.
-          actions={<span className="site-header-tools flex items-center gap-2"><SearchButton onOpen={onSearch} /><ThemeMenu /></span>}
+          actions={<span className="site-header-tools flex items-center gap-2"><SearchButton onOpen={onSearch} /><LangMenu /><ThemeMenu /></span>}
         />
         {/* The page column and, on wide screens, its table of contents beside it. */}
         <div className="site-doc">
@@ -142,4 +143,5 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+// The components' own text (labels, empty states, announcements) and formatting in the site's language.
+createRoot(document.getElementById("root")!).render(<StrictMode><LocaleProvider locale={LANG === "en" ? "en-US" : "ko-KR"}><App /></LocaleProvider></StrictMode>);

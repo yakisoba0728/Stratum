@@ -1,0 +1,57 @@
+import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { useDocumentLang } from "../internal/platform.js";
+import { en, ko, type Messages, type PartialMessages } from "./messages.js";
+
+interface LocaleValue {
+  /** The BCP 47 tag given to the provider, if any. */
+  locale?: string;
+  messages: Messages;
+}
+
+// No provider: Korean text, and Intl formatting from the page's <html lang> (what every release before 0.5 did).
+const LocaleContext = createContext<LocaleValue>({ messages: ko });
+
+/** The built-in table for a tag: Korean for "ko…", English for anything else. */
+const tableFor = (locale: string): Messages => (/^ko\b/i.test(locale) ? ko : en);
+
+export interface LocaleProviderProps {
+  /** A BCP 47 tag: "ko", "ko-KR", "en", "en-US", "en-GB"… It picks the built-in text (Korean for ko, English for any
+   * other language) and is the default `locale` of everything that formats with Intl (dates, numbers, sorting). */
+  locale: string;
+  /** Your own text over the built-in table, per component: `{ combobox: { empty: "Nothing found" } }`. */
+  messages?: PartialMessages;
+  children?: ReactNode;
+}
+
+/**
+ * Sets the language of the text Stratum's components show and announce when you pass none (labels, empty states,
+ * status lines, error messages), and the locale they format dates and numbers in. Without one, components speak Korean.
+ * Props still win: `<Combobox emptyLabel="…">` keeps its text under any provider. Nested providers replace the outer one.
+ */
+export function LocaleProvider({ locale, messages, children }: LocaleProviderProps) {
+  const value = useMemo<LocaleValue>(() => {
+    const base = tableFor(locale);
+    if (!messages) return { locale, messages: base };
+    const merged = { ...base } as Record<string, object>;
+    for (const [section, entries] of Object.entries(messages)) {
+      if (entries) merged[section] = { ...(base as unknown as Record<string, object>)[section], ...entries };
+    }
+    return { locale, messages: merged as unknown as Messages };
+  }, [locale, messages]);
+  return <LocaleContext value={value}>{children}</LocaleContext>;
+}
+
+/** The current text table (internal: components read their section from it). */
+export const useMessages = (): Messages => useContext(LocaleContext).messages;
+
+/**
+ * The locale a component formats in (Intl): its own `locale` prop, else the provider's, else, for the components that
+ * always followed the page (`fromPage`: RelativeTime, DataTable sorting, Tabs counts), the page's `<html lang>`, else
+ * "ko-KR". The others (Calendar, AnimatedNumber, Meter…) skip <html lang> so a page without a provider keeps the Korean
+ * formatting it had.
+ */
+export function useIntlLocale(own?: string, fromPage = false): string {
+  const { locale } = useContext(LocaleContext);
+  const lang = useDocumentLang();
+  return own || locale || (fromPage && lang) || "ko-KR";
+}
