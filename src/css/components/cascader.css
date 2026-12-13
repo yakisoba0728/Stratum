@@ -1,0 +1,87 @@
+/* Cascader: a select-like trigger (.select.cascader, form.css) and a panel (.popover.cascader-panel) of columns side by
+   side (.cascader-columns > .cascader-column > .cascader-list > .cascader-option), one level each; a search box
+   (.cascader-search) swaps the columns for whole matching paths (.cascader-results). On a phone the panel is a sheet
+   (popover.css) showing only the current column, with a back row (.cascader-back) above it. */
+
+.popover.cascader-panel { width: auto; min-width: var(--anchor-width, 0px); padding: 0; overflow: hidden; }
+
+.cascader-search {
+  display: flex; align-items: center; gap: 8px; height: var(--control-md); padding-inline: 12px;
+  border-block-end: 1px solid var(--color-line); color: var(--color-text-hint);
+}
+.cascader-search > svg { width: var(--icon-sm); height: var(--icon-sm); flex: none; }
+.cascader-search > input {
+  flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent;
+  color: var(--color-text); font: inherit;
+}
+.cascader-search > input::placeholder { color: var(--color-text-hint); }
+
+.cascader-columns { display: flex; max-height: min(320px, var(--available-height, 320px)); }
+.cascader-column { display: flex; flex-direction: column; min-width: 160px; max-width: 240px; }
+.cascader-column + .cascader-column { border-inline-start: 1px solid var(--color-line); }
+/* A column that appears slides in a touch from the one before it. */
+.cascader-column {
+  transition: opacity var(--dur) var(--ease-out), translate var(--dur) var(--ease-out);
+}
+@starting-style { .cascader-panel:popover-open .cascader-column:not(:first-child) { opacity: 0; translate: calc(var(--rise) * -1) 0; } }
+@starting-style { .cascader-panel:popover-open .cascader-column:not(:first-child):dir(rtl) { translate: var(--rise) 0; } }
+
+.cascader-list, .cascader-results { flex: 1; min-height: 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain; }
+.cascader-results { max-height: min(320px, var(--available-height, 320px)); min-width: 240px; }
+.cascader-back { display: none; }
+
+.cascader-option {
+  display: flex; align-items: center; gap: 8px; min-height: var(--control-md); padding-inline: 12px 8px;
+  border-radius: var(--radius-sm); cursor: pointer; outline: 0;
+  transition: background var(--dur) var(--ease-out), color var(--dur), box-shadow var(--dur) var(--ease-out);
+}
+.cascader-option:hover:not([aria-disabled="true"]) { background: var(--color-hover); }
+.cascader-option[data-active] { background: var(--color-fill); }
+.cascader-results .cascader-option[data-active] { background: var(--color-hover); }
+.cascader-panel[data-kbd] .cascader-option:focus-visible,
+.cascader-panel[data-kbd] .cascader-results .cascader-option[data-active] { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.cascader-option:focus-visible { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.cascader-option[aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; }
+.cascader-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cascader-option[aria-selected="true"] .cascader-label { font-weight: 500; }
+.cascader-sep { color: var(--color-text-hint); white-space: pre; }
+.cascader-option > svg { width: var(--icon-sm); height: var(--icon-sm); flex: none; }
+.cascader-next { color: var(--color-text-hint); }
+.cascader-next:dir(rtl), .cascader-back > svg:dir(rtl) { scale: -1 1; }
+.cascader-check { color: var(--color-accent); opacity: 0; }
+.cascader-option[aria-selected="true"] > .cascader-check { opacity: 1; }
+.cascader-empty { padding: 10px 12px; color: var(--color-text-hint); }
+
+/* Phone: one level at a time in the sheet, the next sliding in from the end (or back from the start). */
+@media (max-width: 520px) {
+  .popover.cascader-panel { width: 100vw; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .cascader-columns { max-height: none; min-height: 0; }
+  .cascader-column { display: none; flex: 1; min-width: 0; max-width: none; border: 0 !important; }
+  .cascader-column[data-current] { display: flex; }
+  .cascader-column[data-current] {
+    transition: opacity var(--dur) var(--ease-out), translate var(--dur-slow) var(--ease-out), display var(--dur) allow-discrete;
+  }
+  @starting-style { .cascader-column[data-current] { opacity: 0; translate: 24px 0; } }
+  @starting-style { .cascader-columns[data-back] > .cascader-column[data-current] { translate: -24px 0; } }
+  @starting-style { .cascader-column[data-current]:dir(rtl) { translate: -24px 0; } }
+  @starting-style { .cascader-columns[data-back] > .cascader-column[data-current]:dir(rtl) { translate: 24px 0; } }
+  .cascader-back {
+    display: flex; align-items: center; gap: 8px; min-height: var(--row); padding-inline: 12px 16px; border: 0;
+    border-block-end: 1px solid var(--color-line); background: transparent; color: var(--color-text);
+    font: inherit; font-weight: 600; text-align: start; cursor: pointer;
+  }
+  .cascader-back > svg { width: var(--icon); height: var(--icon); flex: none; rotate: 180deg; color: var(--color-text-hint); }
+  .cascader-back:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+  .cascader-option { min-height: var(--row); padding-inline: 16px; }
+  .cascader-list, .cascader-results { max-height: 70dvh; }
+}
+
+:root[data-motion="reduce"] .cascader-column { transition: none; }
+
+@media (forced-colors: active) {
+  .cascader-column + .cascader-column, .cascader-search { border-color: CanvasText; }
+  .cascader-option[data-active], .cascader-option:hover:not([aria-disabled="true"]) { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .cascader-option[data-active] > svg { color: HighlightText; }
+  .cascader-option:focus-visible { outline: 2px solid CanvasText; outline-offset: -2px; }
+  .cascader-option[aria-disabled="true"] { color: GrayText; opacity: 1; }
+}

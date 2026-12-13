@@ -502,3 +502,15 @@ Object.assign(cases, {
     <S.TableOfContents title="이 페이지" selector="h2" offset={64} updateHash className="side" />,
   ],
 } satisfies Record<string, ReactElement[]>);
+const cascaderOptions = [
+  { value: "seoul", label: "서울", children: [{ value: "gangnam", label: "강남구" }, { value: "mapo", label: "마포구", disabled: true }] },
+  { value: "jeju", label: "제주" },
+];
+Object.assign(cases, {
+  Cascader: [
+    <S.Cascader aria-label="지역" options={cascaderOptions} />,
+    <Field label="배송 지역"><S.Cascader options={cascaderOptions} name="region" required defaultValue={["seoul", "gangnam"]} searchable /></Field>,
+    <S.Cascader aria-label="지역" options={cascaderOptions} value={["jeju"]} onValueChange={() => {}} defaultOpen changeOnSelect size="sm" />,
+    <S.Cascader aria-label="지역" options={cascaderOptions} disabled displayRender={(l) => l.at(-1)} />,
+  ],
+} satisfies Record<string, ReactElement[]>);

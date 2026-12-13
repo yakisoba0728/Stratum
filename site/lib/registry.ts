@@ -106,6 +106,7 @@ export const PAGES: PageEntry[] = [
   p("menubar", "Menubar", "액션", tr("파일·편집·보기 메뉴 막대.", "A File, Edit, View menu bar."), ["Menubar", "MenubarMenu"], () => import("../pages/menubar"), ["메뉴 막대", "메뉴바", "앱 메뉴", "menu bar", "app menu"]),
   p("tree", "Tree", "데이터 표시", tr("펼치고 접는 계층 목록.", "A hierarchy that opens and closes."), ["Tree"], () => import("../pages/tree"), ["트리", "트리 뷰", "폴더", "계층", "tree view", "folders", "hierarchy"]),
   p("tableofcontents", "TableOfContents", "탐색·레이아웃", tr("읽는 자리를 따라가는 목차.", "Contents that follow where you read."), ["TableOfContents"], () => import("../pages/tableofcontents"), ["목차", "앵커", "스크롤 스파이", "toc", "anchor", "scrollspy", "on this page"]),
+  p("cascader", "Cascader", "폼", tr("여러 단계를 차례로 고르는 선택 상자.", "A select that steps through levels."), ["Cascader"], () => import("../pages/cascader"), ["캐스케이더", "단계 선택", "지역 선택", "주소", "cascade", "multi-level select", "region"]),
 ];
 
 export const byId = new Map(PAGES.map((page) => [page.id, page]));
