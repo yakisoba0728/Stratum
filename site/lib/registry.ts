@@ -101,6 +101,14 @@ export const PAGES: PageEntry[] = [
   p("pricingtable", "PricingTable", "랜딩", tr("요금제 표.", "A table of plans."), ["PricingTable", "PricingPlan"], () => import("../pages/pricingtable"), ["요금", "가격", "플랜", "pricing", "price", "plans"]),
   p("testimonial", "Testimonial", "랜딩", tr("고객 후기.", "A customer quote."), ["Testimonial"], () => import("../pages/testimonial"), ["후기", "추천사", "인용", "review", "quote"]),
   p("reveal", "Reveal", "랜딩", tr("스크롤하면 떠오르는 것.", "Things that rise in as you scroll."), ["Reveal", "useReveal"], () => import("../pages/reveal"), ["스크롤", "나타남", "애니메이션", "scroll", "appear", "animation"]),
+
+  // Display components: Carousel, Timeline, DataList, Image and Lightbox, Rating, Highlight.
+  p("carousel", "Carousel", "데이터 표시", tr("넘겨 보는 슬라이드.", "Slides to move through."), ["Carousel"], () => import("../pages/carousel"), ["캐러셀", "슬라이더", "슬라이드", "배너", "carousel", "slider", "slideshow", "banner"]),
+  p("timeline", "Timeline", "데이터 표시", tr("시간 순서대로 일어난 일.", "Events in order of time."), ["Timeline"], () => import("../pages/timeline"), ["타임라인", "이력", "활동", "배송 조회", "timeline", "history", "activity", "feed"]),
+  p("datalist", "DataList", "데이터 표시", tr("라벨과 값의 짝.", "Labels and their values."), ["DataList"], () => import("../pages/datalist"), ["설명 목록", "키 값", "상세", "속성", "description list", "key value", "details", "properties"]),
+  p("image", "Image·Lightbox", "데이터 표시", tr("자리 잡는 이미지와 크게 보기.", "Images that hold their space, and a larger view."), ["Image", "ImageGroup", "Lightbox"], () => import("../pages/image"), ["이미지", "사진", "갤러리", "라이트박스", "확대", "image", "photo", "gallery", "lightbox", "zoom"]),
+  p("rating", "Rating", "폼", tr("별점.", "Star rating."), ["Rating"], () => import("../pages/rating"), ["별점", "평점", "리뷰", "별", "rating", "stars", "review"]),
+  p("highlight", "Highlight", "데이터 표시", tr("검색어 표시.", "Marks the search term."), ["Highlight", "highlightRanges"], () => import("../pages/highlight"), ["하이라이트", "강조", "검색", "초성", "mark", "highlight", "search"]),
 ];
 
 export const byId = new Map(PAGES.map((page) => [page.id, page]));
