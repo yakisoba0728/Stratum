@@ -7,7 +7,7 @@ import { inlineStep, isRtl } from "../internal/direction.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
 import { useHydrated } from "../internal/platform.js";
 import { useMergedRefs } from "../internal/refs.js";
-import { addDays, addMonths, clamp, fromISODate, monthGrid, monthOf, today, weekday, weekStart } from "./dates.js";
+import { addDays, addMonths, clamp, fromISODate, monthGrid, monthOf, parseISODate, today, weekday, weekStart } from "./dates.js";
 
 /** A range of days as "YYYY-MM-DD" strings; "" is an open end. */
 export interface DateRange { start: string; end: string }
@@ -77,9 +77,13 @@ const isPhone = () => typeof matchMedia !== "undefined" && matchMedia(PHONE).mat
  * two side by side (one on a phone), with one tab stop across both. In right-to-left text the week, the arrows, the
  * keys and the slide are mirrored.
  */
+/** The day itself when it's a real "YYYY-MM-DD", else "". */
+const realDay = (s?: string) => (s && parseISODate(s)) || "";
+
 export function Calendar(props: CalendarProps) {
   const {
-    mode = "single", value: valueProp, defaultValue, onValueChange, min, max, isDateDisabled, locale: localeProp, weekStartsOn, defaultMonth,
+    mode = "single", value: valueProp, defaultValue, onValueChange, min: minProp, max: maxProp, isDateDisabled, locale: localeProp, weekStartsOn,
+    defaultMonth: monthProp,
     prevLabel: prevProp, nextLabel: nextProp, months = 1, className, ref,
     "aria-label": ariaLabel, "aria-labelledby": labelledBy, ...rest
   } = props as CalendarBaseProps & { mode?: "single" | "range"; value?: string | DateRange; defaultValue?: string | DateRange; onValueChange?: (v: string | DateRange) => void };
@@ -89,7 +93,12 @@ export function Calendar(props: CalendarProps) {
   const nextLabel = nextProp ?? m.next;
   const range = mode === "range";
   const [value, setValue] = useControllable<string | DateRange>(valueProp, defaultValue ?? (range ? EMPTY : ""), onValueChange);
-  const sel = range ? (value as DateRange) : { start: value as string, end: value as string };
+  // Anything that isn't a real "YYYY-MM-DD" day (an API timestamp, "23/11/2026") counts as unset: formatting it made
+  // Intl throw a RangeError mid-render. A DatePicker still shows such text, with its format error.
+  const min = realDay(minProp) || undefined, max = realDay(maxProp) || undefined;
+  const defaultMonth = realDay(monthProp) || realDay(`${monthProp}-01`) || undefined; // "2026-11" too
+  const raw = range ? ((value as DateRange | undefined) ?? EMPTY) : { start: value as string, end: value as string };
+  const sel = { start: realDay(raw.start), end: realDay(raw.end) };
   const anchor = range ? sel.end || sel.start : sel.start;
 
   // Today is only known in the browser (the server may be in another time zone, or prerender at build time): the

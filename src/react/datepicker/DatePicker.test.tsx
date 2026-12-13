@@ -16,6 +16,15 @@ const isOpen = () => panel().matches(":popover-open");
 const settle = () => act(() => new Promise((r) => setTimeout(r)));
 
 describe("DatePicker", () => {
+  it("shows a value that isn't a day as text with the format error, and its calendar still opens", async () => {
+    render(<DatePicker aria-label="Due" defaultValue="23/11/2026" />);
+    const input = screen.getByRole("textbox", { name: "Due" });
+    expect(input).toHaveValue("23/11/2026");
+    expect((input as HTMLInputElement).validationMessage).toBe("YYYY-MM-DD 형식의 날짜를 입력하세요.");
+    await userEvent.click(screen.getByRole("button", { name: "달력 열기" }));
+    expect(screen.getByRole("grid")).toBeInTheDocument();
+  });
+
   it("is a text input labelled by its Field, with a calendar button", () => {
     render(<Field label="결제 마감일"><DatePicker defaultValue="2026-11-23" /></Field>);
     const input = screen.getByRole("textbox", { name: "결제 마감일" });

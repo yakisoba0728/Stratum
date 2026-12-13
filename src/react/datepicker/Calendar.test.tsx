@@ -33,6 +33,18 @@ describe("Calendar", () => {
     expect(within(grid).getAllByRole("row")).toHaveLength(7); // header + six weeks
   });
 
+  it("treats a value, min or max that isn't a YYYY-MM-DD day as unset instead of throwing", () => {
+    // A timestamp from an API, a typo: Intl.DateTimeFormat threw a RangeError mid-render and took the tree down.
+    const { unmount } = render(<Calendar defaultValue="2026-11-23T10:00:00Z" defaultMonth="2026-11-01" />);
+    expect(screen.getByRole("grid", { name: "2026년 11월" })).toBeInTheDocument();
+    expect(document.querySelector("[aria-selected=true]")).toBeNull();
+    unmount();
+    render(<Calendar mode="range" defaultValue={{ start: "nope", end: "2026-11-25" }} min="soon" max="2026-11-30" />);
+    expect(screen.getByRole("grid", { name: "2026년 11월" })).toBeInTheDocument(); // the end's month
+    expect(day("2026년 11월 2일 월요일")).not.toHaveAttribute("aria-disabled"); // min="soon" sets no limit
+    expect(screen.getByRole("button", { name: "다음 달" })).toHaveAttribute("aria-disabled", "true"); // max still holds
+  });
+
   it("falls back to Korean for a malformed locale tag instead of throwing", () => {
     render(<Calendar locale="ko_KR" defaultValue="2026-11-23" />);
     expect(screen.getByRole("grid", { name: "2026년 11월" })).toBeInTheDocument();
