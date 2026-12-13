@@ -74,6 +74,12 @@ export interface UseVirtualizerOptions {
   edgeThreshold?: number;
   /** Indices to keep rendered wherever the view is (out of flow when outside the range): the focused item. */
   keepMounted?: readonly number[];
+  /**
+   * Which items may hold the view still when the items change (default: all). The first one in view that may is kept
+   * where it was. Say no for a heading that stays put while items are inserted after it (a feed's "today"), or the
+   * view would stay with the heading and the items being read would be pushed down.
+   */
+  anchorable?: (key: VirtualKey) => boolean;
   /** The first items came into view (load older). Called once per `count`. */
   onStartReached?: () => void;
   /** The last items came into view (load more). Called once per `count`. */
@@ -141,6 +147,12 @@ interface State {
   firedStart: number;
   firedEnd: number;
   pending: { index: number; align: Exclude<VirtualAlign, "auto">; tries: number } | null;
+  /**
+   * A smooth scroll on its way to an edge ("맨 아래로", "새 이벤트"). Items measured on the way would correct the
+   * position (an instant write, which cancels the smooth scroll in Chromium and Firefox) and move the edge: instead the
+   * scroll is aimed at the edge again, and if it stops short of it, it goes the rest at once.
+   */
+  seek: "start" | "end" | null;
   aligned: boolean;
   /** `version` as of the last commit: sizes measured since then, while following, go back to the edge. */
   seen: number;
@@ -185,7 +197,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     sizes: new Map(), version: 0, scroller: null, list: null, ro: null, mounted: false, offset: 0, margin: 0,
     viewport: initialRect ? (horizontal ? initialRect.width : initialRect.height) : 0, rtl: false, keys: [], starts: new Float64Array(1),
     prevKeys: null, prevStarts: null, rendered: { start: 0, end: 0 }, atStart: initialAlign !== "end", atEnd: initialAlign === "end",
-    firedStart: -1, firedEnd: -1, pending: null, aligned: false, seen: 0,
+    firedStart: -1, firedEnd: -1, pending: null, seek: null, aligned: false, seen: 0,
   };
   const s = ref.current;
   const [, render] = useReducer((n: number) => n + 1, 0);
@@ -317,6 +329,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     s.offset = readOffset();
     s.viewport = readViewport();
     const e = edgesNow();
+    if (s.seek && (s.seek === "end" ? e.atEnd : e.atStart)) s.seek = null;
     if (e.atStart !== s.atStart || e.atEnd !== s.atEnd) {
       s.atStart = e.atStart;
       s.atEnd = e.atEnd;
@@ -354,6 +367,11 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     if (f === "end") toEnd();
     else if (f === "start" && s.offset - s.margin > 0) write(s.margin);
   };
+  /** Aims an edge-bound smooth scroll at the edge as it is now (after items were measured or changed). */
+  const reseek = () => {
+    if (s.seek === "end") toEnd("smooth");
+    else if (s.seek === "start") write(s.margin, "smooth");
+  };
 
   const target = (index: number, align: Exclude<VirtualAlign, "auto">) => {
     const n = s.keys.length, i = Math.max(0, Math.min(n - 1, index));
@@ -385,6 +403,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
       a = start < o || end - start > s.viewport ? "start" : "end";
     } else a = align;
     write(target(i, a), behavior);
+    s.seek = null; // the latest scroll asked for wins
     s.pending = behavior === "smooth" && !reducedMotion() ? null : { index: i, align: a, tries: 4 };
     syncRef.current();
   };
@@ -393,6 +412,10 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
   const onResize = (entries: ResizeObserverEntry[]) => {
     if (!s.mounted) return;
     const o = s.offset - s.margin, f = following();
+    // At the scroller's very end (and not also at its start: a list that all fit until it was measured stays at its
+    // top), items that turn out taller or shorter keep the end in view: End means the end. Not for the page as the
+    // scroller: the list's end in view there doesn't mean the reader is at it.
+    const atEnd = !inWindow && s.atEnd && !s.atStart && scrollSize() - s.viewport - s.offset <= (opts.current.edgeThreshold ?? 24);
     let correction = 0, changed = false;
     for (const entry of entries) {
       const node = entry.target as HTMLElement;
@@ -412,7 +435,9 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     if (!changed) return;
     s.version++;
     flushSync(render);
-    if (f) stick();
+    if (s.seek) reseek();
+    else if (f) stick();
+    else if (atEnd) toEnd();
     else if (correction) write(s.offset + correction);
     settle();
     syncRef.current();
@@ -441,10 +466,28 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     }
     const target: HTMLElement | Window = e ?? window;
     const onScroll = () => syncRef.current();
-    const drop = () => void (s.pending = null);
+    // The user takes over: a wheel or a touch ends a scroll to an index or an edge.
+    const drop = () => {
+      s.pending = null;
+      s.seek = null;
+    };
+    // A smooth scroll to an edge that stopped short of it (a write cancelled it, or the edge moved): the rest at once.
+    const onScrollEnd = () => {
+      const edge = s.seek;
+      if (!edge) return;
+      s.seek = null;
+      s.offset = readOffset();
+      const e = edgesNow();
+      if (edge === "end" ? !e.atEnd : !e.atStart) {
+        if (edge === "end") toEnd();
+        else write(s.margin);
+      }
+      syncRef.current();
+    };
     target.addEventListener("scroll", onScroll, { passive: true });
     target.addEventListener("wheel", drop, { passive: true });
     target.addEventListener("touchstart", drop, { passive: true });
+    target.addEventListener("scrollend", onScrollEnd);
     let ro: ResizeObserver | null = null;
     const onSize = () => {
       s.viewport = readViewport();
@@ -461,6 +504,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
       target.removeEventListener("scroll", onScroll);
       target.removeEventListener("wheel", drop);
       target.removeEventListener("touchstart", drop);
+      target.removeEventListener("scrollend", onScrollEnd);
       ro?.disconnect();
       if (inWindow) window.removeEventListener("resize", onSize);
       s.mounted = false;
@@ -484,11 +528,20 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     s.margin = readMargin();
     if (prev && prevStarts && !sameKeys(prev, keys)) {
       const f = following();
-      if (f) stick();
+      if (s.seek) reseek();
+      else if (f) stick();
       else if (prev.length) {
         // The first item in view before the change stays where it was, if it is still there.
         const o = s.offset - s.margin;
-        const at = indexAt(prevStarts, prev.length, Math.max(0, o));
+        let at = indexAt(prevStarts, prev.length, Math.max(0, o));
+        const anchorable = opts.current.anchorable;
+        if (anchorable) {
+          // The first item in view that may anchor (if none is before the old view's end, the first in view anyway).
+          const end = Math.max(0, o) + s.viewport;
+          let i = at;
+          while (i < prev.length - 1 && !anchorable(prev[i]!) && prevStarts[i + 1]! < end) i++;
+          if (anchorable(prev[i]!)) at = i;
+        }
         const now = keyIndex(prev[at]);
         if (now >= 0) {
           const moved = starts[now] - prevStarts[at];
@@ -519,10 +572,14 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     },
     scrollToStart: ({ behavior = "auto" } = {}) => {
       write(s.margin, behavior);
+      s.pending = null;
+      s.seek = behavior === "smooth" && !reducedMotion() ? "start" : null;
       syncRef.current();
     },
     scrollToEnd: ({ behavior = "auto" } = {}) => {
       toEnd(behavior);
+      s.pending = null;
+      s.seek = behavior === "smooth" && !reducedMotion() ? "end" : null;
       if (behavior !== "smooth" || reducedMotion()) {
         // At the end now (even if the browser's scroll event comes a frame later): following resumes at once.
         s.atEnd = true;

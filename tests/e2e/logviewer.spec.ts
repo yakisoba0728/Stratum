@@ -43,7 +43,7 @@ test("search: ⌘F / Ctrl+F inside reaches the field; Enter and Shift+Enter step
   await page.keyboard.press(`${mod(browserName)}+f`);
   const field = page.locator(sel("server")).getByRole("searchbox");
   await expect(field).not.toBeFocused();
-  await page.locator(sel("server")).getByRole("button", { name: "1번 줄" }).focus();
+  await page.locator(sel("server")).getByRole("button", { name: "1번 줄", exact: true }).focus();
   await page.keyboard.press(`${mod(browserName)}+f`);
   await expect(field).toBeFocused();
   await page.keyboard.type("timeout");
@@ -72,16 +72,16 @@ test("search: ⌘F / Ctrl+F inside reaches the field; Enter and Shift+Enter step
 
 test("selecting lines: a click, Shift+click; the keyboard moves through the numbers and extends with Shift @cross", async ({ page, browserName }) => {
   const viewer = page.locator(sel("server"));
-  await viewer.getByRole("button", { name: "2번 줄" }).click();
+  await viewer.getByRole("button", { name: "2번 줄", exact: true }).click();
   await expect(page.getByTestId("selected")).toHaveText("2–2번 줄 선택");
-  await viewer.getByRole("button", { name: "5번 줄" }).click({ modifiers: ["Shift"] });
+  await viewer.getByRole("button", { name: "5번 줄", exact: true }).click({ modifiers: ["Shift"] });
   await expect(page.getByTestId("selected")).toHaveText("2–5번 줄 선택");
   await expect(viewer.getByRole("button", { name: "선택한 4줄 복사" })).toBeVisible();
   // Keyboard: focus is on line 5; Shift+↓ twice extends; PageDown goes a screen on; Escape clears.
   await page.keyboard.press("Shift+ArrowDown");
   await page.keyboard.press("Shift+ArrowDown");
   await expect(page.getByTestId("selected")).toHaveText("2–7번 줄 선택");
-  await expect(viewer.getByRole("button", { name: "7번 줄" })).toBeFocused();
+  await expect(viewer.getByRole("button", { name: "7번 줄", exact: true })).toBeFocused();
   await page.keyboard.press("PageDown");
   await expect.poll(() => scroller(page, "server").evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await page.keyboard.press("Escape");
@@ -94,8 +94,8 @@ test("selecting lines: a click, Shift+click; the keyboard moves through the numb
 test("the selection is copied as text @chromium", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const viewer = page.locator(sel("server"));
-  await viewer.getByRole("button", { name: "1번 줄" }).click();
-  await viewer.getByRole("button", { name: "3번 줄" }).click({ modifiers: ["Shift"] });
+  await viewer.getByRole("button", { name: "1번 줄", exact: true }).click();
+  await viewer.getByRole("button", { name: "3번 줄", exact: true }).click({ modifiers: ["Shift"] });
   await viewer.getByRole("button", { name: "선택한 3줄 복사" }).click();
   const text = await page.evaluate(() => navigator.clipboard.readText());
   expect(text.split("\n")).toHaveLength(3);

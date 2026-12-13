@@ -38,8 +38,9 @@ test("dragging follows the pointer from where it was grabbed, even 10px beside t
   await page.mouse.move(h.x + 10 + 60, h.y + h.height / 2, { steps: 4 });
   expect(await page.getByTestId("folders").evaluate((el) => el.getAnimations().length)).toBe(0);
   expect(await width(page, "folders")).toBeCloseTo(before + 60, -1);
-  // Past its maxSize (35%): it stops there.
-  await page.mouse.move(h.x + 10 + r, h.y + h.height / 2, { steps: 6 });
+  // Past its maxSize (35%, 13% beyond where it started): it stops there. The pointer stays in the window (a release
+  // outside it doesn't reach the page in Firefox).
+  await page.mouse.move(h.x + 10 + r * 0.3, h.y + h.height / 2, { steps: 6 });
   await expect(handles(page).first()).toHaveAttribute("aria-valuenow", "35");
   await page.mouse.up();
   await expect(page.locator(MAIL)).not.toHaveAttribute("data-resizing");
@@ -97,13 +98,18 @@ test("Enter collapses with an eased motion (emphasised, part way when sampled), 
   expect(await width(page, "folders")).toBeCloseTo(r * 0.22, 0);
 });
 
-test("a double-click puts the pair back to its defaults; the saved sizes come back after a reload", async ({ page }) => {
+test("a double-click puts the pair back to its defaults; the saved sizes come back when it mounts again", async ({ page }) => {
   const h = handles(page).nth(1);
   await h.focus();
   await page.keyboard.press("Shift+ArrowRight");
   await expect(page.getByTestId("committed")).toHaveText("22 / 43 / 35");
-  await page.reload();
-  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => localStorage.getItem("pg-splitter-sizes"))).toBe("[22,43,35]");
+  // The splitter mounts again from the saved sizes: away to another page and back. (Not a reload: right after the
+  // write, Chromium and Firefox may start the reloaded document before localStorage reaches their storage process.)
+  await page.evaluate(() => (location.hash = "#button"));
+  await expect(page.locator("main")).toHaveAttribute("data-page", "button");
+  await page.evaluate(() => (location.hash = "#splitter"));
+  await expect(page.locator("main")).toHaveAttribute("data-page", "splitter");
   await expect(handles(page).nth(1)).toHaveAttribute("aria-valuenow", "43");
   await handles(page).nth(1).dblclick();
   await expect(handles(page).nth(1)).toHaveAttribute("aria-valuenow", "33");

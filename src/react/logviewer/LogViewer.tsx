@@ -145,6 +145,23 @@ const icons = {
  * the last line as lines come until the user scrolls up, then offers a jump back. New lines are announced as a count,
  * at most every few seconds; the lines themselves are not read out (`role="log"` with its live region off).
  */
+/**
+ * A line number's name ("24번 줄", "Line 24") from its content, the number shown and the words around it hidden: an
+ * aria-label would not contain the visible "24" as a word of its own ("24번"), and speech input users say what they see.
+ */
+function lineName(label: string, n: number) {
+  const num = String(n), at = label.indexOf(num);
+  if (at < 0) return <>{num}<span className="log-viewer-sr"> {label}</span></>;
+  const before = label.slice(0, at), after = label.slice(at + num.length);
+  return (
+    <>
+      {before && <span className="log-viewer-sr">{before}</span>}
+      {num}
+      {after && <span className="log-viewer-sr">{after}</span>}
+    </>
+  );
+}
+
 export function LogViewer(props: LogViewerProps) {
   const m = useMessages().logViewer;
   const locale = useIntlLocale();
@@ -383,7 +400,6 @@ export function LogViewer(props: LogViewerProps) {
             type="button"
             className="log-line-number"
             tabIndex={i === tabLine ? 0 : -1}
-            aria-label={m.line(firstLineNumber + i)}
             aria-pressed={selected}
             onClick={(e) => {
               setActive(i);
@@ -392,7 +408,7 @@ export function LogViewer(props: LogViewerProps) {
             onFocus={() => setActive(i)}
             onKeyDown={(e) => onLineKey(e, i)}
           >
-            {firstLineNumber + i}
+            {lineName(m.line(firstLineNumber + i), firstLineNumber + i)}
           </button>
         )}
         {timestamps && (

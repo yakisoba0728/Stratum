@@ -1,5 +1,5 @@
 import {
-  useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
+  useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState,
   type ComponentProps, type KeyboardEvent, type ReactNode,
 } from "react";
 import { Badge } from "../badge/Badge.js";
@@ -13,7 +13,6 @@ import { Spinner } from "../progress/Progress.js";
 import { RelativeTime } from "../relativetime/RelativeTime.js";
 import { toTime, type DateInput } from "../relativetime/format.js";
 import { useAnnouncer } from "../virtual/announce.js";
-import { useUnseen } from "../virtual/useUnseen.js";
 import { useVirtualizer } from "../virtual/useVirtualizer.js";
 
 export type ActivityTone = "neutral" | "accent" | "success" | "warning" | "danger";
@@ -119,6 +118,8 @@ export function ActivityFeed(props: ActivityFeedProps) {
     return out;
   }, [items, groupByDay, zone, base === undefined ? undefined : Math.floor(base / 60_000), locale, m]);
 
+  const dayKeys = useMemo(() => new Set<string | number>(rows.flatMap((r) => (r.kind === "day" ? [r.key] : []))), [rows]);
+
   // ---- Pausing: pointer, focus, or scrolled down -------------------------------------------------------------------
   const [hover, setHover] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
@@ -134,16 +135,22 @@ export function ActivityFeed(props: ActivityFeedProps) {
     follow: (paused ?? (hover || focusWithin)) ? false : "start",
     onEndReached,
     keepMounted: focused === null ? undefined : [rows.findIndex((r) => r.key === focused)].filter((i) => i >= 0),
+    // A day heading stays put while the day's new items arrive under it: the item being read holds the view instead.
+    anchorable: (key) => !dayKeys.has(key),
   });
   const holding = paused ?? (hover || focusWithin || !v.atStart);
   holdRef.current = holding;
-  // While holding, the view is not pinned to the top: items arriving above are anchored out of sight and counted.
-  const unseenRows = useUnseen(v, rows.length, "start", v.atStart && !holding);
-  const unseen = useMemo(() => {
-    let n = 0;
-    for (let i = 0; i < unseenRows; i++) if (rows[i]!.kind === "item") n++;
-    return n;
-  }, [unseenRows, rows]);
+  // While holding, the view is not pinned to the top: items arriving above are anchored out of sight and counted. The
+  // newest item seen is remembered, not the top row: today's heading stays first while today's events arrive under it.
+  const seenTop = useRef<string | number | null>(null);
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  if ((v.atStart && !holding) || seenTop.current === null) seenTop.current = items[0]?.id ?? null;
+  let unseen = seenTop.current === null ? 0 : items.findIndex((it) => it.id === seenTop.current);
+  if (unseen < 0) {
+    // The remembered item is gone (removed): count again from the newest now.
+    seenTop.current = items[0]?.id ?? null;
+    unseen = 0;
+  }
 
   // ---- Motion: items already shown slide to their new places; new ones fade (and drop) in --------------------------
   const listEl = useRef<HTMLDivElement>(null);
@@ -237,12 +244,16 @@ export function ActivityFeed(props: ActivityFeedProps) {
   };
 
   const showAll = () => {
-    v.scrollToStart({ behavior: "smooth" });
-    // The button goes away under focus: the newest article takes it.
-    if (focusWithin) {
-      const first = rows.findIndex((r) => r.kind === "item");
-      if (first >= 0) focusArticle(first);
+    // Shown now, even while the pointer stays on the feed (which keeps it from following the top).
+    seenTop.current = items[0]?.id ?? null;
+    bump();
+    // The button goes away under focus: the newest article takes it (kept rendered until the scroll brings it in).
+    const first = focusWithin ? rows.findIndex((r) => r.kind === "item") : -1;
+    if (first >= 0) {
+      pendingFocus.current = rows[first]!.key;
+      setFocused(rows[first]!.key);
     }
+    v.scrollToStart({ behavior: "smooth" });
   };
 
   const ids = useId();

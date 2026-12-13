@@ -70,7 +70,7 @@
 }
 .rte-content pre > code { font: inherit; }
 .rte-content hr { margin: 1em 0; border: 0; border-block-start: 1px solid var(--color-line); }
-.rte-content a { color: var(--color-accent-text); text-decoration: underline; text-underline-offset: 0.15em; text-decoration-thickness: 1px; }
+.rte-content a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 0.15em; text-decoration-thickness: 1px; }
 .rte-content strong { font-weight: 650; }
 .rte-content s { color: var(--color-text-hint); }
 

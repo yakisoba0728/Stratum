@@ -109,6 +109,31 @@ describe("ActivityFeed", () => {
     expect(screen.queryByRole("button", { name: /새 이벤트/ })).toBeNull();
   });
 
+  it("with day headings: today's new items arrive under today's heading, yet are counted and the item read stays put", () => {
+    function Live() {
+      const [items, setItems] = useState(() => Array.from({ length: 20 }, (_, i) => event(i + 10, 1)));
+      return (
+        <>
+          <button onClick={() => setItems((all) => [event(all.length + 100, 0), event(all.length + 101, 0), ...all])}>new</button>
+          <ActivityFeed items={items} data-testid="feed" />
+        </>
+      );
+    }
+    render(<Live />);
+    expect(document.querySelector(".activity-day")).toHaveTextContent("오늘");
+    fireEvent.pointerEnter(screen.getByTestId("feed"), { pointerType: "mouse" });
+    fireEvent.click(screen.getByText("new"));
+    // The heading stays first; the article that was under it holds the view: it moved down by the two new ones.
+    expect(scroller().scrollTop).toBe(2 * 72);
+    const button = screen.getByRole("button", { name: "새 이벤트 2개" });
+    // The button brings them in, and goes even though the pointer is still on the feed.
+    fireEvent.click(button);
+    expect(scroller().scrollTop).toBe(0);
+    act(() => void fireEvent.scroll(scroller()));
+    expect(screen.queryByRole("button", { name: /새 이벤트/ })).toBeNull();
+    expect(screen.getByTestId("feed")).toHaveAttribute("data-paused");
+  });
+
   it("scrolled down, new items are counted too; focus moving to the button's place lands on the newest article", async () => {
     function Live() {
       const [items, setItems] = useState(() => Array.from({ length: 20 }, (_, i) => event(i + 10, 1)));

@@ -65,8 +65,9 @@ test("scrollToIndex: start, center and end put the item there", async ({ page })
 
 test("keyboard: Tab into the list, then PageDown and End scroll it @cross", async ({ page, browserName }) => {
   const list = page.locator(sel("comments"));
-  // The last Tab stop before the comments list is the last rendered contact's button.
-  await page.locator(`${sel("contacts")} .virtual-list-item`).last().locator("button").focus();
+  // The last Tab stop before the comments list is the last rendered contact's button. Focused without scrolling to it:
+  // a scroll would render more contacts after it, and Tab would go to the next one.
+  await page.locator(`${sel("contacts")} .virtual-list-item`).last().locator("button").evaluate((b: HTMLElement) => b.focus({ preventScroll: true }));
   await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
   await expect(list).toBeFocused();
   await page.keyboard.press("PageDown");
@@ -115,7 +116,8 @@ test("a chat: opens at the end, keeps its place when older messages load above, 
 
 test("the page as the scroller: more load at the end, with a busy row meanwhile", async ({ page }) => {
   const feed = page.locator(sel("feed"));
-  await expect(items(page, "feed")).toHaveCount(30);
+  // 30 loaded (only those near the view are in the page: the feed is far down it).
+  await expect(items(page, "feed").first()).toHaveAttribute("aria-setsize", "30");
   await feed.scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(feed.getByRole("status")).toBeVisible();
@@ -130,9 +132,13 @@ test("a focused item stays in the page when scrolled far away, and focus stays o
   await expect.poll(async () => Math.min(...(await indices(page, "contacts").then((a) => a.filter((i) => i !== 2))))).toBeGreaterThan(4000);
   await expect(button).toBeFocused();
   await expect(page.locator(`${sel("contacts")} .virtual-list-item[data-index="2"]`)).toHaveAttribute("data-kept", "");
-  // Tab goes on from it, to what follows it in the page.
+  // Tab goes on from it, to what follows it in the page: the first contact rendered where the list is now.
   await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
-  await expect(button).not.toBeFocused();
+  await expect
+    .poll(() => page.evaluate(() => Number(document.activeElement?.closest<HTMLElement>(".virtual-list-item")?.dataset.index ?? -1)))
+    .toBeGreaterThan(4000);
+  // No longer focused, the far-away item leaves the page.
+  await expect(page.locator(`${sel("contacts")} .virtual-list-item[data-index="2"]`)).toHaveCount(0);
 });
 
 test("horizontal, and right to left: the strip scrolls sideways from the inline start @cross", async ({ page }) => {

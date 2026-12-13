@@ -237,6 +237,28 @@ describe("RichTextEditor", () => {
     expect(key({ key: "Tab", code: "Tab" })).toBe(true);
   });
 
+  it("the link popover inside a form: no form of its own; Enter applies and never submits the form around", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((e: { preventDefault(): void }) => e.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <RichTextEditor aria-label="본문" name="body" defaultValue="<p>see docs</p>" />
+      </form>,
+    );
+    select("docs");
+    key({ key: "k", code: "KeyK", ctrlKey: true });
+    const dialog = await screen.findByRole("dialog", { name: "링크" });
+    expect(dialog.querySelector("form")).toBeNull();
+    const url = screen.getByRole("textbox", { name: "주소" });
+    await waitFor(() => expect(document.activeElement).toBe(url));
+    await user.type(url, "javascript:alert(1){Enter}");
+    expect(dialog.textContent).toContain("http·https·mailto·tel");
+    await user.clear(url);
+    await user.type(url, "example.com{Enter}");
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(editor().querySelector("a")).toHaveAttribute("href", "https://example.com");
+  });
+
   it("the link popover: Ctrl+K, a bare host gets https://, unsafe addresses are refused, a link can be removed", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();

@@ -305,7 +305,7 @@ function SplitterPanel({
     <div
       id={ctx?.id ?? _id}
       className={cx("splitter-panel", className)}
-      data-collapsed={collapsed || undefined}
+      data-collapsed={collapsed ? "" : undefined}
       inert={gone || undefined}
       style={{ flexGrow: ctx?.size ?? 1, ...style }}
       {...rest}
