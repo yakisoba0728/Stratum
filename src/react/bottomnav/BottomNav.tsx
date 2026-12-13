@@ -189,6 +189,12 @@ function BottomNavItem(props: BottomNavItemProps) {
   const { label, icon, href, value, onSelect, current: currentProp, badge, disabled, className, onClick, ...rest } = props;
   const current = currentProp ?? (value !== undefined && ctx?.value === value);
   const count = typeof badge === "number" && badge > 0 ? (badge > 99 ? "99+" : String(badge)) : null;
+  const said = count ? m.badge(badge as number) : null;
+  // The count follows the label: "알림, 새 항목 3개". Browsers put a space between the item's flex children when they
+  // build its name ("알림 , …"), so a plain-text label gets the whole name as aria-label (it starts with the visible
+  // text); any other label is followed by a visually hidden ", 새 항목 3개".
+  const plain = typeof label === "string" || typeof label === "number";
+  const named = said && plain ? `${label}, ${said}` : undefined;
   const inner = (
     <>
       <span className="bottomnav-icon">
@@ -196,12 +202,12 @@ function BottomNavItem(props: BottomNavItemProps) {
         {(count || badge === true) && <span className="bottomnav-badge" data-dot={count ? undefined : ""} aria-hidden>{count}</span>}
       </span>
       <span className="bottomnav-label">{label}</span>
-      {/* After the label, so the name reads "알림, 새 항목 3개". */}
-      {count && <span className="sr-only">{`, ${m.badge(badge as number)}`}</span>}
+      {said && !plain && <span className="sr-only">{`, ${said}`}</span>}
     </>
   );
   const common = {
     ...rest,
+    "aria-label": rest["aria-label"] ?? named,
     className: cx("bottomnav-item", className),
     "aria-current": current ? ("page" as const) : undefined,
     onClick: (e: MouseEvent<HTMLElement>) => {

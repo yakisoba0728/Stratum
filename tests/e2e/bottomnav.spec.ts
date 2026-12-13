@@ -18,6 +18,12 @@ const pillX = (page: Page) =>
     const t = getComputedStyle(ul, "::before").translate.split(" ")[0]!;
     return r.left + (parseFloat(t) || m.m41) + parseFloat(getComputedStyle(ul, "::before").width) / 2;
   });
+/** Wheel over the page body, not the playground nav: the nav is a scroller of its own once the page list outgrows it. */
+const wheel = async (page: Page, dy: number) => {
+  const m = (await page.locator("main").boundingBox())!;
+  await page.mouse.move(m.x + m.width / 2, 300);
+  await page.mouse.wheel(0, dy);
+};
 const centreOf = (page: Page, name: string) =>
   bar(page).getByRole("button", { name }).first().evaluate((el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; });
 
@@ -62,14 +68,14 @@ test("badges: a count is read after the label, above 99 shows 99+; a disabled it
 });
 
 test("hides while scrolling down and comes back scrolling up; Tab brings it back", async ({ page }) => {
-  await page.mouse.wheel(0, 600);
+  await wheel(page, 600);
   await expect(bar(page)).toHaveAttribute("data-away", "");
   await settled(page);
   const vh = page.viewportSize()!.height;
   expect(Math.round((await bar(page).boundingBox())!.y)).toBeGreaterThanOrEqual(vh);
-  await page.mouse.wheel(0, -200);
+  await wheel(page, -200);
   await expect(bar(page)).not.toHaveAttribute("data-away");
-  await page.mouse.wheel(0, 400);
+  await wheel(page, 400);
   await expect(bar(page)).toHaveAttribute("data-away", "");
   await bar(page).getByRole("button", { name: /홈/ }).focus();
   await expect(bar(page)).not.toHaveAttribute("data-away");
@@ -77,7 +83,7 @@ test("hides while scrolling down and comes back scrolling up; Tab brings it back
 
 test("the hide slides out (accelerating) and back in; reduced motion: at once", async ({ page }) => {
   await stretch(page);
-  await page.mouse.wheel(0, 600);
+  await wheel(page, 600);
   await expect(bar(page)).toHaveAttribute("data-away", "");
   expect(await seek(page, 0.5, '[data-testid="bottomnav"]')).toBeGreaterThan(0);
   const half = await bar(page).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42 || parseFloat(getComputedStyle(el).translate.split(" ")[1] ?? "0"));
@@ -88,7 +94,7 @@ test("the hide slides out (accelerating) and back in; reduced motion: at once", 
   await release(page);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.mouse.wheel(0, -300);
+  await wheel(page, -300);
   await expect(bar(page)).not.toHaveAttribute("data-away");
   expect(await bar(page).evaluate((el) => el.getAnimations().length)).toBe(0);
 });

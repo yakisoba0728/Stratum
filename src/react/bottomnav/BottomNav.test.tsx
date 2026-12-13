@@ -87,9 +87,12 @@ describe("BottomNav", () => {
         <BottomNav.Item icon={<Icon />} label="메시지" value="m" badge={120} />
         <BottomNav.Item icon={<Icon />} label="내 정보" value="me" badge />
         <BottomNav.Item icon={<Icon />} label="설정" value="s" badge={0} />
+        <BottomNav.Item icon={<Icon />} label={<em>할 일</em>} value="t" badge={2} />
       </BottomNav>,
     );
-    expect(screen.getByRole("button", { name: "알림, 새 항목 3개" })).toBeInTheDocument();
+    // A plain label carries the whole name itself: browsers would put a space between the flex children ("알림 , …").
+    expect(screen.getByRole("button", { name: "알림, 새 항목 3개" })).toHaveAttribute("aria-label", "알림, 새 항목 3개");
+    expect(screen.getByRole("button", { name: "할 일, 새 항목 2개" })).not.toHaveAttribute("aria-label");
     expect(screen.getByRole("button", { name: /메시지/ }).querySelector(".bottomnav-badge")).toHaveTextContent("99+");
     expect(screen.getByRole("button", { name: "내 정보" }).querySelector(".bottomnav-badge")).toHaveAttribute("data-dot");
     expect(screen.getByRole("button", { name: "설정" }).querySelector(".bottomnav-badge")).toBeNull();
