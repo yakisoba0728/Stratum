@@ -1,4 +1,4 @@
-import { test, expect, type Page, settled } from "./fixtures";
+import { test, expect, type Page, settled, stretch, release } from "./fixtures";
 import AxeBuilder from "./axe";
 
 // Editable (playground/pages/editable.tsx): the input opens where the text was (no shift), Enter / Escape / leaving,
@@ -57,12 +57,16 @@ test("Enter saves (after the async save) and focus comes back; Escape cancels", 
 test("a failed save puts the old title back, shakes the preview and announces it", async ({ page }) => {
   await preview(page, TITLE).click();
   await page.keyboard.type("실패할 제목");
+  // The shake lasts --dur-slow (320ms), less than the waits below: stretched, it is still going when looked at.
+  await stretch(page);
   await page.keyboard.press("Enter");
   await expect(preview(page, TITLE)).toHaveText("실패할 제목");
   await expect(preview(page, TITLE)).toHaveText("3분기 로드맵", { timeout: 5000 });
   await expect(page.locator(`${TITLE} .editable-status`)).toHaveText(/저장하지 못했습니다/);
   await expect(page.getByTestId("title-error")).toHaveText("서버 오류");
   expect(await preview(page, TITLE).evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
+  await release(page);
+  await preview(page, TITLE).evaluate((el) => el.getAnimations().forEach((a) => a.finish()));
   await settled(page);
 });
 

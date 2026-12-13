@@ -1,8 +1,7 @@
 import {
-  useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
+  useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState,
   type ComponentProps, type KeyboardEvent, type ReactNode,
 } from "react";
-import { Badge } from "../badge/Badge.js";
 import { Button } from "../button/Button.js";
 import { cx } from "../internal/cx.js";
 import { duration, easing, ms, reducedMotion } from "../internal/motion.js";
@@ -12,8 +11,9 @@ import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
 import { Spinner } from "../progress/Progress.js";
 import { RelativeTime } from "../relativetime/RelativeTime.js";
 import { toTime, type DateInput } from "../relativetime/format.js";
+import { StatusDot } from "../statusdot/StatusDot.js";
+import type { StatusTone } from "../statusdot/status.js";
 import { useAnnouncer } from "../virtual/announce.js";
-import { useUnseen } from "../virtual/useUnseen.js";
 import { useVirtualizer } from "../virtual/useVirtualizer.js";
 
 export type ActivityTone = "neutral" | "accent" | "success" | "warning" | "danger";
@@ -22,7 +22,7 @@ export interface ActivityItem {
   id: string | number;
   /** When it happened: groups the feed by day and shows as a relative time. */
   time: DateInput;
-  /** The mark on the timeline: a coloured dot (Badge's), or `icon` in that tone. */
+  /** The mark on the timeline: a StatusDot in this tone (accent is StatusDot's info), or `icon` in that tone. */
   tone?: ActivityTone;
   icon?: ReactNode;
   /** Who did it (a name, an Avatar and name). */
@@ -33,7 +33,7 @@ export interface ActivityItem {
   target?: { label: ReactNode; href: string };
   /** More below the line: a quote, a preview, buttons. */
   content?: ReactNode;
-  /** A status beside the time ("실패", "검토 중"): a Badge with a dot in `tone`. */
+  /** A status beside the time ("실패", "검토 중"): a StatusDot in `tone` with these words. */
   status?: ReactNode;
 }
 
@@ -69,6 +69,8 @@ export interface ActivityFeedProps extends Omit<ComponentProps<"div">, "children
 type Row = { kind: "day"; key: string; label: string } | { kind: "item"; key: string | number; item: ActivityItem; pos: number };
 
 const DAY = 86_400_000;
+/** ActivityFeed's tones in StatusDot's words (its info is drawn in the accent colour). */
+const dotTone = (tone: ActivityTone | undefined): StatusTone => (tone === undefined ? "neutral" : tone === "accent" ? "info" : tone);
 /** The calendar day of a time in a time zone (or the browser's): a sortable "YYYY-MM-DD". */
 function dayOf(t: number, timeZone: string | undefined) {
   const d = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone });
@@ -119,6 +121,8 @@ export function ActivityFeed(props: ActivityFeedProps) {
     return out;
   }, [items, groupByDay, zone, base === undefined ? undefined : Math.floor(base / 60_000), locale, m]);
 
+  const dayKeys = useMemo(() => new Set<string | number>(rows.flatMap((r) => (r.kind === "day" ? [r.key] : []))), [rows]);
+
   // ---- Pausing: pointer, focus, or scrolled down -------------------------------------------------------------------
   const [hover, setHover] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
@@ -134,16 +138,22 @@ export function ActivityFeed(props: ActivityFeedProps) {
     follow: (paused ?? (hover || focusWithin)) ? false : "start",
     onEndReached,
     keepMounted: focused === null ? undefined : [rows.findIndex((r) => r.key === focused)].filter((i) => i >= 0),
+    // A day heading stays put while the day's new items arrive under it: the item being read holds the view instead.
+    anchorable: (key) => !dayKeys.has(key),
   });
   const holding = paused ?? (hover || focusWithin || !v.atStart);
   holdRef.current = holding;
-  // While holding, the view is not pinned to the top: items arriving above are anchored out of sight and counted.
-  const unseenRows = useUnseen(v, rows.length, "start", v.atStart && !holding);
-  const unseen = useMemo(() => {
-    let n = 0;
-    for (let i = 0; i < unseenRows; i++) if (rows[i]!.kind === "item") n++;
-    return n;
-  }, [unseenRows, rows]);
+  // While holding, the view is not pinned to the top: items arriving above are anchored out of sight and counted. The
+  // newest item seen is remembered, not the top row: today's heading stays first while today's events arrive under it.
+  const seenTop = useRef<string | number | null>(null);
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  if ((v.atStart && !holding) || seenTop.current === null) seenTop.current = items[0]?.id ?? null;
+  let unseen = seenTop.current === null ? 0 : items.findIndex((it) => it.id === seenTop.current);
+  if (unseen < 0) {
+    // The remembered item is gone (removed): count again from the newest now.
+    seenTop.current = items[0]?.id ?? null;
+    unseen = 0;
+  }
 
   // ---- Motion: items already shown slide to their new places; new ones fade (and drop) in --------------------------
   const listEl = useRef<HTMLDivElement>(null);
@@ -237,12 +247,16 @@ export function ActivityFeed(props: ActivityFeedProps) {
   };
 
   const showAll = () => {
-    v.scrollToStart({ behavior: "smooth" });
-    // The button goes away under focus: the newest article takes it.
-    if (focusWithin) {
-      const first = rows.findIndex((r) => r.kind === "item");
-      if (first >= 0) focusArticle(first);
+    // Shown now, even while the pointer stays on the feed (which keeps it from following the top).
+    seenTop.current = items[0]?.id ?? null;
+    bump();
+    // The button goes away under focus: the newest article takes it (kept rendered until the scroll brings it in).
+    const first = focusWithin ? rows.findIndex((r) => r.kind === "item") : -1;
+    if (first >= 0) {
+      pendingFocus.current = rows[first]!.key;
+      setFocused(rows[first]!.key);
     }
+    v.scrollToStart({ behavior: "smooth" });
   };
 
   const ids = useId();
@@ -255,7 +269,7 @@ export function ActivityFeed(props: ActivityFeedProps) {
     return (
       <>
         <span className="activity-marker" data-tone={item.tone ?? "neutral"}>
-          {item.icon ?? <Badge tone={item.tone ?? "neutral"} dot className="activity-dot" aria-hidden />}
+          {item.icon ?? <StatusDot tone={dotTone(item.tone)} label="" className="activity-dot" aria-hidden />}
         </span>
         <div className="activity-body">
           {renderItem ? renderItem(item) : (
@@ -274,7 +288,7 @@ export function ActivityFeed(props: ActivityFeedProps) {
               {item.content !== undefined && <div className="activity-content">{item.content}</div>}
               <p className="activity-meta">
                 <RelativeTime date={item.time} now={now} timeZone={timeZone} />
-                {item.status !== undefined && <Badge tone={item.tone ?? "neutral"} dot>{item.status}</Badge>}
+                {item.status !== undefined && <StatusDot tone={dotTone(item.tone)} size="sm" className="activity-status">{item.status}</StatusDot>}
               </p>
             </>
           )}

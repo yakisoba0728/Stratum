@@ -1,6 +1,6 @@
 import {
   useEffect, useId, useImperativeHandle, useLayoutEffect, useReducer, useRef, useState,
-  type ClipboardEvent, type ComponentProps, type CSSProperties, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode, type Ref,
+  type ClipboardEvent, type ComponentProps, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode, type Ref,
 } from "react";
 import { Button, IconButton } from "../button/Button.js";
 import { Field, shake, useFieldContext, useFieldControl } from "../form/Field.js";
@@ -318,9 +318,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
     el.focus({ preventScroll: true });
     restoreSelection(el, saved.current);
   };
-  const applyLink = (e: FormEvent) => {
-    e.preventDefault();
-    e.stopPropagation(); // not the form the editor is in
+  const applyLink = () => {
     const href = normalizeHref(linkHref);
     if (!href) {
       setLinkError(true);
@@ -341,6 +339,12 @@ export function RichTextEditor(props: RichTextEditorProps) {
     history.breakRun();
     commit("other");
     setLinkOpen(false);
+  };
+  const onLinkKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing || e.keyCode === 229 || (e.target as HTMLElement).tagName !== "INPUT") return;
+    // Also keeps the browser from submitting the form the editor is in (implicit submission).
+    e.preventDefault();
+    applyLink();
   };
   const removeLink = () => {
     const el = content.current;
@@ -580,7 +584,9 @@ export function RichTextEditor(props: RichTextEditorProps) {
           align="start"
           trigger={<Toggle label={label} title={title} icon={icons.link} pressed={!!pressed.link} disabled={off} onMouseDown={keepFocus} />}
           content={
-            <form className="rte-link-form" onSubmit={applyLink} noValidate>
+            // Not a <form>: the editor is usually inside one, and a form in a form is invalid HTML (Enter submitted the
+            // inner one for real in Chromium and Firefox). Enter in a field applies; it never reaches the outer form.
+            <div className="rte-link-form" onKeyDown={onLinkKey}>
               <Field label={m.linkUrl} error={linkError ? m.linkInvalid : undefined}>
                 <Input
                   data-autofocus
@@ -603,9 +609,9 @@ export function RichTextEditor(props: RichTextEditorProps) {
               )}
               <div className="rte-link-actions">
                 {linkState.had && <Button type="button" variant="transparent" size="sm" onClick={removeLink}>{m.linkRemove}</Button>}
-                <Button type="submit" variant="primary" size="sm">{m.linkApply}</Button>
+                <Button type="button" variant="primary" size="sm" onClick={applyLink}>{m.linkApply}</Button>
               </div>
-            </form>
+            </div>
           }
         />
       );
@@ -632,8 +638,8 @@ export function RichTextEditor(props: RichTextEditorProps) {
     <div
       ref={boxRef}
       className={cx("rte field-control", className)}
-      data-disabled={disabled || undefined}
-      data-readonly={readOnly || undefined}
+      data-disabled={disabled ? "" : undefined}
+      data-readonly={readOnly ? "" : undefined}
       style={boxStyle}
       {...rest}
     >
@@ -682,7 +688,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
         aria-invalid={invalid}
         aria-placeholder={placeholder}
         data-placeholder={placeholder}
-        data-empty={empty || undefined}
+        data-empty={empty ? "" : undefined}
         contentEditable={editable}
         suppressContentEditableWarning
         spellCheck

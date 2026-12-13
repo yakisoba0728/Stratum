@@ -47,7 +47,7 @@ describe("ActivityFeed", () => {
     expect(within(all[1]!).getByText(/2시간 전/)).toBeInTheDocument();
   });
 
-  it("slots: icon or a toned dot, a target link, content and a status badge; or renderItem", () => {
+  it("slots: icon or a toned StatusDot, a target link, content and a status; or renderItem", () => {
     const items: ActivityItem[] = [
       { id: 1, time: NOW, tone: "danger", status: "실패", actor: "CI", summary: "배포가 실패했습니다", target: { label: "#482", href: "/deploys/482" }, content: <blockquote>timeout</blockquote> },
       { id: 2, time: NOW, icon: <svg data-testid="icon" />, tone: "success", summary: "결제 완료" },
@@ -57,8 +57,13 @@ describe("ActivityFeed", () => {
     expect(within(a!).getByRole("link", { name: "#482" })).toHaveAttribute("href", "/deploys/482");
     expect(a).toHaveAccessibleName("CI 배포가 실패했습니다 #482");
     expect(within(a!).getByText("timeout")).toBeInTheDocument();
-    expect(within(a!).getByText("실패").closest(".badge")).toHaveClass("badge-danger", "badge-dot");
-    expect(a!.querySelector(".activity-marker .badge-dot")).toHaveClass("badge-danger");
+    // The status: StatusDot's mark in the tone, with the words beside it.
+    expect(within(a!).getByText("실패").closest(".statusdot")).toHaveAttribute("data-tone", "danger");
+    // The timeline mark: StatusDot's dot, reading nothing (the article says it all).
+    const dot = a!.querySelector<HTMLElement>(".activity-marker .statusdot")!;
+    expect(dot).toHaveAttribute("data-tone", "danger");
+    expect(dot).toHaveAttribute("aria-hidden");
+    expect(dot.textContent).toBe("");
     expect(within(b!).getByTestId("icon")).toBeInTheDocument();
     expect(b!.querySelector(".activity-marker")).toHaveAttribute("data-tone", "success");
     expect(document.querySelector(".activity-day")).toBeNull();
@@ -107,6 +112,31 @@ describe("ActivityFeed", () => {
     expect(scroller().scrollTop).toBe(0);
     act(() => void fireEvent.scroll(scroller()));
     expect(screen.queryByRole("button", { name: /새 이벤트/ })).toBeNull();
+  });
+
+  it("with day headings: today's new items arrive under today's heading, yet are counted and the item read stays put", () => {
+    function Live() {
+      const [items, setItems] = useState(() => Array.from({ length: 20 }, (_, i) => event(i + 10, 1)));
+      return (
+        <>
+          <button onClick={() => setItems((all) => [event(all.length + 100, 0), event(all.length + 101, 0), ...all])}>new</button>
+          <ActivityFeed items={items} data-testid="feed" />
+        </>
+      );
+    }
+    render(<Live />);
+    expect(document.querySelector(".activity-day")).toHaveTextContent("오늘");
+    fireEvent.pointerEnter(screen.getByTestId("feed"), { pointerType: "mouse" });
+    fireEvent.click(screen.getByText("new"));
+    // The heading stays first; the article that was under it holds the view: it moved down by the two new ones.
+    expect(scroller().scrollTop).toBe(2 * 72);
+    const button = screen.getByRole("button", { name: "새 이벤트 2개" });
+    // The button brings them in, and goes even though the pointer is still on the feed.
+    fireEvent.click(button);
+    expect(scroller().scrollTop).toBe(0);
+    act(() => void fireEvent.scroll(scroller()));
+    expect(screen.queryByRole("button", { name: /새 이벤트/ })).toBeNull();
+    expect(screen.getByTestId("feed")).toHaveAttribute("data-paused");
   });
 
   it("scrolled down, new items are counted too; focus moving to the button's place lands on the newest article", async () => {

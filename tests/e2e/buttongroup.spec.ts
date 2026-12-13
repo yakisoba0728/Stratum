@@ -87,14 +87,17 @@ test("inside a Toolbar the group's buttons join its arrow-key order", async ({ p
   await expect(items.nth(2)).toBeFocused();
 });
 
-const SAVE = '[data-testid="save"]';
+// data-testid goes to the main button (native props do); the group is the .split-btn around it.
+const SAVE = '.split-btn:has(> [data-testid="save"])';
 const chevron = (page: Page) => page.locator(`${SAVE} .split-btn-menu`);
 
 test("split button: the main button runs its action; the chevron opens the menu under its end edge, a pick returns focus", async ({ page }) => {
   await page.locator(`${SAVE} .split-btn-main`).click();
   await expect(page.getByTestId("log")).toHaveText("저장");
-  await settled(page);
   const c = chevron(page);
+  // The demo's save keeps the pair loading for 1.2s, and a loading split button won't open its menu.
+  await expect(c).not.toHaveAttribute("aria-disabled", { timeout: 5000 });
+  await settled(page);
   await c.click();
   const panel = page.locator(".menu:popover-open");
   await expect(panel).toBeVisible();

@@ -94,6 +94,42 @@ describe("VirtualList", () => {
     expect(list().style.paddingBlockEnd).toBe(`${40100 - 4420}px`);
   });
 
+  it("at the end, items measured taller keep the end in view (End means the end)", () => {
+    render(<VirtualList items={rows(1000)} getKey={getKey} estimateSize={40}>{(r) => r.text}</VirtualList>);
+    scrollTo(1000 * 40 - 200);
+    measure({ 995: 80, 996: 80, 997: 80, 998: 80, 999: 80 });
+    expect(scroller().scrollTop).toBe(1000 * 40 + 5 * 40 - 200);
+  });
+
+  it("a short list that turns out taller when measured stays at its top", () => {
+    render(<VirtualList items={rows(4)} getKey={getKey} estimateSize={40}>{(r) => r.text}</VirtualList>);
+    measure({ 0: 80, 1: 80, 2: 80, 3: 80 });
+    expect(scroller().scrollTop).toBe(0);
+  });
+
+  it("a smooth scroll to the end is aimed again as items get measured on the way, and finishes at once if it stops short", () => {
+    const handle = createRef<VirtualListHandle>();
+    render(<VirtualList items={rows(1000)} getKey={getKey} estimateSize={40} handleRef={handle}>{(r) => r.text}</VirtualList>);
+    // The browser's smooth scroll: recorded, never arrives on its own.
+    const aims: number[] = [];
+    scroller().scrollTo = ((o: ScrollToOptions) => void aims.push(o.top!)) as typeof Element.prototype.scrollTo;
+    act(() => handle.current!.scrollToEnd({ behavior: "smooth" }));
+    expect(aims).toEqual([1000 * 40 - 200]);
+    // Part way there: rows above the view and in it turn out taller. No instant correction (it would cancel the
+    // smooth scroll); the scroll is aimed at the new end instead.
+    scrollTo(2000);
+    measure({ 47: 80, 50: 60, 51: 60 });
+    expect(scroller().scrollTop).toBe(2000);
+    expect(aims.at(-1)).toBe(1000 * 40 + 80 - 200);
+    // It stopped short: the rest at once.
+    act(() => void scroller().dispatchEvent(new Event("scrollend")));
+    expect(scroller().scrollTop).toBe(1000 * 40 + 80 - 200);
+    // Not seeking any more: a measurement above the view corrects again as usual.
+    scrollTo(2000);
+    measure({ 48: 80 });
+    expect(scroller().scrollTop).toBe(2040);
+  });
+
   it("starts at the end, and keeps its place when older items are added before", () => {
     function Chat() {
       const [items, setItems] = useState(() => rows(50, 100));

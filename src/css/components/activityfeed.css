@@ -5,7 +5,7 @@
        + .activity-feed-loading?
      + .activity-feed-status (polite live region: arrival counts).
    An item: a marker on a vertical rail (the timeline) and a body: title (actor, summary, target link), content, meta
-   (relative time, status Badge). Motion is the component's (WAAPI): items already shown slide to their new places as
+   (relative time, status StatusDot). Motion is the component's (WAAPI): items already shown slide to their new places as
    new ones arrive at the top, new ones fade in; under reduced motion only the fade. */
 .activity-feed { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .activity-feed-scroller { flex: 1 1 auto; min-height: 0; overflow: auto; overflow-anchor: none; overscroll-behavior: contain; }
@@ -37,9 +37,6 @@
 .activity-marker[data-tone="success"] { color: var(--color-success); }
 .activity-marker[data-tone="warning"] { color: var(--color-warning); }
 .activity-marker[data-tone="danger"] { color: var(--color-danger); }
-/* Only the dot of the Badge: no pill around it. */
-.activity-marker > .badge.activity-dot { padding: 0; gap: 0; height: auto; background: none; box-shadow: none; }
-.activity-marker > .badge.activity-dot::before { width: 8px; height: 8px; }
 
 .activity-body { display: grid; gap: 4px; min-width: 0; }
 .activity-title { margin: 0; font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-text); overflow-wrap: anywhere; }
@@ -75,6 +72,5 @@
 @media (forced-colors: active) {
   .activity-item::before { background: CanvasText; }
   .activity-marker { forced-color-adjust: none; background: Canvas; color: CanvasText; box-shadow: 0 0 0 1px CanvasText; }
-  .activity-marker > .badge.activity-dot::before { background: CanvasText; }
   .activity-item:focus-visible { outline: 2px solid Highlight; box-shadow: none; }
 }

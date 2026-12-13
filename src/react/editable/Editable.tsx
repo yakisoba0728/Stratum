@@ -238,8 +238,8 @@ export function Editable({
       ref={rootRef}
       className={cx("editable", size === "sm" && "editable-sm", multiline && "editable-multiline", className)}
       data-state={editing ? "editing" : busy ? "saving" : "preview"}
-      data-empty={empty || undefined}
-      data-disabled={disabled || undefined}
+      data-empty={empty ? "" : undefined}
+      data-disabled={disabled ? "" : undefined}
       {...rest}
     >
       {ariaLabel !== undefined && ariaLabelledby === undefined && <span id={nameId} hidden>{ariaLabel}</span>}

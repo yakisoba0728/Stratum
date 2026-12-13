@@ -29,6 +29,10 @@ export default function RichTextEditorPage() {
 
   return (
     <div className="grid gap-10">
+      <header className="grid gap-1">
+        <h1 className="text-display font-semibold">RichTextEditor</h1>
+        <p className="text-text-hint">문단·제목·목록·인용·코드와 굵게·기울임·링크. Markdown처럼 써도 바뀌고(## · - · 1. · &gt; · **굵게**), 붙여 넣은 HTML은 허용 목록으로 정리됩니다. 한글을 조합하는 동안에는 규칙과 단축키가 동작하지 않습니다.</p>
+      </header>
       <section className="grid gap-3" aria-labelledby="h-post">
         <h2 id="h-post" className="text-title font-semibold">새 글</h2>
         <form

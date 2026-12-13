@@ -96,9 +96,11 @@ test("server suggestions: loading, then results; a fast-typed query asks once @c
   await box.click();
   await page.keyboard.type("@김");
   const list = listFor(page, "directory");
-  await expect(list).toBeVisible();
+  // Loading: the popover shows the loading row under a listbox that is still empty (no height yet) and busy.
   await expect(page.getByText("찾는 중…")).toBeVisible();
+  await expect(list).toHaveAttribute("aria-busy", "true");
   await expect(list.getByRole("option").first()).toContainText("김", { timeout: 3000 });
+  await expect(list).not.toHaveAttribute("aria-busy");
   await expect(page.getByText("찾는 중…")).toBeHidden();
   await expect(page.getByTestId("directory-calls")).toHaveText("서버 요청 1번");
   await page.keyboard.press("ArrowDown");

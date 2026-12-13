@@ -48,12 +48,20 @@ test("the wheel scrolls natively and the thumb follows; the thumb's length is th
   const [client, scroll] = await v.evaluate((el) => [el.clientHeight, el.scrollHeight]);
   const track = (await barY(page).boundingBox())!.height;
   expect((await thumbY(page).boundingBox())!.height).toBeCloseTo(Math.max(24, (track * client) / scroll), 0);
+  // data-scrolling is a moment's state (gone a few hundred ms after the last scroll event): caught as it is set.
+  await page.locator(LIST).evaluate((el) => {
+    const w = window as unknown as { __scrolling?: boolean };
+    w.__scrolling = false;
+    new MutationObserver(() => void (el.hasAttribute("data-scrolling") && (w.__scrolling = true))).observe(el, { attributeFilter: ["data-scrolling"] });
+  });
   await page.mouse.wheel(0, 300);
   await expect.poll(() => v.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
   const [top, t] = await Promise.all([v.evaluate((el) => el.scrollTop), thumbY(page).boundingBox()]);
   const bar = (await barY(page).boundingBox())!;
   expect(t!.y - bar.y).toBeCloseTo((top / (scroll - client)) * (track - t!.height), 0);
-  await expect(page.locator(LIST)).toHaveAttribute("data-scrolling", "");
+  expect(await page.evaluate(() => (window as unknown as { __scrolling?: boolean }).__scrolling)).toBe(true);
+  // ...and it goes again once the scrolling stops.
+  await expect(page.locator(LIST)).not.toHaveAttribute("data-scrolling");
 });
 
 test("dragging the thumb scrolls by the content-to-track ratio; a press on the track jumps there", async ({ page }) => {
@@ -112,6 +120,8 @@ test("type scroll: the bar shows only while scrolling; auto and always: whenever
 test("fade: the edge with more beyond fades the content (the mask eases in); shadow: a shade only at such edges", async ({ page }) => {
   const F = '[data-testid="fade"]', S = '[data-testid="shadow"]';
   const fade = (side: "top" | "bottom") => viewport(page, F).evaluate((el, side) => parseFloat(getComputedStyle(el).getPropertyValue(`--scroll-area-fade-${side}`)), side);
+  // The fade at the bottom eases in after the first measure: read once it has.
+  await settled(page);
   expect(await fade("top")).toBe(0);
   expect(await fade("bottom")).toBe(32);
   await stretch(page);

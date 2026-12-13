@@ -57,6 +57,10 @@ export default function MentionsPage() {
 
   return (
     <div className="grid gap-10">
+      <header className="grid gap-1">
+        <h1 className="text-display font-semibold">Mentions</h1>
+        <p className="text-text-hint">@ 뒤에 이름을 쓰면 캐럿 아래에 사람 목록이 열리고, 쓸수록 좁혀집니다(초성도). ↑↓로 고르고 Enter·Tab으로 넣고 Esc로 닫습니다. 한글을 조합하는 동안에는 열리지 않습니다.</p>
+      </header>
       <section className="grid gap-3" aria-labelledby="h-review">
         <h2 id="h-review" className="text-title font-semibold">코드 리뷰 댓글</h2>
         <ul className="grid gap-2 rounded-lg bg-surface p-4 ring" data-testid="review-posted">

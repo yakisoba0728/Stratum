@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type PointerEvent, type Ref } from "react";
 import { cx } from "../internal/cx.js";
 import { isRtl } from "../internal/direction.js";
-import { reducedMotion } from "../internal/motion.js";
+import { duration, reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
 
 /** A thumb is never shorter than this (px), however long the content. */
@@ -123,7 +123,8 @@ export function ScrollArea({
     if (!r) return;
     r.setAttribute("data-scrolling", "");
     clearTimeout(scrollEnd.current);
-    scrollEnd.current = setTimeout(() => r.removeAttribute("data-scrolling"), SCROLL_END);
+    // At least as long as the bars take to fade in: a single short scroll shows them fully (then the hide delay).
+    scrollEnd.current = setTimeout(() => r.removeAttribute("data-scrolling"), Math.max(SCROLL_END, duration("--dur")));
   };
 
   // Dragging a thumb moves the content by as much more as the content is longer than the track. A press on the track

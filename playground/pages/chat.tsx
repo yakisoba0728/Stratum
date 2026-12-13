@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Avatar, Composer, IconButton, Message, MessageAttachment, MessageBubble, MessageDivider, MessageList, StreamingText, TypingIndicator, messageGroups,
+  Avatar, Button, Composer, IconButton, Message, MessageAttachment, MessageBubble, MessageDivider, MessageList, StreamingText, TypingIndicator, messageGroups,
   type MessageStatus,
 } from "../../src/react";
 
@@ -152,7 +152,7 @@ export default function ChatPage() {
             />
           </div>
         </div>
-        <button type="button" className="justify-self-start text-sm text-accent" onClick={incoming} data-testid="incoming">상담원 메시지 받기</button>
+        <Button size="sm" variant="secondary" className="justify-self-start" onClick={incoming} data-testid="incoming">상담원 메시지 받기</Button>
       </section>
 
       <section className="grid gap-3" aria-labelledby="h-assistant">

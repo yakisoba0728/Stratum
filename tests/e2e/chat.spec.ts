@@ -66,13 +66,15 @@ test("scrolled up: arrivals don't move the view; the button counts them and goes
 });
 
 test("older messages load at the top; the message read stays where it was @cross", async ({ page }) => {
-  const first = log(page).locator(".message").first();
   await log(page).evaluate((el) => (el.scrollTop = 0));
-  const text = await first.textContent();
+  // The row at the top, marked in the DOM: its text is no name for it (the lines repeat, and once older messages from
+  // the same side come above, its avatar and name go as it joins their group). Rows are keyed, so the node stays.
+  await log(page).locator(".message-list-row:has(.message)").first().evaluate((el) => el.setAttribute("data-probe", ""));
   await expect(log(page)).toHaveAttribute("aria-busy", "true");
   await expect(log(page)).not.toHaveAttribute("aria-busy", "true", { timeout: 4000 });
-  // The message that was at the top is still in view, at about the same place.
-  const same = log(page).locator(".message", { hasText: text! }).first();
+  // The message that was at the top is still in view.
+  const same = log(page).locator(".message-list-row[data-probe]");
+  await expect(same).toHaveCount(1);
   await expect(same).toBeInViewport();
   expect(await log(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(300);
 });
@@ -93,7 +95,8 @@ test("an upload shows its progress, then the file card", async ({ page }) => {
   await expect(att.getByRole("progressbar")).toBeVisible();
   await expect(att.getByRole("button", { name: /올리기 취소/ })).toBeVisible();
   await expect(att.getByRole("progressbar")).toHaveCount(0, { timeout: 3000 });
-  await expect(att).toContainText(/KB/);
+  // The size, as Intl formats bytes ("470.8kB").
+  await expect(att).toContainText(/\d kB|\dkB/);
 });
 
 test("typing dots pulse, and stand still under reduced motion", async ({ page }) => {
