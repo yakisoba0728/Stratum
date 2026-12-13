@@ -3,6 +3,7 @@
 // still wins over both. Sections are per component; functions take what the text needs (a count, a name).
 import { createElement, Fragment, type ReactNode } from "react";
 import { formatBytes } from "../fileupload/files.js";
+import { timeRangeWordsEn, timeRangeWordsKo, type TimeRangeWords } from "../timerangepicker/ranges.js";
 
 // Text with an element in it (a rolling count, a bold phrase), without JSX in this file.
 const frag = (...children: ReactNode[]) => createElement(Fragment, null, ...children);
@@ -308,6 +309,65 @@ export interface Messages {
   };
   /** Marquee: the pause button's names. */
   marquee: { pause: string; play: string };
+  /** TimePicker: input errors, the list button and its popover (also DateTimePicker's time half). */
+  timePicker: { invalid: string; unavailable: string; open: string; dialog: string };
+  /** DateTimePicker: the names of its two inputs, and the message while only one of them is filled. */
+  dateTimePicker: { date: string; time: string; missingDate: string; missingTime: string };
+  /** TimeRangePicker: the words ranges are described in (`last`, `today`…, as `formatTimeRange` takes them), the bar's
+   * buttons, the panel's headings and fields, and its error messages. */
+  timeRangePicker: TimeRangeWords & {
+    label: string;
+    dialog: string;
+    earlier: string;
+    later: string;
+    zoomOut: string;
+    presets: string;
+    recent: string;
+    custom: string;
+    from: string;
+    to: string;
+    hint: string;
+    apply: string;
+    invalid: string;
+    order: string;
+    outOfBounds: string;
+    timeZone: string;
+    local: string;
+    utc: string;
+  };
+  /** Scheduler: the toolbar (view names, today, previous/next per view), the grid's headers, the "+N" link and its
+   * name, the list's empty message, and what is announced when an event is moved with the keyboard. */
+  scheduler: {
+    label: string;
+    views: string;
+    month: string;
+    week: string;
+    day: string;
+    list: string;
+    today: string;
+    prevMonth: string;
+    nextMonth: string;
+    prevWeek: string;
+    nextWeek: string;
+    prevDay: string;
+    nextDay: string;
+    allDay: string;
+    time: string;
+    more: (n: number) => string;
+    moreLabel: (n: number, day: string) => string;
+    empty: string;
+    moved: (title: string, when: string) => string;
+  };
+  /** ColorArea: the group's name, its two sliders, their role description and value text ("채도 40%, #336791"). */
+  colorArea: { label: string; saturation: string; brightness: string; roleDescription: string; valueText: (label: string, n: number, hex: string) => string };
+  /** ColorSlider: the channels' names and how a value is read out. */
+  colorSlider: { hue: string; alpha: string; valueText: (channel: "hue" | "alpha", n: number) => string };
+  /** ColorSwatch: the name of an empty swatch. */
+  colorSwatch: { none: string };
+  /** ColorField: the message while the text isn't a colour. */
+  colorField: { invalid: string };
+  /** ColorPicker: the trigger's name (outside a Field), the panel, its format switch, text field and swatches. */
+  colorPicker: { label: string; dialog: string; format: string; value: string; swatches: string };
 }
 
 export const ko: Messages = {
@@ -537,6 +597,55 @@ export const ko: Messages = {
     announce: (t, st) => `새 장애 알림: ${t}, ${st}`,
   },
   marquee: { pause: "움직임 멈춤", play: "움직임 재생" },
+  timePicker: { invalid: "9:30, 오후 2:15처럼 시간을 입력하세요.", unavailable: "선택할 수 없는 시간입니다.", open: "시간 목록 열기", dialog: "시간 선택" },
+  dateTimePicker: { date: "날짜", time: "시간", missingDate: "날짜도 입력하세요.", missingTime: "시간도 입력하세요." },
+  timeRangePicker: {
+    ...timeRangeWordsKo,
+    label: "시간 범위",
+    dialog: "시간 범위 선택",
+    earlier: "이전 구간",
+    later: "다음 구간",
+    zoomOut: "범위 넓히기",
+    presets: "빠른 선택",
+    recent: "최근 사용",
+    custom: "직접 지정",
+    from: "시작",
+    to: "끝",
+    hint: "now-6h, now/d, 15m, 2026-12-14 09:00처럼 씁니다.",
+    apply: "적용",
+    invalid: "now-1h, 15m, 2026-12-14 09:00처럼 입력하세요.",
+    order: "끝이 시작보다 빠릅니다.",
+    outOfBounds: "고를 수 있는 기간을 벗어났습니다.",
+    timeZone: "시간대",
+    local: "로컬",
+    utc: "UTC",
+  },
+  scheduler: {
+    label: "일정표",
+    views: "보기",
+    month: "월",
+    week: "주",
+    day: "일",
+    list: "목록",
+    today: "오늘",
+    prevMonth: "이전 달",
+    nextMonth: "다음 달",
+    prevWeek: "이전 주",
+    nextWeek: "다음 주",
+    prevDay: "전날",
+    nextDay: "다음 날",
+    allDay: "하루 종일",
+    time: "시간",
+    more: (n) => `+${n}개`,
+    moreLabel: (n, day) => `${day} 일정 ${n}개 더 보기`,
+    empty: "이 기간에는 일정이 없습니다.",
+    moved: (title, when) => `${title}: ${when}`,
+  },
+  colorArea: { label: "색 영역", saturation: "채도", brightness: "명도", roleDescription: "2차원 슬라이더", valueText: (label, n, hex) => `${label} ${n}%, ${hex}` },
+  colorSlider: { hue: "색상", alpha: "불투명도", valueText: (channel, n) => (channel === "hue" ? `${n}도` : `${n}%`) },
+  colorSwatch: { none: "색 없음" },
+  colorField: { invalid: "#336791이나 rgb(51, 103, 145)처럼 입력하세요." },
+  colorPicker: { label: "색", dialog: "색 고르기", format: "형식", value: "색 값", swatches: "추천 색" },
 };
 
 export const en: Messages = {
@@ -769,6 +878,55 @@ export const en: Messages = {
     announce: (t, st) => `New incident: ${t}, ${st}`,
   },
   marquee: { pause: "Pause motion", play: "Play motion" },
+  timePicker: { invalid: "Enter a time, like 9:30 or 2:15 PM.", unavailable: "This time isn't available.", open: "Show times", dialog: "Choose a time" },
+  dateTimePicker: { date: "Date", time: "Time", missingDate: "Enter a date too.", missingTime: "Enter a time too." },
+  timeRangePicker: {
+    ...timeRangeWordsEn,
+    label: "Time range",
+    dialog: "Choose a time range",
+    earlier: "Earlier",
+    later: "Later",
+    zoomOut: "Zoom out",
+    presets: "Quick ranges",
+    recent: "Recently used",
+    custom: "Custom range",
+    from: "From",
+    to: "To",
+    hint: "Like now-6h, now/d, 15m or 2026-12-14 09:00.",
+    apply: "Apply",
+    invalid: "Enter something like now-1h, 15m or 2026-12-14 09:00.",
+    order: "The end is before the start.",
+    outOfBounds: "This is outside the allowed range.",
+    timeZone: "Time zone",
+    local: "Local",
+    utc: "UTC",
+  },
+  scheduler: {
+    label: "Schedule",
+    views: "View",
+    month: "Month",
+    week: "Week",
+    day: "Day",
+    list: "List",
+    today: "Today",
+    prevMonth: "Previous month",
+    nextMonth: "Next month",
+    prevWeek: "Previous week",
+    nextWeek: "Next week",
+    prevDay: "Previous day",
+    nextDay: "Next day",
+    allDay: "All day",
+    time: "Time",
+    more: (n) => `+${n} more`,
+    moreLabel: (n, day) => `${n} more on ${day}`,
+    empty: "No events in this period.",
+    moved: (title, when) => `${title}: ${when}`,
+  },
+  colorArea: { label: "Color area", saturation: "Saturation", brightness: "Brightness", roleDescription: "2D slider", valueText: (label, n, hex) => `${label} ${n}%, ${hex}` },
+  colorSlider: { hue: "Hue", alpha: "Opacity", valueText: (channel, n) => (channel === "hue" ? `${n}°` : `${n}%`) },
+  colorSwatch: { none: "No color" },
+  colorField: { invalid: "Enter a color, like #336791 or rgb(51, 103, 145)." },
+  colorPicker: { label: "Color", dialog: "Choose a color", format: "Format", value: "Color value", swatches: "Suggested colors" },
 };
 
 /** Messages with every key optional, at any depth: what LocaleProvider's `messages` takes. */

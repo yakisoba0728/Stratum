@@ -125,6 +125,10 @@ export const PAGES: PageEntry[] = [
   p("incidentbanner", "IncidentBanner", "피드백", tr("페이지 위 장애 알림 띠.", "An incident band across the top of the page."), ["IncidentBanner", "incidentTone"], () => import("../pages/incidentbanner"), ["장애", "공지", "배너", "점검", "incident", "outage", "banner", "maintenance"]),
   p("watermark", "Watermark", "데이터 표시", tr("내용 위에 흐리게 반복하는 표시.", "A faint mark repeated over content."), ["Watermark"], () => import("../pages/watermark"), ["워터마크", "대외비", "기밀", "초안", "watermark", "confidential", "draft"]),
   p("marquee", "Marquee", "랜딩", tr("끝없이 흐르는 띠.", "A band that runs on a loop."), ["Marquee"], () => import("../pages/marquee"), ["마키", "흐르는 띠", "로고", "티커", "marquee", "ticker", "logos", "scroll"]),
+  p("timepicker", "TimePicker", "폼", tr("시간, 날짜와 시간 고르기.", "Pick a time, or a date and time."), ["TimePicker", "DateTimePicker", "parseTime", "formatTime", "parseISOTime", "timeSlots"], () => import("../pages/timepicker"), ["시간", "시각", "일시", "time", "date time", "clock"]),
+  p("timerangepicker", "TimeRangePicker", "폼", tr("대시보드의 조회 기간.", "A dashboard's time range."), ["TimeRangePicker", "resolveTimeRange", "formatTimeRange", "shiftTimeRange", "zoomTimeRange", "parseRelative", "defaultTimeRangePresets"], () => import("../pages/timerangepicker"), ["시간 범위", "기간", "대시보드", "time range", "dashboard", "grafana"]),
+  p("scheduler", "Scheduler", "데이터 표시", tr("월·주·일·목록 일정표.", "A calendar of events: month, week, day, list."), ["Scheduler"], () => import("../pages/scheduler"), ["일정", "일정표", "캘린더", "스케줄", "schedule", "calendar", "events", "agenda"]),
+  p("color", "ColorPicker", "폼", tr("색 고르기: 영역, 슬라이더, 견본, 값 입력.", "Pick a color: area, sliders, swatches, a value field."), ["ColorPicker", "ColorArea", "ColorSlider", "ColorSwatch", "ColorSwatchPicker", "ColorField", "parseColor", "formatColor", "formatHex", "normalizeHex", "contrastRatio"], () => import("../pages/color"), ["색", "색상", "컬러", "팔레트", "color", "colour", "picker", "swatch", "hex"]),
 ];
 
 export const byId = new Map(PAGES.map((page) => [page.id, page]));

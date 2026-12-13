@@ -1,0 +1,49 @@
+/* TimePicker: the text input and the clock button in one field box; the panel is a Popover (a sheet on phones) holding
+   a list of times. The list scrolls inside the panel; the chosen time wears a tick that springs in, the focused one the
+   accent ring (inside it, so the list's edge never clips it). On a phone the rows grow to a finger's height. */
+.timepicker > .field-input { font-variant-numeric: tabular-nums; }
+.popover.timepicker-panel { --popover-w: 184px; }
+.popover.timepicker-panel .popover-body { padding: 4px; }
+
+.timepicker-list {
+  display: grid; align-content: start; gap: 1px; max-height: 248px; overflow-y: auto; overscroll-behavior: contain;
+  scroll-padding-block: 4px; outline: 0;
+}
+.timepicker-option {
+  display: flex; align-items: center; gap: 8px; min-height: var(--control-md); padding-inline: 12px;
+  border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; cursor: pointer; outline: 0; user-select: none; -webkit-user-select: none;
+  transition: background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+.timepicker-option:hover:not([aria-disabled="true"]) { background: var(--color-hover); }
+.timepicker-option:focus-visible { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.timepicker-option[aria-disabled="true"] { color: var(--color-text-disabled); cursor: default; }
+.timepicker-option-text { flex: 1; min-width: 0; white-space: nowrap; }
+.timepicker-option[aria-selected="true"] { color: var(--color-accent); }
+.timepicker-option[aria-selected="true"] .timepicker-option-text { font-weight: 500; }
+/* The tick: a transition from the unchosen state, so nothing replays on re-render. */
+.timepicker-option > svg {
+  width: var(--icon); height: var(--icon); flex: none; color: var(--color-accent); opacity: 0; scale: 0.6;
+  transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
+}
+.timepicker-option[aria-selected="true"] > svg { opacity: 1; scale: 1; }
+
+@media (max-width: 520px) {
+  .popover.timepicker-panel { --popover-w: 100vw; }
+  .timepicker-list { max-height: min(55dvh, 400px); }
+  .timepicker-option { min-height: 44px; justify-content: center; padding-inline: 16px; }
+  .timepicker-option-text { flex: none; }
+}
+
+/* Reduced motion: the tick only fades. */
+:root[data-motion="reduce"] .timepicker-option > svg { scale: 1; }
+@media (prefers-reduced-motion: reduce) { .timepicker-option > svg { scale: 1; } }
+
+/* Forced colours (Windows High Contrast): the focused option keeps a Highlight outline (the inset shadow is dropped),
+   the chosen one is Highlight with HighlightText, disabled ones GrayText. */
+@media (forced-colors: active) {
+  .timepicker-option:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+  .timepicker-option[aria-selected="true"] { background-color: Highlight; color: HighlightText; }
+  .timepicker-option[aria-selected="true"] > svg { color: HighlightText; }
+  .timepicker-option[aria-selected="true"]:focus-visible { outline-color: HighlightText; }
+  .timepicker-option[aria-disabled="true"] { color: GrayText; }
+}

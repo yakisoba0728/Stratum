@@ -1,0 +1,184 @@
+/* Scheduler: a toolbar (today, ◀ ▶, the period's title, the view switch) over one bordered body: a month of day cells
+   divided by hairlines, a time grid (sticky day heads and all-day row, hour rows, the hour labels sticky at the start
+   when a narrow week scrolls sideways), or a list. Events take Badge's tones: a soft wash, a hairline and text in the
+   tone (a block in the time grid adds a stripe at its start); a timed event in a month is a dot, its time and title.
+   Lines and highlights fade, nothing bounces. Right to left: the week, the bars and the arrows run the other way. */
+.scheduler {
+  --scheduler-hour: 48px;
+  --scheduler-lane: 22px;
+  --scheduler-gutter: 64px;
+  --scheduler-height: 640px;
+  display: grid; gap: 12px; min-width: 0;
+}
+.scheduler-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.scheduler-nav { display: flex; align-items: center; gap: 4px; }
+.scheduler-nav > .btn { margin-inline-end: 4px; }
+.scheduler-nav .icon-btn:where(:dir(rtl)) > svg { scale: -1 1; }
+.scheduler-title {
+  flex: 1 1 auto; min-width: 0; margin: 0;
+  font-size: var(--text-md); line-height: var(--text-md--line-height); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.scheduler-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; }
+.scheduler-body { min-width: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-surface); }
+.scheduler-sr, .scheduler-live, .scheduler-sr-row { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── Day cells (a month; the all-day row) ─────────────────────────────────────────────────────────────────────── */
+.scheduler-month { --bar-top: 30px; display: grid; gap: 1px; background: var(--color-line); user-select: none; -webkit-user-select: none; }
+.scheduler-weekdays, .scheduler-month > .scheduler-week { display: grid; grid-template-columns: repeat(var(--days, 7), minmax(0, 1fr)); gap: 1px; }
+.scheduler-weekday {
+  padding: 6px 8px; background: var(--color-surface); color: var(--color-text-hint);
+  font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 600; text-align: start;
+}
+.scheduler-cell { position: relative; min-width: 0; background: var(--color-surface); outline: none; transition: background-color var(--dur) var(--ease-out); }
+.scheduler-month .scheduler-cell { min-height: calc(var(--bar-top) + var(--lanes) * var(--scheduler-lane) + 4px); padding: 4px; }
+.scheduler-month .scheduler-cell[data-outside] { background: var(--color-surface-1); }
+.scheduler-month .scheduler-cell[data-outside] > .scheduler-date { color: var(--color-text-hint); }
+.scheduler-date {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px;
+  font-size: var(--text-sm); line-height: 1; font-variant-numeric: tabular-nums;
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+[data-today] > .scheduler-date { background: var(--color-accent); color: var(--color-accent-text); font-weight: 600; }
+.scheduler-cell[aria-selected="true"] { background: var(--color-accent-soft); }
+.scheduler-cell[data-drop] { background: var(--color-accent-faint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent), transparent 60%); }
+.scheduler-cell:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+
+.scheduler-allday { --bar-top: 3px; user-select: none; -webkit-user-select: none; }
+.scheduler-allday > .scheduler-week { display: grid; grid-template-columns: var(--scheduler-gutter) repeat(var(--days), minmax(var(--scheduler-col-min, 0px), 1fr)); }
+.scheduler-allday .scheduler-cell { min-height: calc(var(--bar-top) * 2 + max(var(--lanes), 1) * var(--scheduler-lane)); border-inline-start: 1px solid var(--color-line); }
+.scheduler-rowhead, .scheduler-slot-label {
+  position: sticky; inset-inline-start: 0; z-index: 2; background: var(--color-surface);
+  padding-inline: 4px 8px; color: var(--color-text-hint); font-size: var(--text-xs); line-height: var(--text-xs--line-height); text-align: end;
+}
+.scheduler-rowhead { display: flex; align-items: center; justify-content: flex-end; }
+
+/* Bars and dots sit in the cell they start in, on their lane, as wide as their days (cells are 1px apart). */
+.scheduler-cell > :is(.scheduler-event-bar, .scheduler-event-dot) {
+  --pad-s: 4px; --pad-e: 4px;
+  position: absolute; top: calc(var(--bar-top) + var(--lane) * var(--scheduler-lane)); inset-inline-start: var(--pad-s);
+  width: calc(var(--span, 1) * 100% + (var(--span, 1) - 1) * 1px - var(--pad-s) - var(--pad-e));
+  height: calc(var(--scheduler-lane) - 2px);
+}
+.scheduler-cell > .scheduler-event[data-head="false"] { --pad-s: 0px; border-start-start-radius: 0; border-end-start-radius: 0; }
+.scheduler-cell > .scheduler-event[data-tail="false"] { --pad-e: 0px; border-start-end-radius: 0; border-end-end-radius: 0; }
+.scheduler-more {
+  position: absolute; top: calc(var(--bar-top) + (var(--lanes) - 1) * var(--scheduler-lane)); inset-inline-start: 4px;
+  height: calc(var(--scheduler-lane) - 2px); padding: 0 6px; border: 0; border-radius: var(--radius-xs); background: transparent;
+  color: var(--color-text-hint); font: inherit; font-size: var(--text-xs); font-weight: 600; cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+.scheduler-more:hover { background: var(--color-hover); color: var(--color-text); }
+.scheduler-more:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.popover.scheduler-more-panel { --popover-w: 260px; }
+.scheduler-more-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.scheduler-more-list .scheduler-event { width: 100%; height: calc(var(--scheduler-lane) + 4px); }
+
+/* ── Events ───────────────────────────────────────────────────────────────────────────────────────────────── */
+.scheduler-event {
+  --tone: var(--color-accent);
+  display: flex; align-items: center; gap: 4px; min-width: 0; margin: 0; padding: 0 6px; border: 0; border-radius: var(--radius-xs);
+  background: transparent; color: var(--color-text); font: inherit; font-size: var(--text-xs); line-height: var(--text-xs--line-height);
+  text-align: start; white-space: nowrap; overflow: hidden; cursor: pointer; z-index: 1;
+  transition: background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out);
+}
+.scheduler-event[data-tone="neutral"] { --tone: var(--color-text-hint); }
+.scheduler-event[data-tone="success"] { --tone: var(--color-success); }
+.scheduler-event[data-tone="warning"] { --tone: var(--color-warning); }
+.scheduler-event[data-tone="danger"] { --tone: var(--color-danger); }
+.scheduler-event:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; z-index: 3; }
+.scheduler-event-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.scheduler-event-time { flex: none; font-variant-numeric: tabular-nums; opacity: 0.8; }
+.scheduler-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--tone); }
+/* A wash in the tone (Badge's recipe). */
+:is(.scheduler-event-bar, .scheduler-event-block) {
+  background: color-mix(in srgb, var(--tone), var(--color-surface) 86%);
+  color: color-mix(in srgb, var(--tone), var(--color-text) 35%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone), transparent 72%);
+}
+:is(.scheduler-event-bar, .scheduler-event-block)[data-tone="neutral"] { background: var(--color-fill); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-line); }
+:is(.scheduler-event-bar, .scheduler-event-block):hover { background: color-mix(in srgb, var(--tone), var(--color-surface) 78%); }
+.scheduler-event.scheduler-event-dot { background: transparent; }
+.scheduler-event.scheduler-event-dot:hover { background: var(--color-hover); }
+
+/* A block in the time grid: as tall as it lasts, side by side with the events it overlaps (room left at the end to
+   pick the slot). Short ones put their time beside the title. */
+.scheduler-event-block {
+  position: absolute; top: calc(var(--top) * var(--scheduler-hour) + 1px);
+  inset-inline-start: calc(var(--col) * (100% - 8px) / var(--cols) + 2px);
+  width: calc((100% - 8px) / var(--cols) - 2px); height: max(calc(var(--len) * var(--scheduler-hour) - 2px), 18px);
+  flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; padding: 3px 6px 3px 8px;
+  border-inline-start: 3px solid var(--tone); white-space: normal;
+}
+.scheduler-event-block > .scheduler-event-title { white-space: nowrap; }
+.scheduler-event-block > .scheduler-event-time { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scheduler-event-block.scheduler-event-compact { flex-direction: row; align-items: center; gap: 6px; padding-block: 0; }
+.scheduler-event-block[data-head="false"] { border-start-start-radius: 0; border-start-end-radius: 0; }
+.scheduler-event-block[data-tail="false"] { border-end-start-radius: 0; border-end-end-radius: 0; }
+
+/* Dragging: the event stays, faded, where it was; the preview (a ghost) shows where it lands. */
+.scheduler-resize { position: absolute; z-index: 1; }
+.scheduler-event-block > .scheduler-resize { inset-inline: 0; bottom: 0; height: 6px; cursor: ns-resize; }
+.scheduler-event-bar > .scheduler-resize { inset-block: 0; inset-inline-end: 0; width: 6px; cursor: ew-resize; }
+[data-dragging] .scheduler-event { pointer-events: none; }
+[data-dragging="move"] { cursor: grabbing; }
+.scheduler-event[data-dragging] { opacity: 0.4; }
+.scheduler-event[data-ghost] { pointer-events: none; z-index: 2; box-shadow: var(--shadow-2); }
+
+/* ── The time grid ────────────────────────────────────────────────────────────────────────────────────────── */
+.scheduler-scroll { position: relative; max-height: var(--scheduler-height); overflow: auto; overscroll-behavior: contain; }
+.scheduler-top { position: sticky; top: 0; z-index: 4; background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
+.scheduler-days, .scheduler-slot { display: grid; grid-template-columns: var(--scheduler-gutter) repeat(var(--days), minmax(var(--scheduler-col-min, 0px), 1fr)); }
+.scheduler-days { border-bottom: 1px solid var(--color-line); }
+.scheduler-corner { position: sticky; inset-inline-start: 0; z-index: 2; background: var(--color-surface); }
+.scheduler-dayhead { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-inline-start: 1px solid var(--color-line); }
+.scheduler-dayhead-weekday { color: var(--color-text-hint); font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 600; }
+.scheduler-time { user-select: none; -webkit-user-select: none; }
+.scheduler-slot { height: calc(var(--slot) * var(--scheduler-hour)); }
+.scheduler-slot > .scheduler-cell { border-inline-start: 1px solid var(--color-line); border-top: 1px dashed color-mix(in srgb, var(--color-line), transparent 30%); }
+.scheduler-slot[data-hour] > .scheduler-cell { border-top-style: solid; border-top-color: var(--color-line); }
+.scheduler-slot > .scheduler-cell[data-today] { background: var(--color-accent-faint); }
+.scheduler-slot > .scheduler-cell[aria-selected="true"] { background: var(--color-accent-soft); }
+.scheduler-slot-label { overflow: visible; }
+.scheduler-hour { position: relative; top: calc(var(--text-xs--line-height) / -2); white-space: nowrap; }
+.scheduler-slot[data-row="0"] .scheduler-hour { top: 2px; }
+.scheduler-now { position: absolute; inset-inline: 0; top: calc(var(--top) * var(--scheduler-hour)); z-index: 2; height: 2px; background: var(--color-danger); pointer-events: none; }
+.scheduler-now::before { content: ""; position: absolute; inset-inline-start: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: inherit; }
+
+/* ── The list ─────────────────────────────────────────────────────────────────────────────────────────────── */
+.scheduler-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.scheduler-list-group + .scheduler-list-group { border-top: 1px solid var(--color-line); }
+.scheduler-list-day { margin: 0; padding: 8px 16px; background: var(--color-surface-1); font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 600; }
+.scheduler-list-day[data-today] { color: var(--color-accent); }
+.scheduler-list ul { display: grid; gap: 2px; margin: 0; padding: 4px 8px; list-style: none; }
+.scheduler-event-list {
+  display: grid; grid-template-columns: minmax(7.5rem, max-content) auto minmax(0, 1fr); gap: 12px; width: 100%; padding: 8px;
+  border-radius: var(--radius-sm); font-size: var(--text-sm); line-height: var(--text-sm--line-height);
+}
+.scheduler-event-list:hover { background: var(--color-hover); }
+.scheduler-event-list > .scheduler-event-time { color: var(--color-text-hint); opacity: 1; }
+.scheduler-event-list > .scheduler-dot { align-self: center; width: 8px; height: 8px; }
+.scheduler-empty { margin: 0; padding: 48px 16px; color: var(--color-text-hint); font-size: var(--text-sm); text-align: center; }
+
+/* A phone: a narrow week scrolls sideways under sticky hour labels; months get shorter lanes. */
+@media (max-width: 520px) {
+  .scheduler { --scheduler-gutter: 52px; --scheduler-lane: 20px; }
+  .scheduler[data-view="week"] { --scheduler-col-min: 72px; }
+  .scheduler-month { --bar-top: 28px; }
+  .scheduler-month .scheduler-cell { padding: 2px; }
+  .scheduler-cell > :is(.scheduler-event-bar, .scheduler-event-dot) { --pad-s: 2px; --pad-e: 2px; padding-inline: 4px; }
+  .scheduler-cell > .scheduler-event-dot > .scheduler-event-time { display: none; }
+  .scheduler-event-list { grid-template-columns: minmax(6rem, max-content) auto minmax(0, 1fr); gap: 8px; }
+}
+
+/* Forced colours: fills and box-shadows are gone, so the lines between days are outlines, events are outlined
+   buttons, and the marks (today, picked days, the current time) take the highlight. */
+@media (forced-colors: active) {
+  .scheduler-month .scheduler-cell { outline: 1px solid GrayText; }
+  .scheduler-cell:focus-visible, .scheduler-event:focus-visible, .scheduler-more:focus-visible { outline: 2px solid Highlight; }
+  .scheduler-cell[aria-selected="true"], .scheduler-cell[data-drop] { background: Highlight; forced-color-adjust: none; }
+  [data-today] > .scheduler-date { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .scheduler-event { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .scheduler-event-block { border-inline-start-color: CanvasText; }
+  .scheduler-dot { background: CanvasText; forced-color-adjust: none; }
+  .scheduler-now { background: Highlight; forced-color-adjust: none; }
+}

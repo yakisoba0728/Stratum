@@ -646,3 +646,62 @@ Object.assign(cases, {
     <S.Marquee orientation="vertical" reverse fade speed={20} gap={12} controls={false} defaultPaused>소식</S.Marquee>,
   ],
 } satisfies Record<string, ReactElement[]>);
+
+// TimePicker, DateTimePicker (by S.*). The time list renders closed and open; the server opens it on the first time.
+Object.assign(cases, {
+  TimePicker: [
+    <Field label="회의 시작"><S.TimePicker defaultValue="14:30" name="start" /></Field>,
+    <S.TimePicker aria-label="알림" value="21:05:30" onValueChange={() => {}} seconds hourCycle={24} step={15} min="08:00" max="22:00" size="sm" />,
+    <S.TimePicker aria-label="체크인" defaultOpen locale="en-US" isTimeDisabled={(t) => t < "15:00"} />,
+  ],
+  DateTimePicker: [
+    <Field label="출발" required><S.DateTimePicker defaultValue="2026-12-24T18:30" name="departure" /></Field>,
+    <S.DateTimePicker aria-label="알림 예약" min="2026-12-01T09:00" max="2026-12-31T18:00" defaultTime="09:00" locale="en-GB" months={2} disabled />,
+  ],
+} satisfies Record<string, ReactElement[]>);
+
+// TimeRangePicker (by S.*): relative, absolute with an offset (labelled in UTC until hydrated), open, in a Field.
+Object.assign(cases, {
+  TimeRangePicker: [
+    <S.TimeRangePicker />,
+    <Field label="조회 기간"><S.TimeRangePicker name="range" defaultValue={{ from: "2026-12-14T00:00:00.000Z", to: "2026-12-14T06:00:00.000Z" }} min="now-30d" max="now" /></Field>,
+    <S.TimeRangePicker defaultOpen timeZone="UTC" timeZoneSwitch locale="en-US" size="sm" recentRanges={[{ from: "now-2d", to: "now-1d" }]} addon={<Button size="sm">새로 고침</Button>} />,
+    <S.TimeRangePicker navigation={false} disabled value={{ from: "now/d", to: "now/d" }} onValueChange={() => {}} />,
+  ],
+} satisfies Record<string, ReactElement[]>);
+
+// Scheduler (by S.*): a month, a week and a list from `now` (no clock on the server), a day from `date` alone, and
+// nothing at all (the period waits for the browser's today).
+const schedulerEvents = [
+  { id: "standup", title: "스탠드업", start: "2026-12-14T09:00", end: "2026-12-14T09:30", tone: "success" as const },
+  { id: "review", title: "디자인 리뷰", start: "2026-12-14T09:15", end: "2026-12-14T10:30" },
+  { id: "trip", title: "부산 출장", start: "2026-12-16", end: "2026-12-18", tone: "warning" as const },
+  { id: "late", title: "야간 점검", start: "2026-12-17T23:00", end: "2026-12-18T02:00", tone: "danger" as const },
+];
+Object.assign(cases, {
+  Scheduler: [
+    <S.Scheduler events={schedulerEvents} now="2026-12-14T10:20" onSelect={() => {}} onEventChange={() => {}} maxEvents={1} actions={<Button size="sm">새 일정</Button>} />,
+    <S.Scheduler events={schedulerEvents} now="2026-12-14T10:20" defaultView="week" locale="en-US" minHour={7} maxHour={20} slotMinutes={60} />,
+    <S.Scheduler events={schedulerEvents} now="2026-12-14T10:20" view="list" views={["list"]} toolbar={false} aria-label="이번 주 일정" />,
+    <S.Scheduler events={schedulerEvents} date="2026-12-17" defaultView="day" weekStartsOn={1} renderEvent={(e) => <b>{e.title}</b>} />,
+    <S.Scheduler events={[]} />,
+  ],
+} satisfies Record<string, ReactElement[]>);
+
+// Colour controls (by S.*): standalone and in a Field, alpha, right to left, the picker closed, open and with parts.
+Object.assign(cases, {
+  ColorSwatch: [<S.ColorSwatch color="#336791" />, <S.ColorSwatch color="rgba(51, 103, 145, 0.5)" size="lg" shape="circle" />, <S.ColorSwatch color="" />],
+  ColorArea: [<S.ColorArea defaultValue="#ff0000" name="bg" />, <Field label="배경"><S.ColorArea value="#000000" onValueChange={() => {}} disabled /></Field>],
+  ColorSlider: [<S.ColorSlider channel="hue" defaultValue="#336791" label="색상" />, <div dir="rtl"><S.ColorSlider channel="alpha" defaultValue="#33679180" orientation="vertical" /></div>],
+  ColorSwatchPicker: [
+    <S.ColorSwatchPicker aria-label="라벨 색" name="tone" defaultValue="#2563eb" colors={["#ef4444", { value: "#2563eb", label: "파랑" }, { value: "#16a34a", disabled: true }]} />,
+    <Field label="표시 색"><S.ColorSwatchPicker shape="circle" size="lg"><S.ColorSwatchPicker.Item value="#a855f7" label="보라" /></S.ColorSwatchPicker></Field>,
+  ],
+  ColorSwatchPickerItem: [<S.ColorSwatchPicker aria-label="색"><S.ColorSwatchPickerItem value="#f59e0b" /></S.ColorSwatchPicker>],
+  ColorField: [<Field label="브랜드 색"><S.ColorField name="brand" defaultValue="#336791" /></Field>, <S.ColorField aria-label="글자색" format="hsl" size="sm" alpha={false} value="#33679180" onValueChange={() => {}} />],
+  ColorPicker: [
+    <S.ColorPicker />,
+    <Field label="팀 색"><S.ColorPicker name="team" defaultValue="#16a34a80" alpha defaultOpen swatches={["#ef4444", "#2563eb"]} /></Field>,
+    <S.ColorPicker aria-label="강조색" defaultOpen size="sm" format="rgb" formats={["rgb"]}><S.ColorPicker.Area /><S.ColorPicker.Slider channel="hue" /><S.ColorPicker.Field aria-label="값" /></S.ColorPicker>,
+  ],
+} satisfies Record<string, ReactElement[]>);
