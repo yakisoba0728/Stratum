@@ -510,3 +510,25 @@ Object.assign(cases, {
     <S.Editable aria-label="담당" defaultValue="김하나" readOnly />,
   ],
 } satisfies Record<string, ReactElement[]>);
+
+// VirtualList, useVirtualizer: on the server only the first few items (or the last, initialAlign="end").
+const vrows = Array.from({ length: 500 }, (_, i) => `행 ${i + 1}`);
+function VirtualHook() {
+  const v = S.useVirtualizer({ count: 200, estimateSize: 32, initialCount: 5 });
+  return (
+    <div ref={v.scrollRef} style={{ height: 160, overflow: "auto" }}>
+      <ul ref={v.listRef} style={{ paddingBlockStart: v.before, paddingBlockEnd: v.after }}>
+        {v.items.map((it) => <li key={it.key} ref={v.measureElement} data-index={it.index}>{it.index}</li>)}
+      </ul>
+    </div>
+  );
+}
+Object.assign(cases, {
+  VirtualList: [
+    <S.VirtualList items={vrows} estimateSize={36} style={{ height: 240 }} aria-label="행">{(r) => r}</S.VirtualList>,
+    <S.VirtualList items={vrows} initialAlign="end" follow="end" initialCount={4} loading>{(r) => <p>{r}</p>}</S.VirtualList>,
+    <S.VirtualList items={vrows} horizontal estimateSize={120} initialRect={{ width: 480, height: 120 }}>{(r) => r}</S.VirtualList>,
+    <S.VirtualList items={[]} empty="항목이 없습니다">{() => null}</S.VirtualList>,
+  ],
+  useVirtualizer: [<VirtualHook />],
+} satisfies Record<string, ReactElement[]>);

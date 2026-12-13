@@ -205,6 +205,7 @@ export interface Messages {
   /** Editable: the preview's description, the text shown while empty, the confirm and cancel buttons, and what is
    * announced while saving and after a failed save. */
   editable: { hint: string; placeholder: string; submit: string; cancel: string; saving: string; failed: string };
+  virtualList: { loading: string };
 }
 
 export const ko: Messages = {
@@ -353,6 +354,7 @@ export const ko: Messages = {
   splitButton: { more: "옵션 더 보기" },
   splitter: { resize: "크기 조절" },
   editable: { hint: "눌러서 편집", placeholder: "비어 있음", submit: "저장", cancel: "취소", saving: "저장 중", failed: "저장하지 못했습니다. 이전 값으로 되돌렸습니다." },
+  virtualList: { loading: "더 불러오는 중" },
 };
 
 export const en: Messages = {
@@ -504,6 +506,7 @@ export const en: Messages = {
   splitButton: { more: "More options" },
   splitter: { resize: "Resize" },
   editable: { hint: "Press to edit", placeholder: "Empty", submit: "Save", cancel: "Cancel", saving: "Saving", failed: "Couldn't save. The previous value is back." },
+  virtualList: { loading: "Loading more" },
 };
 
 /** Messages with every key optional, at any depth: what LocaleProvider's `messages` takes. */

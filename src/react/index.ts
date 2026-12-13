@@ -54,3 +54,4 @@ export * from "./splitbutton/index.js";
 export * from "./splitter/index.js";
 export * from "./scrollarea/index.js";
 export * from "./editable/index.js";
+export * from "./virtual/index.js";
