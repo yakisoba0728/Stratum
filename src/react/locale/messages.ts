@@ -213,6 +213,16 @@ export interface Messages {
     jump: string; jumpNew: (lines: number) => string; newLines: (lines: number, errors: number) => string; line: (n: number) => string;
     levels: { debug: string; info: string; warn: string; error: string }; empty: string;
   };
+  chat: {
+    list: string; you: string; newMessages: (n: number) => string; jump: string; loadingOlder: string; empty: string;
+    status: { sending: string; sent: string; delivered: string; read: string; failed: string }; retry: string;
+    today: string; yesterday: string; typing: (names: string[]) => string;
+    composer: string; placeholder: string; send: string; composerHint: string; composerHintMod: string;
+    attachment: {
+      uploading: string; uploadingPct: (pct: number) => string; uploadingOf: (name: string) => string;
+      cancel: (name: string) => string; remove: (name: string) => string;
+    };
+  };
   activityFeed: {
     label: string; today: string; yesterday: string; showNew: (n: number) => string; newEvents: (n: number) => string; loading: string; empty: string;
   };
@@ -373,6 +383,18 @@ export const ko: Messages = {
     jump: "맨 아래로", jumpNew: (n) => `맨 아래로 · 새 줄 ${n}개`,
     newLines: (n, e) => (e ? `새 줄 ${n}개, 오류 ${e}개` : `새 줄 ${n}개`), line: (n) => `${n}번 줄`,
     levels: { debug: "디버그", info: "정보", warn: "경고", error: "오류" }, empty: "로그가 없습니다",
+  },
+  chat: {
+    list: "메시지", you: "나", newMessages: (n) => `새 메시지 ${n}개`, jump: "맨 아래로", loadingOlder: "이전 메시지 불러오는 중", empty: "아직 메시지가 없습니다",
+    status: { sending: "보내는 중", sent: "보냄", delivered: "전달됨", read: "읽음", failed: "보내지 못했습니다" }, retry: "다시 보내기",
+    today: "오늘", yesterday: "어제",
+    typing: (names) => (names.length === 0 ? "입력 중" : names.length === 1 ? `${names[0]}님이 입력 중` : names.length === 2 ? `${names[0]}, ${names[1]}님이 입력 중` : `${names[0]} 외 ${names.length - 1}명이 입력 중`),
+    composer: "메시지", placeholder: "메시지 입력", send: "보내기",
+    composerHint: "Enter로 보내고 Shift+Enter로 줄을 바꿉니다", composerHintMod: "Ctrl+Enter 또는 ⌘+Enter로 보냅니다",
+    attachment: {
+      uploading: "올리는 중", uploadingPct: (p) => `올리는 중 ${p}%`, uploadingOf: (n) => `${n} 올리는 중`,
+      cancel: (n) => `${n} 올리기 취소`, remove: (n) => `${n} 빼기`,
+    },
   },
   activityFeed: {
     label: "활동", today: "오늘", yesterday: "어제", showNew: (n) => `새 이벤트 ${n}개`, newEvents: (n) => `새 이벤트 ${n}개`,
@@ -538,6 +560,18 @@ export const en: Messages = {
     jump: "Jump to end", jumpNew: (n) => `Jump to end · ${n} new ${plural(n, "line", "lines")}`,
     newLines: (n, e) => `${n} new ${plural(n, "line", "lines")}${e ? `, ${e} ${plural(e, "error", "errors")}` : ""}`, line: (n) => `Line ${n}`,
     levels: { debug: "debug", info: "info", warn: "warning", error: "error" }, empty: "No log lines",
+  },
+  chat: {
+    list: "Messages", you: "You", newMessages: (n) => `${n} new ${plural(n, "message", "messages")}`, jump: "Jump to latest", loadingOlder: "Loading earlier messages", empty: "No messages yet",
+    status: { sending: "Sending", sent: "Sent", delivered: "Delivered", read: "Read", failed: "Not sent" }, retry: "Retry",
+    today: "Today", yesterday: "Yesterday",
+    typing: (names) => (names.length === 0 ? "Typing" : names.length === 1 ? `${names[0]} is typing` : names.length === 2 ? `${names[0]} and ${names[1]} are typing` : `${names[0]} and ${names.length - 1} others are typing`),
+    composer: "Message", placeholder: "Write a message", send: "Send",
+    composerHint: "Enter sends, Shift+Enter adds a line", composerHintMod: "Ctrl+Enter or ⌘+Enter sends",
+    attachment: {
+      uploading: "Uploading", uploadingPct: (p) => `Uploading ${p}%`, uploadingOf: (n) => `Uploading ${n}`,
+      cancel: (n) => `Cancel uploading ${n}`, remove: (n) => `Remove ${n}`,
+    },
   },
   activityFeed: {
     label: "Activity", today: "Today", yesterday: "Yesterday", showNew: (n) => `${n} new ${plural(n, "event", "events")}`,

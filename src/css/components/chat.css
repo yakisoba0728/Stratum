@@ -1,0 +1,178 @@
+/* Chat parts.
+   .message-list (a flex column: give it a height) > .message-list-scroller[role=log] > .message-list-loading?
+     + .message-list-items (virtualized; paddings stand in for rows not rendered) > .message-list-row × the range
+     + .message-list-footer (a TypingIndicator); + .message-list-jump (scrolled up).
+   .message[data-side][data-group] > .message-avatar? + .message-main > .message-author? + .message-bubbles >
+     .message-bubble | .attachment … + .message-meta (time, .message-status, .message-retry).
+   A run from one author (data-group first / middle / last) sits closer and squares the corners between its bubbles;
+   logical corners, so a right-to-left page mirrors it.
+   .typing > .typing-dots > .typing-dot × 3; .message-divider; .composer > .composer-attachments? + .composer-row;
+   .streaming-text > text + .streaming-caret. .chat-sr is text for screen readers only. */
+.chat-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* ---------- MessageList ---------- */
+.message-list { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.message-list-scroller {
+  flex: 1 1 auto; min-height: 0; overflow: auto; overflow-anchor: none; overscroll-behavior: contain; outline: 0;
+  padding-inline: 12px;
+}
+.message-list-scroller:focus-visible { box-shadow: inset 0 0 0 2px var(--color-accent); border-radius: inherit; }
+.message-list-items { position: relative; }
+.message-list-items::before, .message-list-footer::after { content: ""; display: block; block-size: 8px; }
+.message-list-loading, .message-list-empty {
+  display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; color: var(--color-text-hint); font-size: var(--text-sm);
+}
+.message-list-empty { padding-block: 32px; }
+.message-list-jump {
+  position: absolute; inset-block-end: 12px; inset-inline: 0; z-index: var(--z-raised-over);
+  display: flex; justify-content: center; pointer-events: none;
+}
+.message-list-jump > .btn { pointer-events: auto; box-shadow: var(--shadow-1); animation: chat-pop-in var(--dur) var(--ease-out); }
+@keyframes chat-pop-in { from { opacity: 0; translate: 0 6px; } }
+
+/* ---------- Message ---------- */
+.message {
+  --bubble-radius: 18px;
+  --bubble-joined: 6px;
+  display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 8px; align-items: end;
+  padding-block-start: 12px;
+}
+.message:is([data-group="middle"], [data-group="last"]) { padding-block-start: 2px; }
+.message[data-side="sent"] { grid-template-columns: minmax(0, 1fr); }
+.message-avatar { display: flex; align-items: end; min-block-size: 1px; }
+.message-avatar > * { flex: none; }
+.message-main { display: grid; justify-items: start; gap: 2px; min-width: 0; }
+.message[data-side="sent"] .message-main { justify-items: end; }
+.message-author { padding-inline: 12px; color: var(--color-text-hint); font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 600; }
+.message-bubbles { display: grid; justify-items: inherit; gap: 2px; max-inline-size: min(560px, 80%); }
+
+.message-bubble {
+  inline-size: fit-content; max-inline-size: 100%; box-sizing: border-box; padding: 8px 12px;
+  border-radius: var(--bubble-radius); background: var(--color-fill); color: var(--color-text);
+  font-size: var(--text-base); line-height: var(--text-base--line-height); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.message[data-side="sent"] .message-bubble { background: var(--color-accent); color: var(--color-accent-text); }
+.message[data-side="sent"] .message-bubble a { color: inherit; }
+/* Joined corners: on the author's side, where one bubble meets the next (within a message and across a run). */
+.message[data-side="received"] :is(.message-bubble, .attachment):not(:last-child),
+.message[data-side="received"]:is([data-group="first"], [data-group="middle"]) :is(.message-bubble, .attachment):last-child { border-end-start-radius: var(--bubble-joined); }
+.message[data-side="received"] :is(.message-bubble, .attachment):not(:first-child),
+.message[data-side="received"]:is([data-group="middle"], [data-group="last"]) :is(.message-bubble, .attachment):first-child { border-start-start-radius: var(--bubble-joined); }
+.message[data-side="sent"] :is(.message-bubble, .attachment):not(:last-child),
+.message[data-side="sent"]:is([data-group="first"], [data-group="middle"]) :is(.message-bubble, .attachment):last-child { border-end-end-radius: var(--bubble-joined); }
+.message[data-side="sent"] :is(.message-bubble, .attachment):not(:first-child),
+.message[data-side="sent"]:is([data-group="middle"], [data-group="last"]) :is(.message-bubble, .attachment):first-child { border-start-end-radius: var(--bubble-joined); }
+.message[data-status="sending"] .message-bubbles { opacity: 0.7; }
+.message[data-status="failed"] .message-bubble { box-shadow: inset 0 0 0 1px var(--color-danger); }
+
+.message-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-inline: 4px;
+  color: var(--color-text-hint); font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-variant-numeric: tabular-nums;
+}
+.message-status { display: inline-flex; align-items: center; gap: 4px; }
+.message-status > svg { inline-size: 14px; block-size: 14px; }
+.message-status[data-status="read"] { color: var(--color-accent); }
+.message-status[data-status="failed"] { color: var(--color-danger); font-weight: 500; }
+.message-retry {
+  padding: 0 2px; border: 0; border-radius: 2px; background: none; color: var(--color-accent);
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.message-retry:hover { text-decoration: underline; text-underline-offset: 2px; }
+.message-retry:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* ---------- Attachment ---------- */
+.attachment {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 10px;
+  inline-size: min(320px, 100%); box-sizing: border-box; padding: 8px 10px;
+  border: 1px solid var(--color-line); border-radius: var(--bubble-radius, var(--radius-lg)); background: var(--color-surface); color: var(--color-text);
+}
+.attachment-icon { display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: var(--radius-sm); background: var(--color-fill); color: var(--color-text-hint); }
+.attachment-icon > svg { inline-size: 20px; block-size: 20px; }
+.attachment-text { display: grid; gap: 2px; min-width: 0; }
+.attachment-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); font-weight: 500; color: inherit; }
+a.attachment-name { color: var(--color-accent); text-decoration: none; }
+a.attachment-name:hover { text-decoration: underline; text-underline-offset: 2px; }
+a.attachment-name:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 2px; }
+.attachment-detail { color: var(--color-text-hint); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.attachment[data-error] .attachment-detail { color: var(--color-danger); }
+.attachment-progress { margin-block-start: 4px; }
+.attachment-action {
+  display: grid; place-items: center; inline-size: 28px; block-size: 28px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--color-text-hint); cursor: pointer;
+}
+.attachment-action > svg { inline-size: 16px; block-size: 16px; }
+.attachment-action:hover { background: var(--color-hover); color: var(--color-text); }
+.attachment-action:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+/* An image: the picture is the bubble; name and size beneath it, the button over its corner. */
+.attachment-image { grid-template-columns: minmax(0, 1fr); padding: 0; overflow: hidden; position: relative; inline-size: min(280px, 100%); }
+.attachment-image .attachment-preview { display: block; inline-size: 100%; max-block-size: 320px; object-fit: cover; background: var(--color-fill); }
+.attachment-image .attachment-text { padding: 6px 10px 8px; }
+.attachment-image .attachment-action { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; background: var(--color-surface); box-shadow: var(--shadow-1); }
+.attachment-image[data-uploading] .attachment-preview { opacity: 0.6; }
+
+/* ---------- Typing ---------- */
+.typing { display: inline-flex; align-items: center; gap: 8px; padding-block: 8px 4px; color: var(--color-text-hint); font-size: var(--text-xs); }
+.typing > .message-avatar { inline-size: 32px; }
+.typing-dots { display: inline-flex; align-items: center; gap: 4px; padding: 12px 14px; border-radius: 18px; background: var(--color-fill); }
+.typing-dot { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--color-text-hint); animation: typing-pulse 1.2s var(--ease-out) infinite; }
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing-pulse { 0%, 60%, 100% { opacity: 0.35; translate: 0 0; } 30% { opacity: 1; translate: 0 -3px; } }
+
+/* ---------- Day divider ---------- */
+.message-divider {
+  display: flex; align-items: center; gap: 12px; padding-block: 16px 4px;
+  color: var(--color-text-hint); font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 600;
+}
+.message-divider::before, .message-divider::after { content: ""; flex: 1 1 0; block-size: 1px; background: var(--color-line); }
+
+/* ---------- Composer ---------- */
+.composer {
+  display: grid; gap: 6px; padding: 6px; border: 1px solid var(--color-border-control); border-radius: var(--radius-lg);
+  background: var(--color-surface); transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.composer:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-focus-ring); }
+.composer[data-disabled] { background: var(--color-surface-1); }
+.composer-attachments { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 2px 0; }
+.composer-attachments > .attachment { inline-size: auto; max-inline-size: 240px; border-radius: var(--radius-md); }
+.composer-attachments > .attachment-image { inline-size: 96px; }
+.composer-attachments > .attachment-image .attachment-text { display: none; }
+.composer-attachments > .attachment-image .attachment-preview { block-size: 72px; }
+.composer-row { display: flex; align-items: end; gap: 4px; }
+.composer-row > .field-control.composer-input {
+  flex: 1 1 auto; min-width: 0; min-height: 0; padding: 7px 8px; border: 0; background: none; box-shadow: none; resize: none; outline: 0;
+}
+.composer-send:not(:disabled, [aria-disabled="true"]) { background: var(--color-accent); color: var(--color-accent-text); }
+.composer-send:not(:disabled, [aria-disabled="true"]):hover { background: var(--color-accent-hover); }
+.composer-send { border-radius: 50%; }
+
+/* ---------- Streaming text ---------- */
+.streaming-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.streaming-caret {
+  display: inline-block; inline-size: 2px; block-size: 1.1em; margin-inline-start: 1px; vertical-align: text-bottom;
+  background: currentColor; animation: streaming-blink 1s steps(1) infinite;
+}
+@keyframes streaming-blink { 50% { opacity: 0; } }
+
+/* Reduced motion: the dots stand still (in a static rhythm), the caret doesn't blink, buttons just appear. */
+@media (prefers-reduced-motion: reduce) {
+  .typing-dot, .streaming-caret, .message-list-jump > .btn { animation: none; }
+  .typing-dot:nth-child(2) { opacity: 0.65; }
+  .typing-dot:nth-child(3) { opacity: 0.35; }
+}
+:root[data-motion="reduce"] :is(.typing-dot, .streaming-caret, .message-list-jump > .btn) { animation: none; }
+:root[data-motion="reduce"] .typing-dot:nth-child(2) { opacity: 0.65; }
+:root[data-motion="reduce"] .typing-dot:nth-child(3) { opacity: 0.35; }
+
+@media (forced-colors: active) {
+  .message-bubble, .typing-dots { border: 1px solid CanvasText; }
+  .message[data-side="sent"] .message-bubble { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  .typing-dot { forced-color-adjust: none; background: CanvasText; }
+  .message-divider::before, .message-divider::after { background: CanvasText; }
+  .composer:focus-within { outline: 2px solid Highlight; box-shadow: none; }
+  .composer-send:not(:disabled, [aria-disabled="true"]) { forced-color-adjust: none; background: ButtonText; color: ButtonFace; }
+  .streaming-caret { forced-color-adjust: none; background: CanvasText; }
+  .message-list-scroller:focus-visible { outline: 2px solid Highlight; box-shadow: none; }
+}

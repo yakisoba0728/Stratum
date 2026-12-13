@@ -563,3 +563,42 @@ Object.assign(cases, {
     <S.ActivityFeed items={[]} empty="조용합니다" />,
   ],
 } satisfies Record<string, ReactElement[]>);
+
+// Chat parts: a conversation (opens at the newest), its rows, the composer and a streamed answer.
+type ChatMsg = { id: number; mine: boolean; text: string; time: number };
+const chatNow = Date.UTC(2024, 4, 14, 9);
+const chat: ChatMsg[] = Array.from({ length: 60 }, (_, i) => ({ id: i, mine: i % 4 === 3, text: `메시지 ${i}`, time: chatNow - (60 - i) * 60_000 }));
+const chatGroups = S.messageGroups(chat, { author: (m) => (m.mine ? "me" : "you"), time: (m) => m.time });
+const conversation = (
+  <S.MessageList messages={chat} getKey={(m) => m.id} style={{ height: 360 }} loadingOlder footer={<S.TypingIndicator names={["김하나"]} />}>
+    {(m, i) => (
+      <S.Message side={m.mine ? "sent" : "received"} author="김하나" avatar={<Avatar name="김하나" size="sm" />} time={m.time} timeZone="UTC" group={chatGroups[i]} status={m.mine ? "read" : undefined}>
+        {m.text}
+      </S.Message>
+    )}
+  </S.MessageList>
+);
+Object.assign(cases, {
+  MessageList: [conversation, <S.MessageList messages={[]} getKey={() => 0}>{() => null}</S.MessageList>],
+  Message: [
+    <S.Message author="이도윤" group="first" time={chatNow} timeZone="Asia/Seoul">안녕하세요</S.Message>,
+    <S.Message side="sent" status="failed" onRetry={() => {}}>
+      <S.MessageBubble>보내지 못한 메시지</S.MessageBubble>
+      <S.MessageAttachment name="보고서.pdf" size={1_200_000} />
+    </S.Message>,
+  ],
+  MessageBubble: [<S.MessageBubble>말풍선</S.MessageBubble>],
+  MessageAttachment: [
+    <S.MessageAttachment name="사진.jpg" preview="/p.jpg" progress={40} onCancel={() => {}} />,
+    <S.MessageAttachment name="표.xlsx" error="올리지 못했습니다" onRemove={() => {}} href="/f" />,
+    <S.MessageAttachment name="큰 파일.zip" progress={null} />,
+  ],
+  TypingIndicator: [<S.TypingIndicator />, <S.TypingIndicator names={["김하나", "이도윤"]} showLabel avatar={<Avatar name="김하나" size="sm" />} />],
+  MessageDivider: [<S.MessageDivider date={chatNow} now={chatNow} timeZone="UTC" />, <S.MessageDivider date={chatNow} />, <S.MessageDivider>읽지 않은 메시지</S.MessageDivider>],
+  Composer: [
+    <S.Composer onSend={() => {}} name="body" />,
+    <Field label="답장"><S.Composer onSend={() => {}} sendOn="mod-enter" defaultValue="초안" attachments={<S.MessageAttachment name="a.png" onRemove={() => {}} />} leading={<button type="button">첨부</button>} /></Field>,
+    <S.Composer onSend={() => {}} disabled placeholder="읽기 전용 대화" />,
+  ],
+  StreamingText: [<S.StreamingText text="답을 쓰는 중입니다." streaming />, <S.StreamingText text="끝난 답." announce={false} />],
+} satisfies Record<string, ReactElement[]>);

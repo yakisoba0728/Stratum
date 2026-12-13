@@ -57,3 +57,4 @@ export * from "./editable/index.js";
 export * from "./virtual/index.js";
 export * from "./logviewer/index.js";
 export * from "./activityfeed/index.js";
+export * from "./chat/index.js";
