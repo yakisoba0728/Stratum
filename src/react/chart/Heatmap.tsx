@@ -228,6 +228,8 @@ export function Heatmap({
   };
 
   const cellsBox = useRef<HTMLDivElement>(null);
+  // Set for the click that moves focus to a cell (the focus lands in that click's render), cleared by the next frame.
+  const pressed = useRef(false);
   const hit = (e: { clientX: number; clientY: number }) => {
     const b = cellsBox.current!.getBoundingClientRect();
     const rtl = getComputedStyle(cellsBox.current!).direction === "rtl";
@@ -282,6 +284,8 @@ export function Heatmap({
             onClick={(e) => {
               const h = hit(e);
               if (!h) return;
+              pressed.current = true;
+              requestAnimationFrame(() => void (pressed.current = false));
               move(h.r, h.c);
               onCellClick?.(cellAt(h.r, h.c));
             }}
@@ -320,7 +324,8 @@ export function Heatmap({
                     tabIndex={0}
                     className="heatmap-focus"
                     style={{ insetInlineStart: active.c * cw, top: active.r * ch, width: cw, height: ch } as CSSProperties}
-                    onFocus={() => setShown({ ...active, by: "keyboard" })}
+                    // Focus that a click put here leaves the tip to the pointer, which hides it on leaving (no sticky tip).
+                    onFocus={() => setShown({ ...active, by: pressed.current ? "pointer" : "keyboard" })}
                     onBlur={() => setShown((s) => (s?.by === "keyboard" ? null : s))}
                   >
                     <span className="heatmap-sr">{fmt(values[active.r]?.[active.c])}</span>

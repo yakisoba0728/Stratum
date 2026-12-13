@@ -380,6 +380,20 @@ describe("Heatmap", () => {
     expect(cell()).toHaveTextContent("70%");
   });
 
+  it("a click focuses its cell, yet the tip stays the pointer's: leaving the cells hides it", () => {
+    const onCellClick = vi.fn();
+    const { container } = render(<Heatmap label="CPU" rows={rows} columns={cols} values={values} unit="percent" utc cellHeight={20} minCellWidth={30} onCellClick={onCellClick} />);
+    const box = container.querySelector<HTMLElement>(".heatmap-cells")!;
+    const at = { clientX: 5, clientY: 20 * 1.5 }; // jsdom's box sits at 0,0: web-2, first column
+    fireEvent.pointerMove(box, at);
+    fireEvent.click(box, at);
+    expect(onCellClick).toHaveBeenCalledWith(expect.objectContaining({ rowIndex: 1, columnIndex: 0 }));
+    expect(screen.getByRole("gridcell")).toHaveFocus();
+    expect(container.querySelector(".chart-tooltip")).toHaveTextContent("web-2");
+    fireEvent.pointerLeave(box);
+    expect(container.querySelector(".chart-tooltip")).toBeNull();
+  });
+
   it("cells mix the ramp by value, missing ones are hatched; the legend shows the scale", () => {
     const { container } = render(<Heatmap label="CPU" rows={rows} columns={cols} values={values} unit="percent" />);
     const cells = container.querySelectorAll(".heatmap-cell");
