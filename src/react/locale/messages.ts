@@ -225,6 +225,29 @@ export interface Messages {
     local: string;
     utc: string;
   };
+  /** Scheduler: the toolbar (view names, today, previous/next per view), the grid's headers, the "+N" link and its
+   * name, the list's empty message, and what is announced when an event is moved with the keyboard. */
+  scheduler: {
+    label: string;
+    views: string;
+    month: string;
+    week: string;
+    day: string;
+    list: string;
+    today: string;
+    prevMonth: string;
+    nextMonth: string;
+    prevWeek: string;
+    nextWeek: string;
+    prevDay: string;
+    nextDay: string;
+    allDay: string;
+    time: string;
+    more: (n: number) => string;
+    moreLabel: (n: number, day: string) => string;
+    empty: string;
+    moved: (title: string, when: string) => string;
+  };
 }
 
 export const ko: Messages = {
@@ -392,6 +415,27 @@ export const ko: Messages = {
     timeZone: "시간대",
     local: "로컬",
     utc: "UTC",
+  },
+  scheduler: {
+    label: "일정표",
+    views: "보기",
+    month: "월",
+    week: "주",
+    day: "일",
+    list: "목록",
+    today: "오늘",
+    prevMonth: "이전 달",
+    nextMonth: "다음 달",
+    prevWeek: "이전 주",
+    nextWeek: "다음 주",
+    prevDay: "전날",
+    nextDay: "다음 날",
+    allDay: "하루 종일",
+    time: "시간",
+    more: (n) => `+${n}개`,
+    moreLabel: (n, day) => `${day} 일정 ${n}개 더 보기`,
+    empty: "이 기간에는 일정이 없습니다.",
+    moved: (title, when) => `${title}: ${when}`,
   },
 };
 
@@ -563,6 +607,27 @@ export const en: Messages = {
     timeZone: "Time zone",
     local: "Local",
     utc: "UTC",
+  },
+  scheduler: {
+    label: "Schedule",
+    views: "View",
+    month: "Month",
+    week: "Week",
+    day: "Day",
+    list: "List",
+    today: "Today",
+    prevMonth: "Previous month",
+    nextMonth: "Next month",
+    prevWeek: "Previous week",
+    nextWeek: "Next week",
+    prevDay: "Previous day",
+    nextDay: "Next day",
+    allDay: "All day",
+    time: "Time",
+    more: (n) => `+${n} more`,
+    moreLabel: (n, day) => `${n} more on ${day}`,
+    empty: "No events in this period.",
+    moved: (title, when) => `${title}: ${when}`,
   },
 };
 

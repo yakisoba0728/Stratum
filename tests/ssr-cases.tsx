@@ -494,3 +494,21 @@ Object.assign(cases, {
     <S.TimeRangePicker navigation={false} disabled value={{ from: "now/d", to: "now/d" }} onValueChange={() => {}} />,
   ],
 } satisfies Record<string, ReactElement[]>);
+
+// Scheduler (by S.*): a month, a week and a list from `now` (no clock on the server), a day from `date` alone, and
+// nothing at all (the period waits for the browser's today).
+const schedulerEvents = [
+  { id: "standup", title: "스탠드업", start: "2026-12-14T09:00", end: "2026-12-14T09:30", tone: "success" as const },
+  { id: "review", title: "디자인 리뷰", start: "2026-12-14T09:15", end: "2026-12-14T10:30" },
+  { id: "trip", title: "부산 출장", start: "2026-12-16", end: "2026-12-18", tone: "warning" as const },
+  { id: "late", title: "야간 점검", start: "2026-12-17T23:00", end: "2026-12-18T02:00", tone: "danger" as const },
+];
+Object.assign(cases, {
+  Scheduler: [
+    <S.Scheduler events={schedulerEvents} now="2026-12-14T10:20" onSelect={() => {}} onEventChange={() => {}} maxEvents={1} actions={<Button size="sm">새 일정</Button>} />,
+    <S.Scheduler events={schedulerEvents} now="2026-12-14T10:20" defaultView="week" locale="en-US" minHour={7} maxHour={20} slotMinutes={60} />,
+    <S.Scheduler events={schedulerEvents} now="2026-12-14T10:20" view="list" views={["list"]} toolbar={false} aria-label="이번 주 일정" />,
+    <S.Scheduler events={schedulerEvents} date="2026-12-17" defaultView="day" weekStartsOn={1} renderEvent={(e) => <b>{e.title}</b>} />,
+    <S.Scheduler events={[]} />,
+  ],
+} satisfies Record<string, ReactElement[]>);

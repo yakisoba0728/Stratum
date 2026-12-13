@@ -103,6 +103,7 @@ export const PAGES: PageEntry[] = [
   p("reveal", "Reveal", "랜딩", tr("스크롤하면 떠오르는 것.", "Things that rise in as you scroll."), ["Reveal", "useReveal"], () => import("../pages/reveal"), ["스크롤", "나타남", "애니메이션", "scroll", "appear", "animation"]),
   p("timepicker", "TimePicker", "폼", tr("시간, 날짜와 시간 고르기.", "Pick a time, or a date and time."), ["TimePicker", "DateTimePicker", "parseTime", "formatTime", "parseISOTime", "timeSlots"], () => import("../pages/timepicker"), ["시간", "시각", "일시", "time", "date time", "clock"]),
   p("timerangepicker", "TimeRangePicker", "폼", tr("대시보드의 조회 기간.", "A dashboard's time range."), ["TimeRangePicker", "resolveTimeRange", "formatTimeRange", "shiftTimeRange", "zoomTimeRange", "parseRelative", "defaultTimeRangePresets"], () => import("../pages/timerangepicker"), ["시간 범위", "기간", "대시보드", "time range", "dashboard", "grafana"]),
+  p("scheduler", "Scheduler", "데이터 표시", tr("월·주·일·목록 일정표.", "A calendar of events: month, week, day, list."), ["Scheduler"], () => import("../pages/scheduler"), ["일정", "일정표", "캘린더", "스케줄", "schedule", "calendar", "events", "agenda"]),
 ];
 
 export const byId = new Map(PAGES.map((page) => [page.id, page]));
