@@ -104,6 +104,7 @@ export const PAGES: PageEntry[] = [
   p("timepicker", "TimePicker", "폼", tr("시간, 날짜와 시간 고르기.", "Pick a time, or a date and time."), ["TimePicker", "DateTimePicker", "parseTime", "formatTime", "parseISOTime", "timeSlots"], () => import("../pages/timepicker"), ["시간", "시각", "일시", "time", "date time", "clock"]),
   p("timerangepicker", "TimeRangePicker", "폼", tr("대시보드의 조회 기간.", "A dashboard's time range."), ["TimeRangePicker", "resolveTimeRange", "formatTimeRange", "shiftTimeRange", "zoomTimeRange", "parseRelative", "defaultTimeRangePresets"], () => import("../pages/timerangepicker"), ["시간 범위", "기간", "대시보드", "time range", "dashboard", "grafana"]),
   p("scheduler", "Scheduler", "데이터 표시", tr("월·주·일·목록 일정표.", "A calendar of events: month, week, day, list."), ["Scheduler"], () => import("../pages/scheduler"), ["일정", "일정표", "캘린더", "스케줄", "schedule", "calendar", "events", "agenda"]),
+  p("color", "ColorPicker", "폼", tr("색 고르기: 영역, 슬라이더, 견본, 값 입력.", "Pick a color: area, sliders, swatches, a value field."), ["ColorPicker", "ColorArea", "ColorSlider", "ColorSwatch", "ColorSwatchPicker", "ColorField", "parseColor", "formatColor", "formatHex", "normalizeHex", "contrastRatio"], () => import("../pages/color"), ["색", "색상", "컬러", "팔레트", "color", "colour", "picker", "swatch", "hex"]),
 ];
 
 export const byId = new Map(PAGES.map((page) => [page.id, page]));

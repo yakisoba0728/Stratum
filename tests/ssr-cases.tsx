@@ -512,3 +512,21 @@ Object.assign(cases, {
     <S.Scheduler events={[]} />,
   ],
 } satisfies Record<string, ReactElement[]>);
+
+// Colour controls (by S.*): standalone and in a Field, alpha, right to left, the picker closed, open and with parts.
+Object.assign(cases, {
+  ColorSwatch: [<S.ColorSwatch color="#336791" />, <S.ColorSwatch color="rgba(51, 103, 145, 0.5)" size="lg" shape="circle" />, <S.ColorSwatch color="" />],
+  ColorArea: [<S.ColorArea defaultValue="#ff0000" name="bg" />, <Field label="배경"><S.ColorArea value="#000000" onValueChange={() => {}} disabled /></Field>],
+  ColorSlider: [<S.ColorSlider channel="hue" defaultValue="#336791" label="색상" />, <div dir="rtl"><S.ColorSlider channel="alpha" defaultValue="#33679180" orientation="vertical" /></div>],
+  ColorSwatchPicker: [
+    <S.ColorSwatchPicker aria-label="라벨 색" name="tone" defaultValue="#2563eb" colors={["#ef4444", { value: "#2563eb", label: "파랑" }, { value: "#16a34a", disabled: true }]} />,
+    <Field label="표시 색"><S.ColorSwatchPicker shape="circle" size="lg"><S.ColorSwatchPicker.Item value="#a855f7" label="보라" /></S.ColorSwatchPicker></Field>,
+  ],
+  ColorSwatchPickerItem: [<S.ColorSwatchPicker aria-label="색"><S.ColorSwatchPickerItem value="#f59e0b" /></S.ColorSwatchPicker>],
+  ColorField: [<Field label="브랜드 색"><S.ColorField name="brand" defaultValue="#336791" /></Field>, <S.ColorField aria-label="글자색" format="hsl" size="sm" alpha={false} value="#33679180" onValueChange={() => {}} />],
+  ColorPicker: [
+    <S.ColorPicker />,
+    <Field label="팀 색"><S.ColorPicker name="team" defaultValue="#16a34a80" alpha defaultOpen swatches={["#ef4444", "#2563eb"]} /></Field>,
+    <S.ColorPicker aria-label="강조색" defaultOpen size="sm" format="rgb" formats={["rgb"]}><S.ColorPicker.Area /><S.ColorPicker.Slider channel="hue" /><S.ColorPicker.Field aria-label="값" /></S.ColorPicker>,
+  ],
+} satisfies Record<string, ReactElement[]>);

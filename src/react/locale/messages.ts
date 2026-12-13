@@ -248,6 +248,16 @@ export interface Messages {
     empty: string;
     moved: (title: string, when: string) => string;
   };
+  /** ColorArea: the group's name, its two sliders, their role description and value text ("채도 40%, #336791"). */
+  colorArea: { label: string; saturation: string; brightness: string; roleDescription: string; valueText: (label: string, n: number, hex: string) => string };
+  /** ColorSlider: the channels' names and how a value is read out. */
+  colorSlider: { hue: string; alpha: string; valueText: (channel: "hue" | "alpha", n: number) => string };
+  /** ColorSwatch: the name of an empty swatch. */
+  colorSwatch: { none: string };
+  /** ColorField: the message while the text isn't a colour. */
+  colorField: { invalid: string };
+  /** ColorPicker: the trigger's name (outside a Field), the panel, its format switch, text field and swatches. */
+  colorPicker: { label: string; dialog: string; format: string; value: string; swatches: string };
 }
 
 export const ko: Messages = {
@@ -437,6 +447,11 @@ export const ko: Messages = {
     empty: "이 기간에는 일정이 없습니다.",
     moved: (title, when) => `${title}: ${when}`,
   },
+  colorArea: { label: "색 영역", saturation: "채도", brightness: "명도", roleDescription: "2차원 슬라이더", valueText: (label, n, hex) => `${label} ${n}%, ${hex}` },
+  colorSlider: { hue: "색상", alpha: "불투명도", valueText: (channel, n) => (channel === "hue" ? `${n}도` : `${n}%`) },
+  colorSwatch: { none: "색 없음" },
+  colorField: { invalid: "#336791이나 rgb(51, 103, 145)처럼 입력하세요." },
+  colorPicker: { label: "색", dialog: "색 고르기", format: "형식", value: "색 값", swatches: "추천 색" },
 };
 
 export const en: Messages = {
@@ -629,6 +644,11 @@ export const en: Messages = {
     empty: "No events in this period.",
     moved: (title, when) => `${title}: ${when}`,
   },
+  colorArea: { label: "Color area", saturation: "Saturation", brightness: "Brightness", roleDescription: "2D slider", valueText: (label, n, hex) => `${label} ${n}%, ${hex}` },
+  colorSlider: { hue: "Hue", alpha: "Opacity", valueText: (channel, n) => (channel === "hue" ? `${n}°` : `${n}%`) },
+  colorSwatch: { none: "No color" },
+  colorField: { invalid: "Enter a color, like #336791 or rgb(51, 103, 145)." },
+  colorPicker: { label: "Color", dialog: "Choose a color", format: "Format", value: "Color value", swatches: "Suggested colors" },
 };
 
 /** Messages with every key optional, at any depth: what LocaleProvider's `messages` takes. */

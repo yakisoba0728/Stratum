@@ -53,3 +53,4 @@ export * from "./timepicker/index.js";
 export * from "./datetimepicker/index.js";
 export * from "./timerangepicker/index.js";
 export * from "./scheduler/index.js";
+export * from "./color/index.js";
