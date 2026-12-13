@@ -18,6 +18,13 @@
 - **Scheduler:** 월·주·일·목록 일정표. 빈 칸 클릭·끌기·Enter로 범위 선택(`onSelect`), 일정 끌어 옮기기·끝 늘이기·Alt+화살표(`onEventChange`), 키보드로 옮기면 포커스가 따라가고 알림. 격자는 APG grid, 주 시작·형식은 Calendar와 같은 규칙, 서버 렌더는 `now`·`date`로.
 - **색 고르기:** `ColorPicker`(트리거+팝오버, `ColorPicker.Area`·`Slider`·`Field`·`Swatches`로 직접 짜기), `ColorArea`·`ColorSlider`·`ColorSwatch`·`ColorSwatchPicker`·`ColorField`. 부품이 한 상태를 나눠 써 회색·검정에서도 색상 유지, 값은 hex(투명하면 #rrggbbaa), `name` 폼 제출과 reset. 순수 함수 `parseColor`·`formatColor`·`formatHex`·`normalizeHex`·색 공간 변환·`contrastRatio`(서버에서도).
 - 내장 문구에 timePicker·dateTimePicker·timeRangePicker·scheduler·colorArea·colorSlider·colorSwatch·colorField·colorPicker 구역(ko·en).
+- **차트:** `ChartBase`(선형·시간·띠 척도, locale 눈금, 단위, 기준선·구간 표시, 끌어서 범위 고르기, `syncId`, 표로 보기) 위에 `TimeSeriesChart`·`BarChart`(누적·묶음, 시간 축)·`DonutChart`, 그리고 `Sparkline`·`Heatmap`. 척도와 단위 도우미(`timeTicks`·`formatTimestamp`·`formatUnit`·`formatDuration` 등)도 export.
+- **`Gantt`:** 차트와 같은 시간 척도 위의 일정표. 점검 시간, 지금 선, 진행률, 이정표, 키보드 이동과 확대, 반복 일정 `expandRecurrence`.
+- **`StageBar`:** 단계별 waterfall과 p95 초과 표시(빗금·아이콘·글자), 비율 모드.
+- **`QRCode`:** 의존성 없는 인코더 `encodeQR`, 로고 자리, 불러오는 중·만료 상태.
+- **`SignaturePad`:** 압력·속도로 굵기를 바꾸는 서명, PNG·SVG data URL, 폼·Field 연동.
+- **`AngleSlider`:** 각도 다이얼(APG slider), 눈금에 붙기, 폼·Field 연동.
+- 내장 문구에 chart·gantt·stageBar·qrCode·signaturePad·angleSlider 구역(ko·en).
 
 ### 동작 변경
 - `Stat.Chart`는 높이가 고정(`--stat-chart-height`, 기본 32px)이고 안의 차트(svg·div·span·canvas)가 그 칸을 채움. 기존 32px 스파크라인은 모양 그대로.

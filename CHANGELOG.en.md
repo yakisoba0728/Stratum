@@ -18,6 +18,13 @@
 - **Scheduler:** month, week, day and list views. Select a range by click, drag or Enter (`onSelect`); move or resize events by dragging or Alt+arrows (`onEventChange`); keyboard moves keep focus on the event and are announced. The grid follows the APG grid pattern, week start and formats follow Calendar, and server rendering uses `now` and `date`.
 - **Color picking:** `ColorPicker` (trigger + popover; build your own panel with `ColorPicker.Area`, `Slider`, `Field`, `Swatches`), `ColorArea`, `ColorSlider`, `ColorSwatch`, `ColorSwatchPicker`, `ColorField`. The parts share one state, so the hue survives greys and black; the value is hex (`#rrggbbaa` when translucent); `name` form submission and reset. Pure functions `parseColor`, `formatColor`, `formatHex`, `normalizeHex`, color-space conversions, `contrastRatio` (server-safe).
 - Built-in messages gain timePicker, dateTimePicker, timeRangePicker, scheduler, colorArea, colorSlider, colorSwatch, colorField and colorPicker sections (ko and en).
+- **Charts:** `TimeSeriesChart`, `BarChart` (stacked, grouped, time axis) and `DonutChart` on `ChartBase` (linear, time and band scales, locale ticks, units, thresholds and annotations, drag to select a range, `syncId`, table view), plus `Sparkline` and `Heatmap`. The scale and unit helpers (`timeTicks`, `formatTimestamp`, `formatUnit`, `formatDuration`, …) are exported too.
+- **`Gantt`:** a schedule on the charts' time scale, with maintenance windows, a now line, progress, milestones, keyboard navigation and zoom, and recurring items via `expandRecurrence`.
+- **`StageBar`:** a stage-by-stage waterfall that flags p95 overruns (hatching, icon and text), plus a ratio mode.
+- **`QRCode`:** a dependency-free `encodeQR`, a logo slot, and loading and expired states.
+- **`SignaturePad`:** stroke width from pressure or speed, PNG and SVG data URLs, forms and Field.
+- **`AngleSlider`:** an angle dial (APG slider) that snaps to marks, with forms and Field.
+- Built-in messages gain chart, gantt, stageBar, qrCode, signaturePad and angleSlider sections (ko and en).
 
 ### Changed
 - `Stat.Chart` has a fixed height (`--stat-chart-height`, 32px by default) and the chart inside it (svg, div, span or canvas) fills it. An existing 32px sparkline looks the same.

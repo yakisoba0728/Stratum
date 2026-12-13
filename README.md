@@ -282,6 +282,14 @@ export function Root() {
 | TimeRangePicker | `TimeRangePicker`, `resolveTimeRange`, `formatTimeRange`, `shiftTimeRange`, `zoomTimeRange`, `parseRelative`, `defaultTimeRangePresets` | 대시보드 조회 기간: `now-6h`·`now/d` 같은 상대 표현과 절대 시각, 빠른 선택·최근 사용(`onRecentRangesChange`로 앱이 저장)·범위 달력, ◀ ▶와 범위 넓히기, 로컬·UTC 전환, min/max, 거꾸로 된 범위 오류 |
 | Scheduler | `Scheduler` | 월·주·일·목록 일정표, 여러 날 일정은 한 막대, `maxEvents` 넘으면 "+N개", 겹치는 일정 나란히·현재 시각 선. 빈 칸 클릭·끌기·Enter로 범위 선택(`onSelect`), 일정 끌어 옮기기·끝 늘이기·Alt+화살표(`onEventChange`, 15분 스냅), APG grid |
 | ColorPicker | `ColorPicker`(+`Area`·`Slider`·`Field`·`Swatches`·`Swatch`), `ColorArea`, `ColorSlider`, `ColorSwatch`, `ColorSwatchPicker`, `ColorField`, `parseColor`, `formatColor`, `contrastRatio` | 채도×명도 영역(Tab 한 번, 화살표·Shift·PageUp/Down), 색상·불투명도 슬라이더, 추천 색(radiogroup), hex·rgb()·hsl() 입력과 붙여 넣은 CSS 정리, 표기 전환, 회색·검정에서도 색상 유지, 값은 hex |
+| Chart | `ChartBase`, `TimeSeriesChart`, `BarChart`, `DonutChart`, `useChart`, `ChartPath`, 척도·단위 도우미(`scaleTime`, `timeTicks`, `formatTimestamp`, `formatUnit`, `formatDuration` 등) | 시계열(선·영역·누적)·막대(누적·묶음, 시간 축)·도넛 차트와 그 바탕 ChartBase: 축, 범례, 툴팁, 십자선, 단위, 기준선·구간, 끌어서 범위 고르기(`onRangeSelect`), `syncId`, 키보드, 표로 보기 |
+| Sparkline | `Sparkline` | 표나 Stat 안의 작은 추세선(선·영역·막대), 마지막 값·최솟값·최댓값 표시 |
+| Heatmap | `Heatmap` | 행 × 시간 열지도(호스트별·시간별 사용률), 색 범례, 칸 키보드 이동, `onCellClick` |
+| Gantt | `Gantt`, `expandRecurrence` | 시간 축 일정표: 일·주 보기, 점검 시간 띠, 지금 선, 진행률, 이정표, 반복 일정, 키보드 이동과 확대 |
+| StageBar | `StageBar` | 실행마다 단계별 시간(waterfall·비율), p95를 넘은 단계는 빗금·아이콘·글자로 표시 |
+| QRCode | `QRCode`, `encodeQR`, `qrPath` | 의존성 없는 SVG QR 코드, 오류 정정 등급, 로고 자리, 불러오는 중·만료와 새로 고침 |
+| SignaturePad | `SignaturePad`, `signatureToSVG`, `signatureToSVGDataURL`, `signatureToPNGDataURL` | 손으로 그리는 서명(압력·속도로 굵기), PNG·SVG data URL, 폼 `name`·required, 키보드 대안(`alternative`) |
+| AngleSlider | `AngleSlider` | 각도 다이얼(APG slider, 1°·Shift 15°), 눈금과 붙기, 폼 `name`, Field 연동 |
 | Locale | `LocaleProvider`, `koMessages`, `enMessages`, 타입 `Messages`·`PartialMessages` | 내장 문구의 언어(한국어 기본, 영어)와 Intl 기본 locale, 문구 덮어쓰기(위 "언어") |
 | 모션 도구 | `reducedMotion`, `duration`, `easing` | 동작 줄이기 판정(OS 설정 또는 `<html data-motion="reduce">`), 토큰과 같은 시간·곡선 값(서버에서도 호출 가능) |
 
