@@ -102,8 +102,9 @@ function BottomNavRoot(props: BottomNavProps) {
         turn = last;
       }
       last = y;
-      // At the top, or at the bottom (where a rubber band scrolls back up), it shows.
-      if (y <= 0) return setAway(false);
+      // At the top, or at the bottom (where a rubber band scrolls back up), it shows. So it does while focus is on it:
+      // focusing a hidden bar can scroll the page down by itself (WebKit), which must not send it away again.
+      if (y <= 0 || nav.current?.matches(":focus-within")) return setAway(false);
       if (Math.abs(y - turn) < SCROLL_SLACK) return;
       setAway(down);
     };
