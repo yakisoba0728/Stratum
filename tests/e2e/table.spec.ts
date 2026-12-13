@@ -123,6 +123,30 @@ test("the selection bar slides up from the card's bottom edge and the count roll
   await expect(bar).toHaveAttribute("inert", "");
 });
 
+test("the selection bar keeps the space a unit starts with (English \" selected\" after the count)", async ({ page }) => {
+  // The count is a flex row, so the unit after the rolling number is an anonymous flex item: a leading space in it was
+  // dropped and LocaleProvider's English " selected" read "3selected" on screen (its accessible text kept the space).
+  const bar = page.getByTestId("members-selbar");
+  await page.locator(`${TABLE} .data-table-row`).nth(0).getByRole("checkbox").click();
+  await expect(bar).toContainText("1명 선택됨");
+  await settled(page);
+  const gap = (unit: string) =>
+    bar.evaluate((el, unit) => {
+      const count = el.querySelector(".selection-bar-count")!;
+      const text = [...count.childNodes].find((n) => n.nodeType === Node.TEXT_NODE)!;
+      text.textContent = unit;
+      const roll = count.querySelector(".selection-bar-roll")!.getBoundingClientRect();
+      const letters = document.createRange(); // the unit's letters, without the space
+      letters.setStart(text, unit.length - unit.trimStart().length);
+      letters.setEnd(text, unit.length);
+      return letters.getBoundingClientRect().left - roll.right;
+    }, unit);
+  // Korean: the unit sits right after the number.
+  expect(Math.abs(await gap("명 선택됨"))).toBeLessThan(1);
+  // English: a space's width between them.
+  expect(await gap(" selected")).toBeGreaterThan(2);
+});
+
 // @chromium: it reads the fold mid-flight; on the table page, now heavy with five demos, software-painted WebKit in CI
 // stalls a frame wait for a minute (CONVENTIONS: motion read mid-flight is Chromium-only in the all-engines run).
 test("deleting folds the rows away; undo brings them back in order @chromium", async ({ page }) => {

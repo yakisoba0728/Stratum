@@ -158,7 +158,9 @@
    scrolling (scrollIntoView) clear of the bar. */
 .data-table-card:has(.selection-bar[data-state="open"]):not(:has(.data-table-footer)) .data-table { scroll-padding-block-end: var(--data-table-foot); }
 .data-table-card:has(.selection-bar[data-state="open"]):not(:has(.data-table-footer)) .data-table-grid { padding-block-end: var(--data-table-foot); }
-.selection-bar-count { display: flex; align-items: center; font-weight: 600; white-space: nowrap; }
+/* pre, not nowrap: the unit after the number is an anonymous flex item, and a space it starts with (English " selected")
+   would be dropped as the start of its line. */
+.selection-bar-count { display: flex; align-items: center; font-weight: 600; white-space: pre; }
 .selection-bar-roll { display: inline-grid; overflow: hidden; color: var(--color-accent); font-variant-numeric: tabular-nums; }
 .selection-bar-roll > span { grid-area: 1 / 1; text-align: end; }
 .selection-bar-actions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
