@@ -247,7 +247,6 @@ export function TimeGrid<E extends SchedulerEvent>(ctx: ViewProps<E>) {
                     data-day={d}
                     data-slot={k}
                     data-today={d === today ? "" : undefined}
-                    aria-label={labels[i]![k]}
                     aria-selected={select ? isPicked(d, k) : undefined}
                     tabIndex={d === date && k === slot ? 0 : -1}
                     onFocus={(e) => {
@@ -256,6 +255,8 @@ export function TimeGrid<E extends SchedulerEvent>(ctx: ViewProps<E>) {
                       if (d !== date) goTo(d);
                     }}
                   >
+                    {/* Its name in its text, not aria-label: an event in the cell is text the label would hide (axe label-content-name-mismatch). */}
+                    <span className="scheduler-sr">{labels[i]![k]}</span>
                     {byCell.get(key)?.map(({ b, style, short }) => {
                       const editable = canEdit(b.item);
                       return (

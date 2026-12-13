@@ -23,7 +23,7 @@ const TEAM: TeamEvent[] = [
   { id: "backup", title: "파일 백업 점검", start: "2026-12-18T16:00", end: "2026-12-18T17:00", tone: "neutral", editable: false },
   { id: "retro", title: "연말 회고", start: "2026-12-22T15:00", end: "2026-12-22T17:00", tone: "success" },
   { id: "pay", title: "급여 지급", start: "2026-12-24", tone: "danger" },
-  { id: "holiday", title: "연말 휴무", start: "2026-12-28", end: "2027-01-02", tone: "success" },
+  { id: "holiday", title: "연말 휴무", start: "2026-12-26", end: "2027-01-02", tone: "success" }, // Saturday on: two weeks
 ];
 
 /** Days from today, for the live week ("YYYY-MM-DD" in local time). */
@@ -55,8 +55,9 @@ export default function SchedulerPage() {
       </header>
 
       <section className="grid gap-3 rounded-lg bg-surface p-4 shadow-1" data-testid="team">
-        <h2 className="m-0 text-base font-semibold">제품팀 일정 (지금은 2026-12-14 10:20으로 고정)</h2>
+        <h2 className="m-0 text-base font-semibold" id="team-title">제품팀 일정 (지금은 2026-12-14 10:20으로 고정)</h2>
         <Scheduler
+          aria-labelledby="team-title"
           events={events}
           now={NOW}
           onSelect={(r) => {
@@ -78,8 +79,9 @@ export default function SchedulerPage() {
 
       <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(420px, 1fr))" }}>
         <section className="grid gap-3 rounded-lg bg-surface p-4 shadow-1" data-testid="live">
-          <h2 className="m-0 text-base font-semibold">이번 주 (실제 시계, 7–21시, 1시간 칸)</h2>
+          <h2 className="m-0 text-base font-semibold" id="live-title">이번 주 (실제 시계, 7–21시, 1시간 칸)</h2>
           <Scheduler
+            aria-labelledby="live-title"
             events={live}
             defaultView="week"
             views={["week", "day"]}

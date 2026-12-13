@@ -92,6 +92,8 @@ export interface TimeRangePickerProps extends Omit<ComponentProps<"div">, "defau
 }
 
 const DEFAULT: TimeRange = { from: "now-1h", to: "now" };
+/** ◀ ▶ and zoom stop on whole minutes inside min/max. */
+const MIN = 60e3;
 const presetOf = (p: TimeRange | TimeRangePreset): TimeRangePreset => ("range" in p ? p : { range: p });
 
 interface Bounds { opts: ResolveOptions; min?: string; max?: string; now: () => Date }
@@ -132,6 +134,29 @@ function Panel({ value, presets, recent, bounds, tz, locale, weekStartsOn, words
   const [fromText, setFromText] = useState(() => editableEnd(value.from, tz));
   const [toText, setToText] = useState(() => editableEnd(value.to, tz));
   const [shown, setShown] = useState({ from: false, to: false });
+  // A field's message shows once it is left, but not while a press in the panel is under way: the message pushes what
+  // is below it down, and the press (on Apply, a calendar day) would end beside its target and click nothing. It shows
+  // after that click.
+  const press = useRef<{ from?: boolean; to?: boolean } | null>(null);
+  const reveal = (at: "from" | "to") => {
+    if (press.current) press.current[at] = true;
+    else setShown((s) => (s[at] ? s : { ...s, [at]: true }));
+  };
+  const pressStart = () => {
+    if (press.current) return;
+    press.current = {};
+    const done = () => {
+      window.removeEventListener("pointerup", done, true);
+      window.removeEventListener("pointercancel", done, true);
+      setTimeout(() => {
+        const p = press.current;
+        press.current = null;
+        if (p?.from || p?.to) setShown((s) => ({ from: s.from || !!p.from, to: s.to || !!p.to }));
+      });
+    };
+    window.addEventListener("pointerup", done, true);
+    window.addEventListener("pointercancel", done, true);
+  };
   // The calendar's first pick, waiting for the second (the fields already show that one day).
   const [pending, setPending] = useState("");
   const fromRef = useRef<HTMLInputElement>(null);
@@ -232,7 +257,7 @@ function Panel({ value, presets, recent, bounds, tz, locale, weekStartsOn, words
             set(e.target.value);
             setPending("");
           }}
-          onBlur={() => setShown((s) => ({ ...s, [at]: true }))}
+          onBlur={() => reveal(at)}
           onKeyDown={(e) => {
             // Enter applies, never submits a form the picker sits in.
             if (e.key !== "Enter") return;
@@ -246,7 +271,7 @@ function Panel({ value, presets, recent, bounds, tz, locale, weekStartsOn, words
   };
 
   return (
-    <div className="timerange-body">
+    <div className="timerange-body" onPointerDown={pressStart}>
       <div ref={quick} className="timerange-quick" onKeyDown={keyDown}>
         {recent.length > 0 && (
           <>
@@ -346,7 +371,6 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
     const hi = max ? resolveTime(max, n, true, bounds.opts)?.getTime() : undefined;
     // Clamped ends land on a whole minute inside the bound: an absolute end keeps only seconds, and a relative bound
     // ("now-30d") moves on, so the bound itself would be out of bounds a moment later.
-    const MIN = 60e3;
     if (hi !== undefined && to > hi) [from, to] = [Math.floor(hi / MIN) * MIN - span, Math.floor(hi / MIN) * MIN];
     if (lo !== undefined && from < lo) {
       const start = Math.ceil(lo / MIN) * MIN;
@@ -359,8 +383,9 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
   const res = hydrated ? resolveTimeRange(value, now(), bounds.opts) : null;
   const lo = hydrated && min ? resolveTime(min, now(), false, bounds.opts) : null;
   const hi = hydrated && max ? resolveTime(max, now(), true, bounds.opts) : null;
-  const canPrev = !res || !lo || res.from > lo;
-  const canNext = !res || !hi || res.to < hi;
+  // Against the whole minutes ◀ ▶ stop at (see clamp), or a range stopped there would still offer a step that can't move.
+  const canPrev = !res || !lo || res.from.getTime() > Math.ceil(lo.getTime() / MIN) * MIN;
+  const canNext = !res || !hi || res.to.getTime() < Math.floor(hi.getTime() / MIN) * MIN;
   const step = (dir: -1 | 1) => {
     const next = clamp(shiftTimeRange(value, dir, now(), bounds.opts));
     if (next) commit(next, true);

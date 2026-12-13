@@ -88,7 +88,8 @@ function useClock(fixed: Date | null): Date | null {
  * back to today. Empty days and times can be picked by click, drag or keyboard (`onSelect`: what to make is the app's),
  * events opened (`onEventOpen`) and, when editable, dragged or stretched in `snapMinutes` steps (`onEventChange`). The
  * grids are WAI-ARIA grids: one tab stop, arrow keys, Tab on through the focused day's events. Dates and times follow
- * the locale; the week starts as Calendar's does.
+ * the locale; the week starts as Calendar's does. It is a region named "일정표"/"Schedule": with more than one on a page,
+ * give each its own `aria-label` or `aria-labelledby`.
  */
 export function Scheduler<E extends SchedulerEvent = SchedulerEvent>(props: SchedulerProps<E>) {
   const m = useMessages().scheduler;

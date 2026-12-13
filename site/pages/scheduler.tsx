@@ -70,6 +70,7 @@ function TeamExample() {
   ]);
   return (
     <Scheduler
+      aria-label={tr("교대 근무표", "Shift rota")}
       events={shifts}
       defaultView="day"
       views={["day", "week"]}
@@ -137,11 +138,12 @@ export default function SchedulerPage() {
         <Example
           title={tr("교대 근무표", "A shift rota")}
           description={tr(
-            "일 보기에 7–20시만, renderEvent로 담당자를 함께 씁니다. 버튼과 색은 그대로입니다.",
-            "A day view from 7 to 20, with renderEvent adding who is on. The button and colour stay.",
+            "일 보기에 7–20시만, renderEvent로 담당자를 함께 씁니다. 버튼과 색은 그대로입니다. 한 화면에 일정표가 여럿이면 aria-label로 이름을 나눕니다(일정표마다 region).",
+            "A day view from 7 to 20, with renderEvent adding who is on. The button and colour stay. With more than one scheduler on a page, tell them apart with aria-label (each is a region).",
           )}
           stage="fill"
           code={`<Scheduler
+  aria-label="교대 근무표"
   events={shifts}
   defaultView="day"
   minHour={7}

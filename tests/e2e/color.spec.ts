@@ -24,6 +24,11 @@ async function openBrand(page: Page) {
   await expect.poll(() => isOpen(panel(page))).toBe(true);
 }
 const box = async (l: Locator) => (await l.boundingBox())!;
+/** The box of something the mouse is about to use: scrolled into view first, as page.mouse works in viewport pixels. */
+const target = async (l: Locator) => {
+  await l.scrollIntoViewIfNeeded();
+  return (await l.boundingBox())!;
+};
 
 test("picker: the trigger names the colour; the panel opens on the area, Escape gives focus back", async ({ page }) => {
   await expect(brand(page)).toHaveAccessibleName("브랜드 색 #336791");
@@ -39,7 +44,7 @@ test("picker: the trigger names the colour; the panel opens on the area, Escape 
 
 test("area: a press and drag puts the thumb under the pointer and sets saturation and brightness", async ({ page }) => {
   const area = mixer(page).locator(".color-area");
-  const b = await box(area);
+  const b = await target(area);
   await page.mouse.move(b.x + b.width * 0.25, b.y + b.height * 0.75);
   await page.mouse.down();
   await page.mouse.move(b.x + b.width * 0.75, b.y + b.height * 0.25, { steps: 6 });
@@ -56,7 +61,7 @@ test("area: a press and drag puts the thumb under the pointer and sets saturatio
 
 test("area: the thumb grows on a spring while held, and not with reduced motion @cross", async ({ page }) => {
   const area = mixer(page).locator(".color-area");
-  const b = await box(area);
+  const b = await target(area);
   await stretch(page);
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await page.mouse.down();
@@ -97,21 +102,25 @@ test("area keyboard: one tab stop, ←/→ saturation, ↑/↓ brightness (focus
 test("right to left: full saturation is on the left, → lowers it, the hue track runs from the right @cross", async ({ page }) => {
   const rtl = page.getByTestId("rtl");
   const area = rtl.locator(".color-area");
-  const b = await box(area);
-  await page.mouse.click(b.x + 2, b.y + 2);
-  await expect(rtl.locator(".color-area-input").first()).toHaveValue(/^(99|100)$/);
+  const sat = rtl.locator(".color-area-input").first();
+  // It starts at #ff0000 (saturation 100, hue 0°), so each press below has to move something. A tenth in from the left
+  // is 90% saturation; not a corner, which border-radius takes out of the area's hit box.
+  const b = await target(area);
+  await page.mouse.click(b.x + b.width * 0.1, b.y + b.height / 2);
+  await expect(sat).toHaveValue(/^(89|90|91)$/);
+  await expect(sat).toBeFocused();
+  const s0 = Number(await sat.inputValue());
   await page.keyboard.press("ArrowRight");
-  const v = Number(await rtl.locator(".color-area-input").first().inputValue());
-  expect(v).toBeLessThan(100);
-  const track = await box(rtl.locator(".color-slider-track"));
-  // Near the right end: near 0°.
-  await page.mouse.click(track.x + track.width - 2, track.y + track.height / 2);
-  await expect(rtl.locator(".color-slider-input")).toHaveValue(/^[0-5]$/);
+  await expect(sat).toHaveValue(String(s0 - 1));
+  // A quarter in from the right: 90°.
+  const track = await target(rtl.locator(".color-slider-track"));
+  await page.mouse.click(track.x + track.width * 0.75, track.y + track.height / 2);
+  await expect(rtl.locator(".color-slider-input")).toHaveValue(/^(8[89]|9[0-2])$/);
 });
 
 test("hue and opacity sliders: drag along the track, keys step 1, Shift 15°/10%", async ({ page }) => {
   const hue = mixer(page).locator('.color-slider[data-channel="hue"]');
-  const t = await box(hue.locator(".color-slider-track"));
+  const t = await target(hue.locator(".color-slider-track"));
   await page.mouse.move(t.x + 2, t.y + t.height / 2);
   await page.mouse.down();
   await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2, { steps: 5 });
@@ -148,7 +157,11 @@ test("field: a pasted CSS declaration becomes its colour at once", async ({ page
     el.focus();
     const data = new DataTransfer();
     data.setData("text/plain", "  background-color: #FF0000 !important; ");
-    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    // The DataTransfer goes on the event itself: Firefox doesn't carry the clipboardData of an untrusted
+    // ClipboardEvent's init over (getData gives ""), and Playwright can't paste for real there.
+    const paste = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, "clipboardData", { value: data });
+    el.dispatchEvent(paste);
   });
   await expect(field).toHaveValue("hsl(0, 100%, 50%)");
   await expect(page.getByTestId("mix")).toHaveText("#ff0000");
