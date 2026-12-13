@@ -218,7 +218,9 @@ export function Tree(props: TreeProps) {
   /** Checks or unchecks nodes with what is under them; unchecking takes the ancestors' ids out too (they would check
    * it again). The value is then every node that ends up checked. */
   const check = (ids: string[], on: boolean) => {
-    const next = new Set(selected);
+    // From what shows as checked now: a branch's id given alone (["photos"]) stands for its children too, so unchecking
+    // one child keeps its siblings.
+    const next = new Set(checks ? order.filter((x) => checks.get(x) === "checked") : selected);
     for (const id of ids) {
       for (const x of subtree(id)) on ? next.add(x) : next.delete(x);
       for (let up = index.get(id)?.parent ?? null; !on && up !== null; up = index.get(up)?.parent ?? null) next.delete(up);
