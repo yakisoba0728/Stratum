@@ -556,6 +556,8 @@ Object.assign(cases, {
   Tour: [
     <S.Tour steps={[{ target: "#search", title: "검색", description: "주문을 찾습니다." }, { title: "끝" }]} />,
     <S.Tour steps={[{ title: "가운데" }]} defaultOpen modal={false} step={0} onStepChange={() => {}} hideSkip padding={4} />,
+  ],
+} satisfies Record<string, ReactElement[]>);
 // Display components: Carousel, Timeline, DataList, Image and Lightbox, Rating, Highlight (by S.*).
 const pixel = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'/%3E";
 const carousel = [

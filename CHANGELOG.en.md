@@ -8,6 +8,14 @@
 - **Hierarchy and navigation:** `Tree` (APG tree view), `Menubar` (a menu bar over Menu), `TableOfContents` (contents that follow the scroll), `Cascader` (multi-level select).
 - **Mobile, dragging and guidance:** `BottomNav` (phone bottom tabs, `--bottomnav-space`; a docked SaveBar and the toasts stand above it), `Sortable` (dependency-free drag to reorder, between lists too, `arrayMove`/`moveBetween`), `Transfer` (move items between two lists), `Tour` (a step-by-step guide).
 - Built-in messages gain tree, cascader, menubar, tableOfContents, bottomNav, sortable, transfer and tour sections (ko and en).
+- **Display components:** `Carousel` (scroll snapping, several per view, loop; the slide show is off by default), `Timeline`, `DataList` (key–value), `Image`, `ImageGroup` and `Lightbox`, `Rating`, `Highlight` (+ `highlightRanges`).
+- **Status components:** `StatusDot` (+ status helpers `statusTone`, `statusRank`, `worstStatus`, `statusOrder`, `statusTones`, `isStatusName`), `StatusStrip` (+ server-side aggregates `summarizeStatus`, `uptimePercent`, `uptimeStatus`, `entryStatus`, `formatUptime`), `IncidentBanner` (+ `incidentTone`).
+- **`Watermark`** (its protection option is not security), **`Marquee`** (pause button; scrollable under reduced motion).
+- **Stat:** `status`, `tone` and `dot` — a coloured band on the start edge, a StatusDot before the label, the status word read after it. `Stat.Chart` takes `placement="bottom" | "end"`.
+- Built-in messages gain carousel, timeline, dataList, image, lightbox, rating, statusDot, statusStrip, incidentBanner and marquee sections (ko and en).
+
+### Changed
+- `Stat.Chart` has a fixed height (`--stat-chart-height`, 32px by default) and the chart inside it (svg, div, span or canvas) fills it. An existing 32px sparkline looks the same.
 
 ### Fixed
 - LocaleProvider: a key given as `undefined` in `messages` (`{ empty: flag ? "…" : undefined }`, which `Partial` allows) wiped the table's text, leaving a blank label, and a function entry such as `status` crashed when called. It now keeps the table's text, as a left-out key does.

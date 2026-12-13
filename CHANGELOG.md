@@ -8,6 +8,14 @@
 - **계층·탐색:** `Tree`(APG 트리 뷰), `Menubar`(Menu를 쓰는 메뉴 막대), `TableOfContents`(스크롤을 따라가는 목차), `Cascader`(여러 단계 선택).
 - **모바일·끌기·안내:** `BottomNav`(폰 하단 탭, `--bottomnav-space` — 붙어 있는 SaveBar와 토스트가 그 위에 섬), `Sortable`(의존성 없는 끌어서 정렬, 목록 사이 옮기기, `arrayMove`·`moveBetween`), `Transfer`(두 목록 사이 옮기기), `Tour`(단계별 안내).
 - 내장 문구에 tree·cascader·menubar·tableOfContents·bottomNav·sortable·transfer·tour 구역(ko·en).
+- **표시 컴포넌트:** `Carousel`(scroll-snap·여러 장·루프, 자동 넘김은 기본 꺼짐), `Timeline`, `DataList`(키-값), `Image`·`ImageGroup`·`Lightbox`, `Rating`, `Highlight`(+`highlightRanges`).
+- **상태 컴포넌트:** `StatusDot`(+상태 함수 `statusTone`·`statusRank`·`worstStatus`·`statusOrder`·`statusTones`·`isStatusName`), `StatusStrip`(+서버용 집계 `summarizeStatus`·`uptimePercent`·`uptimeStatus`·`entryStatus`·`formatUptime`), `IncidentBanner`(+`incidentTone`).
+- **`Watermark`**(보호 옵션은 보안이 아님), **`Marquee`**(멈춤 버튼, 동작 줄이기에서 스크롤).
+- **Stat:** `status`·`tone`·`dot` — 시작 쪽 색 띠, 라벨 앞 StatusDot, 라벨 뒤에 상태 낱말을 읽음. `Stat.Chart`에 `placement="bottom"|"end"`.
+- 내장 문구에 carousel·timeline·dataList·image·lightbox·rating·statusDot·statusStrip·incidentBanner·marquee 구역(ko·en).
+
+### 동작 변경
+- `Stat.Chart`는 높이가 고정(`--stat-chart-height`, 기본 32px)이고 안의 차트(svg·div·span·canvas)가 그 칸을 채움. 기존 32px 스파크라인은 모양 그대로.
 
 ### 고친 것
 - LocaleProvider: `messages` 덮어쓰기에 `undefined`로 준 키(`{ empty: flag ? "…" : undefined }`, `Partial`이라 타입을 통과)가 표의 문구를 지워 이름표가 비고, `status` 같은 함수 항목은 부르다 깨지던 것. 이제 빠진 키처럼 표의 문구를 씀.

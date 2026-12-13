@@ -252,7 +252,7 @@ export function Root() {
 | 랜딩 블록 | CSS | `.container`, `.section`, `.hero`, `.feature-grid`, `.bento`, `.cta-band`, `.logo-cloud`, `.media`, `.table`, 장식 배경 (위 "랜딩 페이지 블록") |
 | Stepper | `Stepper`(`steps` 배열) | `<ol>` + `aria-current="step"`, 상태 완료·현재·예정·오류를 화면 밖 낱말로, 가로·세로, `onValueChange`면 지나온 단계가 버튼(`linear={false}`면 모두), 연결선이 차례로 차오름, 완료 체크가 그려짐, 폭이 520px보다 좁은 가로는(컨테이너 쿼리) "단계 2/4 · 이름" + 막대 |
 | Tag | `Tag`, `TagGroup`(+`Item`) | TagInput과 같은 칩, Badge와 같은 톤, 지우기(×)·선택(토글 버튼) 칩. TagGroup은 grid 하나의 Tab 정거장: ←/→·↑/↓·Home/End, Space/Enter로 선택(none·single·multiple), Delete/Backspace로 지우고 다음 칩으로 포커스, 지운 칩은 흐려지고 나머지는 미끄러짐 |
-| Stat | `Stat`(+`Label`·`Value`·`Delta`·`Help`·`Chart`), CSS `.stat-grid` | `<dl>` 구조, 변화량은 화살표·톤에 "증가·감소" 낱말(`tone`으로 좋고 나쁨 지정), 스파크라인 자리, `.stat-grid`는 들어가는 만큼 열과 가는 선 |
+| Stat | `Stat`(+`Label`·`Value`·`Delta`·`Help`·`Chart`), CSS `.stat-grid` | `<dl>` 구조, 변화량은 화살표·톤에 "증가·감소" 낱말(`tone`으로 좋고 나쁨 지정), 스파크라인 자리(`Stat.Chart`: 높이 32px, 값 아래나 옆 `placement="end"`), `status`·`tone`으로 시작 쪽 색 띠와 라벨 앞 StatusDot(상태 낱말을 읽음), `.stat-grid`는 들어가는 만큼 열과 가는 선 |
 | AnimatedNumber | `AnimatedNumber` | `Intl.NumberFormat`(`locale`·`format`), 자리마다 굴러감(`roll`) 또는 세어 올라감(`count`), 보조 기술과 복사에는 최종값만, 서버 렌더는 최종값(하이드레이션 일치), 동작 줄이기에서는 바로 바뀜 |
 | Listbox | `Listbox` | 늘 펼쳐진 선택 목록(APG listbox), Tab 정거장 하나와 roving focus, 하나(화살표를 따라 선택)·여러 개(`selectionMode="multiple"`: Space 켜고 끄기, Shift+화살표로 넓히기, Ctrl/⌘+A), 한글 초성 찾기, Select와 같은 옵션(그룹·설명·아이콘·비활성), 가로(`orientation`), Field 연동, 폼 제출(`name`)·초기화, 옮기기 목록의 바탕 |
 | Meter | `Meter`, `meterTone` | `role="meter"` + `aria-valuetext`, `low`·`high`·`optimum`(HTML `<meter>` 규칙)으로 success·warning·danger, 막대·원형(Progress와 같은 모양), 이름·값 글자, `meterTone`은 서버에서도 |
@@ -267,6 +267,17 @@ export function Root() {
 | Sortable | `Sortable`(+`Item`·`Handle`·`Group`), `arrayMove`, `moveBetween` | 의존성 없는 끌어서 정렬: 세로·가로·격자, 손잡이, 터치 길게 누르기, 비켜 주기·착지, 가장자리 자동 스크롤, 키보드와 aria-live 알림, 목록 사이 옮기기 |
 | Transfer | `Transfer` | 두 목록 사이 옮기기, 양쪽 검색(초성), 모두 선택 3상태, 개수, 오른쪽 순서 바꾸기(`sortable`), 폼 `name`·reset |
 | Tour | `Tour` | 단계별 안내, 구멍 덮개가 미끄러짐, 대상 옆 말풍선, 화면 밖 대상 스크롤, 모달·비모달, 제어 `open`·`step` |
+| Carousel | `Carousel`(+`Slide`) | scroll-snap 위의 이전·다음·점·←/→, 컨테이너 폭에 따른 여러 장, 가로·세로, 루프(끝에서 처음으로), 기본 꺼진 자동 넘김(멈춤 버튼·포인터·포커스에 멈춤·동작 줄이기에서 시작 안 함), 슬라이드는 "3 / 8" 이름의 group |
+| Timeline | `Timeline`(+`Item`) | `<ol>`, 점·아이콘·톤, `active`까지 차례로 차오르는 선, 양쪽 교대(좁으면 한쪽), RelativeTime과 짝, 대기 중 항목 |
+| DataList | `DataList`(+`Item`) | `<dl>` 라벨·값(키-값), 가로·세로, 열 수(자기 폭 컨테이너 쿼리로 접힘), 테두리, 칸 걸침, 빈 값 "—"(읽기는 "없음") |
+| Image | `Image`, `ImageGroup`, `Lightbox` | 비율 틀·Skeleton 자리·대체·지연 로딩, Dialog 기반 전체 화면 보기(썸네일에서 커짐, ←/→, 확대·휠·두 손가락, 끌기) |
+| Rating | `Rating` | 네이티브 라디오 별점, 반 개, 다시 눌러 지움, 포인터 미리보기, 읽기 전용, 폼 제출·reset, Field |
+| Highlight | `Highlight`, `highlightRanges` | `<mark>`, 여러 낱말, 대소문자 무시, 정규식 안전, 한글 초성(Combobox와 같은 규칙), `highlightRanges`는 서버에서도 |
+| StatusDot | `StatusDot`, `statusTone`·`worstStatus` 등 | 상태(operational·degraded·partial-outage·outage·maintenance·unknown)·톤 점과 낱말, 크기(sm은 Badge 점), 모양·아이콘 표시, 실시간 펄스, 강제 색상에서 모양 |
+| StatusStrip | `StatusStrip`, `summarizeStatus`·`uptimePercent`·`uptimeStatus`·`formatUptime` | 상태 페이지 띠: 가장 나쁜 상태 요약, 서비스별 행, 일·시간 업타임 칸(이름·툴팁·←/→), 좁으면 접힘, 서버용 집계 함수 |
+| IncidentBanner | `IncidentBanner`, `incidentTone` | 페이지 위 장애 띠: 심각도 톤·상태·영향 서비스·시작 시각·동작, 하나씩 넘기기·모두 펼침, 접기·숨기기 콜백, 새 알림 안내(심각하면 alert), sticky, AppShell 높이 맞춤(`--incidentbanner-height`) |
+| Watermark | `Watermark` | 글·이미지를 비스듬히 반복, 토큰 색(밝음·어둠), 인쇄 유지, 포인터 통과·화면 읽기 제외, 선택적 보호(보안 아님) |
+| Marquee | `Marquee` | 끝없는 띠, 가로·세로, px/s 속도, RTL 반대 방향, 가장자리 흐림, 포인터·포커스·버튼으로 멈춤, 동작 줄이기에서 멈추고 스크롤 |
 | Locale | `LocaleProvider`, `koMessages`, `enMessages`, 타입 `Messages`·`PartialMessages` | 내장 문구의 언어(한국어 기본, 영어)와 Intl 기본 locale, 문구 덮어쓰기(위 "언어") |
 | 모션 도구 | `reducedMotion`, `duration`, `easing` | 동작 줄이기 판정(OS 설정 또는 `<html data-motion="reduce">`), 토큰과 같은 시간·곡선 값(서버에서도 호출 가능) |
 
