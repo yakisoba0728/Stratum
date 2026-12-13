@@ -532,3 +532,19 @@ Object.assign(cases, {
   ],
   useVirtualizer: [<VirtualHook />],
 } satisfies Record<string, ReactElement[]>);
+
+// LogViewer, useLogBuffer: the last lines on the server (it follows the end), timestamps by a given formatter (the
+// server's time zone would differ from the browser's).
+const logLines = Array.from({ length: 300 }, (_, i) => (i % 7 === 0 ? `ERROR \x1b[31mjob ${i} failed\x1b[0m` : `INFO job ${i} ok`));
+function LogBufferHook() {
+  const buffer = S.useLogBuffer<string>({ limit: 100, initial: ["INFO 시작"] });
+  return <S.LogViewer lines={buffer.lines} toolbar={false} />;
+}
+Object.assign(cases, {
+  LogViewer: [
+    <S.LogViewer lines={logLines} style={{ height: 320 }} aria-label="빌드 로그" />,
+    <S.LogViewer lines={[{ text: "WARN 느린 질의", time: 0 }]} formatTime={() => "00:00:00.000"} follow={false} defaultWrap defaultAnsi={false} defaultSelection={{ start: 0, end: 0 }} defaultQuery="질의" />,
+    <S.LogViewer lines={[]} lineNumbers={false} searchable={false} actions={<button>지우기</button>} />,
+  ],
+  useLogBuffer: [<LogBufferHook />],
+} satisfies Record<string, ReactElement[]>);

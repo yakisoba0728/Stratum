@@ -3,65 +3,11 @@ import { createRef, useState } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VirtualList, type VirtualListHandle } from "./VirtualList.js";
+import { installLayout, measure, uninstallLayout } from "./test-layout.js";
 
-// jsdom has no layout. The list's box is VIEW px; its items' box is where the scroller's scroll puts it; and items are
-// measured only when a test says so (through the ResizeObserver stand-in below).
-const VIEW = 200;
-let observers: FakeObserver[] = [];
-class FakeObserver {
-  targets = new Set<Element>();
-  constructor(public cb: ResizeObserverCallback) {
-    observers.push(this);
-  }
-  observe(el: Element) {
-    this.targets.add(el);
-  }
-  unobserve(el: Element) {
-    this.targets.delete(el);
-  }
-  disconnect() {
-    this.targets.clear();
-  }
-}
-/** Items take these sizes, as the browser would report after a layout. */
-function measure(sizes: Record<number, number>) {
-  act(() => {
-    for (const o of observers) {
-      const entries = [...o.targets]
-        .filter((t) => (t as HTMLElement).dataset.index !== undefined && Number((t as HTMLElement).dataset.index) in sizes)
-        .map((t) => {
-          const s = sizes[Number((t as HTMLElement).dataset.index)];
-          return { target: t, borderBoxSize: [{ blockSize: s, inlineSize: s }] } as unknown as ResizeObserverEntry;
-        });
-      if (entries.length) o.cb(entries, o as unknown as ResizeObserver);
-    }
-  });
-}
-
-beforeEach(() => {
-  observers = [];
-  vi.stubGlobal("ResizeObserver", FakeObserver);
-  const box = (axis: "h" | "w") =>
-    function (this: HTMLElement) {
-      return this.classList.contains("virtual-list") ? (axis === "h" ? VIEW : VIEW * 2) : 0;
-    };
-  Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: box("h") });
-  Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: box("w") });
-  const rect = Element.prototype.getBoundingClientRect;
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-    if (this.classList.contains("virtual-list-items")) {
-      const sc = this.parentElement!;
-      return { top: -sc.scrollTop - window.scrollY, left: -sc.scrollLeft, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON() {} } as DOMRect;
-    }
-    return rect.call(this);
-  });
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-  delete (HTMLElement.prototype as { clientHeight?: number }).clientHeight;
-  delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
-});
+// jsdom has no layout: the list's box is 200px, and items are measured only when a test says so.
+beforeEach(() => installLayout({ scrollers: ["virtual-list"], lists: ["virtual-list-items"] }));
+afterEach(uninstallLayout);
 
 const rows = (n: number, from = 0) => Array.from({ length: n }, (_, i) => ({ id: `r${i + from}`, text: `Row ${i + from}` }));
 type Row = ReturnType<typeof rows>[number];

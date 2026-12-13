@@ -206,6 +206,13 @@ export interface Messages {
    * announced while saving and after a failed save. */
   editable: { hint: string; placeholder: string; submit: string; cancel: string; saving: string; failed: string };
   virtualList: { loading: string };
+  logViewer: {
+    label: string; tools: string; search: string; searchPlaceholder: string; prev: string; next: string; matchCase: string; regex: string;
+    invalidRegex: string; noMatches: string; matches: (current: number, total: number, capped: boolean) => string;
+    wrap: string; ansi: string; timestamps: string; copyAll: string; copySelection: (lines: number) => string;
+    jump: string; jumpNew: (lines: number) => string; newLines: (lines: number, errors: number) => string; line: (n: number) => string;
+    levels: { debug: string; info: string; warn: string; error: string }; empty: string;
+  };
 }
 
 export const ko: Messages = {
@@ -355,6 +362,15 @@ export const ko: Messages = {
   splitter: { resize: "크기 조절" },
   editable: { hint: "눌러서 편집", placeholder: "비어 있음", submit: "저장", cancel: "취소", saving: "저장 중", failed: "저장하지 못했습니다. 이전 값으로 되돌렸습니다." },
   virtualList: { loading: "더 불러오는 중" },
+  logViewer: {
+    label: "로그", tools: "로그 도구", search: "로그에서 찾기", searchPlaceholder: "찾기", prev: "이전 결과", next: "다음 결과",
+    matchCase: "대소문자 구분", regex: "정규식", invalidRegex: "정규식 오류", noMatches: "결과 없음",
+    matches: (c, n, capped) => `${c > 0 ? c : "–"} / ${n}${capped ? "+" : ""}`,
+    wrap: "줄 바꿈", ansi: "ANSI 색", timestamps: "시각", copyAll: "로그 복사", copySelection: (n) => `선택한 ${n}줄 복사`,
+    jump: "맨 아래로", jumpNew: (n) => `맨 아래로 · 새 줄 ${n}개`,
+    newLines: (n, e) => (e ? `새 줄 ${n}개, 오류 ${e}개` : `새 줄 ${n}개`), line: (n) => `${n}번 줄`,
+    levels: { debug: "디버그", info: "정보", warn: "경고", error: "오류" }, empty: "로그가 없습니다",
+  },
 };
 
 export const en: Messages = {
@@ -507,6 +523,15 @@ export const en: Messages = {
   splitter: { resize: "Resize" },
   editable: { hint: "Press to edit", placeholder: "Empty", submit: "Save", cancel: "Cancel", saving: "Saving", failed: "Couldn't save. The previous value is back." },
   virtualList: { loading: "Loading more" },
+  logViewer: {
+    label: "Log", tools: "Log tools", search: "Find in log", searchPlaceholder: "Find", prev: "Previous match", next: "Next match",
+    matchCase: "Match case", regex: "Regular expression", invalidRegex: "Invalid pattern", noMatches: "No results",
+    matches: (c, n, capped) => `${c > 0 ? c : "–"} of ${n}${capped ? "+" : ""}`,
+    wrap: "Wrap lines", ansi: "ANSI colours", timestamps: "Timestamps", copyAll: "Copy log", copySelection: (n) => `Copy ${n} selected ${plural(n, "line", "lines")}`,
+    jump: "Jump to end", jumpNew: (n) => `Jump to end · ${n} new ${plural(n, "line", "lines")}`,
+    newLines: (n, e) => `${n} new ${plural(n, "line", "lines")}${e ? `, ${e} ${plural(e, "error", "errors")}` : ""}`, line: (n) => `Line ${n}`,
+    levels: { debug: "debug", info: "info", warn: "warning", error: "error" }, empty: "No log lines",
+  },
 };
 
 /** Messages with every key optional, at any depth: what LocaleProvider's `messages` takes. */

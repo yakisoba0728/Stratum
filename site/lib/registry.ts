@@ -91,6 +91,7 @@ export const PAGES: PageEntry[] = [
   p("relativetime", "RelativeTime", "데이터 표시", tr("\"3분 전\".", "\"3 minutes ago\"."), ["RelativeTime", "formatRelative", "formatAbsolute"], () => import("../pages/relativetime"), ["시간", "날짜", "상대 시간", "time", "date", "relative time", "time ago"]),
   p("separator", "Separator", "데이터 표시", tr("구분선.", "A dividing line."), ["Separator"], () => import("../pages/separator"), ["구분선", "divider", "rule"]),
   p("virtuallist", "VirtualList", "데이터 표시", tr("긴 목록을 보이는 만큼만 그리기.", "Long lists that render only what is in view."), ["VirtualList", "useVirtualizer"], () => import("../pages/virtuallist"), ["가상 스크롤", "가상화", "무한 스크롤", "긴 목록", "virtual", "virtualized", "virtual scroll", "windowing", "infinite scroll"]),
+  p("logviewer", "LogViewer", "데이터 표시", tr("찾기·따라가기가 있는 긴 로그.", "Long logs with search and tail-follow."), ["LogViewer", "useLogBuffer"], () => import("../pages/logviewer"), ["로그", "터미널", "콘솔", "ANSI", "log", "logs", "terminal", "console", "tail"]),
 
   p("tabs", "Tabs", "탐색·레이아웃", tr("탭.", "Tabs."), ["Tabs", "SegmentedControl"], () => import("../pages/tabs"), ["탭", "세그먼트", "tab", "segmented control"]),
   p("accordion", "Accordion", "탐색·레이아웃", tr("접고 펴는 구역.", "Sections that open and close."), ["Accordion", "Disclosure"], () => import("../pages/accordion"), ["아코디언", "접기", "collapse", "disclosure", "expand"]),
