@@ -469,7 +469,7 @@ function InviteForm() {
           note={tr("네이티브 <textarea> 속성을 받습니다. 글자에 맞춰 높이가 늘어납니다.", "Takes native <textarea> attributes. Grows to fit its text.")}
           rows={[
             { name: "limit", type: "number", description: tr("\"n / limit\" 글자 수. 넘으면 invalid가 되지만 입력을 자르지는 않습니다.", "An \"n / limit\" character count. Going over marks it invalid but never cuts the text.") },
-            { name: "limitMessage", type: "(over: number, limit: number) => string", default: tr("\"…자를 넘었습니다. …자를 줄이세요.\"", "\"… characters over the limit.\""), description: tr("한도를 넘었을 때의 제약 메시지.", "The constraint message when over the limit.") },
+            { name: "limitMessage", type: "(over: number, limit: number) => string", default: tr("\"…자를 넘었습니다. …자를 줄이세요.\"", "\"Over the …-character limit. Remove ….\""), description: tr("한도를 넘었을 때의 제약 메시지.", "The constraint message when over the limit.") },
             { name: "minRows", type: "number", default: "3", description: tr("가장 작은 줄 수.", "The fewest rows.") },
             { name: "maxRows", type: "number", default: "10", description: tr("이만큼 자란 뒤에는 스크롤합니다.", "Scrolls once it grows this tall.") },
           ]}

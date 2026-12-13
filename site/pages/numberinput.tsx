@@ -163,7 +163,7 @@ export default function NumberInputPage() {
             { name: "prefix / suffix", type: "ReactNode", description: tr("칸 안 앞뒤 표시.", "Shown inside, before or after the number.") },
             { name: "decrementLabel", type: "string", default: tr('"줄이기"', '"Decrease"'), description: tr("빼기 버튼의 이름.", "The minus button's name.") },
             { name: "incrementLabel", type: "string", default: tr('"늘리기"', '"Increase"'), description: tr("더하기 버튼의 이름.", "The plus button's name.") },
-            { name: "rangeMessage", type: "(min?: number, max?: number) => string", default: tr('"…에서 … 사이로 입력하세요."', '"Enter a number between … and …."'), description: tr("범위 밖이거나 숫자가 아닐 때의 제약 메시지.", "The constraint message when out of range or not a number.") },
+            { name: "rangeMessage", type: "(min?: number, max?: number) => string", default: tr('"…에서 … 사이로 입력하세요."', '"Enter a number from … to …."'), description: tr("범위 밖이거나 숫자가 아닐 때의 제약 메시지.", "The constraint message when out of range or not a number.") },
           ]}
         />
       </Props>

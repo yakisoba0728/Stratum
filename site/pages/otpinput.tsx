@@ -163,7 +163,7 @@ cleanOtp("ab-12 cd", "alphanumeric");   // "ab12cd"`}
             { name: "mask", type: "boolean", description: tr("글자를 •로 그립니다(값은 그대로).", "Draws characters as • (the value is unchanged).") },
             { name: "invalid", type: "boolean", description: tr("칸을 invalid로 표시. Field 안에서는 Field의 오류가 대신합니다.", "Marks the boxes invalid. Inside a Field, the Field's error does this instead.") },
             { name: "size", type: '"md" | "sm"', default: '"md"', description: tr("칸 크기.", "Box size.") },
-            { name: "incompleteMessage", type: "(missing: number, length: number) => string", default: tr('"…자리를 모두 입력하세요. …자리가 남았습니다."', '"Enter all … characters. … left."'), description: tr("일부만 채웠을 때의 제약 메시지.", "The constraint message when only partly filled.") },
+            { name: "incompleteMessage", type: "(missing: number, length: number) => string", default: tr('"…자리를 모두 입력하세요. …자리가 남았습니다."', '"Enter all … characters. … are missing."'), description: tr("일부만 채웠을 때의 제약 메시지.", "The constraint message when only partly filled.") },
           ]}
         />
         <PropsTable
