@@ -18,6 +18,8 @@ const groupHeight = (page: Page, tree: string, id: string) =>
     const g = el.querySelector<HTMLElement>(":scope > .tree-group");
     return g ? Math.round(g.getBoundingClientRect().height * 10) / 10 : 0;
   });
+/** The node's own arrow, not those of the rows in its open branch. */
+const toggle = (page: Page, tree: string, id: string) => node(page, tree, id).locator(":scope > .tree-row > .tree-toggle");
 const fullHeight = (page: Page, tree: string, id: string) =>
   node(page, tree, id).evaluate((el) => el.querySelector<HTMLElement>(":scope > .tree-group > .tree-group-inner")!.scrollHeight);
 
@@ -70,7 +72,7 @@ test("typeahead (a Hangul initial too) and * opening every sibling", async ({ pa
 test("a branch's height eases open from nothing and folds back, through intermediate frames; the arrow turns", async ({ page }) => {
   const read = () => groupHeight(page, "files", "design");
   await stretch(page);
-  await node(page, "files", "design").locator(".tree-toggle").click();
+  await toggle(page, "files", "design").click();
   const up = await scrub(page, '[data-testid="files"] [data-id="design"] > .tree-group', 12, read);
   await release(page);
   await settled(page);
@@ -79,11 +81,11 @@ test("a branch's height eases open from nothing and folds back, through intermed
   for (let i = 1; i < up.length; i++) expect(up[i]!).toBeGreaterThanOrEqual(up[i - 1]! - 0.5);
   expect(up.filter((h) => h > 2 && h < full - 2).length).toBeGreaterThan(2);
   expect(await read()).toBeCloseTo(full, 0);
-  const turned = await node(page, "files", "design").locator(".tree-toggle > svg").evaluate((el) => getComputedStyle(el).rotate);
+  const turned = await toggle(page, "files", "design").locator("svg").evaluate((el) => getComputedStyle(el).rotate);
   expect(turned).toBe("90deg");
 
   await stretch(page);
-  await node(page, "files", "design").locator(".tree-toggle").click();
+  await toggle(page, "files", "design").click();
   const down = await scrub(page, '[data-testid="files"] [data-id="design"] > .tree-group', 12, read);
   await release(page);
   for (let i = 1; i < down.length; i++) expect(down[i]!).toBeLessThanOrEqual(down[i - 1]! + 0.5);
@@ -99,14 +101,14 @@ test("a toggle mid-flight turns around from the height it has, with no jump", as
   const group = '[data-testid="files"] [data-id="finance"] > .tree-group';
   const full = await fullHeight(page, "files", "finance");
   await stretch(page);
-  await node(page, "files", "finance").locator(".tree-toggle").click(); // close
+  await toggle(page, "files", "finance").click(); // close
   expect(await seek(page, 0.4, group)).toBeGreaterThan(0);
   const mid = await read();
   expect(mid).toBeGreaterThan(2);
   expect(mid).toBeLessThan(full - 2);
   // Reopen from that frozen moment: the new transition starts from the height on screen.
   await page.evaluate(() => void ((window as unknown as { __frozen: Animation[] }).__frozen = []));
-  await node(page, "files", "finance").locator(".tree-toggle").click();
+  await toggle(page, "files", "finance").click();
   const back = await scrub(page, group, 10, read);
   await release(page);
   expect(Math.abs(back[0]! - mid)).toBeLessThan(3);
@@ -146,7 +148,8 @@ test("checkboxes: a branch checks all under it, follows its children (mixed), an
   await stretch(page);
   await node(page, "areas", "mapo").locator(":scope > .tree-row").click();
   const tick = '[data-testid="areas"] [data-id="mapo"] > .tree-row .tree-check-tick';
-  expect(await seek(page, 0.5, tick)).toBeGreaterThan(0);
+  // --ease-out (0.22, 1, 0.36, 1) has drawn 96% of the tick half way through; at 15% it is about half drawn (0.45).
+  expect(await seek(page, 0.15, tick)).toBeGreaterThan(0);
   const offset = await page.locator(tick).evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset));
   await release(page);
   expect(offset).toBeGreaterThan(0.05);
@@ -198,7 +201,7 @@ test("right to left: the rows indent from the right, ← opens and enters, → c
   await page.goto("/?dir=rtl#tree");
   const inset = (id: string) => node(page, "docs", id).locator(":scope > .tree-row").evaluate((el) => el.getBoundingClientRect().right - el.querySelector(".tree-label")!.getBoundingClientRect().right);
   expect(await inset("invite")).toBeGreaterThan((await inset("guides")) + 12);
-  expect(await node(page, "docs", "guides").locator(".tree-toggle > svg").evaluate((el) => getComputedStyle(el).rotate)).toBe("-90deg");
+  expect(await toggle(page, "docs", "guides").locator("svg").evaluate((el) => getComputedStyle(el).rotate)).toBe("-90deg");
   await node(page, "docs", "faq").click();
   await page.keyboard.press("Home");
   expect(await focusedId(page)).toBe("start");
@@ -212,9 +215,16 @@ test("right to left: the rows indent from the right, ← opens and enters, → c
 
 test("reduced motion: branches open and close at once", async ({ page }) => {
   await page.evaluate(() => (document.documentElement.dataset.motion = "reduce"));
-  await node(page, "files", "design").locator(".tree-toggle").click();
+  await toggle(page, "files", "design").click();
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  expect(await page.evaluate(() => document.querySelector('[data-testid="files"]')!.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length)).toBe(0);
+  // The branch's height and the arrow's turn; the row's hover tint still fades under data-motion="reduce" (base.css).
+  const moving = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('[data-testid="files"] [data-id="design"] > .tree-group, [data-testid="files"] [data-id="design"] > .tree-row > .tree-toggle > svg')]
+        .flatMap((el) => el.getAnimations())
+        .filter((a) => a.playState === "running").length,
+    );
+  expect(await moving()).toBe(0);
   expect(await groupHeight(page, "files", "design")).toBeCloseTo(await fullHeight(page, "files", "design"), 0);
 });
 

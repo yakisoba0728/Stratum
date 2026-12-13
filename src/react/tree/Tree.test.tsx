@@ -153,6 +153,8 @@ describe("Tree", () => {
     await user.click(screen.getByText("읽어 보기.md"));
     await user.keyboard("{/Shift}");
     expect(onValueChange).toHaveBeenLastCalledWith(["trip", "team", "readme"]);
+    // Shift+click holds back the text selection, not focus: the keys go on from the clicked row.
+    expect(focusedId()).toBe("readme");
     await user.click(screen.getByText("문서"));
     expect(onValueChange).toHaveBeenLastCalledWith(["docs"]);
     await user.keyboard("{Shift>}{ArrowDown}{ArrowDown}{/Shift}");

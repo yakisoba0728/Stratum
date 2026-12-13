@@ -432,8 +432,13 @@ export function Tree(props: TreeProps) {
       onMouseDown={(e) => {
         onMouseDown?.(e);
         // A disabled node isn't focused by a press either; Shift+click shouldn't select the page's text.
-        const item = (e.target as Element).closest("[role=treeitem]");
-        if (item?.getAttribute("aria-disabled") === "true" || (e.shiftKey && mode === "multiple")) e.preventDefault();
+        const item = (e.target as Element).closest<HTMLElement>("[role=treeitem]");
+        if (item?.getAttribute("aria-disabled") === "true") return e.preventDefault();
+        if (e.shiftKey && mode === "multiple") {
+          e.preventDefault();
+          // Holding back the default holds back focus too: move it by hand, so Shift+↓ goes on from the clicked row.
+          item?.focus({ preventScroll: true });
+        }
       }}
       onClick={(e) => {
         onClick?.(e);
