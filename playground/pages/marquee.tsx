@@ -31,7 +31,9 @@ export default function MarqueePage() {
       <section className="grid gap-4" aria-labelledby="h-news">
         <h2 id="h-news" className="text-title font-semibold">소식 (링크, 반대 방향, 빠르게)</h2>
         <Marquee aria-label="소식" reverse speed={80} gap={48} data-testid="news">
-          {NEWS.map((n) => <a key={n} className="link whitespace-nowrap text-sm" href="#marquee">{n}</a>)}
+          {/* Real addresses, not "#marquee": an in-page link whose target doesn't exist reads as a broken skip link once
+              the band has carried it off screen (axe skip-link). */}
+          {NEWS.map((n, i) => <a key={n} className="link whitespace-nowrap text-sm" href={`?notice=${i + 1}#marquee`}>{n}</a>)}
         </Marquee>
       </section>
 

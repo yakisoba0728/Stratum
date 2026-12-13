@@ -60,8 +60,17 @@ test("a Stat on its own makes room for its band; right to left puts the band on 
 
 test("forced colours: the band in the text colour", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
-  const [band, text] = await page.getByTestId("tile-ok").evaluate((el) => [getComputedStyle(el, "::before").backgroundColor, getComputedStyle(el).color]);
-  expect(band).toBe(text);
+  expect(await page.evaluate(() => matchMedia("(forced-colors: active)").matches)).toBe(true);
+  // CanvasText as this engine resolves it: only Chromium's emulation also forces the element's own colour to it.
+  const [band, canvasText] = await page.getByTestId("tile-ok").evaluate((el) => {
+    const probe = document.createElement("i");
+    probe.style.color = "CanvasText";
+    document.body.append(probe);
+    const v = getComputedStyle(probe).color;
+    probe.remove();
+    return [getComputedStyle(el, "::before").backgroundColor, v];
+  });
+  expect(band).toBe(canvasText);
 });
 
 test("no axe violations @chromium", async ({ page }) => {

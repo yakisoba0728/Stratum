@@ -30,7 +30,7 @@ function Stored() {
   return (
     <div className="grid w-full gap-3">
       <div className="overflow-hidden rounded-lg border">
-        <IncidentBanner incidents={INCIDENTS} collapsed={collapsed} onCollapsedChange={setCollapsed} dismissed={dismissed} onDismissedChange={setDismissed} announce={false} />
+        <IncidentBanner incidents={INCIDENTS} collapsed={collapsed} onCollapsedChange={setCollapsed} dismissed={dismissed} onDismissedChange={setDismissed} announce={false} aria-label={tr("저장하는 장애 알림", "Remembered incident notices")} />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <code className="font-mono text-xs">{JSON.stringify({ collapsed, dismissed })}</code>
@@ -50,7 +50,7 @@ export default function IncidentBannerPage() {
         render={(v) => (
           <Dir rtl={v.rtl}>
             <div className="w-full overflow-hidden rounded-lg border">
-              <IncidentBanner layout={v.layout} announce={false} incidents={[{ ...INCIDENTS[0]!, severity: v.severity, status: v.status }, ...INCIDENTS.slice(1)]} />
+              <IncidentBanner layout={v.layout} announce={false} aria-label={tr("미리 보기 장애 알림", "Incident notices preview")} incidents={[{ ...INCIDENTS[0]!, severity: v.severity, status: v.status }, ...INCIDENTS.slice(1)]} />
               <p className="m-0 p-4 text-sm text-text-hint">{tr("페이지 내용", "Page content")}</p>
             </div>
           </Dir>
@@ -106,7 +106,7 @@ const [dismissed, setDismissed] = useStoredState<string[]>("incidents.dismissed"
       <Props>
         <PropsTable
           title="IncidentBanner"
-          note={tr("네이티브 속성은 <section>으로 갑니다(기본 이름 \"장애 알림\"). 알림이 없으면 영역 없이 안내용 live region만 남습니다.", "Native attributes go to the <section> (named \"Incident notices\" by default). With nothing to show, only the live regions remain.")}
+          note={tr("네이티브 속성은 <section>으로 갑니다(기본 이름 \"장애 알림\"). 한 페이지에 둘 이상이면 aria-label로 서로 다른 이름을 주세요(같은 이름의 영역은 구별되지 않습니다). 알림이 없으면 영역 없이 안내용 live region만 남습니다.", "Native attributes go to the <section> (named \"Incident notices\" by default). With more than one on a page, give each its own aria-label (regions of one name can't be told apart). With nothing to show, only the live regions remain.")}
           rows={[
             { name: "incidents", type: "Incident[]", required: true, description: tr("아래 표.", "See below.") },
             { name: "layout", type: '"pager" | "list"', default: '"pager"', description: tr("여러 건: 하나씩(개수·이전·다음) 또는 모두.", "Several: one at a time (count, previous, next) or all.") },

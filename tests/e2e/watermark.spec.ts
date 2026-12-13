@@ -15,8 +15,17 @@ const layer = (page: Page, id: string) => page.locator(`[data-testid="${id}"] > 
 test("the layer covers the content, is hidden from assistive technology and lets clicks through", async ({ page }) => {
   const l = layer(page, "doc");
   await expect(l).toHaveAttribute("aria-hidden", "true");
-  const [box, doc] = await Promise.all([l.boundingBox(), page.getByTestId("doc").boundingBox()]);
-  expect(box).toEqual(doc);
+  // It fills the frame inside its border (the padding box: an absolutely positioned inset: 0 layer), so the border and
+  // its rounding stay clear.
+  const [box, inner] = await l.evaluate((el) => {
+    const p = el.parentElement!, r = p.getBoundingClientRect(), b = el.getBoundingClientRect();
+    return [
+      { x: b.left, y: b.top, width: b.width, height: b.height },
+      { x: r.left + p.clientLeft, y: r.top + p.clientTop, width: p.clientWidth, height: p.clientHeight },
+    ];
+  });
+  expect(inner!.x - (await page.getByTestId("doc").boundingBox())!.x).toBeGreaterThan(0); // the frame has a border
+  for (const k of ["x", "y", "width", "height"] as const) expect(box![k]).toBeCloseTo(inner![k], 0);
   expect(await l.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
   // The button under it takes a real click (the layer is on top).
   const button = page.getByTestId("under");

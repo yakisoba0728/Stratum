@@ -99,7 +99,9 @@ export function Rating(props: RatingProps) {
   };
   const pop = (v: number) => {
     const star = root.current?.querySelectorAll<HTMLElement>(".rating-star")[Math.ceil(v) - 1];
-    if (star) animateOnce(star, "pop", [{ scale: 1 }, { scale: 1.18 }, { scale: 1 }], { duration: duration("--dur-slow"), easing: easing("--ease-spring") });
+    // Only the peak is given: it starts and ends at the star's own size (1.12 under the pointer, 1 otherwise), so a
+    // hovered star doesn't drop to 1 and jump back when it ends.
+    if (star) animateOnce(star, "pop", [{ scale: 1.18, offset: 0.5 }], { duration: duration("--dur-slow"), easing: easing("--ease-spring") });
   };
   const choose = (v: number) => {
     if (v === value) return;
