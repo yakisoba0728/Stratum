@@ -59,3 +59,5 @@ export * from "./stagebar/index.js";
 export * from "./qrcode/index.js";
 // SignaturePad: draw a signature (pressure or speed widths, smooth curves), PNG/SVG data URLs, forms and Field.
 export * from "./signaturepad/index.js";
+// AngleSlider: a dial for an angle (APG slider, 1° and 15° steps, marks, forms and Field).
+export * from "./angleslider/index.js";

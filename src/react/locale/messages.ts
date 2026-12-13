@@ -267,6 +267,7 @@ export interface Messages {
     signed: (strokes: number) => string;
     hint: string;
   };
+  angleSlider: { label: string };
 }
 
 export const ko: Messages = {
@@ -480,6 +481,7 @@ export const ko: Messages = {
     signed: (n) => `서명함, 획 ${n}개`,
     hint: "마우스·손가락·펜으로 그립니다. Ctrl+Z는 마지막 획 취소, Delete는 모두 지우기입니다.",
   },
+  angleSlider: { label: "각도" },
 };
 
 export const en: Messages = {
@@ -696,6 +698,7 @@ export const en: Messages = {
     signed: (n) => `Signed, ${n} ${plural(n, "stroke", "strokes")}`,
     hint: "Draw with a mouse, finger or pen. Ctrl+Z undoes the last stroke; Delete clears it all.",
   },
+  angleSlider: { label: "Angle" },
 };
 
 /** Messages with every key optional, at any depth: what LocaleProvider's `messages` takes. */

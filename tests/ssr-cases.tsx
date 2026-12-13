@@ -567,3 +567,14 @@ Object.assign(cases, {
     <S.SignaturePad disabled alternative={<S.Input aria-label="이름으로 서명" />} label="서명" />,
   ],
 } satisfies Record<string, ReactElement[]>);
+
+// AngleSlider: a bare dial, with labelled marks and a name, in a Field, disabled, in English.
+Object.assign(cases, {
+  AngleSlider: [
+    <S.AngleSlider />,
+    <S.AngleSlider defaultValue={225} marks={[{ value: 0, label: "N" }, { value: 90, label: "E" }, { value: 180, label: "S" }, { value: 270, label: "W" }]} name="wind" size={120} />,
+    <S.Field label="회전" description="이미지를 돌립니다"><S.AngleSlider name="rotate" defaultValue={30} marks /></S.Field>,
+    <S.AngleSlider disabled defaultValue={90} showValue={false} />,
+    <S.LocaleProvider locale="en-US"><S.AngleSlider value={12.5} step={0.5} /></S.LocaleProvider>,
+  ],
+} satisfies Record<string, ReactElement[]>);

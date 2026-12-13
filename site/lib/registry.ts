@@ -74,6 +74,7 @@ export const PAGES: PageEntry[] = [
   p("slider", "Slider", "폼", tr("끌어서 값 고르기.", "Drag to pick a value."), ["Slider"], () => import("../pages/slider"), ["슬라이더", "범위", "range"]),
   p("fileupload", "FileUpload", "폼", tr("끌어다 놓는 파일 올리기.", "Drag-and-drop file upload."), ["FileUpload", "acceptsFile", "formatBytes"], () => import("../pages/fileupload"), ["파일", "업로드", "드롭", "file", "upload", "dropzone"]),
   p("signaturepad", "SignaturePad", "폼", tr("손으로 그리는 서명.", "A hand-drawn signature."), ["SignaturePad", "signatureToSVG", "signatureToSVGDataURL", "signatureToPNGDataURL"], () => import("../pages/signaturepad"), ["서명", "사인", "전자 서명", "계약", "signature", "sign", "e-signature"]),
+  p("angleslider", "AngleSlider", "폼", tr("각도를 고르는 다이얼.", "A dial for an angle."), ["AngleSlider"], () => import("../pages/angleslider"), ["각도", "회전", "방향", "다이얼", "angle", "rotation", "direction", "dial", "knob"]),
   p("otpinput", "OtpInput", "폼", tr("인증 코드 입력.", "A verification code input."), ["OtpInput", "cleanOtp"], () => import("../pages/otpinput"), ["인증 코드", "OTP", "one-time code", "verification code", "pin"]),
   p("formlayout", "Fieldset·FormSection·SaveBar", "폼", tr("설정 화면 틀과 저장 바.", "Settings layout and a save bar."), ["Fieldset", "FormSection", "SaveBar", "useFormDirty"], () => import("../pages/formlayout"), ["폼", "저장", "설정", "form", "save", "settings"]),
 
