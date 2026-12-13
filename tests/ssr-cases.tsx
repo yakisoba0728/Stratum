@@ -548,3 +548,18 @@ Object.assign(cases, {
   ],
   useLogBuffer: [<LogBufferHook />],
 } satisfies Record<string, ReactElement[]>);
+
+// ActivityFeed: day headings and relative times from `now` (in `timeZone`), so the server and the hydrating render agree.
+const feedNow = Date.UTC(2024, 4, 14, 9);
+const feedItems = Array.from({ length: 40 }, (_, i) => ({
+  id: i, time: feedNow - i * 5 * 3_600_000, actor: `사람 ${i}`, summary: "님이 문서를 고쳤습니다",
+  tone: (["neutral", "success", "danger"] as const)[i % 3], status: i % 3 === 2 ? "실패" : undefined,
+  target: i % 4 === 0 ? { label: "기획서", href: "#doc" } : undefined,
+}));
+Object.assign(cases, {
+  ActivityFeed: [
+    <S.ActivityFeed items={feedItems} now={feedNow} timeZone="Asia/Seoul" style={{ height: 320 }} hasMore loading />,
+    <S.ActivityFeed items={feedItems.slice(0, 3)} now={feedNow} groupByDay={false} paused renderItem={(it) => <p>{String(it.id)}</p>} aria-label="배포" />,
+    <S.ActivityFeed items={[]} empty="조용합니다" />,
+  ],
+} satisfies Record<string, ReactElement[]>);

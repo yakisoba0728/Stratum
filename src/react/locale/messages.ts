@@ -213,6 +213,9 @@ export interface Messages {
     jump: string; jumpNew: (lines: number) => string; newLines: (lines: number, errors: number) => string; line: (n: number) => string;
     levels: { debug: string; info: string; warn: string; error: string }; empty: string;
   };
+  activityFeed: {
+    label: string; today: string; yesterday: string; showNew: (n: number) => string; newEvents: (n: number) => string; loading: string; empty: string;
+  };
 }
 
 export const ko: Messages = {
@@ -370,6 +373,10 @@ export const ko: Messages = {
     jump: "맨 아래로", jumpNew: (n) => `맨 아래로 · 새 줄 ${n}개`,
     newLines: (n, e) => (e ? `새 줄 ${n}개, 오류 ${e}개` : `새 줄 ${n}개`), line: (n) => `${n}번 줄`,
     levels: { debug: "디버그", info: "정보", warn: "경고", error: "오류" }, empty: "로그가 없습니다",
+  },
+  activityFeed: {
+    label: "활동", today: "오늘", yesterday: "어제", showNew: (n) => `새 이벤트 ${n}개`, newEvents: (n) => `새 이벤트 ${n}개`,
+    loading: "이전 활동 불러오는 중", empty: "아직 활동이 없습니다",
   },
 };
 
@@ -531,6 +538,10 @@ export const en: Messages = {
     jump: "Jump to end", jumpNew: (n) => `Jump to end · ${n} new ${plural(n, "line", "lines")}`,
     newLines: (n, e) => `${n} new ${plural(n, "line", "lines")}${e ? `, ${e} ${plural(e, "error", "errors")}` : ""}`, line: (n) => `Line ${n}`,
     levels: { debug: "debug", info: "info", warn: "warning", error: "error" }, empty: "No log lines",
+  },
+  activityFeed: {
+    label: "Activity", today: "Today", yesterday: "Yesterday", showNew: (n) => `${n} new ${plural(n, "event", "events")}`,
+    newEvents: (n) => `${n} new ${plural(n, "event", "events")}`, loading: "Loading earlier activity", empty: "No activity yet",
   },
 };
 
