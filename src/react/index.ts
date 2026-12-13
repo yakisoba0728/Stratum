@@ -49,3 +49,5 @@ export * from "./toggle/index.js";
 export * from "./toolbar/index.js";
 export * from "./listbox/index.js";
 export * from "./locale/index.js";
+// Charts: ChartBase and the charts on it, Sparkline, Heatmap, the scale, time and unit helpers.
+export * from "./chart/index.js";

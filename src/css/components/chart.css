@@ -1,0 +1,167 @@
+/* Charts: .chart > .chart-legend (buttons, aria-pressed) + .chart-frame (svg.chart-svg + .chart-state + .chart-tooltip)
+   + .chart-sr notes + .chart-footer (the table toggle) + .chart-table-wrap. ChartBase draws the frame (grid, axes,
+   thresholds, annotations, crosshair, range selection); TimeSeriesChart, BarChart and DonutChart draw marks in it.
+
+   The series palette: eight categorical colours (--chart-1…8) plus --chart-other for the ninth series and on. Each is
+   the accent token turned around the hue circle (relative colour from --color-accent), at a lightness and chroma
+   chosen per theme: the order and steps were validated for colour-vision deficiency on both surfaces (adjacent pairs
+   clear ΔE 6, normal vision ΔE 15; light-theme slots 2–5 sit under 3:1 on white, so the legend and the table view
+   carry identity too). A theme that moves the accent turns the whole palette with it. Text never takes a series
+   colour: labels, ticks and values use the text tokens; a swatch beside them carries the colour.
+   Marks are calm: 2px lines with round joins, a 10% wash under a single area, 8px dots with a 2px surface ring,
+   bars no thicker than 24px with a rounded end and a square base, a 2px surface gap between stacked pieces. Gridlines
+   are hairlines; reference lines 1.5px dashed. Values ease to new data (the paths' `d`), reduced motion jumps. */
+:where(.chart, .sparkline, .heatmap) {
+  --chart-1: light-dark(oklch(from var(--color-accent) 0.592 0.128 h), oklch(from var(--color-accent) 0.636 0.126 h));
+  --chart-2: light-dark(oklch(from var(--color-accent) 0.698 0.133 calc(h + 150)), oklch(from var(--color-accent) 0.661 0.132 calc(h + 150)));
+  --chart-3: light-dark(oklch(from var(--color-accent) 0.697 0.105 calc(h - 83)), oklch(from var(--color-accent) 0.652 0.105 calc(h - 81)));
+  --chart-4: light-dark(oklch(from var(--color-accent) 0.779 0.123 calc(h - 179)), oklch(from var(--color-accent) 0.698 0.11 calc(h - 179)));
+  --chart-5: light-dark(oklch(from var(--color-accent) 0.732 0.108 calc(h + 101)), oklch(from var(--color-accent) 0.641 0.144 calc(h + 105)));
+  --chart-6: light-dark(oklch(from var(--color-accent) 0.55 0.135 calc(h - 111)), oklch(from var(--color-accent) 0.647 0.156 calc(h - 110)));
+  --chart-7: light-dark(oklch(from var(--color-accent) 0.537 0.162 calc(h + 31)), oklch(from var(--color-accent) 0.683 0.113 calc(h + 36)));
+  --chart-8: light-dark(oklch(from var(--color-accent) 0.634 0.152 calc(h + 130)), oklch(from var(--color-accent) 0.669 0.128 calc(h + 129)));
+  --chart-other: var(--color-text-hint);
+  --chart-grid: var(--color-line);
+  --chart-axis: color-mix(in srgb, var(--color-text-hint), transparent 55%);
+}
+
+.chart { display: grid; gap: 8px; min-width: 0; color: var(--color-text); }
+
+/* ——— Legend ——— */
+.chart-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; min-width: 0; }
+.chart-legend-item {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 4px; margin-inline-start: -4px;
+  border: 0; border-radius: var(--radius-xs); background: none; color: var(--color-text);
+  font: 400 var(--text-xs) / var(--text-xs--line-height) var(--font-sans); cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.chart-legend-item:hover { background: var(--color-hover); }
+.chart-legend-item[aria-pressed="false"] { color: var(--color-text-hint); }
+.chart-swatch {
+  flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--series, var(--chart-1));
+  transition: background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+/* A hidden series keeps its colour as a ring, so the swatch still says which one it is. */
+.chart-legend-item[aria-pressed="false"] .chart-swatch { background: transparent; box-shadow: inset 0 0 0 1.5px var(--series, var(--chart-1)); }
+
+/* ——— Frame and axes ——— */
+.chart-frame { position: relative; min-width: 0; }
+.chart-svg {
+  display: block; overflow: visible; max-width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  font-family: var(--font-sans); font-size: var(--text-xs);
+}
+.chart-svg:focus-visible { outline-offset: 4px; border-radius: var(--radius-xs); }
+.chart-svg[data-selectable] { cursor: crosshair; }
+.chart-grid { stroke: var(--chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
+.chart-axis { stroke: var(--chart-axis); stroke-width: 1; shape-rendering: crispEdges; }
+.chart-tick { fill: var(--color-text-hint); font-variant-numeric: tabular-nums; }
+.chart-tick[data-major] { fill: var(--color-text); font-weight: 500; }
+.chart-crosshair { stroke: var(--color-text-hint); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; }
+.chart-band-highlight { fill: var(--color-hover); }
+.chart-selection { fill: var(--color-accent-fill); stroke: var(--color-accent); stroke-width: 1; shape-rendering: crispEdges; }
+
+/* Thresholds: a dashed line in the text's secondary ink (or the tone for a limit), its name at the end. */
+:where(.chart-threshold, .chart-threshold-fill, .chart-annotation) { --tone: var(--color-text-hint); }
+:where(.chart-threshold, .chart-threshold-fill, .chart-annotation)[data-tone="success"] { --tone: var(--color-success); }
+:where(.chart-threshold, .chart-threshold-fill, .chart-annotation)[data-tone="warning"] { --tone: var(--color-warning); }
+:where(.chart-threshold, .chart-threshold-fill, .chart-annotation)[data-tone="danger"] { --tone: var(--color-danger); }
+.chart-annotation[data-tone="accent"] { --tone: var(--color-accent); }
+.chart-threshold line { stroke: var(--tone); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart-threshold text { fill: var(--color-text-hint); font-weight: 500; paint-order: stroke; stroke: var(--color-surface); stroke-width: 3px; stroke-linejoin: round; }
+.chart-threshold-fill { fill: color-mix(in srgb, var(--tone), transparent 92%); }
+.chart-annotation-band { fill: color-mix(in srgb, var(--tone), transparent 90%); }
+.chart-annotation-line { stroke: var(--tone); stroke-width: 1.5; }
+.chart-annotation-label { fill: var(--color-text-hint); font-weight: 500; }
+
+/* ——— Marks ——— */
+.chart-marks { transition: opacity var(--dur) var(--ease-out); }
+.chart[data-loading] .chart-marks { opacity: 0.35; }
+.chart-line { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart-area { fill: var(--series); fill-opacity: 0.1; stroke: none; }
+.chart-area[data-stacked] { fill-opacity: 0.32; }
+.chart-dot { fill: var(--series); stroke: var(--color-surface); stroke-width: 2; }
+.chart-bar { fill: var(--series); }
+.chart-bar[data-dim] { fill-opacity: 0.45; }
+.chart-arc { fill: var(--series); stroke: var(--color-surface); stroke-width: 2; stroke-linejoin: round; transition: opacity var(--dur-fast) var(--ease-out); }
+.chart-arc[data-dim] { opacity: 0.45; }
+.chart-donut-total { fill: var(--color-text); font-size: var(--text-title); font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart-donut-caption { fill: var(--color-text-hint); font-size: var(--text-xs); }
+/* Series bands fade while the pointer or keyboard picks one. */
+.chart-marks [data-series][data-dim] { opacity: 0.35; }
+.chart-marks [data-series] { transition: opacity var(--dur-fast) var(--ease-out); }
+
+/* ——— States ——— */
+.chart-state {
+  position: absolute; display: grid; place-items: center; padding: 8px; text-align: center;
+  font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-text-hint);
+  pointer-events: none;
+}
+.chart[data-loading] .chart-state { animation: chart-pulse calc(var(--dur-slow) * 4) var(--ease-out) infinite alternate; }
+@keyframes chart-pulse { to { opacity: 0.5; } }
+
+/* ——— Tooltip: the dark bubble of Tooltip, beside the crosshair (flipped near the end). ——— */
+.chart-tooltip {
+  position: absolute; z-index: var(--z-raised); display: grid; gap: 2px; min-width: 132px; max-width: 280px;
+  padding: 6px 8px; border-radius: var(--radius-md); background: var(--color-tooltip); color: var(--color-tooltip-text);
+  font: 400 var(--text-xs) / var(--text-xs--line-height) var(--font-sans); box-shadow: var(--shadow-1);
+  pointer-events: none; translate: 12px -50%; white-space: nowrap;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.chart-tooltip[data-side="start"] { translate: calc(-100% - 12px) -50%; }
+@starting-style { .chart-tooltip { opacity: 0; } }
+.chart-tooltip-title { color: var(--color-tooltip-hint); font-weight: 500; }
+.chart-tooltip-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+.chart-tooltip-row .chart-swatch { width: 8px; height: 8px; border-radius: 2px; }
+.chart-tooltip-label { overflow: hidden; text-overflow: ellipsis; }
+.chart-tooltip-value { font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; padding-inline-start: 8px; }
+.chart-tooltip-row[data-active] .chart-tooltip-label { font-weight: 600; }
+.chart-tooltip-note { color: var(--color-tooltip-hint); }
+.chart-tooltip-note[data-tone]:not([data-tone="neutral"])::before { content: "● "; }
+.chart-tooltip-note[data-tone="warning"]::before { color: var(--color-warning); }
+.chart-tooltip-note[data-tone="danger"]::before { color: var(--color-danger); }
+.chart-tooltip-note[data-tone="accent"]::before { color: var(--color-accent); }
+
+/* ——— Table view ——— */
+.chart-footer { display: flex; justify-content: flex-end; }
+.chart-table-toggle {
+  padding: 2px 6px; margin-inline-end: -6px; border: 0; border-radius: var(--radius-xs); background: none;
+  color: var(--color-text-hint); font: 500 var(--text-xs) / var(--text-xs--line-height) var(--font-sans); cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.chart-table-toggle:hover { color: var(--color-text); background: var(--color-hover); }
+.chart-table-wrap { max-height: 280px; overflow: auto; border: 1px solid var(--color-line); border-radius: var(--radius-md); }
+.chart-table { width: 100%; border-collapse: collapse; font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-variant-numeric: tabular-nums; }
+.chart-table caption { padding: 6px 8px; text-align: start; font-weight: 500; color: var(--color-text-hint); }
+.chart-table :is(th, td) { padding: 4px 8px; border-top: 1px solid var(--color-line); text-align: end; white-space: nowrap; }
+.chart-table :is(th[scope="row"], thead th:first-child) { text-align: start; font-weight: 500; }
+.chart-table thead th { position: sticky; top: 0; background: var(--color-surface); color: var(--color-text-hint); font-weight: 500; border-top: 0; box-shadow: inset 0 -1px 0 var(--color-line); }
+
+.chart-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* Reduced motion: no glides, no pulse (ChartPath also skips its morph). */
+@media (prefers-reduced-motion: reduce) {
+  .chart[data-loading] .chart-state { animation: none; }
+}
+:root[data-motion="reduce"] :is(.chart-marks, .chart-tooltip, .chart-legend-item, .chart-swatch, .chart-marks [data-series]) { transition: none; }
+:root[data-motion="reduce"] .chart[data-loading] .chart-state { animation: none; }
+
+/* Forced colours: system colours stand in for the palette, and a dash pattern per slot tells lines apart (colour is
+   never the only cue there); swatches, the tooltip and the table get edges. */
+@media (forced-colors: active) {
+  :where(.chart, .sparkline, .heatmap) {
+    --chart-1: CanvasText; --chart-2: Highlight; --chart-3: LinkText; --chart-4: GrayText;
+    --chart-5: CanvasText; --chart-6: Highlight; --chart-7: LinkText; --chart-8: GrayText; --chart-other: GrayText;
+    --chart-grid: GrayText; --chart-axis: CanvasText;
+  }
+  .chart-line[data-slot="2"], .chart-line[data-slot="6"] { stroke-dasharray: 8 4; }
+  .chart-line[data-slot="3"], .chart-line[data-slot="7"] { stroke-dasharray: 2 4; }
+  .chart-line[data-slot="4"], .chart-line[data-slot="8"] { stroke-dasharray: 8 3 2 3; }
+  .chart-area { fill-opacity: 0; }
+  .chart-bar, .chart-arc { stroke: Canvas; stroke-width: 1; }
+  .chart-swatch { outline: 1px solid CanvasText; }
+  .chart-tooltip { border: 1px solid CanvasText; }
+  .chart-threshold line, .chart-annotation-line { stroke: CanvasText; }
+  .chart-threshold-fill, .chart-annotation-band { fill: none; }
+  .chart-selection { fill: none; stroke: Highlight; }
+  .chart-legend-item[aria-pressed="false"] { color: GrayText; }
+}

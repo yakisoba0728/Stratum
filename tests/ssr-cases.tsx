@@ -471,3 +471,44 @@ Object.assign(cases, {
   Form: [invite, <S.Form />],
   FormValidationContext: [<S.FormValidationContext value={{ code: "만료된 코드입니다." }}><Field label="코드"><Input name="code" /></Field></S.FormValidationContext>],
 } satisfies Record<string, ReactElement[]>);
+
+// Charts (appended: by S.*). Fixed times so the server and the browser draw the same ticks.
+const t0 = Date.UTC(2026, 11, 14, 0, 0);
+const traffic = Array.from({ length: 12 }, (_, i) => ({ time: t0 + i * 36e5, web: 40 + ((i * 7) % 23), api: i === 5 ? null : 20 + ((i * 5) % 17) }));
+const trafficSeries = [{ key: "web", label: "웹" }, { key: "api", label: "API" }];
+const sales = [{ month: "1월", online: 120, store: 80 }, { month: "2월", online: 140, store: 75 }, { month: "3월", online: 90, store: 110 }];
+const salesSeries = [{ key: "online", label: "온라인" }, { key: "store", label: "매장" }];
+Object.assign(cases, {
+  ChartBase: [
+    <S.ChartBase label="빈 차트" data={[]} series={trafficSeries} x={{ key: "time" }} />,
+    <S.ChartBase label="불러오는 중" data={traffic} series={trafficSeries} x={{ key: "time", utc: true }} loading unit="percent" />,
+    <S.ChartBase label="임계선" data={traffic} series={trafficSeries} x={{ key: "time" }} thresholds={[{ value: 80, label: "경고", tone: "warning", fill: "above" }]} annotations={[{ start: t0 + 2 * 36e5, end: t0 + 3 * 36e5, label: "배포" }]} syncId="ssr">
+      {(c) => <rect x={c.plot.left} y={c.plot.top} width={4} height={4} />}
+    </S.ChartBase>,
+  ],
+  useChart: [<S.ChartBase label="차트" data={traffic} series={trafficSeries} x={{ key: "time" }}><Hook use={S.useChart} /></S.ChartBase>],
+  ChartPath: [<svg><S.ChartPath d="M0,0L10,10" /></svg>],
+  TimeSeriesChart: [
+    <S.TimeSeriesChart label="요청 수" data={traffic} series={trafficSeries} unit="req/s" />,
+    <S.TimeSeriesChart label="CPU" data={traffic} series={trafficSeries} variant="stacked" curve="monotone" unit="percent" onRangeSelect={() => {}} />,
+    <S.TimeSeriesChart label="메모리" data={traffic} series={trafficSeries} variant="area" curve="step" unit="bytes" locale="en-US" x={{ key: "time", utc: true, hour12: true }} />,
+  ],
+  BarChart: [
+    <S.BarChart label="월 매출" data={sales} series={salesSeries} x="month" unit="원" />,
+    <S.BarChart label="월 매출 누적" data={sales} series={salesSeries} x="month" stacked orientation="horizontal" />,
+    <S.BarChart label="시간별 배송" data={traffic} series={trafficSeries} x={{ key: "time", type: "time" }} interval={36e5} />,
+  ],
+  DonutChart: [
+    <S.DonutChart label="저장 공간" data={[{ key: "a", label: "사진", value: 42 }, { key: "b", label: "문서", value: 18 }, { key: "c", label: "기타", value: 6 }]} unit="bytes" />,
+    <S.DonutChart label="결제 수단" variant="pie" data={[{ key: "card", label: "카드", value: 70 }, { key: "bank", label: "계좌", value: 30 }]} total={false} />,
+  ],
+  Sparkline: [
+    <S.Sparkline data={[3, 5, 4, 8, 6, 9]} />,
+    <S.Sparkline data={[3, null, 4, 8, 6, 9]} variant="area" label="주간 방문자" width={120} showMinMax tone="success" />,
+    <S.Sparkline data={[1, 4, 2, 6]} variant="bar" height={24} />,
+  ],
+  Heatmap: [
+    <S.Heatmap label="CPU 사용률" rows={["web-1", "web-2"]} columns={[t0, t0 + 36e5, t0 + 72e5]} values={[[12, 48, 90], [null, 30, 55]]} unit="percent" />,
+    <S.Heatmap label="요일별 주문" rows={[{ key: "mon", label: "월" }]} columns={["오전", "오후"]} values={[[3, 9]]} legend={false} maxHeight={200} />,
+  ],
+} satisfies Record<string, ReactElement[]>);

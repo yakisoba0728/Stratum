@@ -50,3 +50,6 @@
 @import "./toggle.css";
 @import "./toolbar.css";
 @import "./listbox.css";
+@import "./chart.css";
+@import "./sparkline.css";
+@import "./heatmap.css";

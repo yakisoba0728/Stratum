@@ -1,0 +1,26 @@
+/* Sparkline: svg.sparkline (data-variant line|area|bar, data-tone) > .sparkline-area + .sparkline-line (or
+   .sparkline-bar…) + .sparkline-extreme + .sparkline-dot. No axes; it draws in the current text colour by default, so
+   inside .stat-chart (accent) or any coloured text it matches what is around it. Bars are lighter except the last one
+   (the current period). The line keeps 1.5px however the drawing is stretched before it has measured its width. */
+.sparkline { --spark: currentColor; display: block; overflow: visible; }
+.sparkline[data-tone="accent"] { --spark: var(--color-accent); }
+.sparkline[data-tone="success"] { --spark: var(--color-success); }
+.sparkline[data-tone="warning"] { --spark: var(--color-warning); }
+.sparkline[data-tone="danger"] { --spark: var(--color-danger); }
+.sparkline[data-tone="neutral"] { --spark: var(--color-text-hint); }
+.sparkline-line {
+  fill: none; stroke: var(--spark); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.sparkline-area { fill: var(--spark); fill-opacity: 0.12; }
+.sparkline-bar { fill: var(--spark); fill-opacity: 0.5; }
+.sparkline-bar[data-last] { fill-opacity: 1; }
+.sparkline-dot { fill: var(--spark); stroke: var(--color-surface); stroke-width: 1.5; }
+.sparkline-extreme { fill: var(--color-surface); stroke: var(--spark); stroke-width: 1.25; }
+
+@media (forced-colors: active) {
+  .sparkline { --spark: CanvasText; }
+  .sparkline-area { fill-opacity: 0; }
+  .sparkline-dot { stroke: Canvas; }
+  .sparkline-extreme { fill: Canvas; }
+}
