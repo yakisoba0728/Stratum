@@ -19,7 +19,8 @@
 @keyframes marquee-x { to { translate: calc(var(--marquee-sign) * var(--marquee-distance)) 0; } }
 
 .marquee[data-orientation="vertical"] { flex-direction: column; align-items: stretch; }
-.marquee[data-orientation="vertical"] .marquee-viewport { height: var(--marquee-height); }
+/* Not flex: 1 here: in a column its 0% basis would replace the height, and the band would grow to its content. */
+.marquee[data-orientation="vertical"] .marquee-viewport { flex: none; height: var(--marquee-height); }
 .marquee[data-orientation="vertical"] .marquee-track { flex-direction: column; width: auto; }
 .marquee[data-orientation="vertical"] .marquee-content { flex-direction: column; }
 .marquee[data-orientation="vertical"][data-ready] .marquee-track { animation-name: marquee-y; }

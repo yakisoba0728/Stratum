@@ -16,7 +16,8 @@ test("each word typed is marked wherever it occurs; case is ignored; the text re
   const R = '[data-testid="results"]';
   expect(await marks(page, R)).toEqual(["일정", "일정"]);
   await page.getByTestId("q").fill("invoice 지점");
-  expect(await marks(page, R)).toEqual(["Invoice", "지점", "지점"]);
+  // In page order: 서울역 지점, then the invoice line, then 부산 지점.
+  expect(await marks(page, R)).toEqual(["지점", "Invoice", "지점"]);
   // Only the marks are elements: the line's text is unchanged.
   await expect(page.locator(`${R} li`).nth(2)).toHaveText("Invoice #1042 (VAT 포함) was paid");
   await page.getByTestId("q").fill("");

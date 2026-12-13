@@ -44,7 +44,9 @@ test("previous/next page through the notices, keep focus, and fade the new one i
   await expect(page.locator(`${P} .incidentbanner-item`)).toHaveAttribute("data-tone", "warning");
   await page.keyboard.press("Enter");
   await expect(position).toHaveText("3건 중 3번째");
-  await expect(next).toBeDisabled();
+  // Off at the last one, and the focus stays on it (aria-disabled, not disabled).
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  await expect(next).toBeFocused();
   await expect(page.locator(`${P} .incidentbanner-item`)).toHaveAttribute("data-tone", "info");
 });
 

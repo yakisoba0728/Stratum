@@ -47,7 +47,7 @@ export default function IncidentBannerPage() {
       <section className="grid gap-4" aria-labelledby="h-list">
         <h2 id="h-list" className="text-title font-semibold">모두 펼침 (layout="list")</h2>
         <div className="overflow-hidden rounded-lg border">
-          <IncidentBanner incidents={START} layout="list" dismissible={false} defaultCollapsed={["db"]} announce={false} data-testid="list" />
+          <IncidentBanner incidents={START} layout="list" dismissible={false} defaultCollapsed={["db"]} announce={false} aria-label="전체 장애 목록" data-testid="list" />
         </div>
       </section>
     </div>

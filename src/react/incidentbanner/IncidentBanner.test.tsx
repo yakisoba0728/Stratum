@@ -36,12 +36,19 @@ describe("IncidentBanner", () => {
     const { container } = render(<IncidentBanner incidents={[A, B, C]} />);
     const position = container.querySelector(".incidentbanner-position")!;
     expect(position).toHaveTextContent("3건 중 1번째");
-    expect(screen.getByRole("button", { name: "이전 알림" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "이전 알림" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByRole("button", { name: "다음 알림" }));
     expect(position).toHaveTextContent("3건 중 2번째");
     expect(container.querySelector(".incidentbanner-title")).toHaveTextContent("알림 누락");
-    fireEvent.click(screen.getByRole("button", { name: "다음 알림" }));
-    expect(screen.getByRole("button", { name: "다음 알림" })).toBeDisabled();
+    const next = screen.getByRole("button", { name: "다음 알림" });
+    next.focus();
+    fireEvent.click(next);
+    // Off at the last one, but still focusable and focused (aria-disabled, not disabled); a click does nothing.
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    expect(next).toBeEnabled();
+    expect(next).toHaveFocus();
+    fireEvent.click(next);
+    expect(position).toHaveTextContent("3건 중 3번째");
     expect(container.querySelectorAll(".incidentbanner-item")).toHaveLength(1);
   });
 

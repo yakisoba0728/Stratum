@@ -289,6 +289,8 @@ export function Lightbox(props: LightboxProps) {
 
   const percent = Math.round(view.scale * 100);
   const atStart = !loop && index === 0, atEnd = !loop && index === total - 1;
+  /** A button that is off at a limit: aria-disabled and a click that does nothing, but still focusable. */
+  const until = (off: boolean, action: () => void) => ({ "aria-disabled": off || undefined, onClick: () => { if (!off) action(); } });
 
   return (
     <Dialog
@@ -304,10 +306,12 @@ export function Lightbox(props: LightboxProps) {
       <div className="lightbox-bar">
         <p className="lightbox-position" aria-live="polite" aria-atomic="true">{total > 1 ? m.position(index + 1, total) : ""}</p>
         <div className="lightbox-tools">
-          <IconButton label={m.zoomOut} icon={<Icon d={ICONS.zoomOut} />} disabled={!zoomable || view.scale <= 1} onClick={() => zoomTo(view.scale / ZOOM_STEP)} />
+          {/* aria-disabled, not disabled: a button that reaches its limit under focus (zoom out to fit, reset, the last
+              zoom step) keeps the focus, so the keys still work; native disabled would drop it to <body>. */}
+          <IconButton label={m.zoomOut} icon={<Icon d={ICONS.zoomOut} />} disabled={!zoomable} {...until(view.scale <= 1, () => zoomTo(view.scale / ZOOM_STEP))} />
           <span className="lightbox-zoom" aria-hidden="true">{m.zoom(percent)}</span>
-          <IconButton label={m.zoomIn} icon={<Icon d={ICONS.zoomIn} />} disabled={!zoomable || view.scale >= max} onClick={() => zoomTo(view.scale * ZOOM_STEP)} />
-          <IconButton label={m.reset} icon={<Icon d={ICONS.reset} />} disabled={view.scale === 1} onClick={() => zoomTo(1)} />
+          <IconButton label={m.zoomIn} icon={<Icon d={ICONS.zoomIn} />} disabled={!zoomable} {...until(view.scale >= max, () => zoomTo(view.scale * ZOOM_STEP))} />
+          <IconButton label={m.reset} icon={<Icon d={ICONS.reset} />} {...until(view.scale === 1, () => zoomTo(1))} />
           <Dialog.Close><IconButton label={m.close} icon={<Icon d={ICONS.close} />} data-autofocus /></Dialog.Close>
         </div>
       </div>
@@ -351,8 +355,8 @@ export function Lightbox(props: LightboxProps) {
       </div>
       {total > 1 && (
         <>
-          <IconButton className="lightbox-nav" data-dir="prev" label={m.prev} icon={<Icon d={ICONS.prev} />} size="md" disabled={atStart} onClick={() => go(index - 1)} />
-          <IconButton className="lightbox-nav" data-dir="next" label={m.next} icon={<Icon d={ICONS.next} />} size="md" disabled={atEnd} onClick={() => go(index + 1)} />
+          <IconButton className="lightbox-nav" data-dir="prev" label={m.prev} icon={<Icon d={ICONS.prev} />} size="md" {...until(atStart, () => go(index - 1))} />
+          <IconButton className="lightbox-nav" data-dir="next" label={m.next} icon={<Icon d={ICONS.next} />} size="md" {...until(atEnd, () => go(index + 1))} />
         </>
       )}
       {image?.caption != null && <p className="lightbox-caption">{image.caption}</p>}

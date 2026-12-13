@@ -89,7 +89,8 @@ const toggle = (list: readonly string[], id: string, on: boolean) => (on ? [...l
  * (조사 중, 원인 확인, 모니터링, 해결됨), the affected services, when it started, and an action. Several show one at a
  * time with a count and previous/next, or stacked. Folding and hiding go through callbacks, so the app can remember
  * them. Incidents that arrive later are announced (critical ones assertively). It shares Alert's look but is a
- * separate landmark (a named region). Above an AppShell, the shell shrinks by the banner's height
+ * separate landmark (a named region): with more than one on a page, give each its own `aria-label` (landmarks of one
+ * kind are told apart by name). Above an AppShell, the shell shrinks by the banner's height
  * (`--incidentbanner-height`, set on <html> while it shows).
  */
 export function IncidentBanner(props: IncidentBannerProps) {
@@ -192,11 +193,14 @@ export function IncidentBanner(props: IncidentBannerProps) {
   };
 
   const current = shown[index]!;
+  // aria-disabled at the ends, not disabled: paging onto the last one keeps the focus on the button (native disabled
+  // would drop it to <body>), and its click does nothing.
+  const atFirst = index === 0, atLast = index === shown.length - 1;
   const pager = layout === "pager" && shown.length > 1 && (
     <div className="incidentbanner-pager">
-      <IconButton size="xs" className="incidentbanner-step" data-dir="prev" label={m.prev} icon={PREV} disabled={index === 0} onClick={() => setIndex(index - 1)} />
+      <IconButton size="xs" className="incidentbanner-step" data-dir="prev" label={m.prev} icon={PREV} aria-disabled={atFirst || undefined} onClick={() => !atFirst && setIndex(index - 1)} />
       <span className="incidentbanner-position" aria-live="polite" aria-atomic="true">{m.position(index + 1, shown.length)}</span>
-      <IconButton size="xs" className="incidentbanner-step" data-dir="next" label={m.next} icon={NEXT} disabled={index === shown.length - 1} onClick={() => setIndex(index + 1)} />
+      <IconButton size="xs" className="incidentbanner-step" data-dir="next" label={m.next} icon={NEXT} aria-disabled={atLast || undefined} onClick={() => !atLast && setIndex(index + 1)} />
     </div>
   );
 

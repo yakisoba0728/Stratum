@@ -61,7 +61,8 @@
   .datalist > .datalist-item[data-span] { grid-column: 1 / -1; }
 }
 @container datalist (max-width: 399px) {
-  .datalist { --datalist-cols: 1; }
+  /* As specific as the 639px rule above, so this one (later) wins: a bare .datalist would lose to it and stay at 2. */
+  .datalist:not([data-columns="1"]) { --datalist-cols: 1; }
 }
 
 .datalist[data-size="sm"] { column-gap: 16px; row-gap: 8px; font-size: var(--text-sm); line-height: var(--text-sm--line-height); }

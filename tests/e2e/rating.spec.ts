@@ -1,4 +1,4 @@
-import { test, expect, type Page, stretch, seek, release, settled } from "./fixtures";
+import { test, expect, type Page, stretch, scrub, release, settled } from "./fixtures";
 import AxeBuilder from "./axe";
 
 // Rating (playground/pages/rating.tsx): native radios in a radiogroup. One Tab stop, ←/→ (Home/End) choose without
@@ -50,8 +50,14 @@ test("a click chooses, the chosen star pops; clicking it again clears", async ({
   await stretch(page);
   await page.locator(`${DELIVERY} .rating-star`).nth(3).click();
   expect(await checked(page, DELIVERY)).toBe("4");
-  expect(await seek(page, 0.5, DELIVERY)).toBeGreaterThan(0);
-  expect(parseFloat(await page.locator(`${DELIVERY} .rating-star`).nth(3).evaluate((el) => getComputedStyle(el).scale))).toBeGreaterThan(1.05);
+  // The pop's spring is quick: its peak comes early in the run (halfway through the time it is back near the rest
+  // size), so walk it and take the largest. It peaks above the 1.12 a hovered star rests at, and ends there, not at 1.
+  const star = `${DELIVERY} .rating-star:nth-child(4)`;
+  const scale = () => page.locator(star).evaluate((el) => parseFloat(getComputedStyle(el).scale) || 1);
+  const sizes = await scrub(page, star, 20, scale);
+  expect(Math.max(...sizes)).toBeGreaterThan(1.15);
+  expect(sizes.at(-2)).toBeCloseTo(1.12, 2);
+  expect(sizes.at(-1)).toBeCloseTo(1.12, 2);
   await release(page);
   await settled(page);
   expect(await fills(page, DELIVERY)).toEqual([1, 1, 1, 1, 0]);
@@ -63,7 +69,7 @@ test("the pointer previews (and says so); leaving shows the value again", async 
   const STAY = '[data-testid="stay"]';
   await expect(page.getByTestId("stay-word")).toHaveText("좋아요");
   await page.locator(`${STAY} .rating-star`).nth(1).hover();
-  await expect(page.getByTestId("stay-word")).toHaveText("아쉬워요");
+  await expect(page.getByTestId("stay-word")).toHaveText("그저 그래요"); // the page's word for 2
   await expect.poll(() => fills(page, STAY)).toEqual([1, 1, 0, 0, 0]);
   expect(await checked(page, STAY)).toBe("4"); // a preview chooses nothing
   await page.mouse.move(0, 0);
@@ -99,8 +105,10 @@ test("read-only is one image with its value in words; fractions fill exactly", a
   await expect(R).toHaveAttribute("role", "img");
   await expect(R).toHaveAttribute("aria-label", "5점 만점에 4.3점");
   await expect(R.locator("input")).toHaveCount(0);
+  // 4.3: four full stars and three tenths of the fifth.
   const f = await fills(page, '[data-testid="readonly"]');
-  expect(f[3]).toBeCloseTo(0.3, 2);
+  expect(f.slice(0, 4)).toEqual([1, 1, 1, 1]);
+  expect(f[4]).toBeCloseTo(0.3, 2);
 });
 
 test("right to left: the first star is on the right and → lowers", async ({ page }) => {

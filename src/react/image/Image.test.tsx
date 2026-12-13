@@ -106,12 +106,18 @@ describe("ImageGroup", () => {
     await userEvent.click(screen.getByRole("button", { name: "다음 이미지" }));
     expect(onIndexChange).toHaveBeenLastCalledWith(2);
     expect(dialog.querySelector(".lightbox-image")).toHaveAttribute("alt", "욕실");
-    expect(screen.getByRole("button", { name: "다음 이미지" })).toBeDisabled();
+    // At the end the arrow is off but keeps the focus the click gave it (aria-disabled, not disabled), and does nothing.
+    const next = screen.getByRole("button", { name: "다음 이미지" });
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    expect(next).toBeEnabled();
+    expect(next).toHaveFocus();
+    await userEvent.click(next);
+    expect(onIndexChange).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(dialog, { key: "ArrowLeft" });
     fireEvent.keyDown(dialog, { key: "ArrowLeft" });
     expect(dialog.querySelector(".lightbox-image")).toHaveAttribute("alt", "거실");
     expect(dialog.querySelector(".lightbox-position")).toHaveTextContent("1 / 3");
-    expect(screen.getByRole("button", { name: "이전 이미지" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "이전 이미지" })).toHaveAttribute("aria-disabled", "true");
   });
 });
 
@@ -138,8 +144,8 @@ describe("Lightbox", () => {
     const zoom = () => dialog.querySelector(".lightbox-zoom")!.textContent;
     const img = () => dialog.querySelector<HTMLElement>(".lightbox-image")!;
     expect(zoom()).toBe("100%");
-    expect(screen.getByRole("button", { name: "원래 크기" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "축소" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "원래 크기" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "축소" })).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(screen.getByRole("button", { name: "확대" }));
     expect(zoom()).toBe("150%");
     expect(img().style.scale).toBe("1.5");
@@ -157,7 +163,13 @@ describe("Lightbox", () => {
     // The zoom stops at maxZoom.
     for (let i = 0; i < 6; i++) fireEvent.keyDown(dialog, { key: "=" });
     expect(zoom()).toBe("400%");
-    expect(screen.getByRole("button", { name: "확대" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "확대" })).toHaveAttribute("aria-disabled", "true");
+    // Reset under focus turns itself off and keeps the focus.
+    const reset = screen.getByRole("button", { name: "원래 크기" });
+    await userEvent.click(reset);
+    expect(zoom()).toBe("100%");
+    expect(reset).toHaveAttribute("aria-disabled", "true");
+    expect(reset).toHaveFocus();
   });
 
   it("a double click zooms in and out", () => {

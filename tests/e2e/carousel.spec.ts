@@ -112,6 +112,9 @@ test("the slide show turns, pauses for the pointer and focus, and the pause butt
   await expect(page.locator(vp(N))).toHaveAttribute("aria-live", "off");
   await page.clock.runFor(4100);
   await expect.poll(() => currentDot(page, N)).toBe(2);
+  // The fake clock drives timers, not the browser's smooth scroll: let the scroll arrive before time runs on, or the
+  // carousel's settle timers (150 ms quiet, 1 s at most) fire in fake time mid-scroll and read a slide on the way.
+  await expect.poll(() => slideOffset(page, N, 2).then(Math.abs)).toBeLessThan(2);
 
   // The pointer over it pauses it.
   await page.locator(vp(N)).hover();
@@ -122,19 +125,24 @@ test("the slide show turns, pauses for the pointer and focus, and the pause butt
   await page.mouse.move(0, 0);
   await expect(page.locator(N)).toHaveAttribute("data-autoplay", "running");
 
-  // Pressing the button stops it; it reads "start" now and stays stopped after focus and pointer leave.
+  // Pressing the button stops it; it reads "start" now and stays stopped after focus and pointer leave. Focus leaves
+  // for another control: a click on the heading doesn't take it off the button in every engine (WebKit on Linux
+  // focuses buttons on click), and focus inside rightly pauses the show.
+  const away = page.getByTestId("pg-theme");
   await play.click();
   await expect(play).toHaveAttribute("aria-label", "자동 넘김 시작");
   await page.mouse.move(0, 0);
-  await page.locator("h1").click();
+  await away.focus();
   await page.clock.runFor(9000);
   await expect(page.locator(N)).toHaveAttribute("data-autoplay", "paused");
   expect(await currentDot(page, N)).toBe(2);
   await play.click();
-  await page.locator("h1").click();
+  await away.focus();
   await page.mouse.move(0, 0);
+  await expect(page.locator(N)).toHaveAttribute("data-autoplay", "running");
   await page.clock.runFor(4100);
   await expect.poll(() => currentDot(page, N)).toBe(3);
+  await expect.poll(() => slideOffset(page, N, 3).then(Math.abs)).toBeLessThan(2);
 });
 
 test("reduced motion: the slide show waits to be started and the buttons jump without a smooth scroll", async ({ page }) => {
@@ -175,17 +183,21 @@ test("vertical: slides stack, ↑/↓ step, and it is --carousel-height tall", a
   await expect.poll(() => currentDot(page, A)).toBe(1);
 });
 
-test("a touch swipe scrolls natively and snaps; the index follows (Chromium touch) @cross", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "touch gestures via CDP are Chromium-only");
-  await go(page);
-  const box = (await page.locator(vp(TRIPS)).boundingBox())!;
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Input.synthesizeScrollGesture", {
-    x: Math.round(box.x + box.width * 0.7), y: Math.round(box.y + box.height / 2),
-    xDistance: -Math.round(box.width * 0.6), yDistance: 0, gestureSourceType: "touch", speed: 1200,
+test.describe("touch @cross", () => {
+  // A touch device: without touch emulation, Chromium's synthesized touch scroll gesture scrolls nothing.
+  test.use({ hasTouch: true });
+  test("a touch swipe scrolls natively and snaps; the index follows (Chromium touch) @cross", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "touch gestures via CDP are Chromium-only");
+    await go(page);
+    const box = (await page.locator(vp(TRIPS)).boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.synthesizeScrollGesture", {
+      x: Math.round(box.x + box.width * 0.7), y: Math.round(box.y + box.height / 2),
+      xDistance: -Math.round(box.width * 0.6), yDistance: 0, gestureSourceType: "touch", speed: 1200,
+    });
+    await expect(page.getByTestId("trip-index")).toHaveText("지금 2번째 상품");
+    await expect.poll(() => slideOffset(page, TRIPS, 2).then(Math.abs)).toBeLessThan(2);
   });
-  await expect(page.getByTestId("trip-index")).toHaveText("지금 2번째 상품");
-  await expect.poll(() => slideOffset(page, TRIPS, 2).then(Math.abs)).toBeLessThan(2);
 });
 
 test("no axe violations @chromium", async ({ page }) => {

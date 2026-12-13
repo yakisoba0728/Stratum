@@ -74,6 +74,10 @@ test("a preview opens a modal Lightbox that grows out of the thumbnail; Escape c
 });
 
 test("a group steps through its photos in page order with ←/→ and the buttons; the position is announced", async ({ page }) => {
+  // The placeholder over a thumbnail (positioned, so on top) lets the pointer through to its button.
+  await thumb(page, 2).scrollIntoViewIfNeeded();
+  const t = (await thumb(page, 2).boundingBox())!;
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest(".image-trigger")?.getAttribute("aria-label"), { x: t.x + t.width / 2, y: t.y + t.height / 2 })).toBe("주방: 나무 식탁 크게 보기");
   await thumb(page, 2).click();
   const lb = page.locator(LB);
   await expect(lb).toBeVisible();
@@ -86,12 +90,14 @@ test("a group steps through its photos in page order with ←/→ and the button
   await expect(lb.locator(".lightbox-caption")).toHaveText("침실 · 붙박이장");
   await lb.locator('.lightbox-nav[data-dir="next"]').click();
   await expect(lb.locator(".lightbox-position")).toHaveText("4 / 4");
-  await expect(lb.locator('.lightbox-nav[data-dir="next"]')).toBeDisabled();
+  // Off at the end, but it keeps the focus the click gave it (aria-disabled), so the keys still reach the viewer.
+  await expect(lb.locator('.lightbox-nav[data-dir="next"]')).toHaveAttribute("aria-disabled", "true");
+  await expect(lb.locator('.lightbox-nav[data-dir="next"]')).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   await expect(lb.locator(".lightbox-position")).toHaveText("1 / 4");
-  await expect(lb.locator('.lightbox-nav[data-dir="prev"]')).toBeDisabled();
+  await expect(lb.locator('.lightbox-nav[data-dir="prev"]')).toHaveAttribute("aria-disabled", "true");
   // Closing returns focus to the thumbnail that opened it.
   await page.keyboard.press("Escape");
   await expect(thumb(page, 2)).toBeFocused();

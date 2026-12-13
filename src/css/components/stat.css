@@ -69,11 +69,14 @@
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 
-/* Chart: a fixed height the chart inside fills (32px: a sparkline's), under the text or beside the value. */
+/* Chart: a fixed height the chart inside fills (32px: a sparkline's), under the text or beside the value. Beside it,
+   the chart takes a column next to the value only: the label above and the lines under keep the full width, so a
+   label doesn't wrap early (and push its value below the others in a row). */
 .stat-chart { height: var(--stat-chart-height, 32px); }
 .stat-chart > :is(svg, div, span, canvas) { display: block; width: 100%; height: 100%; max-width: none; }
 .stat:has(> .stat-chart[data-placement="end"]) { grid-template-columns: minmax(0, 1fr) var(--stat-chart-width, 96px); column-gap: 12px; }
-.stat:has(> .stat-chart[data-placement="end"]) > * { grid-column: 1; }
+.stat:has(> .stat-chart[data-placement="end"]) > * { grid-column: 1 / -1; }
+.stat:has(> .stat-chart[data-placement="end"]) > .stat-value { grid-column: 1; }
 .stat:has(> .stat-chart[data-placement="end"]) > .stat-chart[data-placement="end"] { grid-column: 2; grid-row: 2; align-self: center; margin-top: 0; }
 
 /* Tiles in a grid: the label row is a line high whether or not it has a dot, so values line up across a row. */
