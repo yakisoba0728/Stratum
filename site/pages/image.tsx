@@ -76,14 +76,14 @@ export default function ImagePage() {
           code={`<Image.Group loop>
   <div className="grid grid-cols-4 gap-2">
     {photos.map((p) => (
-      <Image key={p.src} src={p.src} alt={p.alt} ratio={1} preview width={900} height={600} />
+      <Image key={p.src} src={p.src} alt={p.alt} ratio={1} width={900} height={600} />
     ))}
   </div>
 </Image.Group>`}
         >
           <Image.Group loop>
             <div className="grid w-full max-w-lg grid-cols-4 gap-2">
-              {ROOMS.map((r) => <Image key={r.alt} src={r.src} alt={r.alt} ratio={1} preview width={900} height={600} className="rounded-md" />)}
+              {ROOMS.map((r) => <Image key={r.alt} src={r.src} alt={r.alt} ratio={1} width={900} height={600} className="rounded-md" />)}
             </div>
           </Image.Group>
         </Example>
@@ -123,7 +123,7 @@ export default function ImagePage() {
             { name: "fit", type: '"cover" | "contain"', default: '"cover"', description: tr("비율 상자를 채우는 방법.", "How it fills the ratio box.") },
             { name: "fallback", type: "string | ReactNode", description: tr("실패하면: 주소는 한 번 더 시도, 노드는 그대로 보임.", "On failure: a URL is tried once more, a node is shown.") },
             { name: "placeholder", type: "boolean", default: "true", description: tr("불러오는 동안 Skeleton 색 자리.", "A Skeleton-toned placeholder while loading.") },
-            { name: "preview", type: "boolean", default: "false", description: tr("버튼으로 감싸 누르면 Lightbox로 엽니다. Image.Group 안이면 묶음으로.", "Wraps it in a button that opens a Lightbox; inside an Image.Group, the whole set.") },
+            { name: "preview", type: "boolean", default: tr("false (Image.Group 안에서는 true)", "false (true inside an Image.Group)"), description: tr("버튼으로 감싸 누르면 Lightbox로 엽니다. Image.Group 안이면 묶음으로.", "Wraps it in a button that opens a Lightbox; inside an Image.Group, the whole set.") },
             { name: "previewSrc", type: "string", description: tr("크게 볼 때 쓸 더 큰 이미지.", "A larger image for the preview.") },
             { name: "caption", type: "ReactNode", description: tr("Lightbox 아래 설명.", "A caption under it in the Lightbox.") },
             { name: "previewLabel", type: "string", default: tr('"{alt} 크게 보기"', '"View {alt} larger"'), description: tr("미리보기 버튼 이름.", "The preview button's name.") },
