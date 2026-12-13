@@ -51,7 +51,9 @@
   transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
 }
 .carousel-play:hover { background: var(--color-hover); color: var(--color-text); }
-.carousel-play > svg { width: var(--icon-sm); height: var(--icon-sm); }
+/* The icon takes no pointer: pressing swaps it (play ↔ pause), and an element removed from under the pointer leaves
+   WebKit without a pointerleave for the carousel when the pointer goes, so the show would stay paused for good. */
+.carousel-play > svg { width: var(--icon-sm); height: var(--icon-sm); pointer-events: none; }
 
 .carousel-dots { grid-row: 2; grid-column: 1; justify-self: center; display: flex; align-items: center; }
 .carousel-dot {

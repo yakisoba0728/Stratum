@@ -133,10 +133,13 @@ function CarouselRoot(props: CarouselProps) {
     if (Math.abs(d) < 1) return;
     target.current = i;
     const behavior: ScrollBehavior = smooth && !reducedMotion() ? "smooth" : "auto";
-    const delta = vertical ? { top: d } : { left: isRtl(vp) ? -d : d };
-    if (typeof vp.scrollBy === "function") vp.scrollBy({ ...delta, behavior });
-    else if (vertical) vp.scrollTop += d;
-    else vp.scrollLeft += delta.left!;
+    // An absolute position, not scrollBy: d is measured from where the view is now, but while a smooth scroll is still
+    // under way Chromium adds a scrollBy to that scroll's destination, so End then Home in quick succession would land
+    // far from the first slide.
+    const to = (vertical ? vp.scrollTop : vp.scrollLeft) + (vertical ? d : isRtl(vp) ? -d : d);
+    if (typeof vp.scrollTo === "function") vp.scrollTo(vertical ? { top: to, behavior } : { left: to, behavior });
+    else if (vertical) vp.scrollTop = to;
+    else vp.scrollLeft = to;
     clearTimeout(settle.current);
     settle.current = setTimeout(() => (target.current = null), 1000);
   };

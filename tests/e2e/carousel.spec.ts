@@ -129,6 +129,10 @@ test("the slide show turns, pauses for the pointer and focus, and the pause butt
   // for another control: a click on the heading doesn't take it off the button in every engine (WebKit on Linux
   // focuses buttons on click), and focus inside rightly pauses the show.
   const away = page.getByTestId("pg-theme");
+  // What the pointer is over is the button itself, not its icon: pressing swaps the icon, and a node removed from under
+  // the pointer costs the carousel its pointerleave in WebKit.
+  const p = (await play.boundingBox())!;
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.classList.contains("carousel-play"), { x: p.x + p.width / 2, y: p.y + p.height / 2 })).toBe(true);
   await play.click();
   await expect(play).toHaveAttribute("aria-label", "자동 넘김 시작");
   await page.mouse.move(0, 0);
@@ -138,6 +142,7 @@ test("the slide show turns, pauses for the pointer and focus, and the pause butt
   expect(await currentDot(page, N)).toBe(2);
   await play.click();
   await away.focus();
+  await expect(play).not.toBeFocused();
   await page.mouse.move(0, 0);
   await expect(page.locator(N)).toHaveAttribute("data-autoplay", "running");
   await page.clock.runFor(4100);
@@ -184,17 +189,25 @@ test("vertical: slides stack, ↑/↓ step, and it is --carousel-height tall", a
 });
 
 test.describe("touch @cross", () => {
-  // A touch device: without touch emulation, Chromium's synthesized touch scroll gesture scrolls nothing.
+  // A touch device: the finger is CDP touch events (the path page.touchscreen.tap takes), so the browser's own gesture
+  // recognition turns them into a native scroll of the viewport; no script moves it.
   test.use({ hasTouch: true });
   test("a touch swipe scrolls natively and snaps; the index follows (Chromium touch) @cross", async ({ page, browserName }) => {
-    test.skip(browserName !== "chromium", "touch gestures via CDP are Chromium-only");
+    test.skip(browserName !== "chromium", "touch input via CDP is Chromium-only");
     await go(page);
     const box = (await page.locator(vp(TRIPS)).boundingBox())!;
     const cdp = await page.context().newCDPSession(page);
-    await cdp.send("Input.synthesizeScrollGesture", {
-      x: Math.round(box.x + box.width * 0.7), y: Math.round(box.y + box.height / 2),
-      xDistance: -Math.round(box.width * 0.6), yDistance: 0, gestureSourceType: "touch", speed: 1200,
-    });
+    const y = Math.round(box.y + box.height / 2), from = Math.round(box.x + box.width * 0.8), distance = box.width * 0.6;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: from, y }] });
+    for (let i = 1; i <= 12; i++) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: Math.round(from - (distance * i) / 12), y }] });
+      await page.waitForTimeout(16);
+    }
+    // Mid-swipe, under the finger: the viewport itself has scrolled (natively; the index waits for it to settle).
+    await expect.poll(() => scrolled(page, TRIPS)).toBeGreaterThan(box.width * 0.4);
+    // Held still before lifting: no fling, so the mandatory snap alone decides (past half way: the second slide).
+    await page.waitForTimeout(150);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await expect(page.getByTestId("trip-index")).toHaveText("지금 2번째 상품");
     await expect.poll(() => slideOffset(page, TRIPS, 2).then(Math.abs)).toBeLessThan(2);
   });

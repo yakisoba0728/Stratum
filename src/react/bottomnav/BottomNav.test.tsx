@@ -153,7 +153,12 @@ describe("BottomNav", () => {
     expect(nav).toHaveAttribute("data-away");
     act(() => screen.getByRole("button", { name: "홈" }).focus());
     expect(nav).not.toHaveAttribute("data-away");
+    // While focus is on the bar, scrolling down (focusing it may scroll the page itself) leaves it in place.
     scrollTo(400);
+    expect(nav).not.toHaveAttribute("data-away");
+    act(() => screen.getByRole("button", { name: "홈" }).blur());
+    scrollTo(600);
+    expect(nav).toHaveAttribute("data-away", "");
     scrollTo(0);
     expect(nav).not.toHaveAttribute("data-away");
   });
