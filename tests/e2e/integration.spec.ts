@@ -485,8 +485,9 @@ test("keyboard only: Tab walks the page in reading order with no trap, the popov
   const t = (await page.locator(".toaster .toast").first().boundingBox())!;
   await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  // Start from the top of the document.
-  await page.getByRole("link").first().focus();
+  // Start from the top of the page under test: the playground's own nav (one link per component page, over a hundred)
+  // comes first in the document and isn't part of it, so the walk starts from its last control.
+  await page.getByTestId("pg-dir").focus();
   const seen: { key: string; after: boolean }[] = [];
   for (let i = 0; i < 80; i++) {
     await page.keyboard.press(TAB);

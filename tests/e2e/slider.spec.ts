@@ -68,7 +68,7 @@ test("dragging follows the pointer exactly and shows the bubble", async ({ page 
 
 test("keyboard: arrows, PageUp/PageDown, Home/End; the bubble and ring show on keyboard focus", async ({ page }) => {
   const s = page.getByRole("slider", { name: "음량" });
-  await page.getByRole("link", { name: "Slider" }).focus();
+  await page.getByRole("link", { name: "Slider", exact: true }).focus(); // not AngleSlider
   await s.focus();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");

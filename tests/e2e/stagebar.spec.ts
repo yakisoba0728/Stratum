@@ -44,7 +44,7 @@ test("an overrun is flagged three ways: hatch in the danger colour, an icon, and
 });
 
 test("one tab stop; arrows walk stages, up/down to the same stage in other runs; the tooltip says % of p95 @cross", async ({ page }) => {
-  await page.getByRole("link", { name: "StageBar" }).focus();
+  await page.getByRole("link", { name: "StageBar", exact: true }).focus();
   const first = seg(page, /^대기: 12초/);
   await first.focus();
   expect(await pipeline(page).locator('.stagebar-seg[tabindex="0"]').count()).toBe(1);
