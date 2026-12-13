@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### Added
+- **Hierarchy and navigation:** `Tree` (APG tree view), `Menubar` (a menu bar over Menu), `TableOfContents` (contents that follow the scroll), `Cascader` (multi-level select).
+- **Mobile, dragging and guidance:** `BottomNav` (phone bottom tabs, `--bottomnav-space`; a docked SaveBar and the toasts stand above it), `Sortable` (dependency-free drag to reorder, between lists too, `arrayMove`/`moveBetween`), `Transfer` (move items between two lists), `Tour` (a step-by-step guide).
+- Built-in messages gain tree, cascader, menubar, tableOfContents, bottomNav, sortable, transfer and tour sections (ko and en).
+
 ### Fixed
 - LocaleProvider: a key given as `undefined` in `messages` (`{ empty: flag ? "…" : undefined }`, which `Partial` allows) wiped the table's text, leaving a blank label, and a function entry such as `status` crashed when called. It now keeps the table's text, as a left-out key does.
 - LocaleProvider: with a malformed Korean tag such as `locale="ko_KR"`, dates and numbers fell back to ko-KR but the text came from the English table. It now uses the Korean table.

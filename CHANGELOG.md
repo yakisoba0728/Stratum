@@ -4,6 +4,11 @@
 
 ## 미배포
 
+### 새 기능
+- **계층·탐색:** `Tree`(APG 트리 뷰), `Menubar`(Menu를 쓰는 메뉴 막대), `TableOfContents`(스크롤을 따라가는 목차), `Cascader`(여러 단계 선택).
+- **모바일·끌기·안내:** `BottomNav`(폰 하단 탭, `--bottomnav-space` — 붙어 있는 SaveBar와 토스트가 그 위에 섬), `Sortable`(의존성 없는 끌어서 정렬, 목록 사이 옮기기, `arrayMove`·`moveBetween`), `Transfer`(두 목록 사이 옮기기), `Tour`(단계별 안내).
+- 내장 문구에 tree·cascader·menubar·tableOfContents·bottomNav·sortable·transfer·tour 구역(ko·en).
+
 ### 고친 것
 - LocaleProvider: `messages` 덮어쓰기에 `undefined`로 준 키(`{ empty: flag ? "…" : undefined }`, `Partial`이라 타입을 통과)가 표의 문구를 지워 이름표가 비고, `status` 같은 함수 항목은 부르다 깨지던 것. 이제 빠진 키처럼 표의 문구를 씀.
 - LocaleProvider: `locale="ko_KR"`처럼 잘못 쓴 한국어 태그에서 날짜·숫자는 ko-KR로 물러나는데 문구는 영어 표였던 것. 이제 한국어 표.

@@ -259,6 +259,14 @@ export function Root() {
 | Clipboard | `CopyButton`, `CodeBlock`, `copyText`, CSS `.code` | 클립보드 API(안 되면 copy 명령), 아이콘이 체크로 바뀌었다 돌아옴, 결과·실패를 polite 라이브 영역으로(이름은 그대로), 아이콘만·글자 모양. 코드 블록은 제목·언어·모서리 복사·줄 번호(복사·선택 안 됨)·줄바꿈·`maxHeight`, 의존성 없는 색칠(tsx·ts·js·css·sh·json·html, 색은 블록의 `--code-*` 변수: 기본은 키워드·태그 강조색, 문자열 초록, 숫자 주황, 주석·속성 힌트색, 이름은 글자색. 빨강은 오류용으로 남김. 두 테마 모두 블록 배경 대비 4.5:1 이상), 넘치면 이름 있는 포커스 영역. 본문 속 코드는 `.code` |
 | Toggle | `Toggle`, `ToggleGroup`(+`Item`) | 눌린 상태가 남는 버튼(`aria-pressed`), 아이콘만·글자, md·sm·xs. 묶음은 하나(눌린 배경이 미끄러짐, `deselectable`)·여러 개, Tab 정거장 하나에 화살표(RTL 반대)·Home/End, 세로, 비활성 항목, `name`이면 폼 제출·reset(`form`으로 바깥 폼에도, 비활성이면 제출 안 함) |
 | Toolbar | `Toolbar`(+`Group`·`Separator`) | APG 도구 모음: Tab 정거장 하나, 화살표·Home/End로 버튼·토글·ToggleGroup 항목·메뉴 트리거를 오감(마지막 위치 기억), 입력란은 캐럿이 끝에 닿아야 넘어가고 select는 화살표를 그대로 씀, 기본 이름 "도구 모음", 세로 |
+| Tree | `Tree` | APG 트리 뷰, 데이터 배열 API, 펼침·접기 높이가 이어짐, 키보드·초성 찾기, none·single·multiple(Shift·Ctrl/⌘ 범위), 3상태 체크박스(부모가 자식을 따름), `loadChildren` 지연 로딩, 폼 `name`·reset |
+| Menubar | `Menubar`(+`Menu`), `MenubarMenu` | 버튼마다 Menu, 탭 정거장 하나, ←/→로 옆 메뉴로 옮겨 열림, 하나가 열려 있으면 포인터로 바로 바뀜 |
+| TableOfContents | `TableOfContents` | 제목을 주거나 selector로 모음, 스크롤 컨테이너를 따르는 지금 항목(`aria-current`), 미끄러지는 표시선, 누르면 부드럽게 스크롤·포커스 |
+| Cascader | `Cascader` | 여러 단계 선택(열이 옆으로), 값은 경로 배열, 경로 검색(초성), `changeOnSelect`, 폼 `name`·reset·required, 폰에서는 단계별 시트 |
+| BottomNav | `BottomNav`(+`Item`), `BottomNavItem` | 폰 하단 탭, 미끄러지는 알약, 배지, 안전 영역, 스크롤하면 숨기기, 라우터와 무관(`href`·`renderLink`·`value`), `--bottomnav-space`(붙어 있는 SaveBar·토스트가 그 위에 섬) |
+| Sortable | `Sortable`(+`Item`·`Handle`·`Group`), `arrayMove`, `moveBetween` | 의존성 없는 끌어서 정렬: 세로·가로·격자, 손잡이, 터치 길게 누르기, 비켜 주기·착지, 가장자리 자동 스크롤, 키보드와 aria-live 알림, 목록 사이 옮기기 |
+| Transfer | `Transfer` | 두 목록 사이 옮기기, 양쪽 검색(초성), 모두 선택 3상태, 개수, 오른쪽 순서 바꾸기(`sortable`), 폼 `name`·reset |
+| Tour | `Tour` | 단계별 안내, 구멍 덮개가 미끄러짐, 대상 옆 말풍선, 화면 밖 대상 스크롤, 모달·비모달, 제어 `open`·`step` |
 | Locale | `LocaleProvider`, `koMessages`, `enMessages`, 타입 `Messages`·`PartialMessages` | 내장 문구의 언어(한국어 기본, 영어)와 Intl 기본 locale, 문구 덮어쓰기(위 "언어") |
 | 모션 도구 | `reducedMotion`, `duration`, `easing` | 동작 줄이기 판정(OS 설정 또는 `<html data-motion="reduce">`), 토큰과 같은 시간·곡선 값(서버에서도 호출 가능) |
 
