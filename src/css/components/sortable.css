@@ -1,0 +1,81 @@
+/* Sortable: .sortable[role=list] (data-orientation vertical·horizontal·grid; data-sorting while an item is held) >
+   .sortable-item[role=listitem] (data-dragging while held, data-dropping while it lands) with an optional
+   .sortable-handle grip; the held item's slot is a .sortable-placeholder (data-away when the item is over another list).
+   Items look like quiet rows (a hairline, the surface): restyle them freely. While an item is held the others slide
+   aside (translate, set inline) and it floats above with the raised shadow, a touch larger; dropped, it glides into its
+   slot. Reduced motion: nothing slides or grows, items take their places at once. */
+.sortable { display: grid; gap: var(--sortable-gap, 8px); min-width: 0; }
+.sortable[data-orientation="horizontal"] { display: flex; align-items: stretch; overflow-x: auto; overscroll-behavior-x: contain; }
+.sortable[data-orientation="horizontal"] > .sortable-item { flex: none; }
+.sortable[data-orientation="grid"] { grid-template-columns: repeat(auto-fill, minmax(min(var(--sortable-min, 160px), 100%), 1fr)); }
+
+.sortable-item {
+  position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: var(--control-md);
+  padding-block: 8px; padding-inline: 12px;
+  border-radius: var(--radius-md); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line);
+  /* No callout or selection under a long press: the press picks the item up. */
+  -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+  outline: 0;
+  transition: box-shadow var(--dur) var(--ease-out), scale var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out);
+}
+/* Without a grip the whole item is what you grab. */
+.sortable-item:not([data-handle]):not([aria-disabled="true"]) { cursor: grab; }
+.sortable-item:focus-visible { box-shadow: inset 0 0 0 1px var(--color-line), 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-focus-ring); }
+.sortable-item[aria-disabled="true"] { opacity: var(--disabled-opacity); }
+.sortable[aria-disabled="true"] .sortable-item { opacity: 1; }
+
+/* The others make room. */
+.sortable[data-sorting] .sortable-item:not([data-dragging]),
+.sortable[data-sorting] .sortable-placeholder { transition: translate var(--dur-slow) var(--ease-out), opacity var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out); }
+
+/* Held: above everything, lifted (a small spring: it floats). Its position is set inline (fixed). */
+.sortable-item[data-dragging] {
+  z-index: var(--z-toast); cursor: grabbing; scale: 1.02;
+  box-shadow: inset 0 0 0 1px var(--color-line), var(--shadow-2);
+  transition: box-shadow var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
+}
+/* A keyboard move glides to each slot (a pointer drag follows the pointer, no transition). */
+.sortable-item[data-dragging]:focus-visible,
+.sortable-item[data-dragging]:has(.sortable-handle:focus-visible) {
+  transition: box-shadow var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring), translate var(--dur) var(--ease-out);
+}
+.sortable-item[data-dragging]:focus-visible { box-shadow: inset 0 0 0 1px var(--color-line), var(--shadow-2), 0 0 0 2px var(--color-focus-ring); }
+/* Landing: stays above its neighbours until it has settled. */
+.sortable-item[data-dropping] { z-index: var(--z-raised); }
+
+/* The slot the item will land in. Over another list it fades out (the gap closes there). */
+.sortable-placeholder {
+  flex: none; border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-accent), transparent 94%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent), transparent 60%);
+}
+.sortable-placeholder[data-away] { opacity: 0; }
+
+.sortable-handle {
+  display: inline-grid; place-items: center; flex: none; width: 24px; height: 28px; margin-inline-start: -6px; padding: 0;
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-hint);
+  cursor: grab; touch-action: none; outline: 0;
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+.sortable-handle > svg { width: var(--icon-sm); height: var(--icon-sm); }
+.sortable-handle:hover:not(:disabled) { background: var(--color-hover); color: var(--color-text); }
+.sortable-handle:focus-visible { box-shadow: 0 0 0 2px var(--color-focus-ring); color: var(--color-text); }
+.sortable-handle:disabled { cursor: default; opacity: var(--disabled-opacity); }
+.sortable-item[data-dragging] .sortable-handle { cursor: grabbing; color: var(--color-text); }
+
+/* While anything is dragged: no text selection anywhere, the grabbing hand everywhere. */
+:root[data-dragging] { user-select: none; -webkit-user-select: none; }
+:root[data-dragging] * { cursor: grabbing !important; }
+
+:root[data-motion="reduce"] :is(.sortable-item, .sortable-placeholder) { transition: opacity var(--dur) var(--ease-out); }
+:root[data-motion="reduce"] .sortable-item[data-dragging] { scale: none; }
+@media (prefers-reduced-motion: reduce) { .sortable-item[data-dragging] { scale: none; } }
+
+/* Forced colours: the hairline and the shadow are lost, so items get a real border, the held one a thicker one, and the
+   slot a dashed outline. */
+@media (forced-colors: active) {
+  .sortable-item { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .sortable-item:focus-visible, .sortable-item[data-dragging] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .sortable-placeholder { outline: 1px dashed CanvasText; outline-offset: -1px; }
+  .sortable-handle:focus-visible { outline: 2px solid Highlight; }
+}

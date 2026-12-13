@@ -109,6 +109,7 @@ export const PAGES: PageEntry[] = [
   p("cascader", "Cascader", "폼", tr("여러 단계를 차례로 고르는 선택 상자.", "A select that steps through levels."), ["Cascader"], () => import("../pages/cascader"), ["캐스케이더", "단계 선택", "지역 선택", "주소", "cascade", "multi-level select", "region"]),
   // BottomNav, Sortable, Transfer, Tour (appended).
   p("bottomnav", "BottomNav", "탐색·레이아웃", tr("폰 화면 아래의 탭 막대.", "A tab bar along a phone's bottom edge."), ["BottomNav", "BottomNavItem"], () => import("../pages/bottomnav"), ["하단 탭", "하단 메뉴", "탭 바", "bottom navigation", "tab bar", "mobile nav"]),
+  p("sortable", "Sortable", "데이터 표시", tr("끌어서 순서를 바꾸는 목록.", "Lists you put in order by dragging."), ["Sortable", "SortableItem", "SortableHandle", "SortableGroup"], () => import("../pages/sortable"), ["정렬", "드래그", "끌어 놓기", "칸반", "순서 바꾸기", "drag and drop", "dnd", "reorder", "kanban"]),
 ];
 
 export const byId = new Map(PAGES.map((page) => [page.id, page]));

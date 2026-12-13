@@ -526,3 +526,21 @@ Object.assign(cases, {
   BottomNav: [bottomNav, <S.BottomNav hideAbove={600}><S.BottomNav.Item icon={<svg aria-hidden />} label="홈" current /></S.BottomNav>, <S.BottomNav hideAbove={false} />],
   BottomNavItem: [bottomNav],
 } satisfies Record<string, ReactElement[]>);
+const sortable = (
+  <S.Sortable label="할 일" defaultValue={["b", "a"]} orientation="vertical">
+    <S.Sortable.Item value="a">기획</S.Sortable.Item>
+    <S.SortableItem value="b" disabled><S.SortableHandle />디자인</S.SortableItem>
+  </S.Sortable>
+);
+const board = (
+  <S.SortableGroup onMove={() => {}}>
+    <S.Sortable listId="todo" label="할 일" orientation="horizontal"><S.Sortable.Item value="x"><S.Sortable.Handle label="옮기기" />하나</S.Sortable.Item></S.Sortable>
+    <S.Sortable listId="done" label="완료" orientation="grid" disabled />
+  </S.SortableGroup>
+);
+Object.assign(cases, {
+  Sortable: [sortable, board],
+  SortableItem: [sortable],
+  SortableHandle: [sortable, board],
+  SortableGroup: [board],
+} satisfies Record<string, ReactElement[]>);

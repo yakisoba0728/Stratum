@@ -54,3 +54,4 @@ export * from "./menubar/index.js";
 export * from "./tableofcontents/index.js";
 export * from "./cascader/index.js";
 export * from "./bottomnav/index.js";
+export * from "./sortable/index.js";
