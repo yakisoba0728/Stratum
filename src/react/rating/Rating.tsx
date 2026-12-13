@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { useControllable } from "../internal/controllable.js";
 import { inlineStep } from "../internal/direction.js";
@@ -164,12 +164,12 @@ export function Rating(props: RatingProps) {
     onPointerLeave?.(e);
     hovered(null);
   };
-  // A press on the chosen value clears it (a radio that is already checked fires no change of its own).
-  const click = (v: number) => (e: MouseEvent<HTMLInputElement>) => {
-    if (clearable && v === latest.current) {
-      e.preventDefault();
-      setValue(0);
-    }
+  // A press on the chosen value clears it (a radio that is already checked fires no change of its own). Not by
+  // preventDefault: a cancelled click makes the browser put the radio's old checkedness back after the event, and React
+  // has already rendered the cleared state by then (its update runs in a microtask between the listener and that
+  // restore), so the radio would stay checked under a value of 0. Uncontrolled by the click, React unchecks it.
+  const click = (v: number) => () => {
+    if (clearable && v === latest.current) setValue(0);
   };
 
   const radio = (v: number, half: boolean) => (

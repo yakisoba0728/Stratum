@@ -62,7 +62,10 @@ test("a click chooses, the chosen star pops; clicking it again clears", async ({
   await settled(page);
   expect(await fills(page, DELIVERY)).toEqual([1, 1, 1, 1, 0]);
   await page.locator(`${DELIVERY} .rating-star`).nth(3).click();
-  expect(await checked(page, DELIVERY)).toBe("0");
+  // The radio itself is unchecked, not only the value (a cancelled click would have the browser re-check it).
+  await expect.poll(() => checked(page, DELIVERY)).toBe("0");
+  await page.mouse.move(0, 0);
+  await expect.poll(() => fills(page, DELIVERY)).toEqual([0, 0, 0, 0, 0]);
 });
 
 test("the pointer previews (and says so); leaving shows the value again", async ({ page }) => {
