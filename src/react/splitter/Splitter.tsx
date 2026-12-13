@@ -12,7 +12,8 @@ export interface SplitterProps extends Omit<ComponentProps<"div">, "children" | 
   orientation?: "horizontal" | "vertical";
   /** Every panel's size in percent of the room the handles leave (controlled). Same order and count as the panels. */
   sizes?: number[];
-  /** The starting sizes, e.g. ones saved from `onSizesCommit`; otherwise each panel's `defaultSize`. */
+  /** The starting sizes, e.g. ones saved from `onSizesCommit`; otherwise each panel's `defaultSize` (a double-click still
+   * returns a pair to those). */
   defaultSizes?: number[];
   /** On every change while a handle moves (drag, key, double-click, collapse). */
   onSizesChange?: (sizes: number[]) => void;
@@ -107,7 +108,7 @@ const PanelContext = createContext<PanelState | null>(null);
  * WAI-ARIA window splitter (`role="separator"`, its value the size of the panel before it): arrow keys move it (← → in a
  * row, mirrored right to left; ↑ ↓ in a column), Home and End go to that panel's limits, Enter collapses a collapsible
  * panel and brings it back; it is dragged with the pointer (grabbed over 24px) and a double-click puts the pair back to
- * its default sizes. Sizes are percentages of the room the handles leave, so the layout renders on the server as it
+ * its default sizes (the panels' `defaultSize`). Sizes are percentages of the room the handles leave, so the layout renders on the server as it
  * will on the client. Splitters nest: put one in a panel.
  */
 function SplitterRoot({
@@ -121,6 +122,9 @@ function SplitterRoot({
   const panels = Children.toArray(children).filter((c): c is ReactElement<SplitterPanelProps> => isValidElement(c) && c.type === SplitterPanel);
   const specs = panels.map((p) => specOf(p.props));
   const defaults = () => startSizes(specs, defaultSizes);
+  // What a double-click (and a collapsed panel with nowhere to go back to) returns to: the panels' own defaultSize
+  // when they have any (defaultSizes is often a saved layout), else defaultSizes.
+  const designed = () => (specs.some((s) => s.size !== undefined) ? startSizes(specs) : defaults());
 
   // Uncontrolled sizes; started over when panels come or go.
   const [own, setOwn] = useState(defaults);
@@ -191,12 +195,12 @@ function SplitterRoot({
     const target = specs[i]!.collapsible ? i : specs[i + 1]!.collapsible ? i + 1 : -1;
     if (target < 0) return;
     const s = specs[target]!;
-    const want = isCollapsed(cur[target]!, s) ? Math.max(s.min, before.current.get(target) ?? defaults()[target]!) : s.collapsed;
+    const want = isCollapsed(cur[target]!, s) ? Math.max(s.min, before.current.get(target) ?? designed()[target]!) : s.collapsed;
     const delta = want - cur[target]!;
     set(movePair(cur, i, target === i ? delta : -delta, specs));
   };
   const resetPair = (i: number) => {
-    const cur = latest.current, d = defaults();
+    const cur = latest.current, d = designed();
     const total = cur[i]! + cur[i + 1]!, share = d[i]! + d[i + 1]!;
     const want = share > 0 ? (total * d[i]!) / share : total / 2;
     start();

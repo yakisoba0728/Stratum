@@ -45,6 +45,8 @@ export const PAGES: PageEntry[] = [
   p("kbd", "Kbd", "액션", tr("키를 키 모양으로.", "Keys drawn as keys."), ["Kbd"], () => import("../pages/kbd"), ["단축키", "키보드", "shortcut", "keyboard"]),
   p("toggle", "Toggle·ToggleGroup", "액션", tr("눌린 채로 남는 버튼.", "A button that stays pressed."), ["Toggle", "ToggleGroup"], () => import("../pages/toggle"), ["토글", "토글 버튼", "pressed", "toggle button"]),
   p("toolbar", "Toolbar", "액션", tr("버튼 여러 개를 Tab 한 번으로.", "Many buttons, one Tab stop."), ["Toolbar"], () => import("../pages/toolbar"), ["도구 모음", "툴바", "tool bar"]),
+  p("buttongroup", "ButtonGroup", "액션", tr("붙어 있는 버튼 묶음.", "Buttons joined into one bar."), ["ButtonGroup", ".btn-group"], () => import("../pages/buttongroup"), ["버튼 묶음", "버튼 그룹", "button group", "segmented buttons"]),
+  p("splitbutton", "SplitButton", "액션", tr("주 동작과 옆의 메뉴.", "A main action with a menu beside it."), ["SplitButton"], () => import("../pages/splitbutton"), ["분할 버튼", "드롭다운 버튼", "split button", "dropdown button"]),
   p("copybutton", "CopyButton", "액션", tr("눌러서 복사.", "Press to copy."), ["CopyButton", "copyText"], () => import("../pages/copybutton"), ["복사", "클립보드", "copy", "clipboard"]),
 
   p("dialog", "Dialog", "오버레이", tr("하던 일을 멈추고 답을 받는 창.", "A window that pauses work for an answer."), ["Dialog", "ConfirmDialog"], () => import("../pages/dialog"), ["모달", "대화상자", "확인", "modal", "confirm"]),
@@ -74,6 +76,7 @@ export const PAGES: PageEntry[] = [
   p("slider", "Slider", "폼", tr("끌어서 값 고르기.", "Drag to pick a value."), ["Slider"], () => import("../pages/slider"), ["슬라이더", "범위", "range"]),
   p("fileupload", "FileUpload", "폼", tr("끌어다 놓는 파일 올리기.", "Drag-and-drop file upload."), ["FileUpload", "acceptsFile", "formatBytes"], () => import("../pages/fileupload"), ["파일", "업로드", "드롭", "file", "upload", "dropzone"]),
   p("otpinput", "OtpInput", "폼", tr("인증 코드 입력.", "A verification code input."), ["OtpInput", "cleanOtp"], () => import("../pages/otpinput"), ["인증 코드", "OTP", "one-time code", "verification code", "pin"]),
+  p("editable", "Editable", "폼", tr("그 자리에서 고치는 글.", "Text you edit in place."), ["Editable"], () => import("../pages/editable"), ["인라인 편집", "제자리 편집", "inline edit", "editable text", "click to edit"]),
   p("formlayout", "Fieldset·FormSection·SaveBar", "폼", tr("설정 화면 틀과 저장 바.", "Settings layout and a save bar."), ["Fieldset", "FormSection", "SaveBar", "useFormDirty"], () => import("../pages/formlayout"), ["폼", "저장", "설정", "form", "save", "settings"]),
 
   p("datatable", "DataTable", "데이터 표시", tr("정렬하고 고르는 표.", "A table to sort and select in."), ["DataTable", "SelectionBar"], () => import("../pages/datatable"), ["표", "테이블", "그리드", "table", "grid", "data grid"]),
@@ -92,6 +95,8 @@ export const PAGES: PageEntry[] = [
   p("accordion", "Accordion", "탐색·레이아웃", tr("접고 펴는 구역.", "Sections that open and close."), ["Accordion", "Disclosure"], () => import("../pages/accordion"), ["아코디언", "접기", "collapse", "disclosure", "expand"]),
   p("appshell", "AppShell·Nav", "탐색·레이아웃", tr("사이드바가 있는 앱 틀.", "An app frame with a sidebar."), ["AppShell", "Nav", "PageHeader", "Breadcrumb", "PageTransition"], () => import("../pages/appshell"), ["셸", "사이드바", "내비게이션", "브레드크럼", "shell", "sidebar", "navigation", "breadcrumb", "layout"]),
   p("splitview", "SplitView", "탐색·레이아웃", tr("목록과 상세를 나란히.", "A list and its detail side by side."), ["SplitView", "useSplitViewNavigation"], () => import("../pages/splitview"), ["분할", "목록 상세", "split", "master detail", "list detail"]),
+  p("splitter", "Splitter", "탐색·레이아웃", tr("크기를 바꾸는 칸 나누기.", "Panels you can resize."), ["Splitter", "SplitterPanel"], () => import("../pages/splitter"), ["분할", "크기 조절", "패널", "resizable", "resizable panels", "split pane"]),
+  p("scrollarea", "ScrollArea", "탐색·레이아웃", tr("얇은 덮개 스크롤바.", "Thin overlay scrollbars."), ["ScrollArea"], () => import("../pages/scrollarea"), ["스크롤", "스크롤바", "scroll", "scrollbar", "overflow"]),
   p("stepper", "Stepper", "탐색·레이아웃", tr("몇 단계 중 어디인지.", "Which step of several you're on."), ["Stepper"], () => import("../pages/stepper"), ["단계", "스텝", "마법사", "steps", "wizard"]),
   p("motion", tr("모션 도구", "Motion tools"), "탐색·레이아웃", tr("앱의 모션을 Stratum과 맞추는 함수.", "Functions that match your app's motion to Stratum's."), ["reducedMotion", "duration", "easing"], () => import("../pages/motion"), ["모션", "애니메이션", "동작 줄이기", "motion", "animation", "reduced motion"]),
 

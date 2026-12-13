@@ -202,6 +202,9 @@ describe("Splitter", () => {
   it("defaultSizes (saved ones) win over the panels' defaults; sizes are normalised to 100", () => {
     const { container } = render(<Mail defaultSizes={[1, 2, 1]} />);
     expect(panels(container).map(grow)).toEqual([25, 50, 25]);
+    // A double-click still returns the pair to the panels' own defaults (20 / 40 / 40 here: the pair's 75 split 40:40).
+    fireEvent.doubleClick(screen.getAllByRole("separator")[1]!);
+    expect(panels(container).map(grow)).toEqual([25, 37.5, 37.5]);
   });
 
   it("controlled: the parent's sizes show, and a change it refuses doesn't stick", () => {
