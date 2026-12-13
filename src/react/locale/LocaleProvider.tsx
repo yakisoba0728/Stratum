@@ -11,8 +11,9 @@ interface LocaleValue {
 // No provider: Korean text, and Intl formatting from the page's <html lang> (what every release before 0.5 did).
 const LocaleContext = createContext<LocaleValue>({ messages: ko });
 
-/** The built-in table for a tag: Korean for "ko…", English for anything else. */
-const tableFor = (locale: string): Messages => (/^ko\b/i.test(locale) ? ko : en);
+/** The built-in table for a tag: Korean for "ko…" (a malformed "ko_KR" too: Intl falls back to ko-KR for it, so the text
+ * should match), English for anything else. */
+const tableFor = (locale: string): Messages => (/^ko(?![a-z])/i.test(locale) ? ko : en);
 
 export interface LocaleProviderProps {
   /** A BCP 47 tag: "ko", "ko-KR", "en", "en-US", "en-GB"… It picks the built-in text (Korean for ko, English for any
@@ -39,7 +40,10 @@ export function LocaleProvider({ locale, messages, children }: LocaleProviderPro
     if (!messages) return { locale, messages: base };
     const merged = { ...base } as Record<string, object>;
     for (const [section, entries] of Object.entries(messages)) {
-      if (entries) merged[section] = { ...(base as unknown as Record<string, object>)[section], ...entries };
+      if (!entries) continue;
+      // A key given as undefined (`{ empty: flag ? "…" : undefined }`) keeps the table's entry, as a left-out key does.
+      const defined = Object.fromEntries(Object.entries(entries).filter(([, v]) => v !== undefined));
+      merged[section] = { ...(base as unknown as Record<string, object>)[section], ...defined };
     }
     return { locale, messages: merged as unknown as Messages };
   }, [locale, messages]);

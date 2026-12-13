@@ -196,6 +196,26 @@ describe("LocaleProvider", () => {
     expect(document.querySelector(".calendar-title")!.textContent).toBe("2026년 11월");
   });
 
+  it("an override left undefined keeps the table's text (it doesn't blank it, or crash a function entry)", async () => {
+    // Partial<…> lets a key be undefined: `{ empty: flag ? "…" : undefined }`.
+    render(en(<><Combobox aria-label="City" options={cities} /><Pagination count={5} /></>, { combobox: { empty: undefined, status: undefined }, pagination: { prev: undefined } }));
+    expect(screen.getByRole("button", { name: "Previous page" })).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("combobox", { name: "City" }), "zz");
+    expect(document.querySelector(".combobox-list")).toHaveTextContent("No results");
+    expect(screen.getByRole("status")).toHaveTextContent("No results");
+  });
+
+  it("a malformed Korean tag (ko_KR) keeps the Korean text, as its Intl formatting falls back to ko-KR", () => {
+    render(
+      <LocaleProvider locale="ko_KR">
+        <Calendar defaultValue="2026-11-23" />
+        <Pagination count={5} />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("button", { name: "이전 페이지" })).toBeInTheDocument();
+    expect(document.querySelector(".calendar-title")!.textContent).toBe("2026년 11월");
+  });
+
   it("an unknown language gets the English text, with Intl in that language", () => {
     render(
       <LocaleProvider locale="ja">
