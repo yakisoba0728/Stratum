@@ -1,0 +1,118 @@
+/* Timeline: .timeline-frame (an inline-size container) > ol.timeline[data-align][data-size] > li.timeline-item[data-status]
+   [data-tone][data-side][data-icon] > .timeline-dot + .timeline-line + .timeline-title (+ .timeline-status) + .timeline-time
+   + .timeline-body.
+   start: a rail at the inline start with the dots, the title, time and description after it. alternate (560px wide or
+   more, by the list's own width): the rail in the middle, items on alternating sides and the time across from each.
+   Status: done is a filled dot in the tone, current the same with a soft ring, upcoming a hollow ring, pending a dashed
+   one. An icon makes the dot a 24px ring that holds it.
+   The line after an item fills (scale, decelerating, from the top) as that item falls behind the active one; lines that
+   change together go one after another (--timeline-order), and emptying is faster than filling. The line toward a
+   pending item is dashed. Reduced motion: no transitions. */
+.timeline-frame { container: timeline / inline-size; min-width: 0; }
+.timeline {
+  --timeline-rail: 24px;
+  --timeline-dot-size: 10px;
+  --timeline-line-height: var(--text-base--line-height);
+  --timeline-track: color-mix(in srgb, var(--color-text), transparent 88%);
+  margin: 0; padding: 0; list-style: none; min-width: 0;
+}
+.timeline[data-size="sm"] { --timeline-rail: 20px; --timeline-dot-size: 8px; --timeline-line-height: var(--text-sm--line-height); }
+
+.timeline-item {
+  --timeline-tone: var(--color-accent);
+  --timeline-dot: var(--timeline-dot-size);
+  --timeline-dot-top: calc((var(--timeline-line-height) - var(--timeline-dot)) / 2);
+  position: relative; display: grid; grid-template-columns: var(--timeline-rail) minmax(0, 1fr); column-gap: 12px; align-items: start;
+  padding-block-end: 20px;
+}
+.timeline-item:last-child { padding-block-end: 0; }
+.timeline[data-size="sm"] .timeline-item { column-gap: 10px; padding-block-end: 16px; }
+.timeline[data-size="sm"] .timeline-item:last-child { padding-block-end: 0; }
+.timeline-item[data-tone="success"] { --timeline-tone: var(--color-success); }
+.timeline-item[data-tone="warning"] { --timeline-tone: var(--color-warning); }
+.timeline-item[data-tone="danger"] { --timeline-tone: var(--color-danger); }
+.timeline-item[data-tone="neutral"] { --timeline-tone: var(--color-text-hint); }
+.timeline-item[data-icon] { --timeline-dot: 24px; }
+.timeline[data-size="sm"] .timeline-item[data-icon] { --timeline-dot: 20px; }
+
+.timeline-dot {
+  grid-column: 1; grid-row: 1; justify-self: center; position: relative; z-index: 1;
+  display: grid; place-items: center; box-sizing: border-box;
+  width: var(--timeline-dot); height: var(--timeline-dot); margin-top: var(--timeline-dot-top); border-radius: 50%;
+  background: var(--timeline-tone); color: var(--color-accent-text);
+  transition: background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+.timeline-dot > svg { width: var(--icon-sm); height: var(--icon-sm); }
+.timeline[data-size="sm"] .timeline-dot > svg { width: 12px; height: 12px; }
+.timeline-item[data-status="current"] .timeline-dot { box-shadow: 0 0 0 3px color-mix(in srgb, var(--timeline-tone), transparent 78%); }
+.timeline-item:is([data-status="upcoming"], [data-status="pending"]) .timeline-dot {
+  background: var(--color-surface); color: var(--color-text-hint); box-shadow: inset 0 0 0 2px var(--color-border-control);
+}
+.timeline-item[data-status="pending"] .timeline-dot { box-shadow: none; border: 2px dashed var(--color-border-control); }
+/* An icon sits on the tone's soft tint, in the tone (filled discs are for plain dots). */
+.timeline-item[data-icon]:is([data-status="done"], [data-status="current"]) .timeline-dot {
+  background: color-mix(in srgb, var(--timeline-tone), var(--color-surface) 86%); color: var(--timeline-tone);
+}
+.timeline-item[data-icon][data-status="current"] .timeline-dot { background: var(--timeline-tone); color: var(--color-accent-text); }
+
+.timeline-line {
+  position: absolute; z-index: 0; width: 2px; border-radius: 1px; overflow: hidden; background: var(--timeline-track);
+  inset-inline-start: calc(var(--timeline-rail) / 2 - 1px);
+  top: calc(var(--timeline-dot-top) + var(--timeline-dot) + 4px);
+  bottom: calc(4px - var(--timeline-dot-top));
+}
+.timeline-line::after {
+  content: ""; position: absolute; inset: 0; background: var(--color-accent);
+  scale: 1 0; transform-origin: center top;
+  transition: scale var(--dur) var(--ease-out) calc(var(--timeline-order, 0) * var(--dur) * 0.5);
+}
+.timeline-line[data-filled]::after { scale: 1 1; transition-duration: var(--dur-slow); transition-delay: calc(var(--timeline-order, 0) * var(--dur-slow) * 0.6); }
+.timeline-line[data-dashed] { width: 0; background: none; border-radius: 0; border-inline-start: 2px dashed var(--color-border-control); }
+.timeline-line[data-dashed]::after { content: none; }
+
+.timeline-item > :is(.timeline-title, .timeline-time, .timeline-body) { grid-column: 2; min-width: 0; }
+.timeline-title {
+  font-size: var(--text-base); line-height: var(--timeline-line-height); font-weight: 500; color: var(--color-text); overflow-wrap: break-word;
+}
+.timeline[data-size="sm"] .timeline-title { font-size: var(--text-sm); }
+.timeline-item:is([data-status="upcoming"], [data-status="pending"]) .timeline-title { color: var(--color-text-hint); font-weight: 400; }
+.timeline-status {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.timeline-time {
+  font-size: var(--text-xs); line-height: var(--text-xs--line-height); color: var(--color-text-hint); font-variant-numeric: tabular-nums;
+}
+.timeline-body {
+  margin-top: 4px; font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-text-hint); overflow-wrap: break-word;
+}
+.timeline-time + .timeline-body { margin-top: 6px; }
+
+/* Alternate: the rail in the middle. An item's text goes on its side (even items after the rail, odd ones before it,
+   right-aligned toward the rail), its time across the rail on the title's line. Narrower than 560px it stays as start. */
+@container timeline (min-width: 560px) {
+  .timeline[data-align="alternate"] .timeline-item { grid-template-columns: minmax(0, 1fr) var(--timeline-rail) minmax(0, 1fr); column-gap: 16px; }
+  .timeline[data-align="alternate"] .timeline-dot { grid-column: 2; }
+  .timeline[data-align="alternate"] .timeline-line { inset-inline-start: calc(50% - 1px); }
+  .timeline[data-align="alternate"] .timeline-time { grid-row: 1; margin-top: calc((var(--timeline-line-height) - var(--text-xs--line-height)) / 2); }
+  .timeline[data-align="alternate"] .timeline-item[data-side="end"] > :is(.timeline-title, .timeline-body) { grid-column: 3; }
+  .timeline[data-align="alternate"] .timeline-item[data-side="end"] > .timeline-time { grid-column: 1; text-align: end; }
+  .timeline[data-align="alternate"] .timeline-item[data-side="start"] > :is(.timeline-title, .timeline-body) { grid-column: 1; text-align: end; }
+  .timeline[data-align="alternate"] .timeline-item[data-side="start"] > .timeline-time { grid-column: 3; }
+  .timeline[data-align="alternate"] .timeline-time + .timeline-body { margin-top: 4px; }
+}
+
+:root[data-motion="reduce"] .timeline .timeline-dot,
+:root[data-motion="reduce"] .timeline .timeline-line::after { transition: none; }
+
+/* Forced colours: fills and inset rings are dropped, so dots get a real border (filled ones a Highlight disc), the
+   line's track is a CanvasText hairline and its fill Highlight. */
+@media (forced-colors: active) {
+  .timeline-dot { border: 1px solid CanvasText; }
+  .timeline-item:is([data-status="done"], [data-status="current"]):not([data-icon]) .timeline-dot { background: Highlight; border-color: Highlight; forced-color-adjust: none; }
+  .timeline-item[data-status="current"] .timeline-dot { outline: 2px solid Highlight; outline-offset: 2px; }
+  .timeline-item[data-status="pending"] .timeline-dot { border: 2px dashed CanvasText; }
+  .timeline-line { background: CanvasText; opacity: 0.4; }
+  .timeline-line[data-filled] { opacity: 1; }
+  .timeline-line::after { background: Highlight; forced-color-adjust: none; }
+  .timeline-line[data-dashed] { background: none; border-color: CanvasText; }
+}

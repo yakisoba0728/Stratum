@@ -153,6 +153,45 @@ ${indent([
         >
           <DashboardExample />
         </Example>
+
+        <Example
+          title={tr("상태가 있는 지표 (status · tone)", "Metrics with a status (status · tone)")}
+          description={tr("status(또는 tone)를 주면 시작 쪽에 그 색의 띠, 라벨 앞에 StatusDot이 생기고, 라벨 뒤에 상태 낱말을 읽습니다. 차트는 32px 높이로 값 아래(기본)나 옆(placement=\"end\")에 놓이고 상태 색을 따릅니다.", "With status (or tone), a band in its colour runs along the start edge, a StatusDot comes before the label, and the status word is read after it. The chart is 32px tall, under the value (default) or beside it (placement=\"end\"), in the status colour.")}
+          stage="fill"
+          code={`<div className="stat-grid">
+  <Stat status="operational">
+    <Stat.Label>${tr("결제 성공률", "Payment success")}</Stat.Label>
+    <Stat.Value>99.97%</Stat.Value>
+    <Stat.Chart><Sparkline values={success} /></Stat.Chart>
+  </Stat>
+  <Stat status="degraded">
+    <Stat.Label>${tr("평균 응답 시간", "Avg. response time")}</Stat.Label>
+    <Stat.Value>840ms</Stat.Value>
+    <Stat.Chart placement="end"><Sparkline values={latency} /></Stat.Chart>
+  </Stat>
+  <Stat status="outage">
+    <Stat.Label>${tr("로그인", "Sign-in")}</Stat.Label>
+    <Stat.Value>${tr("0건/분", "0/min")}</Stat.Value>
+  </Stat>
+</div>`}
+        >
+          <div className="stat-grid w-full">
+            <Stat status="operational">
+              <Stat.Label>{tr("결제 성공률", "Payment success")}</Stat.Label>
+              <Stat.Value>99.97%</Stat.Value>
+              <Stat.Chart><Sparkline values={[99.9, 99.95, 99.97, 99.96, 99.98, 99.97, 99.97]} /></Stat.Chart>
+            </Stat>
+            <Stat status="degraded">
+              <Stat.Label>{tr("평균 응답 시간", "Avg. response time")}</Stat.Label>
+              <Stat.Value>840ms</Stat.Value>
+              <Stat.Chart placement="end"><Sparkline values={[420, 460, 510, 620, 700, 790, 840]} /></Stat.Chart>
+            </Stat>
+            <Stat status="outage">
+              <Stat.Label>{tr("로그인", "Sign-in")}</Stat.Label>
+              <Stat.Value>{tr("0건/분", "0/min")}</Stat.Value>
+            </Stat>
+          </div>
+        </Example>
       </Examples>
 
       <Props>
@@ -165,6 +204,10 @@ ${indent([
             { name: "Stat.Delta", type: "<dd>", description: tr("변화량(아래 표).", "The change (see the table below).") },
             { name: "Stat.Help", type: "<dd>", description: tr("값 아래 짧은 설명(\"지난달 대비\").", "A short note under the value (\"vs. last month\").") },
             { name: "Stat.Chart", type: "<dd>", description: tr("Stat 폭의 작은 차트 자리. 장식이면 aria-hidden을.", "A small, Stat-wide chart slot. Add aria-hidden if it's decorative.") },
+            { name: "status", type: '"operational" | "degraded" | "partial-outage" | "outage" | "maintenance" | "unknown"', description: tr("측정하는 대상의 상태: 시작 쪽 색 띠, 라벨 앞 StatusDot, 라벨 뒤에 읽는 낱말.", "The state of what it measures: a coloured band along the start edge, a StatusDot before the label, a word read after it.") },
+            { name: "tone", type: '"success" | "warning" | "danger" | "info" | "neutral" | "unknown"', description: tr("색만 직접(status보다 우선).", "The colour directly (over status).") },
+            { name: "dot", type: "boolean", default: "true", description: tr("false면 띠만 남깁니다.", "false keeps only the band.") },
+            { name: "Stat.Chart placement", type: '"bottom" | "end"', default: '"bottom"', description: tr("값 아래 전체 폭, 또는 값 옆(--stat-chart-width, 96px). 높이는 --stat-chart-height(32px)이고 안의 차트가 채웁니다.", "Under the value at full width, or beside it (--stat-chart-width, 96px). It is --stat-chart-height (32px) tall and the chart fills it.") },
           ]}
         />
         <PropsTable

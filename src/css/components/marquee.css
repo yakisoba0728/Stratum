@@ -1,0 +1,62 @@
+/* Marquee: .marquee[data-orientation][data-reverse][data-fade][data-paused][data-hover-pause] > .marquee-viewport >
+   .marquee-track > .marquee-content + .marquee-clone ×n (aria-hidden, inert), then button.marquee-toggle.
+   The track runs one copy's length (plus the gap) per lap, linearly and forever, then starts over where the next copy
+   sits, so the seam never shows. Right to left it runs the other way. It pauses for the pointer and for focus inside,
+   and with the button. Reduced motion: no animation, no copies, and the band scrolls instead. Edge fade (optional) is
+   a mask on the viewport. */
+.marquee {
+  --marquee-gap: 32px;
+  --marquee-height: 160px;
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+}
+.marquee-viewport { flex: 1; min-width: 0; overflow: hidden; outline: none; }
+.marquee-viewport:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.marquee-track { --marquee-sign: -1; display: flex; gap: var(--marquee-gap); width: max-content; }
+.marquee-content { display: flex; flex: none; align-items: center; gap: var(--marquee-gap); }
+.marquee[data-ready] .marquee-track { animation: marquee-x var(--marquee-duration) linear infinite; }
+.marquee[data-reverse] .marquee-track { animation-direction: reverse; }
+:where(:dir(rtl)) .marquee-track { --marquee-sign: 1; }
+@keyframes marquee-x { to { translate: calc(var(--marquee-sign) * var(--marquee-distance)) 0; } }
+
+.marquee[data-orientation="vertical"] { flex-direction: column; align-items: stretch; }
+.marquee[data-orientation="vertical"] .marquee-viewport { height: var(--marquee-height); }
+.marquee[data-orientation="vertical"] .marquee-track { flex-direction: column; width: auto; }
+.marquee[data-orientation="vertical"] .marquee-content { flex-direction: column; }
+.marquee[data-orientation="vertical"][data-ready] .marquee-track { animation-name: marquee-y; }
+@keyframes marquee-y { to { translate: 0 calc(-1 * var(--marquee-distance)); } }
+
+.marquee[data-paused] .marquee-track,
+.marquee[data-hover-pause]:is(:hover, :focus-within) .marquee-track { animation-play-state: paused; }
+
+.marquee[data-fade] .marquee-viewport {
+  mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+}
+.marquee[data-fade][data-orientation="vertical"] .marquee-viewport {
+  mask-image: linear-gradient(to bottom, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+}
+
+.marquee-toggle {
+  display: grid; place-items: center; flex: none; width: var(--control-xs); height: var(--control-xs); padding: 0;
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-hint); cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.marquee-toggle:hover { background: var(--color-fill-strong); color: var(--color-text); }
+.marquee-toggle:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.marquee-toggle > svg { width: 14px; height: 14px; }
+.marquee[data-orientation="vertical"] .marquee-toggle { align-self: flex-end; }
+
+/* Reduced motion: still, one copy, scrollable (the viewport takes focus for the keyboard); no pause button. */
+@media (prefers-reduced-motion: reduce) {
+  .marquee .marquee-track { animation: none !important; }
+  .marquee .marquee-clone, .marquee .marquee-toggle { display: none; }
+  .marquee .marquee-viewport { overflow: auto; }
+}
+:root[data-motion="reduce"] .marquee .marquee-track { animation: none; }
+:root[data-motion="reduce"] .marquee :is(.marquee-clone, .marquee-toggle) { display: none; }
+:root[data-motion="reduce"] .marquee .marquee-viewport { overflow: auto; }
+
+@media (forced-colors: active) {
+  .marquee-toggle { border: 1px solid ButtonText; color: ButtonText; }
+  .marquee-toggle:focus-visible, .marquee-viewport:focus-visible { outline-color: Highlight; }
+  .marquee[data-fade] .marquee-viewport { mask-image: none; }
+}

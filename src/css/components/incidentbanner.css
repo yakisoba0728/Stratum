@@ -1,0 +1,74 @@
+/* IncidentBanner: section.incidentbanner[data-layout][data-sticky][data-tone] > .incidentbanner-item[data-tone]
+   [data-collapsed] (> .incidentbanner-icon + .incidentbanner-content (.incidentbanner-line (.incidentbanner-title +
+   .incidentbanner-status + .incidentbanner-time) + .incidentbanner-details) + .incidentbanner-controls
+   (.incidentbanner-pager, .incidentbanner-fold, dismiss)), then .incidentbanner-announcer (the live regions).
+   Alert's language across the page's full width: the tone's soft wash and its icon, body-coloured text, a hairline in
+   the tone along the bottom instead of a box. Stacked incidents are divided by the same hairline. A new item (paging,
+   or one that arrives) fades in. Above an AppShell the shell is shortened by the banner's measured height. */
+.incidentbanner {
+  --incidentbanner-tone: var(--color-danger);
+  display: block; width: 100%; min-width: 0;
+  background: var(--color-surface); color: var(--color-text);
+  font-size: var(--text-sm); line-height: var(--text-sm--line-height); text-align: start;
+}
+.incidentbanner[data-sticky] { position: sticky; top: 0; z-index: var(--z-sticky-over); }
+
+.incidentbanner-item {
+  --incidentbanner-tone: var(--color-danger);
+  --incidentbanner-wash: var(--color-danger-soft);
+  display: flex; align-items: flex-start; gap: 10px; padding: 8px 16px; min-width: 0;
+  background: var(--incidentbanner-wash);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--incidentbanner-tone), transparent 70%);
+}
+.incidentbanner-item[data-tone="warning"] { --incidentbanner-tone: var(--color-warning); --incidentbanner-wash: var(--color-warning-soft); }
+.incidentbanner-item[data-tone="info"] { --incidentbanner-tone: var(--color-accent); --incidentbanner-wash: var(--color-accent-soft); }
+.incidentbanner-item[data-tone="success"] { --incidentbanner-tone: var(--color-success); --incidentbanner-wash: var(--color-success-soft); }
+.incidentbanner-item { transition: background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out); }
+.incidentbanner-content, .incidentbanner-icon { transition: opacity var(--dur) var(--ease-out); }
+@starting-style { .incidentbanner-content { opacity: 0; } }
+
+.incidentbanner-icon { display: grid; place-items: center; flex: none; height: var(--control-xs); color: var(--incidentbanner-tone); }
+.incidentbanner-icon > svg { width: var(--icon); height: var(--icon); }
+.incidentbanner-item[data-tone="warning"] .incidentbanner-icon { color: color-mix(in srgb, var(--incidentbanner-tone), var(--color-text) 30%); }
+
+.incidentbanner-content { display: grid; gap: 2px; flex: 1; min-width: 0; padding-block: calc((var(--control-xs) - var(--text-sm--line-height)) / 2); }
+.incidentbanner-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; min-width: 0; }
+.incidentbanner-title { margin: 0; min-width: 0; font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 600; overflow-wrap: anywhere; }
+.incidentbanner-status { flex: none; font-weight: 500; color: color-mix(in srgb, var(--incidentbanner-tone), var(--color-text) 35%); }
+.incidentbanner-time { flex: none; color: var(--color-text-hint); font-size: var(--text-xs); line-height: var(--text-xs--line-height); }
+.incidentbanner-time::before { content: "·"; margin-inline-end: 8px; }
+
+.incidentbanner-details { display: grid; gap: 4px; min-width: 0; text-wrap: pretty; }
+.incidentbanner-services { margin: 0; color: var(--color-text-hint); }
+.incidentbanner-description > p { margin: 0; }
+.incidentbanner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+
+.incidentbanner-controls { display: flex; align-items: center; gap: 2px; flex: none; margin-inline-end: -6px; }
+.incidentbanner-pager { display: flex; align-items: center; gap: 2px; margin-inline-end: 4px; }
+.incidentbanner-position { min-width: 0; padding: 0 2px; color: var(--color-text-hint); font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.incidentbanner-fold > svg { transition: rotate var(--dur) var(--ease-out); }
+.incidentbanner-item:not([data-collapsed]) .incidentbanner-fold > svg { rotate: 180deg; }
+:where(:dir(rtl)) .incidentbanner-step > svg { scale: -1 1; }
+
+/* The live regions: read, never seen. */
+.incidentbanner-announcer > span {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* Above an AppShell (one that fills the viewport): the shell gives up the banner's height. */
+:root:has(.incidentbanner) .shell:not([data-embedded]) { --shell-height: calc(100dvh - var(--incidentbanner-height, 0px)); }
+
+/* Phones: the time drops under the title; the controls stay in the first line's corner. */
+@media (max-width: 520px) {
+  .incidentbanner-item { padding-inline: 12px; }
+  .incidentbanner-time::before { content: none; }
+  .incidentbanner-time { flex-basis: 100%; }
+}
+
+:root[data-motion="reduce"] .incidentbanner :is(.incidentbanner-item, .incidentbanner-content, .incidentbanner-icon, .incidentbanner-fold > svg) { transition: none; }
+
+/* Forced colours: the wash goes, so each incident gets a bottom border; the icon keeps the text colour. */
+@media (forced-colors: active) {
+  .incidentbanner-item { border-bottom: 1px solid CanvasText; }
+  .incidentbanner-icon, .incidentbanner-status { color: CanvasText; }
+}

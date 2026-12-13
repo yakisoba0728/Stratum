@@ -1,0 +1,18 @@
+/* Watermark: .watermark (position: relative) > content + .watermark-layer[data-kind="text"|"image"] (aria-hidden).
+   The layer covers the content: text is a mask of turned lines repeated over a fill of --watermark-color (the text
+   colour, so it follows light and dark); an image is its turned copy repeated as a background. Faint (opacity 0.1 for
+   text, 0.15 for an image), above the content but never in the way: every pointer event goes through, and it prints
+   (backgrounds are kept). No motion. */
+.watermark { --watermark-color: var(--color-text); position: relative; isolation: isolate; }
+.watermark-layer {
+  position: absolute; inset: 0; z-index: var(--z-raised-over); pointer-events: none; user-select: none;
+  opacity: 0.1; background-repeat: repeat; mask-repeat: repeat; -webkit-mask-repeat: repeat;
+  print-color-adjust: exact; -webkit-print-color-adjust: exact;
+}
+.watermark-layer[data-kind="text"] { background-color: var(--watermark-color); }
+.watermark-layer[data-kind="image"] { opacity: 0.15; }
+
+/* Forced colours would flatten the fill to the canvas colour: keep it, in GrayText. */
+@media (forced-colors: active) {
+  .watermark-layer[data-kind="text"] { forced-color-adjust: none; background-color: GrayText; opacity: 0.35; }
+}

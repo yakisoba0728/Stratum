@@ -556,5 +556,91 @@ Object.assign(cases, {
   Tour: [
     <S.Tour steps={[{ target: "#search", title: "검색", description: "주문을 찾습니다." }, { title: "끝" }]} />,
     <S.Tour steps={[{ title: "가운데" }]} defaultOpen modal={false} step={0} onStepChange={() => {}} hideSkip padding={4} />,
+// Display components: Carousel, Timeline, DataList, Image and Lightbox, Rating, Highlight (by S.*).
+const pixel = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'/%3E";
+const carousel = [
+  <S.Carousel aria-label="추천 상품"><S.Carousel.Slide>무선 키보드</S.Carousel.Slide><S.Carousel.Slide>모니터 받침</S.Carousel.Slide></S.Carousel>,
+  <S.Carousel aria-label="공지" autoplay loop orientation="vertical" slidesPerView={{ 0: 1, 640: 2 }} defaultIndex={1}>
+    <S.CarouselSlide>점검 안내</S.CarouselSlide><S.CarouselSlide>새 기능</S.CarouselSlide><S.CarouselSlide>요금 변경</S.CarouselSlide>
+  </S.Carousel>,
+];
+const timeline = [
+  <S.Timeline active={1} aria-label="배송 현황">
+    <S.Timeline.Item title="주문 접수" time="10:02" tone="success">결제를 확인했습니다.</S.Timeline.Item>
+    <S.Timeline.Item title="배송 중" time={<S.RelativeTime date="2026-11-29T03:00:00Z" now="2026-11-29T03:05:00Z" />} icon={<svg aria-hidden />} />
+    <S.Timeline.Item title="도착" pending />
+  </S.Timeline>,
+  <S.Timeline align="alternate" size="sm"><S.TimelineItem title="가입" /><S.TimelineItem title="첫 결제" tone="warning" /></S.Timeline>,
+];
+const dataList = [
+  <S.DataList columns={2}>
+    <S.DataList.Item label="주문 번호">A-1042</S.DataList.Item>
+    <S.DataList.Item label="쿠폰">{null}</S.DataList.Item>
+    <S.DataList.Item label="메모" span="full">문 앞에 두세요</S.DataList.Item>
+  </S.DataList>,
+  <S.DataList layout="vertical" variant="bordered" size="sm" columns={3} emptyValue="미정"><S.DataListItem label="담당" span={2}>이도윤</S.DataListItem></S.DataList>,
+];
+const images = [
+  <S.Image src={pixel} alt="회의실" ratio={4 / 3} />,
+  <S.Image src={pixel} alt="영수증" preview caption="11월 영수증" fit="contain" placeholder={false} />,
+  <S.ImageGroup loop><S.Image src={pixel} alt="거실" /><S.Image.Group><S.Image src={pixel} alt="주방" /></S.Image.Group></S.ImageGroup>,
+];
+const lightbox = [false, true].map((open) => (
+  <S.Lightbox images={[{ src: pixel, alt: "제품 앞면", caption: "앞면" }, { src: pixel, alt: "제품 뒷면", width: 400, height: 300 }]} defaultOpen={open} defaultIndex={1} />
+));
+const rating = [
+  <S.Rating label="배송 만족도" defaultValue={3} />,
+  <Field label="상품 평가" required><S.Rating name="stars" allowHalf defaultValue={3.5} size="lg" /></Field>,
+  <S.Rating readOnly value={4.3} size="sm" />,
+  <S.Rating aria-label="비활성" disabled count={3} />,
+];
+Object.assign(cases, {
+  Carousel: carousel, CarouselSlide: carousel,
+  Timeline: timeline, TimelineItem: timeline,
+  DataList: dataList, DataListItem: dataList,
+  Image: images, ImageGroup: images,
+  Lightbox: lightbox,
+  Rating: rating,
+  Highlight: [<S.Highlight query="일정">팀 일정과 개인 일정</S.Highlight>, <S.Highlight query={["ㅅㅇ", "(vat"]} tone="accent">서울 지점 (VAT 포함)</S.Highlight>, <S.Highlight query="">빈 검색어</S.Highlight>],
+} satisfies Record<string, ReactElement[]>);
+const day = (n: number) => `2026-12-${String(n).padStart(2, "0")}T00:00:00Z`;
+const strip = [
+  <S.StatusStrip
+    services={[
+      { name: "결제 API", status: "operational", history: [{ date: day(12), uptime: 100 }, { date: day(13), uptime: 99.2, incidents: 1 }, { date: day(14) }] },
+      { name: "웹훅", status: "degraded" },
+    ]}
+    updated={<S.RelativeTime date="2026-12-14T03:00:00Z" now="2026-12-14T03:05:00Z" />}
+    level={2}
+  />,
+  <S.StatusStrip services={[{ name: "API", status: "maintenance", history: [{ date: day(14), status: "maintenance" }] }]} period="hour" mark="shape" defaultExpanded />,
+];
+const incidents = [
+  <S.IncidentBanner incidents={[
+    { id: "a", title: "결제 지연", severity: "critical", services: ["결제 API"], startedAt: "2026-12-14T03:00:00Z", description: "일부 카드 결제가 늦게 승인됩니다.", action: <a href="#status">상태 페이지</a> },
+    { id: "b", title: "웹훅 재전송", severity: "minor", status: "monitoring" },
+  ]} sticky />,
+  <S.IncidentBanner layout="list" level={2} defaultCollapsed={["m"]} incidents={[{ id: "m", title: "정기 점검", severity: "maintenance", status: "identified", services: ["관리 콘솔"] }, { id: "r", title: "로그인 오류", status: "resolved" }]} />,
+  <S.IncidentBanner incidents={[{ id: "x", title: "숨김" }]} defaultDismissed={["x"]} />,
+];
+Object.assign(cases, {
+  StatusDot: [
+    <S.StatusDot status="operational" />,
+    <S.StatusDot status="outage" label="장애" pulse size="lg">결제 API</S.StatusDot>,
+    <S.StatusDot tone="warning" mark="shape" size="sm" />,
+    <S.StatusDot status="maintenance" mark="icon" />,
+  ],
+  StatusStrip: strip,
+  IncidentBanner: incidents,
+} satisfies Record<string, ReactElement[]>);
+Object.assign(cases, {
+  Watermark: [
+    <S.Watermark content="대외비"><p>본문</p></S.Watermark>,
+    <S.Watermark content={["대외비", "김하늘 · 2026-12-14"]} rotate={-30} gap={[60, 40]} fontSize={16} opacity={0.2} protect><p>본문</p></S.Watermark>,
+    <S.Watermark image={pixel} imageWidth={80} imageHeight={40}><p>본문</p></S.Watermark>,
+  ],
+  Marquee: [
+    <S.Marquee aria-label="고객사"><span>A사</span><span>B사</span></S.Marquee>,
+    <S.Marquee orientation="vertical" reverse fade speed={20} gap={12} controls={false} defaultPaused>소식</S.Marquee>,
   ],
 } satisfies Record<string, ReactElement[]>);

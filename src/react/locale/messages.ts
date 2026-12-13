@@ -237,6 +237,77 @@ export interface Messages {
   };
   /** Tour: the dialog's name without a title, its buttons, and the step counter (`progress` as read aloud). */
   tour: { label: string; prev: string; next: string; skip: string; done: string; close: string; progress: (step: number, total: number) => string };
+  // Display components: Carousel, Timeline, DataList, Image and Lightbox, Rating (Highlight has no text).
+  /** Carousel: the region's and each slide's role description, the buttons, a slide's position, the picker's dots
+   * and the automatic slide show's button. */
+  carousel: {
+    roleDescription: string;
+    slideRoleDescription: string;
+    prev: string;
+    next: string;
+    slide: (index: number, total: number) => string;
+    pickers: string;
+    goTo: (index: number) => string;
+    play: string;
+    pause: string;
+  };
+  /** Timeline: the word read after a pending item's title. */
+  timeline: { pending: string };
+  /** DataList: read for an item without a value (the dash it shows is hidden). */
+  dataList: { empty: string };
+  /** Image: the fallback's text when the image fails, and the name of the button that opens the preview. */
+  image: { error: string; preview: (alt: string) => string };
+  /** Lightbox: the viewer's name and its buttons; `position` is "3 / 8", `zoom` the zoom level read out. */
+  lightbox: {
+    label: string;
+    close: string;
+    prev: string;
+    next: string;
+    zoomIn: string;
+    zoomOut: string;
+    reset: string;
+    position: (index: number, total: number) => string;
+    zoom: (percent: number) => string;
+  };
+  /** Rating: the group's name without a label, each choice's name, and the read-only rating's name. */
+  rating: { label: string; value: (value: number) => string; readOnly: (value: number, count: number) => string };
+  /** StatusDot: the word read for each status, and for a tone given without one. */
+  statusDot: {
+    operational: string; degraded: string; partialOutage: string; outage: string; maintenance: string; unknown: string;
+    success: string; warning: string; danger: string; info: string; neutral: string;
+  };
+  /**
+   * StatusStrip: the region's name, the summary line (the worst status and how many services are in it), each uptime
+   * cell's name, the uptime figure, the ends of the history's axis, and the narrow-screen toggle.
+   */
+  statusStrip: {
+    label: string;
+    summary: (status: "operational" | "degraded" | "partial-outage" | "outage" | "maintenance" | "unknown", count: number, total: number) => string;
+    history: (service: string, count: number, period: "day" | "hour") => string;
+    cell: (when: string, uptime: string | null, incidents: number) => string;
+    uptime: (percent: string) => string;
+    ago: (count: number, period: "day" | "hour") => string;
+    today: string;
+    now: string;
+    expand: string;
+    collapse: string;
+  };
+  /** IncidentBanner: the region's name, the status words, the affected services, the start, paging, and the announcement. */
+  incidentBanner: {
+    label: string;
+    status: { investigating: string; identified: string; monitoring: string; resolved: string };
+    affected: (services: string) => string;
+    started: (time: ReactNode) => ReactNode;
+    position: (index: number, total: number) => string;
+    prev: string;
+    next: string;
+    expand: string;
+    collapse: string;
+    dismiss: string;
+    announce: (title: string, status: string) => string;
+  };
+  /** Marquee: the pause button's names. */
+  marquee: { pause: string; play: string };
 }
 
 export const ko: Messages = {
@@ -408,6 +479,64 @@ export const ko: Messages = {
     moved: (n, l) => `${n}개를 ${l}(으)로 옮김`,
   },
   tour: { label: "둘러보기", prev: "이전", next: "다음", skip: "건너뛰기", done: "완료", close: "닫기", progress: (s, n) => `${n}단계 중 ${s}단계` },
+  carousel: {
+    roleDescription: "캐러셀",
+    slideRoleDescription: "슬라이드",
+    prev: "이전 슬라이드",
+    next: "다음 슬라이드",
+    slide: (i, n) => `${i} / ${n}`,
+    pickers: "슬라이드 고르기",
+    goTo: (i) => `${i}번 슬라이드`,
+    play: "자동 넘김 시작",
+    pause: "자동 넘김 멈춤",
+  },
+  timeline: { pending: "대기 중" },
+  dataList: { empty: "없음" },
+  image: { error: "이미지를 불러오지 못했습니다", preview: (alt) => (alt ? `${alt} 크게 보기` : "이미지 크게 보기") },
+  lightbox: {
+    label: "이미지 보기",
+    close: "닫기",
+    prev: "이전 이미지",
+    next: "다음 이미지",
+    zoomIn: "확대",
+    zoomOut: "축소",
+    reset: "원래 크기",
+    position: (i, n) => `${i} / ${n}`,
+    zoom: (p) => `${p}%`,
+  },
+  rating: { label: "평점", value: (v) => `${v}점`, readOnly: (v, n) => `${n}점 만점에 ${v}점` },
+  statusDot: {
+    operational: "정상", degraded: "성능 저하", partialOutage: "부분 장애", outage: "장애", maintenance: "점검 중", unknown: "알 수 없음",
+    success: "정상", warning: "주의", danger: "오류", info: "알림", neutral: "비활성",
+  },
+  statusStrip: {
+    label: "서비스 상태",
+    summary: (s, n) =>
+      s === "operational" ? "모든 시스템 정상"
+      : `${n}개 서비스 ${{ degraded: "성능 저하", "partial-outage": "부분 장애", outage: "장애", maintenance: "점검 중", unknown: "상태 알 수 없음" }[s]}`,
+    history: (name, n, p) => `${name}, 지난 ${n}${p === "hour" ? "시간" : "일"} 업타임`,
+    cell: (when, up, k) => `${when}: ${up === null ? "데이터 없음" : `업타임 ${up}`}${k ? `, 사건 ${k}건` : ""}`,
+    uptime: (p) => `업타임 ${p}`,
+    ago: (n, p) => `${n}${p === "hour" ? "시간" : "일"} 전`,
+    today: "오늘",
+    now: "지금",
+    expand: "서비스별 상태 보기",
+    collapse: "서비스별 상태 접기",
+  },
+  incidentBanner: {
+    label: "장애 알림",
+    status: { investigating: "조사 중", identified: "원인 확인", monitoring: "모니터링", resolved: "해결됨" },
+    affected: (s) => `영향: ${s}`,
+    started: (t) => frag(t, " 시작"),
+    position: (i, n) => `${n}건 중 ${i}번째`,
+    prev: "이전 알림",
+    next: "다음 알림",
+    expand: "자세히",
+    collapse: "접기",
+    dismiss: "이 알림 숨기기",
+    announce: (t, st) => `새 장애 알림: ${t}, ${st}`,
+  },
+  marquee: { pause: "움직임 멈춤", play: "움직임 재생" },
 };
 
 export const en: Messages = {
@@ -582,6 +711,64 @@ export const en: Messages = {
     moved: (n, l) => `${n} ${plural(n, "item", "items")} moved to ${l}`,
   },
   tour: { label: "Tour", prev: "Back", next: "Next", skip: "Skip", done: "Done", close: "Close", progress: (s, n) => `Step ${s} of ${n}` },
+  carousel: {
+    roleDescription: "carousel",
+    slideRoleDescription: "slide",
+    prev: "Previous slide",
+    next: "Next slide",
+    slide: (i, n) => `${i} of ${n}`,
+    pickers: "Choose a slide",
+    goTo: (i) => `Slide ${i}`,
+    play: "Start slide rotation",
+    pause: "Stop slide rotation",
+  },
+  timeline: { pending: "Pending" },
+  dataList: { empty: "None" },
+  image: { error: "Couldn't load the image", preview: (alt) => (alt ? `View ${alt} larger` : "View image larger") },
+  lightbox: {
+    label: "Image viewer",
+    close: "Close",
+    prev: "Previous image",
+    next: "Next image",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    reset: "Actual size",
+    position: (i, n) => `${i} of ${n}`,
+    zoom: (p) => `${p}%`,
+  },
+  rating: { label: "Rating", value: (v) => `${v} ${plural(v, "star", "stars")}`, readOnly: (v, n) => `Rated ${v} out of ${n}` },
+  statusDot: {
+    operational: "Operational", degraded: "Degraded", partialOutage: "Partial outage", outage: "Outage", maintenance: "Maintenance", unknown: "Unknown",
+    success: "OK", warning: "Warning", danger: "Error", info: "Notice", neutral: "Inactive",
+  },
+  statusStrip: {
+    label: "Service status",
+    summary: (s, n) =>
+      s === "operational" ? "All systems operational"
+      : `${n} ${plural(n, "service", "services")} ${{ degraded: "degraded", "partial-outage": "partially down", outage: "down", maintenance: "under maintenance", unknown: "unknown" }[s]}`,
+    history: (name, n, p) => `${name}, uptime over the last ${n} ${p === "hour" ? plural(n, "hour", "hours") : plural(n, "day", "days")}`,
+    cell: (when, up, k) => `${when}: ${up === null ? "no data" : `${up} uptime`}${k ? `, ${k} ${plural(k, "incident", "incidents")}` : ""}`,
+    uptime: (p) => `${p} uptime`,
+    ago: (n, p) => `${n} ${p === "hour" ? plural(n, "hour", "hours") : plural(n, "day", "days")} ago`,
+    today: "Today",
+    now: "Now",
+    expand: "Show each service",
+    collapse: "Hide each service",
+  },
+  incidentBanner: {
+    label: "Incident notices",
+    status: { investigating: "Investigating", identified: "Identified", monitoring: "Monitoring", resolved: "Resolved" },
+    affected: (s) => `Affects ${s}`,
+    started: (t) => frag("Started ", t),
+    position: (i, n) => `${i} of ${n}`,
+    prev: "Previous notice",
+    next: "Next notice",
+    expand: "Details",
+    collapse: "Less",
+    dismiss: "Hide this notice",
+    announce: (t, st) => `New incident: ${t}, ${st}`,
+  },
+  marquee: { pause: "Pause motion", play: "Play motion" },
 };
 
 /** Messages with every key optional, at any depth: what LocaleProvider's `messages` takes. */

@@ -1,19 +1,46 @@
-import type { ComponentProps, ReactNode } from "react";
+import { createContext, useContext, type ComponentProps, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { StatusDot, statusWord } from "../statusdot/StatusDot.js";
+import { statusTone, type StatusName, type StatusTone } from "../statusdot/status.js";
 
-export type StatProps = ComponentProps<"dl">;
+export interface StatProps extends ComponentProps<"dl"> {
+  /**
+   * The state of what the figure measures, in StatusDot's words (operational, degraded, outage…): a band in its colour
+   * along the start edge and a StatusDot before the label, whose word is read after it.
+   */
+  status?: StatusName;
+  /** The colour family directly (over the status's own): success, warning, danger, info, neutral or unknown. */
+  tone?: StatusTone;
+  /** The StatusDot before the label when there is a status or tone (default true); false keeps only the band. */
+  dot?: boolean;
+}
+
+const StatContext = createContext<{ status?: StatusName; tone?: StatusTone; dot: boolean } | null>(null);
 
 /**
  * One figure with its name: a description list (`<dl>`), so the label is a term and the value, change and note are its
- * descriptions. Lay several out with the `.stat-grid` class on their container.
+ * descriptions. Lay several out with the `.stat-grid` class on their container. With `status` or `tone` it shows the
+ * state of what it measures: a band along its start edge and a StatusDot before the label.
  */
-function StatRoot({ className, ...rest }: StatProps) {
-  return <dl className={cx("stat", className)} {...rest} />;
+function StatRoot({ status, tone: toneProp, dot = true, className, children, ...rest }: StatProps) {
+  const tone = toneProp ?? (status ? statusTone(status) : undefined);
+  const dl = <dl className={cx("stat", className)} data-tone={tone} data-status={status} {...rest}>{children}</dl>;
+  return tone ? <StatContext value={{ status, tone, dot }}>{dl}</StatContext> : dl;
 }
 
-function StatLabel({ className, ...rest }: ComponentProps<"dt">) {
-  return <dt className={cx("stat-label", className)} {...rest} />;
+/** The figure's name. In a Stat with a status, a StatusDot comes first and the status word is read after the name. */
+function StatLabel({ className, children, ...rest }: ComponentProps<"dt">) {
+  const ctx = useContext(StatContext);
+  const m = useMessages().statusDot;
+  if (!ctx?.tone) return <dt className={cx("stat-label", className)} {...rest}>{children}</dt>;
+  return (
+    <dt className={cx("stat-label", className)} {...rest}>
+      {ctx.dot && <StatusDot status={ctx.status} tone={ctx.tone} size="sm" label="" className="stat-label-dot" />}
+      {children}
+      <span className="stat-status-word">, {statusWord(m, ctx.status, ctx.tone)}</span>
+    </dt>
+  );
 }
 
 /** The figure itself. Put an `AnimatedNumber` in it to animate changes. */
@@ -63,12 +90,21 @@ function StatHelp({ className, ...rest }: ComponentProps<"dd">) {
   return <dd className={cx("stat-help", className)} {...rest} />;
 }
 
+export interface StatChartProps extends ComponentProps<"dd"> {
+  /**
+   * Under the text, as wide as the stat ("bottom", default), or beside the value ("end", --stat-chart-width wide).
+   * Either way it is --stat-chart-height tall (32px) and the chart inside fills it, drawn in the stat's tone (or the
+   * accent) through currentColor.
+   */
+  placement?: "bottom" | "end";
+}
+
 /**
- * A slot for a small chart (a sparkline), under the text and as wide as the stat. A chart that
- * only decorates should be `aria-hidden`; one that informs needs its own accessible name.
+ * A slot for a small chart (a Sparkline): it sizes whatever chart is put in it (an <svg>, or a component's root) to
+ * its box. A chart that only decorates should be `aria-hidden`; one that informs needs its own accessible name.
  */
-function StatChart({ className, ...rest }: ComponentProps<"dd">) {
-  return <dd className={cx("stat-chart", className)} {...rest} />;
+function StatChart({ placement = "bottom", className, ...rest }: StatChartProps) {
+  return <dd className={cx("stat-chart", className)} data-placement={placement === "end" ? "end" : undefined} {...rest} />;
 }
 
 export const Stat = Object.assign(StatRoot, { Label: StatLabel, Value: StatValue, Delta: StatDelta, Help: StatHelp, Chart: StatChart });

@@ -1,0 +1,131 @@
+/* Image: span.image[data-state=loading|loaded|error][data-fit][data-placeholder] (aspect-ratio from `ratio`) >
+   .image-placeholder.skeleton (while loading) + (button.image-trigger >) img.image-img, or .image-fallback when it fails.
+   The frame keeps its shape before the image arrives; the image fades in over the placeholder, which fades out under it.
+   A preview trigger shows a zoom cursor and a focus ring inside the frame.
+   Lightbox: dialog.dialog.lightbox (a Dialog: dialog.css) > .lightbox-backdrop + .lightbox-bar (.lightbox-position +
+   .lightbox-tools) + .lightbox-stage > .lightbox-figure > img.lightbox-image, + .lightbox-nav (prev/next) +
+   .lightbox-caption. Always dark (color-scheme: dark: the tokens resolve to their dark values inside it), whatever the
+   page's theme. Opening: the image grows out of its thumbnail (Lightbox.tsx, a FLIP on the figure, ease-out) while the
+   ground and the controls fade in; without a thumbnail the figure fades and grows a little. Closing: the whole viewer
+   fades out, faster. Another image fades in. Reduced motion: the viewer fades in (Lightbox.tsx), nothing moves. */
+.image {
+  position: relative; display: block; max-width: 100%; overflow: hidden;
+  border-radius: var(--image-radius, var(--radius-md));
+}
+/* The image fills the frame. A frame with a shape (`ratio`, or an aspect-* class) has a height, so the image covers it
+   (or fits inside with contain); a frame without one is as tall as the image (a percentage of an auto height is auto). */
+.image-img {
+  display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.image[data-fit="contain"] .image-img { object-fit: contain; }
+.image[data-placeholder][data-state="loading"] .image-img { opacity: 0; }
+.image-placeholder {
+  position: absolute; inset: 0; width: auto; height: auto; min-height: 0; margin: 0; border-radius: inherit;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.image:not([data-state="loading"]) .image-placeholder { opacity: 0; animation: none; }
+/* No shape and nothing loaded yet: the frame would be 0 tall, so the placeholder keeps a little room. */
+.image[data-placeholder][data-state="loading"]:not([data-ratio]) { min-height: 48px; }
+
+.image-trigger {
+  display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: none; color: inherit;
+  cursor: zoom-in;
+}
+.image-trigger:focus-visible { outline-offset: -2px; }
+.image-trigger > .image-img { transition: opacity var(--dur-slow) var(--ease-out), scale var(--dur-slow) var(--ease-out); }
+.image-trigger:hover > .image-img { scale: 1.02; }
+
+.image-fallback {
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 8px;
+  border-radius: inherit; background: var(--color-fill); color: var(--color-text-hint); text-align: center;
+  font-size: var(--text-xs); line-height: var(--text-xs--line-height); overflow: hidden;
+}
+.image[data-state="error"]:not([data-ratio]) .image-fallback { position: relative; min-height: 96px; }
+.image-fallback > svg { flex: none; width: var(--icon-lg); height: var(--icon-lg); }
+
+/* Lightbox: the whole screen. Every rule is .dialog.lightbox or stronger, so it wins over dialog.css (the centred card,
+   its spring and travel, the phone sheet and its handle) in any order. */
+.dialog.lightbox {
+  --dialog-scale: 1; --dialog-enter-y: 0px; --dialog-exit-y: 0px;
+  color-scheme: dark;
+  inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0;
+  border-radius: 0; background: transparent; box-shadow: none; overflow: hidden; color: var(--color-text);
+  display: block;
+}
+.dialog.lightbox:not([open]) { display: none; }
+.dialog.lightbox[data-closing]:not([open]) { display: block; }
+.dialog.lightbox::backdrop { background: transparent; }
+.dialog.lightbox::after { content: none; }
+/* The panel itself doesn't fade in (the image must be solid while it grows): its ground and controls do. It fades out. */
+.dialog.lightbox[open] { transition-property: opacity, display, overlay; transition-duration: var(--dur-slow); transition-timing-function: linear; }
+@starting-style { .dialog.lightbox[open] { opacity: 1; } }
+
+.lightbox-backdrop {
+  position: absolute; inset: 0; background: color-mix(in srgb, var(--color-bg), transparent 4%);
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.lightbox-bar, .lightbox-nav, .lightbox-caption { transition: opacity var(--dur) var(--ease-out) var(--stagger); }
+@starting-style {
+  .dialog.lightbox[open] :is(.lightbox-backdrop, .lightbox-bar, .lightbox-nav, .lightbox-caption) { opacity: 0; }
+}
+
+.lightbox-bar {
+  position: absolute; inset: 0 0 auto; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 8px 8px 16px; padding-inline: 16px 8px;
+}
+.lightbox-position { margin: 0; font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-text-hint); font-variant-numeric: tabular-nums; }
+.lightbox-tools { display: flex; align-items: center; gap: 2px; }
+.lightbox-zoom {
+  min-width: 48px; text-align: center; font-size: var(--text-xs); line-height: var(--text-xs--line-height);
+  color: var(--color-text-hint); font-variant-numeric: tabular-nums;
+}
+.lightbox-tools .icon-btn { color: var(--color-text); }
+
+.lightbox-stage {
+  position: absolute; inset: 0; z-index: 1; display: grid; place-items: center;
+  padding: 56px 72px; overflow: hidden; touch-action: none; user-select: none;
+}
+.lightbox-stage[data-zoomed] { cursor: grab; }
+.lightbox-stage[data-zoomed]:active { cursor: grabbing; }
+.lightbox-figure { position: relative; display: grid; place-items: center; max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; }
+.lightbox-figure[data-nav] { transition: opacity var(--dur) var(--ease-out); }
+@starting-style { .lightbox-figure[data-nav] { opacity: 0; } }
+.lightbox-image {
+  display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain;
+  -webkit-user-drag: none; user-select: none;
+}
+.lightbox-figure:not([style]) .lightbox-image { width: auto; height: auto; max-height: calc(100dvh - 112px); }
+.lightbox-image[data-animated] { transition: translate var(--dur) var(--ease-out), scale var(--dur) var(--ease-out); }
+.lightbox-error { padding: 24px; color: var(--color-text-hint); font-size: var(--text-sm); }
+
+.lightbox-nav {
+  position: absolute; z-index: 2; top: 50%; translate: 0 -50%;
+  background: color-mix(in srgb, var(--color-surface-raised), transparent 30%); color: var(--color-text);
+  border-radius: 50%;
+}
+.lightbox-nav[data-dir="prev"] { inset-inline-start: 12px; }
+.lightbox-nav[data-dir="next"] { inset-inline-end: 12px; }
+.lightbox-nav:where(:dir(rtl)) > svg { scale: -1 1; }
+.lightbox-nav:not(:disabled):hover { background: var(--color-surface-raised); }
+
+.lightbox-caption {
+  position: absolute; inset: auto 0 0; z-index: 2; margin: 0; padding: 12px 16px 16px; text-align: center;
+  font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--color-text);
+}
+
+@media (max-width: 520px) {
+  .dialog.lightbox { inset: 0; width: 100%; border-radius: 0; padding-bottom: 0; transform-origin: 50% 50%; }
+  .lightbox-stage { padding: 52px 8px 64px; }
+  .lightbox-nav { top: auto; bottom: 12px; translate: none; }
+  .lightbox-caption { padding-inline: 64px; }
+}
+
+:root[data-motion="reduce"] .image :is(.image-img, .image-placeholder),
+:root[data-motion="reduce"] .dialog.lightbox :is(.lightbox-backdrop, .lightbox-bar, .lightbox-nav, .lightbox-caption, .lightbox-figure, .lightbox-image) { transition: none; }
+
+/* Forced colours: the viewer's ground is Canvas; the fallback gets an edge; the round buttons get one too (icon-btn). */
+@media (forced-colors: active) {
+  .image-fallback { border: 1px solid CanvasText; }
+  .lightbox-backdrop { background: Canvas; }
+}

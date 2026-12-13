@@ -46,3 +46,40 @@
   .stat-grid { background: Canvas; border-color: CanvasText; }
   .stat-grid > .stat { outline: 1px solid CanvasText; }
 }
+
+/* Status (Stat `status` or `tone`): a 3px band in the tone along the start edge, a StatusDot before the label and its
+   word read after it. A Stat on its own makes room for the band; a tile of .stat-grid has the room already (its
+   padding), and the band runs its full height. The chart takes the tone too. */
+.stat[data-tone] {
+  --stat-accent: var(--color-text-hint);
+  position: relative; padding-inline-start: 12px;
+}
+.stat[data-tone="success"] { --stat-accent: var(--color-success); }
+.stat[data-tone="warning"] { --stat-accent: var(--color-warning); }
+.stat[data-tone="danger"] { --stat-accent: var(--color-danger); }
+.stat[data-tone="info"] { --stat-accent: var(--color-accent); }
+.stat[data-tone]::before {
+  content: ""; position: absolute; inset-block: 2px; inset-inline-start: 0; width: 3px; border-radius: 2px; background: var(--stat-accent);
+}
+.stat-grid > .stat[data-tone] { padding-inline-start: 16px; }
+.stat-grid > .stat[data-tone]::before { inset-block: 0; border-radius: 0; }
+.stat[data-tone] .stat-chart { color: var(--stat-accent); }
+.stat-label:has(> .stat-label-dot) { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.stat-status-word {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* Chart: a fixed height the chart inside fills (32px: a sparkline's), under the text or beside the value. */
+.stat-chart { height: var(--stat-chart-height, 32px); }
+.stat-chart > :is(svg, div, span, canvas) { display: block; width: 100%; height: 100%; max-width: none; }
+.stat:has(> .stat-chart[data-placement="end"]) { grid-template-columns: minmax(0, 1fr) var(--stat-chart-width, 96px); column-gap: 12px; }
+.stat:has(> .stat-chart[data-placement="end"]) > * { grid-column: 1; }
+.stat:has(> .stat-chart[data-placement="end"]) > .stat-chart[data-placement="end"] { grid-column: 2; grid-row: 2; align-self: center; margin-top: 0; }
+
+/* Tiles in a grid: the label row is a line high whether or not it has a dot, so values line up across a row. */
+.stat-grid > .stat .stat-label { min-height: var(--text-sm--line-height); }
+
+@media (forced-colors: active) {
+  .stat[data-tone]::before { background: CanvasText; }
+  .stat[data-tone] .stat-chart { color: CanvasText; }
+}

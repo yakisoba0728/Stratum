@@ -57,3 +57,16 @@ export * from "./bottomnav/index.js";
 export * from "./sortable/index.js";
 export * from "./transfer/index.js";
 export * from "./tour/index.js";
+// Display and status components: Carousel, Timeline, DataList, Image and Lightbox, Rating, Highlight, StatusDot,
+// StatusStrip, IncidentBanner, Watermark, Marquee.
+export * from "./carousel/index.js";
+export * from "./timeline/index.js";
+export * from "./datalist/index.js";
+export * from "./image/index.js";
+export * from "./rating/index.js";
+export * from "./highlight/index.js";
+export * from "./statusdot/index.js";
+export * from "./statusstrip/index.js";
+export * from "./incidentbanner/index.js";
+export * from "./watermark/index.js";
+export * from "./marquee/index.js";

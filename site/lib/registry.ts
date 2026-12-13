@@ -112,6 +112,19 @@ export const PAGES: PageEntry[] = [
   p("sortable", "Sortable", "데이터 표시", tr("끌어서 순서를 바꾸는 목록.", "Lists you put in order by dragging."), ["Sortable", "SortableItem", "SortableHandle", "SortableGroup"], () => import("../pages/sortable"), ["정렬", "드래그", "끌어 놓기", "칸반", "순서 바꾸기", "drag and drop", "dnd", "reorder", "kanban"]),
   p("transfer", "Transfer", "폼", tr("두 목록 사이로 옮겨 고르기.", "Choose by moving items between two lists."), ["Transfer"], () => import("../pages/transfer"), ["트랜스퍼", "전송 목록", "이중 목록", "멤버 선택", "transfer list", "dual list", "shuttle"]),
   p("tour", "Tour", "오버레이", tr("화면을 단계별로 안내하는 둘러보기.", "A step-by-step guided tour of a screen."), ["Tour"], () => import("../pages/tour"), ["투어", "둘러보기", "온보딩", "가이드", "코치마크", "tour", "onboarding", "walkthrough", "coach marks"]),
+  // Display and status components: Carousel, Timeline, DataList, Image and Lightbox, Rating, Highlight, StatusDot, StatusStrip,
+  // IncidentBanner, Watermark, Marquee.
+  p("carousel", "Carousel", "데이터 표시", tr("넘겨 보는 슬라이드.", "Slides to move through."), ["Carousel"], () => import("../pages/carousel"), ["캐러셀", "슬라이더", "슬라이드", "배너", "carousel", "slider", "slideshow", "banner"]),
+  p("timeline", "Timeline", "데이터 표시", tr("시간 순서대로 일어난 일.", "Events in order of time."), ["Timeline"], () => import("../pages/timeline"), ["타임라인", "이력", "활동", "배송 조회", "timeline", "history", "activity", "feed"]),
+  p("datalist", "DataList", "데이터 표시", tr("라벨과 값의 짝.", "Labels and their values."), ["DataList"], () => import("../pages/datalist"), ["설명 목록", "키 값", "상세", "속성", "description list", "key value", "details", "properties"]),
+  p("image", "Image·Lightbox", "데이터 표시", tr("자리 잡는 이미지와 크게 보기.", "Images that hold their space, and a larger view."), ["Image", "ImageGroup", "Lightbox"], () => import("../pages/image"), ["이미지", "사진", "갤러리", "라이트박스", "확대", "image", "photo", "gallery", "lightbox", "zoom"]),
+  p("rating", "Rating", "폼", tr("별점.", "Star rating."), ["Rating"], () => import("../pages/rating"), ["별점", "평점", "리뷰", "별", "rating", "stars", "review"]),
+  p("highlight", "Highlight", "데이터 표시", tr("검색어 표시.", "Marks the search term."), ["Highlight", "highlightRanges"], () => import("../pages/highlight"), ["하이라이트", "강조", "검색", "초성", "mark", "highlight", "search"]),
+  p("statusdot", "StatusDot", "데이터 표시", tr("상태 점과 낱말.", "A status dot and its word."), ["StatusDot", "statusTone", "worstStatus"], () => import("../pages/statusdot"), ["상태", "점", "정상", "장애", "status", "dot", "indicator", "health"]),
+  p("statusstrip", "StatusStrip", "데이터 표시", tr("상태 페이지의 서비스 띠와 업타임.", "A status page's services and uptime."), ["StatusStrip", "summarizeStatus", "uptimePercent", "uptimeStatus", "formatUptime"], () => import("../pages/statusstrip"), ["상태 페이지", "업타임", "가동률", "장애", "status page", "uptime", "SLA", "incidents"]),
+  p("incidentbanner", "IncidentBanner", "피드백", tr("페이지 위 장애 알림 띠.", "An incident band across the top of the page."), ["IncidentBanner", "incidentTone"], () => import("../pages/incidentbanner"), ["장애", "공지", "배너", "점검", "incident", "outage", "banner", "maintenance"]),
+  p("watermark", "Watermark", "데이터 표시", tr("내용 위에 흐리게 반복하는 표시.", "A faint mark repeated over content."), ["Watermark"], () => import("../pages/watermark"), ["워터마크", "대외비", "기밀", "초안", "watermark", "confidential", "draft"]),
+  p("marquee", "Marquee", "랜딩", tr("끝없이 흐르는 띠.", "A band that runs on a loop."), ["Marquee"], () => import("../pages/marquee"), ["마키", "흐르는 띠", "로고", "티커", "marquee", "ticker", "logos", "scroll"]),
 ];
 
 export const byId = new Map(PAGES.map((page) => [page.id, page]));
