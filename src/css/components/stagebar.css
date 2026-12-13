@@ -69,7 +69,8 @@ button.stagebar-seg { cursor: pointer; }
 
 .stagebar-tooltip { translate: -50% 0; }
 .stagebar-tooltip[data-side="start"] { translate: -80% 0; }
-.chart-table td[data-over] { color: var(--color-danger-text); font-weight: 500; }
+/* The danger colour itself as text (danger-text is the ink on a danger fill: white in light mode). */
+.chart-table td[data-over] { color: var(--color-danger); font-weight: 500; }
 .stagebar-table-over { font-weight: 400; }
 
 :root[data-motion="reduce"] .stagebar-seg { transition: none; }

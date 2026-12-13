@@ -57,8 +57,15 @@ test("a missing value reads as such, and Enter picks the cell @cross", async ({ 
 });
 
 test("hovering a cell shows its tooltip; clicking picks it @cross", async ({ page }) => {
-  const b = (await hosts(page).locator(".heatmap-cells").boundingBox())!;
   const rows = 12, cols = 288;
+  // The day is wider than the scroll box (about 16:30 fits at 1280px): bring 17:30 on db-primary into view first, or
+  // the pointer lands outside the scroller.
+  await hosts(page).locator(".heatmap-scroll").evaluate((el, [r, c, rows, cols]) => {
+    const cells = el.querySelector(".heatmap-cells")!.getBoundingClientRect();
+    el.scrollLeft += cells.left + (cells.width / cols!) * c! - (el.getBoundingClientRect().left + el.clientWidth / 2);
+    el.scrollTop += cells.top + (cells.height / rows!) * r! - (el.getBoundingClientRect().top + el.clientHeight / 2);
+  }, [7, 210, rows, cols]);
+  const b = (await hosts(page).locator(".heatmap-cells").boundingBox())!;
   const cw = b.width / cols, ch = b.height / rows;
   // db-primary (row 7) at 17:30 (column 210): the spike.
   await page.mouse.move(b.x + cw * 210.5, b.y + ch * 7.5);

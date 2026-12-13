@@ -436,6 +436,8 @@ export interface Messages {
     empty: string;
     signed: (strokes: number) => string;
     hint: string;
+    /** Read with the pad when it is required (an image can't carry aria-required). */
+    required: string;
   };
   angleSlider: { label: string };
 }
@@ -783,6 +785,7 @@ export const ko: Messages = {
     empty: "서명 없음",
     signed: (n) => `서명함, 획 ${n}개`,
     hint: "마우스·손가락·펜으로 그립니다. Ctrl+Z는 마지막 획 취소, Delete는 모두 지우기입니다.",
+    required: "필수",
   },
   angleSlider: { label: "각도" },
 };
@@ -1133,6 +1136,7 @@ export const en: Messages = {
     empty: "Not signed",
     signed: (n) => `Signed, ${n} ${plural(n, "stroke", "strokes")}`,
     hint: "Draw with a mouse, finger or pen. Ctrl+Z undoes the last stroke; Delete clears it all.",
+    required: "Required",
   },
   angleSlider: { label: "Angle" },
 };

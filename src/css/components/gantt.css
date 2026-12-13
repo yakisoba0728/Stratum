@@ -47,7 +47,8 @@
   font-size: var(--text-xs); font-weight: 500; line-height: 1.2; color: var(--color-text); font-variant-numeric: tabular-nums;
 }
 .gantt-cell[data-weekend] .gantt-cell-label { color: var(--color-text-hint); }
-.gantt-cell[data-today] .gantt-cell-label { color: var(--color-accent-text); font-weight: 600; }
+/* The accent itself as text (accent-text is the ink on an accent fill, white in light mode). */
+.gantt-cell[data-today] .gantt-cell-label { color: var(--color-accent); font-weight: 600; }
 .gantt-ticks { position: absolute; inset: 50% 0 0 0; }
 .gantt-tick {
   position: absolute; inset-block-end: 6px; padding-inline-start: 4px; white-space: nowrap;

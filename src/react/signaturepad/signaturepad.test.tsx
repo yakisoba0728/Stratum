@@ -124,6 +124,9 @@ describe("SignaturePad", () => {
     );
     const surface = pad("계약자 서명");
     expect(surface).toHaveAccessibleDescription(/계약서 끝에 들어갑니다/);
+    // An image can't carry aria-required (axe aria-allowed-attr): "필수" is read in its description instead.
+    expect(surface).not.toHaveAttribute("aria-required");
+    expect(surface).toHaveAccessibleDescription(/필수/);
     const input = document.querySelector<HTMLInputElement>('input[name="sig"]')!;
     expect(input.required).toBe(true);
     expect(input.checkValidity()).toBe(false);
@@ -133,6 +136,17 @@ describe("SignaturePad", () => {
     act(() => vi.runAllTimers());
     expect(screen.getByText("서명 없음")).toBeInTheDocument();
     vi.useRealTimers();
+  });
+
+  it("a theme switch after the first render redraws the strokes (in the new text colour)", async () => {
+    render(<SignaturePad defaultStrokes={[[{ x: 0.1, y: 0.1, w: 0.008 }, { x: 0.5, y: 0.2, w: 0.008 }]]} />);
+    await act(() => new Promise(requestAnimationFrame));
+    drawn = [];
+    document.documentElement.dataset.theme = "dark";
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    delete document.documentElement.dataset.theme;
+    expect(drawn.filter((d) => d.startsWith("clearRect")).length).toBeGreaterThan(0);
+    expect(drawn.some((d) => d.startsWith("stroke") || d.startsWith("fill"))).toBe(true);
   });
 
   it("strokes given up front, kept through a resize; English", () => {

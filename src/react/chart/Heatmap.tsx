@@ -270,12 +270,12 @@ export function Heatmap({
           <div className="heatmap-corner" aria-hidden="true" />
           <div className="heatmap-cols" aria-hidden="true">
             {colTicks.map((tk, i) => (
-              <span key={i} className="heatmap-col-label" data-major={tk.major || undefined} style={{ insetInlineStart: tk.c * cw } as CSSProperties}>{tk.label}</span>
+              <span key={i} className="heatmap-col-label" data-major={tk.major ? "" : undefined} style={{ insetInlineStart: tk.c * cw } as CSSProperties}>{tk.label}</span>
             ))}
           </div>
           <div className="heatmap-rows" aria-hidden="true">
             {rows.map((r, i) => (
-              <span key={r.key} className="heatmap-row-label" data-active={(shown?.r === i) || undefined} style={{ height: ch }}>{r.label}</span>
+              <span key={r.key} className="heatmap-row-label" data-active={(shown?.r === i) ? "" : undefined} style={{ height: ch }}>{r.label}</span>
             ))}
           </div>
           <div ref={cellsBox} className="heatmap-cells" onPointerMove={onPointerMove} onPointerLeave={() => shown?.by === "pointer" && setShown(null)}
@@ -335,7 +335,7 @@ export function Heatmap({
         <div className="chart-tooltip heatmap-tooltip" aria-hidden="true" data-side={tipPos.side} style={{ left: tipPos.left, top: tipPos.top }}>
           <div className="chart-tooltip-title">{colLabel(tipCell.columnIndex)}</div>
           <div className="chart-tooltip-row">
-            <span className="chart-swatch" style={tipCell.value == null ? undefined : ({ background: `color-mix(in oklab, var(--heatmap-high) ${(t(tipCell.value) * 100).toFixed(1)}%, var(--heatmap-low))` } as CSSProperties)} data-missing={tipCell.value == null || undefined} />
+            <span className="chart-swatch" style={tipCell.value == null ? undefined : ({ background: `color-mix(in oklab, var(--heatmap-high) ${(t(tipCell.value) * 100).toFixed(1)}%, var(--heatmap-low))` } as CSSProperties)} data-missing={tipCell.value == null ? "" : undefined} />
             <span className="chart-tooltip-label">{tipCell.row.label}</span>
             <span className="chart-tooltip-value">{fmt(tipCell.value)}</span>
           </div>

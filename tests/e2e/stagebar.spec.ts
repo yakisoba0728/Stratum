@@ -31,7 +31,7 @@ test("stages sit at their start and length on one axis in minutes; p95 marks cro
 
 test("an overrun is flagged three ways: hatch in the danger colour, an icon, and words @cross", async ({ page }) => {
   const build = seg(page, /^빌드: 3분 56초/);
-  await expect(build).toHaveAttribute("data-over", "true");
+  await expect(build).toHaveAttribute("data-over", "");
   await expect(build).toHaveAccessibleName("빌드: 3분 56초, 시작 +41초, p95 초과 +56초");
   const over = build.locator(".stagebar-overrun");
   expect(await over.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("repeating-linear-gradient");
@@ -88,7 +88,7 @@ test("milliseconds for short runs; an overlapping stage starts where it says @cr
   const ticks = await page.getByTestId("load").locator(".stagebar-tick").allTextContents();
   expect(ticks.every((t) => t.endsWith("ms") || t.endsWith("초"))).toBe(true);
   const jeju = page.getByTestId("load").getByRole("group", { name: /^제주/ });
-  await expect(jeju.locator('[data-stage="ttfb"]')).toHaveAttribute("data-over", "true");
+  await expect(jeju.locator('[data-stage="ttfb"]')).toHaveAttribute("data-over", "");
   const [html, js] = await Promise.all([jeju.locator('[data-stage="html"]').boundingBox(), jeju.locator('[data-stage="js"]').boundingBox()]);
   expect(js!.x).toBeLessThan(html!.x + html!.width); // scripts began before the HTML finished
 });

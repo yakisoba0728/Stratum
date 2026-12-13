@@ -95,12 +95,15 @@ export function SignaturePad(props: SignaturePadProps) {
     const ink = getComputedStyle(c).color;
     drawStrokes(ctx, live.current ? [...latest.current, live.current] : latest.current, size.w, ink);
   };
+  // The latest redraw (it reads this render's size): listeners set up once call through the ref, not a stale copy.
+  const redrawRef = useRef(redraw);
+  redrawRef.current = redraw;
   const frame = useRef(0);
   const schedule = () => {
     if (frame.current) return;
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
-      redraw();
+      redrawRef.current();
     });
   };
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
@@ -222,11 +225,11 @@ export function SignaturePad(props: SignaturePadProps) {
   };
 
   const empty = strokes.length === 0;
-  const statusId = `${uid}-status`, hintId = `${uid}-hint`;
+  const statusId = `${uid}-status`, hintId = `${uid}-hint`, requiredId = `${uid}-required`;
   const status = empty ? m.empty : m.signed(strokes.length);
 
   return (
-    <div ref={merged} className={cx("signature", className)} data-empty={empty || undefined} data-disabled={off || undefined} style={style} {...rest}>
+    <div ref={merged} className={cx("signature", className)} data-empty={empty ? "" : undefined} data-disabled={off ? "" : undefined} style={style} {...rest}>
       <div ref={surface} className="signature-surface" style={{ height } as CSSProperties}>
         <canvas ref={canvas} className="signature-canvas" aria-hidden="true" />
         <div
@@ -237,9 +240,8 @@ export function SignaturePad(props: SignaturePadProps) {
           tabIndex={off ? -1 : 0}
           aria-label={fieldLabel || ariaLabelledby ? undefined : ariaLabel ?? label ?? m.label}
           aria-labelledby={ariaLabelledby ?? fieldLabel}
-          aria-describedby={cx(statusId, hintId, field["aria-describedby"]) || undefined}
+          aria-describedby={cx(statusId, field.required && requiredId, hintId, field["aria-describedby"]) || undefined}
           aria-invalid={field["aria-invalid"]}
-          aria-required={field.required || undefined}
           aria-disabled={off || undefined}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -260,6 +262,7 @@ export function SignaturePad(props: SignaturePadProps) {
       </div>
       {alternative && <div className="signature-alt">{alternative}</div>}
       <p id={hintId} className="signature-sr">{m.hint}</p>
+      {field.required && <span id={requiredId} className="signature-sr">{m.required}</span>}
       <input
         ref={input}
         className="signature-input"

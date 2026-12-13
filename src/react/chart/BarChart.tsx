@@ -72,7 +72,7 @@ function BarMarks({ stacked, maxBarSize }: { stacked: boolean; maxBarSize: numbe
           data-series={b.key}
           data-hit=""
           data-slot={b.series.slot || undefined}
-          data-dim={(active && (active.index !== b.i || (focus && focus !== b.key)) && active.source !== "sync") || undefined}
+          data-dim={(active && (active.index !== b.i || (focus && focus !== b.key)) && active.source !== "sync") ? "" : undefined}
           d={b.d}
           animate={c.animate}
           style={{ "--series": b.series.colorValue } as CSSProperties}

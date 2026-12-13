@@ -52,7 +52,7 @@ function DonutMarks({ variant, total, totalLabel }: { variant: "donut" | "pie"; 
           data-series={s.key}
           data-hit=""
           data-slot={s.slot || undefined}
-          data-dim={(focus && focus !== s.key) || undefined}
+          data-dim={(focus && focus !== s.key) ? "" : undefined}
           d={d}
           animate={c.animate}
           style={{ "--series": s.colorValue } as CSSProperties}
