@@ -131,6 +131,7 @@ export default function ChatPage() {
                 <MessageDivider date={r.date} />
               ) : (
                 <Message
+                  data-id={r.id}
                   side={r.mine ? "sent" : "received"}
                   author={r.mine ? undefined : "상담원"}
                   avatar={<Avatar name="상담원" size="sm" />}

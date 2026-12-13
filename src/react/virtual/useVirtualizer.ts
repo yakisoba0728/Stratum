@@ -289,6 +289,32 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
   };
   const toEnd = (behavior: "auto" | "smooth" = "auto") => write(Math.max(s.margin + s.starts[s.keys.length] - s.viewport, scrollSize() - s.viewport), behavior);
 
+  // ---- Anchoring ----------------------------------------------------------------------------------------------------
+  /** How far the first item in view at `o` (in the old layout) moved in the new one; null if it is gone. */
+  const anchorMove = (prev: readonly VirtualKey[], prevStarts: Float64Array, o: number) => {
+    if (!prev.length) return null;
+    let at = indexAt(prevStarts, prev.length, Math.max(0, o));
+    const anchorable = opts.current.anchorable;
+    if (anchorable) {
+      // The first item in view that may anchor (if none is before the old view's end, the first in view anyway).
+      const end = Math.max(0, o) + s.viewport;
+      let i = at;
+      while (i < prev.length - 1 && !anchorable(prev[i]!) && prevStarts[i + 1]! < end) i++;
+      if (anchorable(prev[i]!)) at = i;
+    }
+    const now = keyIndex(prev[at]!);
+    return now >= 0 ? starts[now]! - prevStarts[at]! : null;
+  };
+  /** The keys changed and the view will be anchored after the commit (not following an edge, not seeking one). */
+  const anchoring = (prev: readonly VirtualKey[] | null): prev is VirtualKey[] => {
+    if (!s.mounted || !prev || !s.prevStarts || sameKeys(prev, keys) || s.seek) return false;
+    const f = opts.current.follow;
+    return !((f === "end" && s.atEnd) || (f === "start" && s.atStart));
+  };
+  // Rendered for where the view will be once anchored: rendered for the old offset, items added above would take its
+  // place for one commit and the rows the reader is on would mount again (their DOM state lost: a selection, media).
+  const shift = anchoring(s.prevKeys) ? (anchorMove(s.prevKeys, s.prevStarts!, s.offset - s.margin) ?? 0) : 0;
+
   // ---- The range ----------------------------------------------------------------------------------------------------
   const rangeFor = (n: number, st: Float64Array) => {
     if (!enabled || n === 0) return { start: 0, end: n };
@@ -297,7 +323,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
       const c = Math.min(n, initialCount);
       return initialAlign === "end" ? { start: n - c, end: n } : { start: 0, end: c };
     }
-    let o = s.mounted ? s.offset - s.margin : initialAlign === "end" ? st[n] - vp : 0;
+    let o = s.mounted ? s.offset + shift - s.margin : initialAlign === "end" ? st[n] - vp : 0;
     o = Math.max(0, o);
     const first = indexAt(st, n, o), last = indexAt(st, n, Math.max(o, o + vp - 0.5));
     return { start: Math.max(0, first - overscan), end: Math.min(n, last + 1 + overscan) };
@@ -532,31 +558,20 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
       s.prevStarts = starts;
       return;
     }
-    const prev = s.prevKeys, prevStarts = s.prevStarts;
+    const prev = s.prevKeys, prevStarts = s.prevStarts, margin = s.margin;
+    const anchor = anchoring(prev);
     s.prevKeys = keys;
     s.prevStarts = starts;
     s.margin = readMargin();
     if (prev && prevStarts && !sameKeys(prev, keys)) {
-      const f = following();
       if (s.seek) reseek();
-      else if (f) stick();
-      else if (prev.length) {
-        // The first item in view before the change stays where it was, if it is still there.
-        const o = s.offset - s.margin;
-        let at = indexAt(prevStarts, prev.length, Math.max(0, o));
-        const anchorable = opts.current.anchorable;
-        if (anchorable) {
-          // The first item in view that may anchor (if none is before the old view's end, the first in view anyway).
-          const end = Math.max(0, o) + s.viewport;
-          let i = at;
-          while (i < prev.length - 1 && !anchorable(prev[i]!) && prevStarts[i + 1]! < end) i++;
-          if (anchorable(prev[i]!)) at = i;
-        }
-        const now = keyIndex(prev[at]);
-        if (now >= 0) {
-          const moved = starts[now] - prevStarts[at];
-          if (Math.abs(moved) > 0.5) write(s.offset + moved);
-        }
+      else if (!anchor) stick();
+      else {
+        // The first item in view before the change stays where it was, if it is still there. Content above the list
+        // that came or went in the same commit (a "loading older" row) counts too.
+        const moved = anchorMove(prev, prevStarts, s.offset - margin);
+        const by = moved === null ? 0 : moved + s.margin - margin;
+        if (Math.abs(by) > 0.5) write(s.offset + by);
       }
     } else if (s.seen !== s.version && following()) stick();
     s.seen = s.version;
