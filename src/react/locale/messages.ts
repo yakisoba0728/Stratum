@@ -258,6 +258,15 @@ export interface Messages {
     refresh: string;
     tooLong: string;
   };
+  signaturePad: {
+    label: string;
+    placeholder: string;
+    undo: string;
+    clear: string;
+    empty: string;
+    signed: (strokes: number) => string;
+    hint: string;
+  };
 }
 
 export const ko: Messages = {
@@ -461,6 +470,15 @@ export const ko: Messages = {
     expired: "만료된 코드입니다",
     refresh: "새로 고침",
     tooLong: "QR 코드에 담기에 너무 깁니다",
+  },
+  signaturePad: {
+    label: "서명",
+    placeholder: "여기에 서명하세요",
+    undo: "실행 취소",
+    clear: "지우기",
+    empty: "서명 없음",
+    signed: (n) => `서명함, 획 ${n}개`,
+    hint: "마우스·손가락·펜으로 그립니다. Ctrl+Z는 마지막 획 취소, Delete는 모두 지우기입니다.",
   },
 };
 
@@ -668,6 +686,15 @@ export const en: Messages = {
     expired: "This code has expired",
     refresh: "Refresh",
     tooLong: "Too long for a QR code",
+  },
+  signaturePad: {
+    label: "Signature",
+    placeholder: "Sign here",
+    undo: "Undo",
+    clear: "Clear",
+    empty: "Not signed",
+    signed: (n) => `Signed, ${n} ${plural(n, "stroke", "strokes")}`,
+    hint: "Draw with a mouse, finger or pen. Ctrl+Z undoes the last stroke; Delete clears it all.",
   },
 };
 

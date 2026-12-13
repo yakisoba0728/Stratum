@@ -555,3 +555,15 @@ Object.assign(cases, {
     <S.QRCode value={"x".repeat(3000)} level="H" />,
   ],
 } satisfies Record<string, ReactElement[]>);
+
+// SignaturePad: empty, with strokes given up front (drawn after hydration, the markup stays the same), in a required
+// Field, disabled with an alternative.
+const signed = [[{ x: 0.1, y: 0.1, w: 0.008 }, { x: 0.3, y: 0.2, w: 0.008 }, { x: 0.5, y: 0.1, w: 0.008 }]];
+Object.assign(cases, {
+  SignaturePad: [
+    <S.SignaturePad />,
+    <S.SignaturePad defaultStrokes={signed} format="svg" name="sig" height={120} />,
+    <S.Field label="계약자 서명" required><S.SignaturePad name="sig" /></S.Field>,
+    <S.SignaturePad disabled alternative={<S.Input aria-label="이름으로 서명" />} label="서명" />,
+  ],
+} satisfies Record<string, ReactElement[]>);

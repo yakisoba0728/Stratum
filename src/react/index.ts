@@ -57,3 +57,5 @@ export * from "./gantt/index.js";
 export * from "./stagebar/index.js";
 // QRCode: an SVG QR Code from a dependency-free encoder (encodeQR), with a logo slot and loading/expired states.
 export * from "./qrcode/index.js";
+// SignaturePad: draw a signature (pressure or speed widths, smooth curves), PNG/SVG data URLs, forms and Field.
+export * from "./signaturepad/index.js";
