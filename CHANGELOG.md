@@ -2,6 +2,17 @@
 
 **한국어** · [English](CHANGELOG.en.md)
 
+## 미배포
+
+### 고친 것
+- LocaleProvider: `messages` 덮어쓰기에 `undefined`로 준 키(`{ empty: flag ? "…" : undefined }`, `Partial`이라 타입을 통과)가 표의 문구를 지워 이름표가 비고, `status` 같은 함수 항목은 부르다 깨지던 것. 이제 빠진 키처럼 표의 문구를 씀.
+- LocaleProvider: `locale="ko_KR"`처럼 잘못 쓴 한국어 태그에서 날짜·숫자는 ko-KR로 물러나는데 문구는 영어 표였던 것. 이제 한국어 표.
+- Calendar·DatePicker·DateRangePicker: `YYYY-MM-DD`가 아닌 `value`·`min`·`max`·`defaultMonth`(`"23/11/2026"`)가 오면 렌더 중 RangeError로 트리가 무너지던 것. 달 부분만 맞는 값(API 시각 `"2026-11-23T10:00:00Z"`)은 그려지지만 날짜에 Tab 정거장이 없던 것. 이제 실제 날짜가 아닌 값은 비어 있는 것으로 보고(`defaultMonth`는 `"2026-11"`도 받음), DatePicker는 그 글자를 형식 오류와 함께 보임.
+- SelectionBar: 영어 `unit`(`" selected"`)의 앞 공백이 화면에서 사라져 "3selected"로 보이던 것.
+
+### 사이트
+- Props 표의 영어 기본값 세 곳을 라이브러리 문구에 맞춤(Textarea `limitMessage`, NumberInput `rangeMessage`, OtpInput `incompleteMessage`).
+
 ## 0.5.0
 
 ### 새 기능
