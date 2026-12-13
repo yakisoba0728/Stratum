@@ -30,7 +30,9 @@ describe("Rating", () => {
     expect(onValueChange).toHaveBeenLastCalledWith(4);
     expect(checked()).toBe("4");
     expect(fills(container)).toEqual([1, 1, 1, 1, 0]);
-    await userEvent.click(screen.getByRole("radio", { name: "4점" }));
+    // The clearing click is not cancelled: a cancelled click has the browser re-check the radio after React has
+    // rendered 0 (jsdom runs React's update later, so only the event itself shows it here).
+    expect(fireEvent.click(screen.getByRole("radio", { name: "4점" }))).toBe(true);
     expect(onValueChange).toHaveBeenLastCalledWith(0);
     expect(checked()).toBeNull();
     rerender(<Rating key="b" aria-label="평점" onValueChange={onValueChange} clearable={false} defaultValue={2} />);

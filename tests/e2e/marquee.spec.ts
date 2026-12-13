@@ -72,6 +72,13 @@ test("pauses for the pointer, for focus inside, and with the button", async ({ p
   const a = await offset(page, L);
   await page.waitForTimeout(300); // nothing moves while stopped
   expect(await offset(page, L)).toEqual(a);
+  // Started again from the button, it runs once the pointer and focus have gone (the button's icon, swapped under the
+  // pointer by the press, takes no pointer: WebKit would otherwise keep the band :hover).
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-label", "움직임 멈춤");
+  await page.getByTestId("pg-theme").focus();
+  await page.mouse.move(0, 0);
+  await expect.poll(() => playState(page, L)).toBe("running");
 });
 
 test("reverse runs the other way; right to left mirrors a horizontal band", async ({ page }) => {

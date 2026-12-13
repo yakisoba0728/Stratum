@@ -43,7 +43,9 @@
 }
 .marquee-toggle:hover { background: var(--color-fill-strong); color: var(--color-text); }
 .marquee-toggle:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
-.marquee-toggle > svg { width: 14px; height: 14px; }
+/* The icon takes no pointer: pressing swaps it, and WebKit loses the pointer's leaving of an element removed from
+   under it (the band's hover pause would hold). */
+.marquee-toggle > svg { width: 14px; height: 14px; pointer-events: none; }
 .marquee[data-orientation="vertical"] .marquee-toggle { align-self: flex-end; }
 
 /* Reduced motion: still, one copy, scrollable (the viewport takes focus for the keyboard); no pause button. */
