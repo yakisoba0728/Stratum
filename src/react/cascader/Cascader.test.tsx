@@ -22,7 +22,7 @@ const regions: CascaderOption[] = [
   { value: "jeju", label: "제주" },
 ];
 
-const trigger = () => screen.getByRole("button", { name: /지역/ });
+const trigger = () => screen.getByRole("combobox", { name: /지역/ });
 const columns = () => screen.getAllByRole("listbox");
 const names = (list: HTMLElement) => within(list).getAllByRole("option").map((o) => o.textContent);
 
@@ -122,10 +122,10 @@ describe("Cascader", () => {
     expect(trigger()).toHaveFocus();
     // A path through a disabled option is listed, not offered.
     await userEvent.click(trigger());
-    await userEvent.type(screen.getByRole("combobox"), "사직");
+    await userEvent.type(screen.getByRole("combobox", { name: "검색" }), "사직");
     expect(screen.getByRole("option", { name: /사직동/ })).toHaveAttribute("aria-disabled", "true");
-    await userEvent.clear(screen.getByRole("combobox"));
-    await userEvent.type(screen.getByRole("combobox"), "없는");
+    await userEvent.clear(screen.getByRole("combobox", { name: "검색" }));
+    await userEvent.type(screen.getByRole("combobox", { name: "검색" }), "없는");
     expect(screen.getByText("맞는 항목이 없습니다")).toBeInTheDocument();
   });
 
@@ -135,8 +135,8 @@ describe("Cascader", () => {
     await userEvent.keyboard("{ArrowDown}");
     expect(screen.getByRole("option", { name: "서울" })).toHaveFocus();
     await userEvent.keyboard("ㅈ");
-    expect(screen.getByRole("combobox")).toHaveFocus();
-    expect(screen.getByRole("combobox")).toHaveValue("ㅈ");
+    expect(screen.getByRole("combobox", { name: "검색" })).toHaveFocus();
+    expect(screen.getByRole("combobox", { name: "검색" })).toHaveValue("ㅈ");
   });
 
   it("controlled: shows the given path and asks through onValueChange", async () => {
@@ -175,7 +175,7 @@ describe("Cascader", () => {
       </form>,
     );
     const f = screen.getByTestId("f") as HTMLFormElement;
-    const button = screen.getByRole("button", { name: /지역/ });
+    const button = screen.getByRole("combobox", { name: /지역/ });
     expect(button).toHaveAccessibleName("지역 서울 / 강남구 / 역삼동");
     expect(new FormData(f).getAll("region")).toEqual(["seoul", "gangnam", "yeoksam"]);
     expect(f.checkValidity()).toBe(true);
@@ -233,7 +233,7 @@ describe("Cascader", () => {
         <Cascader ref={ref} aria-label="Region" options={regions} className="mine" data-x="1" />
       </LocaleProvider>,
     );
-    const b = screen.getByRole("button", { name: /Region/ });
+    const b = screen.getByRole("combobox", { name: /Region/ });
     expect(ref.current).toBe(b);
     expect(b).toHaveClass("cascader", "mine");
     expect(b).toHaveAttribute("data-x", "1");

@@ -74,6 +74,8 @@ test("search: Hangul initials find whole paths; a path through a disabled step i
 
 test("submits one entry per level, and a reset brings the first path back", async ({ page }) => {
   await region(page).click();
+  // Keys only once the panel has taken focus (its search box): sooner, they went to the trigger (flaky on Chromium).
+  await expect((await panelOf(page, "ship-region")).getByRole("combobox")).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
@@ -129,11 +131,14 @@ test("right to left: → comes back, ← goes in, and columns run right to left"
   await page.goto("/?dir=rtl#cascader");
   await page.getByTestId("category").focus();
   await page.keyboard.press("ArrowDown");
-  expect(await focusedText(page)).toBe("노트북");
+  // Focus moves in once the panel is open, a moment after the key.
+  await expect.poll(() => focusedText(page)).toBe("노트북");
   await page.keyboard.press("ArrowLeft");
-  expect(await focusedText(page)).toBe("울트라북");
+  await expect.poll(() => focusedText(page)).toBe("울트라북");
   const panel = await panelOf(page, "category");
   const cols = panel.locator(".cascader-column");
+  // At rest: a column that appears slides in from the one before it (over it, for a moment).
+  await settled(page);
   const [a, b] = await Promise.all([cols.nth(0).boundingBox(), cols.nth(1).boundingBox()]);
   expect(b!.x + b!.width).toBeLessThanOrEqual(a!.x + 1);
   await page.keyboard.press("ArrowRight");

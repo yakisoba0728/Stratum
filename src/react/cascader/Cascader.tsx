@@ -105,7 +105,7 @@ function allPaths(options: CascaderOption[], changeOnSelect: boolean) {
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /**
- * A multi-level select (as Ant Design's and Mantine's Cascader): a button in the field box opens a panel whose columns
+ * A multi-level select (as Ant Design's and Mantine's Cascader): a combobox in the field box opens a panel whose columns
  * follow the tree, one level each. ↑/↓ move in a column (the next column shows what's under the option), → or Enter
  * goes in, ← comes back (mirrored right to left), Enter/Space on an option that ends chooses the whole path and closes,
  * Escape closes; typing jumps within a column, or with `searchable` starts a search over the whole paths. The value is
@@ -330,6 +330,9 @@ export function Cascader(props: CascaderProps) {
       <button
         {...triggerProps}
         type="button"
+        // A combobox (as Select's trigger) whose popup is a dialog: it takes aria-required, and its name is its label
+        // alone (a button would be named by the path it shows, which a label then wouldn't match).
+        role="combobox"
         aria-haspopup="dialog"
         aria-labelledby={rest["aria-labelledby"] ?? (ctx?.labelId ? `${ctx.labelId} ${valueId}` : undefined)}
         aria-required={field.required || undefined}
