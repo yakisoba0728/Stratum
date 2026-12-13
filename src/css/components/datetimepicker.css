@@ -1,0 +1,6 @@
+/* DateTimePicker: a DatePicker and a TimePicker side by side in a group (each keeps its own box, button and popover).
+   The date takes the room it needs first; when the row is too narrow for both they stack, the date on top. The group is
+   the positioned box for its validity carrier (`.field-validity`). */
+.datetimepicker { position: relative; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.datetimepicker > .datepicker { flex: 3 1 152px; min-width: 0; }
+.datetimepicker > .timepicker { flex: 2 1 120px; min-width: 0; }

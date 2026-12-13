@@ -471,3 +471,16 @@ Object.assign(cases, {
   Form: [invite, <S.Form />],
   FormValidationContext: [<S.FormValidationContext value={{ code: "만료된 코드입니다." }}><Field label="코드"><Input name="code" /></Field></S.FormValidationContext>],
 } satisfies Record<string, ReactElement[]>);
+
+// TimePicker, DateTimePicker (by S.*). The time list renders closed and open; the server opens it on the first time.
+Object.assign(cases, {
+  TimePicker: [
+    <Field label="회의 시작"><S.TimePicker defaultValue="14:30" name="start" /></Field>,
+    <S.TimePicker aria-label="알림" value="21:05:30" onValueChange={() => {}} seconds hourCycle={24} step={15} min="08:00" max="22:00" size="sm" />,
+    <S.TimePicker aria-label="체크인" defaultOpen locale="en-US" isTimeDisabled={(t) => t < "15:00"} />,
+  ],
+  DateTimePicker: [
+    <Field label="출발" required><S.DateTimePicker defaultValue="2026-12-24T18:30" name="departure" /></Field>,
+    <S.DateTimePicker aria-label="알림 예약" min="2026-12-01T09:00" max="2026-12-31T18:00" defaultTime="09:00" locale="en-GB" months={2} disabled />,
+  ],
+} satisfies Record<string, ReactElement[]>);

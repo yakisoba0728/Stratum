@@ -198,6 +198,10 @@ export interface Messages {
   toolbar: { label: string };
   /** TopNav: the landmark, and the collapsed menu's button and sheet title. */
   topNav: { label: string; menu: string; menuTitle: string };
+  /** TimePicker: input errors, the list button and its popover (also DateTimePicker's time half). */
+  timePicker: { invalid: string; unavailable: string; open: string; dialog: string };
+  /** DateTimePicker: the names of its two inputs, and the message while only one of them is filled. */
+  dateTimePicker: { date: string; time: string; missingDate: string; missingTime: string };
 }
 
 export const ko: Messages = {
@@ -343,6 +347,8 @@ export const ko: Messages = {
   toaster: { label: "알림", close: "닫기" },
   toolbar: { label: "도구 모음" },
   topNav: { label: "주 메뉴", menu: "메뉴 열기", menuTitle: "메뉴" },
+  timePicker: { invalid: "9:30, 오후 2:15처럼 시간을 입력하세요.", unavailable: "선택할 수 없는 시간입니다.", open: "시간 목록 열기", dialog: "시간 선택" },
+  dateTimePicker: { date: "날짜", time: "시간", missingDate: "날짜도 입력하세요.", missingTime: "시간도 입력하세요." },
 };
 
 export const en: Messages = {
@@ -491,6 +497,8 @@ export const en: Messages = {
   toaster: { label: "Notifications", close: "Close" },
   toolbar: { label: "Toolbar" },
   topNav: { label: "Main", menu: "Open menu", menuTitle: "Menu" },
+  timePicker: { invalid: "Enter a time, like 9:30 or 2:15 PM.", unavailable: "This time isn't available.", open: "Show times", dialog: "Choose a time" },
+  dateTimePicker: { date: "Date", time: "Time", missingDate: "Enter a date too.", missingTime: "Enter a time too." },
 };
 
 /** Messages with every key optional, at any depth: what LocaleProvider's `messages` takes. */
