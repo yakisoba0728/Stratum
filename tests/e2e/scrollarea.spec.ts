@@ -168,7 +168,9 @@ test("touch: a swipe scrolls natively (touch emulation through CDP) @chromium", 
 });
 
 test("forced colours: the system scrollbars come back and the drawn ones go", async ({ page }) => {
+  // Forced colours on before the page opens, as a system setting is.
   await page.emulateMedia({ forcedColors: "active" });
+  await go(page);
   await expect(barY(page)).toBeHidden();
   const [client, offset] = await viewport(page).evaluate((el: HTMLElement) => [el.clientWidth, el.offsetWidth]);
   expect(offset - client).toBeGreaterThanOrEqual(0);

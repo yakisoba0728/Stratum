@@ -101,6 +101,27 @@ describe("VirtualList", () => {
     expect(scroller().scrollTop).toBe(1000 * 40 + 5 * 40 - 200);
   });
 
+  it("End and Home on the focused scroller go to the real end and start (aimed again as the last items are measured)", () => {
+    render(<VirtualList items={rows(1000)} getKey={getKey} estimateSize={40} aria-label="Rows">{(r) => r.text}</VirtualList>);
+    const aims: number[] = [];
+    scroller().scrollTo = ((o: ScrollToOptions) => void aims.push(o.top!)) as typeof Element.prototype.scrollTo;
+    fireEvent.keyDown(scroller(), { key: "End" });
+    expect(aims).toEqual([1000 * 40 - 200]);
+    // On the way: the scroll is aimed at the end as measured.
+    scrollTo(30000);
+    measure({ 750: 90 });
+    expect(aims.at(-1)).toBe(1000 * 40 + 50 - 200);
+    // There: the last items turn out taller, and the end stays in view.
+    scrollTo(1000 * 40 + 50 - 200);
+    measure({ 998: 90, 999: 90 });
+    expect(scroller().scrollTop).toBe(1000 * 40 + 150 - 200);
+    fireEvent.keyDown(scroller(), { key: "Home" });
+    expect(aims.at(-1)).toBe(0);
+    // Inside an item (a field, a button) the keys are the item's.
+    fireEvent.keyDown(screen.getAllByRole("listitem")[0]!, { key: "End" });
+    expect(aims.at(-1)).toBe(0);
+  });
+
   it("a short list that turns out taller when measured stays at its top", () => {
     render(<VirtualList items={rows(4)} getKey={getKey} estimateSize={40}>{(r) => r.text}</VirtualList>);
     measure({ 0: 80, 1: 80, 2: 80, 3: 80 });

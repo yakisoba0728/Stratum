@@ -24,10 +24,11 @@
 .scroll-area[data-scrollbars="horizontal"] > .scroll-area-viewport { overflow-y: hidden; }
 /* The keyboard is in it: a ring on the area (the viewport's own ring would be cut by a fade mask). */
 .scroll-area:has(> .scroll-area-viewport:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-/* The native bars are hidden under the drawn ones, and come back in forced colours (said positively there: Firefox
-   kept scrollbar-width: none from a "not (forced-colors: active)" block under forced colours). */
-.scroll-area-viewport { scrollbar-width: none; }
-@media not (forced-colors: active) {
+/* The native bars are hidden under the drawn ones only where colours are not forced: there nothing sets
+   scrollbar-width, and the system bars are back (Firefox kept "none" from both a "not (forced-colors: active)" block
+   and an override inside "(forced-colors: active)"). */
+@media (forced-colors: none) {
+  .scroll-area-viewport { scrollbar-width: none; }
   .scroll-area-viewport::-webkit-scrollbar { display: none; }
 }
 
@@ -108,7 +109,6 @@
 }
 
 @media (forced-colors: active) {
-  .scroll-area-viewport { scrollbar-width: auto; }
   .scroll-area-bar, .scroll-area-edge { display: none; }
   .scroll-area[data-edges="fade"] > .scroll-area-viewport { mask-image: none; }
   .scroll-area:has(> .scroll-area-viewport:focus-visible) { outline-color: Highlight; }

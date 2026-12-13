@@ -67,10 +67,12 @@ test("scrolled up: arrivals don't move the view; the button counts them and goes
 
 test("older messages load at the top; the message read stays where it was @cross", async ({ page }) => {
   await log(page).evaluate((el) => (el.scrollTop = 0));
+  // The demo answers after 600ms. Marked once the list is busy, by when it has drawn the rows at the top: marked right
+  // after the scroll, the first row in the DOM was still one of the old range, which then left the window.
+  await expect(log(page)).toHaveAttribute("aria-busy", "true");
   // The row at the top, marked in the DOM: its text is no name for it (the lines repeat, and once older messages from
   // the same side come above, its avatar and name go as it joins their group). Rows are keyed, so the node stays.
   await log(page).locator(".message-list-row:has(.message)").first().evaluate((el) => el.setAttribute("data-probe", ""));
-  await expect(log(page)).toHaveAttribute("aria-busy", "true");
   await expect(log(page)).not.toHaveAttribute("aria-busy", "true", { timeout: 4000 });
   // The message that was at the top is still in view.
   const same = log(page).locator(".message-list-row[data-probe]");

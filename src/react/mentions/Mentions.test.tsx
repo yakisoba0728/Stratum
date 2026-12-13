@@ -95,6 +95,29 @@ describe("Mentions", () => {
     expect(box().value).toBe("확인 부탁 @이도윤 \n");
   });
 
+  it("keys pressed right after the @, before the browser's queued toggle event: ↑ goes to the last, Enter picks", () => {
+    // Browsers fire beforetoggle at once and queue toggle; held back here until the keys are in.
+    const held: Event[] = [];
+    const hold = (e: Event) => {
+      e.stopImmediatePropagation();
+      held.push(e);
+    };
+    window.addEventListener("toggle", hold, true);
+    try {
+      render(<Mentions aria-label="댓글" options={people} />);
+      const t = box();
+      t.focus();
+      fireEvent.change(t, { target: { value: "@", selectionStart: 1, selectionEnd: 1 } });
+      expect(isOpen()).toBe(true);
+      expect(held).toHaveLength(1);
+      fireEvent.keyDown(t, { key: "ArrowUp" });
+      fireEvent.keyDown(t, { key: "Enter" });
+      expect(t.value).toBe("@kim.dev ");
+    } finally {
+      window.removeEventListener("toggle", hold, true);
+    }
+  });
+
   it("Tab inserts too; a mention typed in the middle of the text keeps what follows", async () => {
     const user = userEvent.setup();
     render(<Mentions aria-label="댓글" options={people} defaultValue="님 확인" />);

@@ -34,7 +34,7 @@ test("100,000 lines: a few dozen in the page; the numbers column stays put when 
 test("levels show as a mark, not only colour", async ({ page }) => {
   const error = page.locator(`${sel("server")} .log-line[data-level="error"]`).first();
   await expect(error.locator(".log-line-level svg")).toBeVisible();
-  await expect(error.locator(".log-viewer-sr")).toHaveText(/오류/);
+  await expect(error.locator(".log-line-level .log-viewer-sr")).toHaveText(/오류/);
 });
 
 test("search: ⌘F / Ctrl+F inside reaches the field; Enter and Shift+Enter step through, the counter follows @cross", async ({ page, browserName }) => {
@@ -114,6 +114,12 @@ test("streaming: follows the end; scrolled up it stays, counts new lines, and ju
   await scroller(page, "build").hover();
   await page.mouse.wheel(0, -600);
   await expect(viewer.getByRole("button", { name: "맨 아래로" })).toBeVisible();
+  // The wheel's scroll is animated (WebKit keeps going after the button shows): read where it comes to rest.
+  const resting = () => scroller(page, "build").evaluate((el) => new Promise<boolean>((r) => {
+    const a = el.scrollTop;
+    setTimeout(() => r(el.scrollTop === a), 150);
+  }));
+  await expect.poll(resting).toBe(true);
   const top = await scroller(page, "build").evaluate((el) => el.scrollTop);
   await page.getByTestId("stream-add").click();
   await expect(viewer.getByRole("button", { name: "맨 아래로 · 새 줄 3개" })).toBeVisible();
