@@ -30,7 +30,8 @@ function Article({ selector, title, offset }: { selector: string; title?: string
   const box = useRef<HTMLDivElement>(null);
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 168px", gap: 24, width: "100%" }}>
-      <div ref={box} style={{ height: 320, overflowY: "auto", paddingInlineEnd: 8 }}>
+      {/* Nothing focusable inside: a named region in the Tab order, so the keys can scroll it. */}
+      <div ref={box} role="region" aria-label={tr("문서 본문", "Article")} tabIndex={0} style={{ height: 320, overflowY: "auto", paddingInlineEnd: 8 }}>
         {sections().map((s) => (
           <section key={s.h}>
             <h3 style={{ margin: "4px 0 8px", fontSize: "var(--text-title)", fontWeight: 600 }}>{s.h}</h3>

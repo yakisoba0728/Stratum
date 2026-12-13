@@ -101,6 +101,8 @@ describe("TableOfContents", () => {
   it("a click scrolls the container to the heading, focuses it and keeps that entry current", async () => {
     Object.assign(tops, { intro: 0, install: 300, usage: 700, 사용법: 1200 });
     const onActiveChange = vi.fn();
+    // Other files share this document (isolate: false) and may have left a hash behind.
+    const hash = location.hash;
     render(<Article offset={16} onActiveChange={onActiveChange} />);
     const link = (await screen.findAllByRole("link", { name: "사용법" }))[0]!;
     fireEvent.click(link);
@@ -111,17 +113,18 @@ describe("TableOfContents", () => {
     expect(heading).toHaveFocus();
     expect(heading).toHaveAttribute("tabindex", "-1");
     // The hash router's hash is left alone by default.
-    expect(location.hash).toBe("");
+    expect(location.hash).toBe(hash);
   });
 
   it("jumps with reduced motion and can write the hash", async () => {
     document.documentElement.dataset.motion = "reduce";
     Object.assign(tops, { intro: 0, install: 300, usage: 700, 사용법: 1200 });
+    const url = location.href;
     render(<Article updateHash />);
     fireEvent.click(await screen.findByRole("link", { name: "설치" }));
     expect(Element.prototype.scrollTo).toHaveBeenCalledWith({ top: 300, behavior: "auto" });
     expect(location.hash).toBe("#install");
-    history.replaceState(null, "", "#");
+    history.replaceState(null, "", url);
   });
 
   it("leaves a modified click (new tab) to the browser", async () => {

@@ -51,7 +51,8 @@ export default function TableOfContentsPage() {
           </button>
         </div>
         <div className="grid gap-6 rounded-lg bg-surface p-5 ring" style={{ gridTemplateColumns: "minmax(0, 1fr) 180px" }}>
-          <div ref={article} data-testid="article" style={{ height: 360, overflowY: "auto", paddingInlineEnd: 8 }}>
+          {/* A scroll box with nothing focusable inside: a named region in the Tab order, so the keys can scroll it. */}
+          <div ref={article} data-testid="article" role="region" aria-label="도움말 본문" tabIndex={0} style={{ height: 360, overflowY: "auto", paddingInlineEnd: 8 }}>
             {guide.map((g) => (
               <section key={g.h}>
                 <h3 className="text-title font-semibold" style={{ margin: "8px 0" }}>{g.h}</h3>
@@ -89,7 +90,7 @@ export default function TableOfContentsPage() {
         <h2 id="h-settings" className="text-base font-semibold">설정 (머리글이 붙은 패널)</h2>
         <div className="grid gap-6 rounded-lg bg-surface ring" style={{ gridTemplateColumns: "160px minmax(0, 1fr)" }}>
           <TableOfContents aria-label="설정 목차" items={settings} scrollContainer={panel} offset={48} data-testid="settings-toc" style={{ padding: "16px 0 16px 16px" }} />
-          <div ref={panel} data-testid="settings" style={{ height: 320, overflowY: "auto", position: "relative" }}>
+          <div ref={panel} data-testid="settings" role="region" aria-label="계정 설정" tabIndex={0} style={{ height: 320, overflowY: "auto", position: "relative" }}>
             <div className="bg-surface" style={{ position: "sticky", top: 0, zIndex: 1, height: 48, display: "flex", alignItems: "center", paddingInline: 16, borderBottom: "1px solid var(--color-line)" }}>
               <strong>계정 설정</strong>
             </div>
