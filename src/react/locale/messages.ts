@@ -228,8 +228,6 @@ export interface Messages {
     target: string;
     toTarget: string;
     toSource: string;
-    allToTarget: string;
-    allToSource: string;
     search: (list: string) => string;
     selectAll: (list: string) => string;
     count: (selected: number, total: number) => string;
@@ -402,8 +400,6 @@ export const ko: Messages = {
     target: "선택됨",
     toTarget: "선택한 항목 추가",
     toSource: "선택한 항목 빼기",
-    allToTarget: "모두 추가",
-    allToSource: "모두 빼기",
     search: (l) => `${l} 검색`,
     selectAll: (l) => `${l} 모두 선택`,
     count: (s, n) => (s ? `${n}개 중 ${s}개 선택` : `${n}개`),
@@ -578,8 +574,6 @@ export const en: Messages = {
     target: "Selected",
     toTarget: "Add selected",
     toSource: "Remove selected",
-    allToTarget: "Add all",
-    allToSource: "Remove all",
     search: (l) => `Search ${l}`,
     selectAll: (l) => `Select all in ${l}`,
     count: (s, n) => (s ? `${s} of ${n} selected` : `${n} ${plural(n, "item", "items")}`),

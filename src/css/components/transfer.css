@@ -1,0 +1,57 @@
+/* Transfer: two framed lists (.transfer-list: a head with the select-all box, title and count, a search row, then a
+   Listbox or, with `sortable`, a Sortable on the target side) on either side of a column of move buttons
+   (.transfer-actions). Narrow (≤520px) the lists stack and the buttons turn to point down and up. */
+
+.transfer { --transfer-h: 280px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 12px; min-width: 0; }
+.transfer-list {
+  display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background: var(--color-surface);
+}
+.transfer[aria-disabled="true"] .transfer-list { background: var(--color-surface-1); }
+
+.transfer-head {
+  display: flex; align-items: center; gap: 10px; min-height: var(--control-md); padding-inline: 12px;
+  border-block-end: 1px solid var(--color-line);
+}
+.transfer-head > .transfer-all { flex: none; }
+.transfer-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.transfer-count { flex: none; color: var(--color-text-hint); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+
+.transfer-search {
+  display: flex; align-items: center; gap: 8px; height: var(--control-sm); margin: 8px 8px 0; padding-inline: 10px;
+  border-radius: var(--radius-sm); background: var(--color-fill); color: var(--color-text-hint);
+}
+.transfer-search > svg { width: var(--icon-sm); height: var(--icon-sm); flex: none; }
+.transfer-search > input {
+  flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent;
+  color: var(--color-text); font: inherit; font-size: var(--text-sm);
+}
+.transfer-search:focus-within { box-shadow: 0 0 0 2px var(--color-focus-ring); }
+.transfer-search > input::-webkit-search-cancel-button { cursor: pointer; }
+
+/* The list inside the frame: no frame of its own, a fixed height that scrolls. */
+.transfer-list > :is(.transfer-listbox, .transfer-sortable) { flex: 1; height: var(--transfer-h); min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.transfer-listbox.listbox { border: 0; border-radius: 0; background: transparent; }
+.transfer-sortable { --sortable-gap: 4px; align-content: start; padding: 6px; }
+.transfer-sortable > .sortable-item { min-height: var(--control-md); padding-block: 4px; }
+.transfer-sortable .check { flex: 1; min-width: 0; }
+
+.transfer-actions { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.transfer-move.btn-sm, .transfer-move.btn-sm:has(> svg) { width: var(--control-sm); padding: 0; }
+.transfer-move > svg { width: var(--icon-sm); height: var(--icon-sm); }
+.transfer-move:dir(rtl) > svg { scale: -1 1; }
+.transfer-move[aria-disabled="true"] { opacity: var(--disabled-opacity); cursor: default; pointer-events: auto; }
+
+@media (max-width: 520px) {
+  .transfer { grid-template-columns: minmax(0, 1fr); }
+  .transfer-actions { flex-direction: row; }
+  .transfer-move > svg { rotate: 90deg; }
+  .transfer-move:dir(rtl) > svg { scale: 1; }
+}
+
+@media (forced-colors: active) {
+  .transfer-list { border-color: CanvasText; }
+  .transfer-head { border-color: CanvasText; }
+  .transfer-search { outline: 1px solid CanvasText; }
+  .transfer-move[aria-disabled="true"] { color: GrayText; }
+}

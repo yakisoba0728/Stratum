@@ -544,3 +544,11 @@ Object.assign(cases, {
   SortableHandle: [sortable, board],
   SortableGroup: [board],
 } satisfies Record<string, ReactElement[]>);
+const transferOptions = [{ value: "kim", label: "김하늘" }, { value: "lee", label: "이도윤", disabled: true }, { value: "seo", label: "서지민", description: "디자인" }];
+Object.assign(cases, {
+  Transfer: [
+    <S.Transfer label="담당자" options={transferOptions} defaultValue={["seo"]} name="owners" />,
+    <Field label="열 순서"><S.Transfer options={transferOptions} value={["kim", "seo"]} onValueChange={() => {}} sortable searchable={false} titles={["숨김", "보임"]} /></Field>,
+    <S.Transfer aria-label="잠김" options={[]} disabled />,
+  ],
+} satisfies Record<string, ReactElement[]>);
