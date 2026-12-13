@@ -103,6 +103,7 @@ export const PAGES: PageEntry[] = [
   p("reveal", "Reveal", "랜딩", tr("스크롤하면 떠오르는 것.", "Things that rise in as you scroll."), ["Reveal", "useReveal"], () => import("../pages/reveal"), ["스크롤", "나타남", "애니메이션", "scroll", "appear", "animation"]),
 
   // Tree, Cascader, Menubar, TableOfContents (appended).
+  p("menubar", "Menubar", "액션", tr("파일·편집·보기 메뉴 막대.", "A File, Edit, View menu bar."), ["Menubar", "MenubarMenu"], () => import("../pages/menubar"), ["메뉴 막대", "메뉴바", "앱 메뉴", "menu bar", "app menu"]),
   p("tree", "Tree", "데이터 표시", tr("펼치고 접는 계층 목록.", "A hierarchy that opens and closes."), ["Tree"], () => import("../pages/tree"), ["트리", "트리 뷰", "폴더", "계층", "tree view", "folders", "hierarchy"]),
 ];
 

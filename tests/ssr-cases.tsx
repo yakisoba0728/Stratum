@@ -486,3 +486,13 @@ Object.assign(cases, {
     <S.Tree label="빈 트리" items={[]} />,
   ],
 } satisfies Record<string, ReactElement[]>);
+const menubar = [false, true].map((open) => (
+  <S.Menubar aria-label="편집기">
+    <S.Menubar.Menu label="파일" defaultOpen={open}>
+      <MenuItem>새 문서</MenuItem>
+      <S.MenuSub><S.MenuSubTrigger>최근 파일</S.MenuSubTrigger><S.MenuSubContent><MenuItem>기획안.md</MenuItem></S.MenuSubContent></S.MenuSub>
+    </S.Menubar.Menu>
+    <S.MenubarMenu label="보기" disabled triggerClassName="mine"><S.MenuCheckboxItem defaultChecked>사이드바</S.MenuCheckboxItem></S.MenubarMenu>
+  </S.Menubar>
+));
+Object.assign(cases, { Menubar: menubar, MenubarMenu: [menubar[0]!] } satisfies Record<string, ReactElement[]>);
