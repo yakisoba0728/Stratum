@@ -11,7 +11,7 @@ export { Sparkline, type SparklineProps } from "./Sparkline.js";
 export { Heatmap, type HeatmapProps, type HeatmapRow, type HeatmapCell } from "./Heatmap.js";
 export {
   scaleLinear, scaleBand, scaleTime, niceTicks, niceStep, timeTicks, timeInterval, intervalMs, floorTime, addTime, timeBoundary,
-  formatTimeTick, formatTime,
+  formatTimeTick, formatTime, dateFormat, weekStartOf, startOfDay, startOfWeek, calendarRange,
   type LinearScale, type BandScale, type TimeScale, type NiceTicks, type TimeUnit, type TimeInterval, type TimeTick, type TimeBoundary, type TimeFormatOptions,
 } from "./scale.js";
 export { formatUnit, unitTicks, unitStep, type ChartUnit, type UnitFormatOptions, type UnitTicks, type UnitStep } from "./units.js";

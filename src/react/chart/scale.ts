@@ -294,3 +294,47 @@ export function scaleTime(domain: [number | Date, number | Date], range: [number
   s.ticks = (count = 6) => timeTicks(d[0], d[1], { ...options, count });
   return s;
 }
+
+// ——— Days and weeks (shared with Gantt and StageBar) ———
+
+const weekStarts = new Map<string, number>();
+/**
+ * The day a week starts on in `locale`, 0 (Sunday) to 6 (Saturday), from Intl.Locale's week info: Sunday for ko-KR and
+ * en-US, Monday for en-GB or de-DE. Where the runtime has no week info, Sunday.
+ */
+export function weekStartOf(locale = "ko-KR"): number {
+  let day = weekStarts.get(locale);
+  if (day === undefined) {
+    day = 0;
+    try {
+      const l = new Intl.Locale(locale) as Intl.Locale & { getWeekInfo?: () => { firstDay: number }; weekInfo?: { firstDay: number } };
+      const first = l.getWeekInfo?.().firstDay ?? l.weekInfo?.firstDay;
+      if (first) day = first % 7;
+    } catch {
+      /* a malformed locale keeps Sunday */
+    }
+    weekStarts.set(locale, day);
+  }
+  return day;
+}
+
+/** Midnight at the start of `t`'s day (local, or UTC with `utc`). */
+export function startOfDay(t: number | Date, utc = false): number {
+  const p = parts(+t, utc);
+  return make(utc, p.y, p.mo, p.d);
+}
+
+/** Midnight at the start of `t`'s week; the week starts on `weekStartsOn` (0 = Sunday), or the locale's day. */
+export function startOfWeek(t: number | Date, options: { weekStartsOn?: number; locale?: string; utc?: boolean } = {}): number {
+  const { utc = false } = options;
+  const first = options.weekStartsOn ?? weekStartOf(options.locale);
+  const p = parts(+t, utc);
+  return make(utc, p.y, p.mo, p.d - ((p.wd - first + 7) % 7));
+}
+
+/** A calendar range: the day or the week around `t`, `[start, end)`. Days are calendar days, so DST days stay whole. */
+export function calendarRange(view: "day" | "week", t: number | Date, options: { weekStartsOn?: number; locale?: string; utc?: boolean } = {}): { start: number; end: number } {
+  const { utc = false } = options;
+  const start = view === "day" ? startOfDay(t, utc) : startOfWeek(t, options);
+  return { start, end: addTime(start, { unit: "day", step: view === "day" ? 1 : 7 }, 1, utc) };
+}

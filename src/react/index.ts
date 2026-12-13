@@ -51,3 +51,5 @@ export * from "./listbox/index.js";
 export * from "./locale/index.js";
 // Charts: ChartBase and the charts on it, Sparkline, Heatmap, the scale, time and unit helpers.
 export * from "./chart/index.js";
+// Gantt: a schedule on the charts' time scale (maintenance windows, now line, recurring items).
+export * from "./gantt/index.js";

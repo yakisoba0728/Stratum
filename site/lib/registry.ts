@@ -90,6 +90,7 @@ export const PAGES: PageEntry[] = [
   p("chart", "Chart", "데이터 표시", tr("시계열·막대·도넛 차트와 ChartBase.", "Time series, bar and donut charts, and ChartBase."), ["ChartBase", "TimeSeriesChart", "BarChart", "DonutChart", "useChart", "ChartPath", "timeTicks", "scaleTime", "formatUnit", "unitTicks"], () => import("../pages/chart"), ["차트", "그래프", "시계열", "막대", "도넛", "파이", "chart", "graph", "time series", "bar chart", "donut", "pie"]),
   p("sparkline", "Sparkline", "데이터 표시", tr("축 없는 작은 추이.", "A small trend without axes."), ["Sparkline"], () => import("../pages/sparkline"), ["스파크라인", "추이", "미니 차트", "sparkline", "trend", "mini chart"]),
   p("heatmap", "Heatmap", "데이터 표시", tr("행 × 시간 격자의 색.", "Colour on a rows × time grid."), ["Heatmap"], () => import("../pages/heatmap"), ["히트맵", "격자", "heatmap", "grid", "matrix"]),
+  p("gantt", "Gantt", "데이터 표시", tr("시간 축 위의 일정과 점검 시간.", "A schedule and maintenance windows on a time axis."), ["Gantt", "expandRecurrence", "weekStartOf", "startOfWeek", "calendarRange"], () => import("../pages/gantt"), ["간트", "일정", "타임라인", "점검", "유지 보수", "반복", "gantt", "schedule", "timeline", "maintenance window", "recurring"]),
 
   p("tabs", "Tabs", "탐색·레이아웃", tr("탭.", "Tabs."), ["Tabs", "SegmentedControl"], () => import("../pages/tabs"), ["탭", "세그먼트", "tab", "segmented control"]),
   p("accordion", "Accordion", "탐색·레이아웃", tr("접고 펴는 구역.", "Sections that open and close."), ["Accordion", "Disclosure"], () => import("../pages/accordion"), ["아코디언", "접기", "collapse", "disclosure", "expand"]),

@@ -512,3 +512,20 @@ Object.assign(cases, {
     <S.Heatmap label="요일별 주문" rows={[{ key: "mon", label: "월" }]} columns={["오전", "오후"]} values={[[3, 9]]} legend={false} maxHeight={200} />,
   ],
 } satisfies Record<string, ReactElement[]>);
+
+// Gantt: a week from the locale's first day with a maintenance window, a fixed `now` (so server and client agree),
+// recurring items, a day view, an empty span.
+const ganttRows = [{ key: "db", label: "db-primary", description: "PostgreSQL" }, "api"];
+const ganttItems = [
+  { id: "m", row: "db", start: t0 + 2 * 36e5, end: t0 + 4 * 36e5, label: "정기 점검", kind: "maintenance" as const },
+  { id: "d", row: "api", start: t0 + 9 * 36e5, end: t0 + 30 * 36e5, label: "배포", progress: 0.4 },
+  { id: "r", row: "api", start: t0 + 50 * 36e5, label: "출시" },
+  ...S.expandRecurrence({ id: "b", start: t0 + 3 * 36e5, duration: 36e5, every: "day", utc: true, item: { row: "db", label: "백업" } }, { start: t0, end: t0 + 7 * 864e5 }),
+];
+Object.assign(cases, {
+  Gantt: [
+    <S.Gantt label="주간 점검 일정" rows={ganttRows} items={ganttItems} date={t0} now={t0 + 15 * 36e5} utc windows={[{ start: t0 + 26 * 36e5, end: t0 + 28 * 36e5, label: "DB 점검" }]} />,
+    <S.Gantt label="오늘" view="day" rows={ganttRows} items={ganttItems} now={t0} utc hour12 locale="en-US" maxHeight={200} toolbar={false} />,
+    <S.Gantt label="빈 기간" rows={ganttRows} items={[]} range={{ start: t0, end: t0 + 3 * 864e5 }} now={null} />,
+  ],
+} satisfies Record<string, ReactElement[]>);

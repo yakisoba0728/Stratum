@@ -220,6 +220,23 @@ export interface Messages {
     heatmapHint: string;
     total: string;
   };
+  gantt: {
+    roledescription: string;
+    hint: string;
+    rowHeader: string;
+    maintenance: string;
+    milestone: string;
+    now: string;
+    progress: (percent: string) => string;
+    span: (from: string, to: string) => string;
+    previous: string;
+    next: string;
+    today: string;
+    zoomIn: string;
+    zoomOut: string;
+    empty: string;
+    showing: (range: string) => string;
+  };
 }
 
 export const ko: Messages = {
@@ -385,6 +402,23 @@ export const ko: Messages = {
     sparkline: ({ min, max, last }) => `최저 ${min}, 최고 ${max}, 마지막 ${last}`,
     heatmapHint: "화살표 키로 칸을 옮깁니다. Home·End는 행의 처음과 끝, Ctrl+Home·End는 표의 처음과 끝입니다.",
     total: "합계",
+  },
+  gantt: {
+    roledescription: "일정표",
+    hint: "화살표 키로 일정 사이를 옮기고 Enter로 엽니다. Home·End는 행의 처음과 끝, PageUp·PageDown은 앞뒤 기간입니다.",
+    rowHeader: "대상",
+    maintenance: "점검",
+    milestone: "이정표",
+    now: "지금",
+    progress: (percent) => `진행 ${percent}`,
+    span: (from, to) => `${from}부터 ${to}까지`,
+    previous: "이전 기간",
+    next: "다음 기간",
+    today: "오늘",
+    zoomIn: "확대",
+    zoomOut: "축소",
+    empty: "이 기간에는 일정이 없습니다",
+    showing: (range) => `표시 기간: ${range}`,
   },
 };
 
@@ -554,6 +588,23 @@ export const en: Messages = {
     sparkline: ({ min, max, last }) => `Low ${min}, high ${max}, last ${last}`,
     heatmapHint: "Arrow keys move between cells. Home and End go to the start and end of a row; Ctrl+Home and Ctrl+End to the first and last cell.",
     total: "Total",
+  },
+  gantt: {
+    roledescription: "schedule",
+    hint: "Arrow keys move between items; Enter opens one. Home and End go to the start and end of a row, Page Up and Page Down to the previous and next period.",
+    rowHeader: "Resource",
+    maintenance: "Maintenance",
+    milestone: "Milestone",
+    now: "Now",
+    progress: (percent) => `${percent} done`,
+    span: (from, to) => `${from} to ${to}`,
+    previous: "Previous period",
+    next: "Next period",
+    today: "Today",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    empty: "Nothing scheduled in this period",
+    showing: (range) => `Showing ${range}`,
   },
 };
 
