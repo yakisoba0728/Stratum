@@ -47,7 +47,7 @@ describe("ActivityFeed", () => {
     expect(within(all[1]!).getByText(/2시간 전/)).toBeInTheDocument();
   });
 
-  it("slots: icon or a toned dot, a target link, content and a status badge; or renderItem", () => {
+  it("slots: icon or a toned StatusDot, a target link, content and a status; or renderItem", () => {
     const items: ActivityItem[] = [
       { id: 1, time: NOW, tone: "danger", status: "실패", actor: "CI", summary: "배포가 실패했습니다", target: { label: "#482", href: "/deploys/482" }, content: <blockquote>timeout</blockquote> },
       { id: 2, time: NOW, icon: <svg data-testid="icon" />, tone: "success", summary: "결제 완료" },
@@ -57,8 +57,13 @@ describe("ActivityFeed", () => {
     expect(within(a!).getByRole("link", { name: "#482" })).toHaveAttribute("href", "/deploys/482");
     expect(a).toHaveAccessibleName("CI 배포가 실패했습니다 #482");
     expect(within(a!).getByText("timeout")).toBeInTheDocument();
-    expect(within(a!).getByText("실패").closest(".badge")).toHaveClass("badge-danger", "badge-dot");
-    expect(a!.querySelector(".activity-marker .badge-dot")).toHaveClass("badge-danger");
+    // The status: StatusDot's mark in the tone, with the words beside it.
+    expect(within(a!).getByText("실패").closest(".statusdot")).toHaveAttribute("data-tone", "danger");
+    // The timeline mark: StatusDot's dot, reading nothing (the article says it all).
+    const dot = a!.querySelector<HTMLElement>(".activity-marker .statusdot")!;
+    expect(dot).toHaveAttribute("data-tone", "danger");
+    expect(dot).toHaveAttribute("aria-hidden");
+    expect(dot.textContent).toBe("");
     expect(within(b!).getByTestId("icon")).toBeInTheDocument();
     expect(b!.querySelector(".activity-marker")).toHaveAttribute("data-tone", "success");
     expect(document.querySelector(".activity-day")).toBeNull();

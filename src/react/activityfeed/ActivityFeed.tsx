@@ -2,7 +2,6 @@ import {
   useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState,
   type ComponentProps, type KeyboardEvent, type ReactNode,
 } from "react";
-import { Badge } from "../badge/Badge.js";
 import { Button } from "../button/Button.js";
 import { cx } from "../internal/cx.js";
 import { duration, easing, ms, reducedMotion } from "../internal/motion.js";
@@ -12,6 +11,8 @@ import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
 import { Spinner } from "../progress/Progress.js";
 import { RelativeTime } from "../relativetime/RelativeTime.js";
 import { toTime, type DateInput } from "../relativetime/format.js";
+import { StatusDot } from "../statusdot/StatusDot.js";
+import type { StatusTone } from "../statusdot/status.js";
 import { useAnnouncer } from "../virtual/announce.js";
 import { useVirtualizer } from "../virtual/useVirtualizer.js";
 
@@ -21,7 +22,7 @@ export interface ActivityItem {
   id: string | number;
   /** When it happened: groups the feed by day and shows as a relative time. */
   time: DateInput;
-  /** The mark on the timeline: a coloured dot (Badge's), or `icon` in that tone. */
+  /** The mark on the timeline: a StatusDot in this tone (accent is StatusDot's info), or `icon` in that tone. */
   tone?: ActivityTone;
   icon?: ReactNode;
   /** Who did it (a name, an Avatar and name). */
@@ -32,7 +33,7 @@ export interface ActivityItem {
   target?: { label: ReactNode; href: string };
   /** More below the line: a quote, a preview, buttons. */
   content?: ReactNode;
-  /** A status beside the time ("실패", "검토 중"): a Badge with a dot in `tone`. */
+  /** A status beside the time ("실패", "검토 중"): a StatusDot in `tone` with these words. */
   status?: ReactNode;
 }
 
@@ -68,6 +69,8 @@ export interface ActivityFeedProps extends Omit<ComponentProps<"div">, "children
 type Row = { kind: "day"; key: string; label: string } | { kind: "item"; key: string | number; item: ActivityItem; pos: number };
 
 const DAY = 86_400_000;
+/** ActivityFeed's tones in StatusDot's words (its info is drawn in the accent colour). */
+const dotTone = (tone: ActivityTone | undefined): StatusTone => (tone === undefined ? "neutral" : tone === "accent" ? "info" : tone);
 /** The calendar day of a time in a time zone (or the browser's): a sortable "YYYY-MM-DD". */
 function dayOf(t: number, timeZone: string | undefined) {
   const d = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone });
@@ -266,7 +269,7 @@ export function ActivityFeed(props: ActivityFeedProps) {
     return (
       <>
         <span className="activity-marker" data-tone={item.tone ?? "neutral"}>
-          {item.icon ?? <Badge tone={item.tone ?? "neutral"} dot className="activity-dot" aria-hidden />}
+          {item.icon ?? <StatusDot tone={dotTone(item.tone)} label="" className="activity-dot" aria-hidden />}
         </span>
         <div className="activity-body">
           {renderItem ? renderItem(item) : (
@@ -285,7 +288,7 @@ export function ActivityFeed(props: ActivityFeedProps) {
               {item.content !== undefined && <div className="activity-content">{item.content}</div>}
               <p className="activity-meta">
                 <RelativeTime date={item.time} now={now} timeZone={timeZone} />
-                {item.status !== undefined && <Badge tone={item.tone ?? "neutral"} dot>{item.status}</Badge>}
+                {item.status !== undefined && <StatusDot tone={dotTone(item.tone)} size="sm" className="activity-status">{item.status}</StatusDot>}
               </p>
             </>
           )}

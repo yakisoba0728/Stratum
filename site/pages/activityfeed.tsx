@@ -87,7 +87,7 @@ export default function ActivityFeedPage() {
       <Examples>
         <Example
           title={tr("항목의 자리", "An item's slots")}
-          description={tr("actor·summary·target이 한 줄 제목(글의 이름)이 되고, content는 그 아래, time과 status는 맨 아래입니다. 표시는 tone의 점(Badge) 또는 icon입니다.", "actor, summary and target make the title line (the article's name); content goes below it, time and status at the bottom. The mark is a dot in the tone (Badge's) or an icon.")}
+          description={tr("actor·summary·target이 한 줄 제목(글의 이름)이 되고, content는 그 아래, time과 status는 맨 아래입니다. 표시는 tone의 StatusDot(accent는 StatusDot의 info) 또는 icon이고, status는 시각 옆에 같은 tone의 점과 함께 나옵니다.", "actor, summary and target make the title line (the article's name); content goes below it, time and status at the bottom. The mark is a StatusDot in the tone (accent is StatusDot's info) or an icon; a status shows beside the time with a dot in the same tone.")}
           code={`{
   id: 42,
   time: "2024-05-14T09:12:00Z",
@@ -120,8 +120,8 @@ export default function ActivityFeedPage() {
         <PropsTable
           title="ActivityFeed"
           note={tr(
-            "WAI-ARIA feed입니다. 항목은 article(aria-posinset·aria-setsize, 제목 줄이 이름)이고 PageDown·PageUp으로 다음·이전 글로 갑니다. 날짜 머리는 보이기만 하고(aria-hidden), 각 글의 시각이 같은 정보를 읽어 줍니다. 상태 점은 StatusDot이 나오기 전까지 Badge의 점을 씁니다.",
-            "A WAI-ARIA feed: items are articles (aria-posinset, aria-setsize, named by their title line); PageDown and PageUp move to the next and previous one. Day headings are visual only (aria-hidden); each article's time reads the same. The status dot is Badge's until StatusDot lands.",
+            "WAI-ARIA feed입니다. 항목은 article(aria-posinset·aria-setsize, 제목 줄이 이름)이고 PageDown·PageUp으로 다음·이전 글로 갑니다. 날짜 머리는 보이기만 하고(aria-hidden), 각 글의 시각이 같은 정보를 읽어 줍니다.",
+            "A WAI-ARIA feed: items are articles (aria-posinset, aria-setsize, named by their title line); PageDown and PageUp move to the next and previous one. Day headings are visual only (aria-hidden); each article's time reads the same.",
           )}
           rows={[
             { name: "items", type: "ActivityItem[]", required: true, description: tr("최신순. id·time·tone·icon·actor·summary·target·content·status.", "Newest first: id, time, tone, icon, actor, summary, target, content, status.") },
