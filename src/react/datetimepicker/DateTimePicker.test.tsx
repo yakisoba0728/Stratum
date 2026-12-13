@@ -41,15 +41,19 @@ describe("DateTimePicker", () => {
   it("a half-filled pair is an error, shown by the Field, until the other half comes", async () => {
     render(<Field label="회의"><DateTimePicker /></Field>);
     const date = screen.getByRole("textbox", { name: "회의 날짜" });
+    const time = screen.getByRole("textbox", { name: "회의 시간" }) as HTMLInputElement;
     const carrier = document.querySelector<HTMLInputElement>(".datetimepicker > .field-validity")!;
     expect(carrier.validity.valid).toBe(true);
     await userEvent.type(date, "2026-12-02");
-    expect(carrier.validationMessage).toBe("시간도 입력하세요.");
+    // A missing time is the time input's error; a missing date the group's.
+    expect(time.validationMessage).toBe("시간도 입력하세요.");
     await userEvent.clear(date);
-    await userEvent.type(screen.getByRole("textbox", { name: "회의 시간" }), "10:00");
+    expect(time.validity.valid).toBe(true);
+    await userEvent.type(time, "10:00");
     expect(carrier.validationMessage).toBe("날짜도 입력하세요.");
     await userEvent.type(date, "2026-12-02");
     expect(carrier.validity.valid).toBe(true);
+    expect(time.validity.valid).toBe(true);
   });
 
   it("defaultTime fills the time when a day is chosen first", async () => {

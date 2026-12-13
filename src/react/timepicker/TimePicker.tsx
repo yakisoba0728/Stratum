@@ -49,6 +49,8 @@ export interface TimePickerProps extends InputBase {
   invalidMessage?: string;
   /** The message for a time outside min/max or disabled. */
   unavailableMessage?: string;
+  /** A constraint message while it is empty (DateTimePicker's "시간도 입력하세요" once the date is filled). */
+  emptyMessage?: string;
   /** Accessible name of the list button. */
   openLabel?: string;
   /** Accessible name of the list (and its popover). */
@@ -170,7 +172,7 @@ function TimeList({ times, step, value, off, label, text, read, onPick }: ListPr
  */
 export function TimePicker({
   value: valueProp, defaultValue = "", onValueChange, min, max, isTimeDisabled, step = 30, seconds = false, hourCycle, locale: localeProp, size,
-  invalidMessage, unavailableMessage, openLabel, dialogLabel, open: openProp, defaultOpen, onOpenChange, className, style, placeholder,
+  invalidMessage, unavailableMessage, emptyMessage, openLabel, dialogLabel, open: openProp, defaultOpen, onOpenChange, className, style, placeholder,
   name, form, onBlur, onKeyDown, onChange, ref, ...rest
 }: TimePickerProps) {
   const m = useMessages().timePicker;
@@ -197,7 +199,7 @@ export function TimePicker({
   };
   const problem = (t: string) => {
     const v = read(t);
-    return v === null ? invalidMessage ?? m.invalid : v && off(v) ? unavailableMessage ?? m.unavailable : "";
+    return v === null ? invalidMessage ?? m.invalid : v && off(v) ? unavailableMessage ?? m.unavailable : !v && emptyMessage ? emptyMessage : "";
   };
   const message = problem(text);
 

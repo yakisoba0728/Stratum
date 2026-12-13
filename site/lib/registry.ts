@@ -101,6 +101,8 @@ export const PAGES: PageEntry[] = [
   p("pricingtable", "PricingTable", "랜딩", tr("요금제 표.", "A table of plans."), ["PricingTable", "PricingPlan"], () => import("../pages/pricingtable"), ["요금", "가격", "플랜", "pricing", "price", "plans"]),
   p("testimonial", "Testimonial", "랜딩", tr("고객 후기.", "A customer quote."), ["Testimonial"], () => import("../pages/testimonial"), ["후기", "추천사", "인용", "review", "quote"]),
   p("reveal", "Reveal", "랜딩", tr("스크롤하면 떠오르는 것.", "Things that rise in as you scroll."), ["Reveal", "useReveal"], () => import("../pages/reveal"), ["스크롤", "나타남", "애니메이션", "scroll", "appear", "animation"]),
+  p("timepicker", "TimePicker", "폼", tr("시간, 날짜와 시간 고르기.", "Pick a time, or a date and time."), ["TimePicker", "DateTimePicker", "parseTime", "formatTime", "parseISOTime", "timeSlots"], () => import("../pages/timepicker"), ["시간", "시각", "일시", "time", "date time", "clock"]),
+  p("timerangepicker", "TimeRangePicker", "폼", tr("대시보드의 조회 기간.", "A dashboard's time range."), ["TimeRangePicker", "resolveTimeRange", "formatTimeRange", "shiftTimeRange", "zoomTimeRange", "parseRelative", "defaultTimeRangePresets"], () => import("../pages/timerangepicker"), ["시간 범위", "기간", "대시보드", "time range", "dashboard", "grafana"]),
 ];
 
 export const byId = new Map(PAGES.map((page) => [page.id, page]));

@@ -141,9 +141,10 @@ export function DateTimePicker(props: DateTimePickerProps) {
     return () => doc.removeEventListener("reset", on, true);
   }, [form]);
 
-  // Half filled: an error on a carrier of the group's own (validated, never submitted), which sends focus to the empty half.
+  // Half filled: a missing time is the time input's own error (so a Field focuses it); a missing date is on a carrier of
+  // the group's own (validated, never submitted), and a Field sends focus to its control, the date input.
   const carrier = useRef<HTMLInputElement>(null);
-  const missing = parts.date && !parts.time ? missingTimeMessage : !parts.date && parts.time ? missingDateMessage : "";
+  const missing = !parts.date && parts.time ? missingDateMessage : "";
   useLayoutEffect(() => carrier.current?.setCustomValidity(missing));
 
   const setRoot = useMergedRefs(root, ref);
@@ -178,6 +179,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         {...names(timeLabel, timeId)}
         {...timeProps}
         id={timeId}
+        emptyMessage={parts.date ? missingTimeMessage : undefined}
         value={parts.time}
         onValueChange={onTime}
         // On the first and last allowed days, the times before and after the bounds are out too.
@@ -194,7 +196,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         autoComplete="off"
         form={form}
         disabled={field.disabled}
-        onFocus={() => root.current?.ownerDocument.getElementById(parts.date ? timeId : dateId)?.focus()}
+        onFocus={() => root.current?.ownerDocument.getElementById(dateId)?.focus()}
       />
       {name && <input type="hidden" name={name} form={form} value={value} disabled={field.disabled} />}
     </div>

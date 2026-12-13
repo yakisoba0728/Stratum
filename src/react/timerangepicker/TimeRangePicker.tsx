@@ -344,8 +344,14 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
     const span = to - from;
     const lo = min ? resolveTime(min, n, false, bounds.opts)?.getTime() : undefined;
     const hi = max ? resolveTime(max, n, true, bounds.opts)?.getTime() : undefined;
-    if (hi !== undefined && to > hi) [from, to] = [hi - span, hi];
-    if (lo !== undefined && from < lo) [from, to] = [lo, Math.min(lo + span, hi ?? Infinity)];
+    // Clamped ends land on a whole minute inside the bound: an absolute end keeps only seconds, and a relative bound
+    // ("now-30d") moves on, so the bound itself would be out of bounds a moment later.
+    const MIN = 60e3;
+    if (hi !== undefined && to > hi) [from, to] = [Math.floor(hi / MIN) * MIN - span, Math.floor(hi / MIN) * MIN];
+    if (lo !== undefined && from < lo) {
+      const start = Math.ceil(lo / MIN) * MIN;
+      [from, to] = [start, Math.min(start + span, hi === undefined ? Infinity : Math.floor(hi / MIN) * MIN)];
+    }
     if (to <= from) return null;
     const exact = from === res.from.getTime() && to === res.to.getTime();
     return exact ? r : { from: toAbsolute(new Date(from), tz), to: toAbsolute(new Date(to), tz) };
