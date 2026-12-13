@@ -1,0 +1,84 @@
+/* StageBar: .stagebar > .stagebar-legend (swatch, name, p95) + .stagebar-plot (role=group: .stagebar-axis with
+   duration ticks + .stagebar-rows: .stagebar-grid hairlines under .stagebar-run × n (name and total + .stagebar-track
+   of .stagebar-seg bars and .stagebar-p95 marks)) + the tooltip and table view (Chart's) + notes.
+   Stages take the chart palette (--chart-1…8) by their place in `stages`. Past its p95 a stage is flagged three ways:
+   the overrun part hatched in the danger tone, a warning triangle at its end, and the words in its name. Positions are
+   percentages with logical insets: right to left mirrors by itself. */
+.stagebar { --stagebar-head-w: clamp(72px, 20%, 160px); position: relative; display: grid; gap: 8px; min-width: 0; color: var(--color-text); }
+
+.stagebar-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: var(--text-xs); line-height: var(--text-xs--line-height); }
+.stagebar-key { display: inline-flex; align-items: center; gap: 6px; }
+.stagebar-key-p95 { display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-hint); font-variant-numeric: tabular-nums; }
+.stagebar-key-mark { width: 2px; height: 10px; border-radius: 1px; background: var(--color-text); }
+
+.stagebar-plot { position: relative; display: grid; min-width: 0; outline: none; }
+.stagebar-plot:focus-visible { border-radius: var(--radius-xs); box-shadow: 0 0 0 2px var(--color-accent); }
+.stagebar-axis { display: grid; grid-template-columns: var(--stagebar-head-w) minmax(0, 1fr); height: 20px; }
+.stagebar-ticks { position: relative; }
+.stagebar-tick {
+  position: absolute; inset-block-end: 4px; translate: -50% 0; white-space: nowrap;
+  font-size: var(--text-xs); line-height: 1; color: var(--color-text-hint); font-variant-numeric: tabular-nums;
+}
+.stagebar-tick:dir(rtl) { translate: 50% 0; }
+.stagebar-tick[data-edge="start"] { translate: 0 0; }
+.stagebar-tick[data-edge="end"] { translate: -100% 0; }
+.stagebar-tick[data-edge="end"]:dir(rtl) { translate: 100% 0; }
+
+.stagebar-rows { position: relative; display: grid; }
+.stagebar-grid { position: absolute; inset-block: 0; inset-inline: var(--stagebar-head-w) 0; pointer-events: none; }
+.stagebar-grid > span { position: absolute; inset-block: 0; border-inline-start: 1px solid var(--color-line); }
+.stagebar-run { display: grid; grid-template-columns: var(--stagebar-head-w) minmax(0, 1fr); align-items: center; min-height: 32px; }
+.stagebar-run-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; padding-inline-end: 12px; font-size: var(--text-xs); }
+.stagebar-run-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+.stagebar-run-total { margin-inline-start: auto; color: var(--color-text-hint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stagebar-track { position: relative; height: 20px; }
+
+.stagebar-seg {
+  position: absolute; inset-block: 0; box-sizing: border-box; display: flex; align-items: center; min-width: 2px;
+  margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 3px; container-type: inline-size;
+  background: var(--series); color: var(--color-surface); font: inherit; cursor: default;
+  /* The 2px surface gap between stages that touch. */
+  box-shadow: inset -1px 0 0 var(--color-surface), inset 1px 0 0 var(--color-surface);
+  transition: filter var(--dur-fast) var(--ease-out);
+}
+button.stagebar-seg { cursor: pointer; }
+.stagebar-seg:hover, .stagebar-seg[data-active] { filter: brightness(1.08) saturate(1.05); }
+.stagebar-seg:focus-visible { z-index: 2; outline: 2px solid var(--color-accent); outline-offset: 2px; box-shadow: 0 0 0 4px var(--color-focus-ring); }
+.stagebar-seg-label {
+  position: relative; padding-inline: 6px; overflow: hidden; white-space: nowrap;
+  font-size: var(--text-xs); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums;
+  color: oklch(from var(--series) calc(l - 0.48) c h); visibility: hidden;
+}
+@container (min-width: 56px) { .stagebar-seg-label { visibility: visible; } }
+.stagebar-overrun {
+  position: absolute; inset-block: 0; inset-inline: var(--p95, 100%) 0;
+  background: repeating-linear-gradient(135deg, var(--color-danger) 0 2px, color-mix(in oklab, var(--color-danger) 45%, var(--series)) 2px 5px);
+}
+.stagebar-alert { position: absolute; inset-inline-end: 3px; width: 14px; height: 14px; }
+.stagebar-seg[data-over] .stagebar-seg-label { padding-inline-end: 20px; }
+.stagebar-p95 {
+  position: absolute; inset-block: -3px; z-index: 1; width: 2px; translate: -1px 0; border-radius: 1px;
+  background: var(--color-text); box-shadow: 0 0 0 1px var(--color-surface); pointer-events: none;
+}
+.stagebar-p95:dir(rtl) { translate: 1px 0; }
+.stagebar-empty { margin: 0; padding: 16px 0; text-align: center; color: var(--color-text-hint); font-size: var(--text-sm); }
+
+/* Ratio: one full line per run, no axis; the labels are shares. */
+.stagebar[data-variant="ratio"] .stagebar-track { height: 16px; }
+.stagebar[data-variant="ratio"] .stagebar-run { min-height: 24px; }
+
+.stagebar-tooltip { translate: -50% 0; }
+.stagebar-tooltip[data-side="start"] { translate: -80% 0; }
+.chart-table td[data-over] { color: var(--color-danger-text); font-weight: 500; }
+.stagebar-table-over { font-weight: 400; }
+
+:root[data-motion="reduce"] .stagebar-seg { transition: none; }
+
+@media (forced-colors: active) {
+  .stagebar-seg { forced-color-adjust: none; border: 1px solid Canvas; }
+  .stagebar-seg-label { color: Canvas; }
+  .stagebar-overrun { background: repeating-linear-gradient(135deg, Mark 0 2px, Canvas 2px 5px); }
+  .stagebar-p95, .stagebar-key-mark { forced-color-adjust: none; background: CanvasText; box-shadow: none; }
+  .stagebar-seg:focus-visible { outline-color: Highlight; }
+  .stagebar-grid > span { border-color: GrayText; }
+}

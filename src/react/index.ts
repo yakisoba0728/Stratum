@@ -75,3 +75,15 @@ export * from "./datetimepicker/index.js";
 export * from "./timerangepicker/index.js";
 export * from "./scheduler/index.js";
 export * from "./color/index.js";
+// Charts: ChartBase and the charts on it, Sparkline, Heatmap, the scale, time and unit helpers.
+export * from "./chart/index.js";
+// Gantt: a schedule on the charts' time scale (maintenance windows, now line, recurring items).
+export * from "./gantt/index.js";
+// StageBar: where a run's time went, stage by stage, against each stage's p95.
+export * from "./stagebar/index.js";
+// QRCode: an SVG QR Code from a dependency-free encoder (encodeQR), with a logo slot and loading/expired states.
+export * from "./qrcode/index.js";
+// SignaturePad: draw a signature (pressure or speed widths, smooth curves), PNG/SVG data URLs, forms and Field.
+export * from "./signaturepad/index.js";
+// AngleSlider: a dial for an angle (APG slider, 1° and 15° steps, marks, forms and Field).
+export * from "./angleslider/index.js";

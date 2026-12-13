@@ -368,6 +368,76 @@ export interface Messages {
   colorField: { invalid: string };
   /** ColorPicker: the trigger's name (outside a Field), the panel, its format switch, text field and swatches. */
   colorPicker: { label: string; dialog: string; format: string; value: string; swatches: string };
+  /** Charts (ChartBase and the charts on it, Sparkline, Heatmap): what assistive technology hears, the legend, the
+   * table toggle and the empty and loading notes. `summary` describes the chart; `sparkline` a sparkline's name. */
+  chart: {
+    roledescription: string;
+    legend: string;
+    showTable: string;
+    hideTable: string;
+    empty: string;
+    loading: string;
+    hint: string;
+    rangeHint: string;
+    noValue: string;
+    x: string;
+    series: string;
+    value: string;
+    share: string;
+    summary: (info: { series: string[]; from: string; to: string; count: number; thresholds: string[] }) => string;
+    rangeSelected: (from: string, to: string) => string;
+    sparkline: (info: { min: string; max: string; last: string }) => string;
+    heatmapHint: string;
+    total: string;
+  };
+  gantt: {
+    roledescription: string;
+    hint: string;
+    rowHeader: string;
+    maintenance: string;
+    milestone: string;
+    now: string;
+    progress: (percent: string) => string;
+    span: (from: string, to: string) => string;
+    previous: string;
+    next: string;
+    today: string;
+    zoomIn: string;
+    zoomOut: string;
+    empty: string;
+    showing: (range: string) => string;
+  };
+  stageBar: {
+    roledescription: string;
+    hint: string;
+    run: string;
+    stage: string;
+    start: string;
+    duration: string;
+    total: string;
+    share: string;
+    p95: string;
+    overP95: (by: string) => string;
+    ofP95: (percent: string) => string;
+    empty: string;
+  };
+  qrCode: {
+    label: string;
+    loading: string;
+    expired: string;
+    refresh: string;
+    tooLong: string;
+  };
+  signaturePad: {
+    label: string;
+    placeholder: string;
+    undo: string;
+    clear: string;
+    empty: string;
+    signed: (strokes: number) => string;
+    hint: string;
+  };
+  angleSlider: { label: string };
 }
 
 export const ko: Messages = {
@@ -646,6 +716,75 @@ export const ko: Messages = {
   colorSwatch: { none: "색 없음" },
   colorField: { invalid: "#336791이나 rgb(51, 103, 145)처럼 입력하세요." },
   colorPicker: { label: "색", dialog: "색 고르기", format: "형식", value: "색 값", swatches: "추천 색" },
+  chart: {
+    roledescription: "차트",
+    legend: "범례",
+    showTable: "표로 보기",
+    hideTable: "표 숨기기",
+    empty: "데이터가 없습니다",
+    loading: "불러오는 중",
+    hint: "화살표 키로 값을 하나씩 들어 봅니다.",
+    rangeHint: "Shift와 화살표로 구간을 고르고 Enter로 확대합니다.",
+    noValue: "값 없음",
+    x: "항목",
+    series: "계열",
+    value: "값",
+    share: "비율",
+    summary: ({ series, from, to, count, thresholds }) =>
+      `${series.join(", ")}. ${from}부터 ${to}까지 값 ${count}개.${thresholds.length ? ` 기준선: ${thresholds.join(", ")}.` : ""}`,
+    rangeSelected: (from, to) => `${from}부터 ${to}까지 골랐습니다.`,
+    sparkline: ({ min, max, last }) => `최저 ${min}, 최고 ${max}, 마지막 ${last}`,
+    heatmapHint: "화살표 키로 칸을 옮깁니다. Home·End는 행의 처음과 끝, Ctrl+Home·End는 표의 처음과 끝입니다.",
+    total: "합계",
+  },
+  gantt: {
+    roledescription: "일정표",
+    hint: "화살표 키로 일정 사이를 옮기고 Enter로 엽니다. Home·End는 행의 처음과 끝, PageUp·PageDown은 앞뒤 기간입니다.",
+    rowHeader: "대상",
+    maintenance: "점검",
+    milestone: "이정표",
+    now: "지금",
+    progress: (percent) => `진행 ${percent}`,
+    span: (from, to) => `${from}부터 ${to}까지`,
+    previous: "이전 기간",
+    next: "다음 기간",
+    today: "오늘",
+    zoomIn: "확대",
+    zoomOut: "축소",
+    empty: "이 기간에는 일정이 없습니다",
+    showing: (range) => `표시 기간: ${range}`,
+  },
+  stageBar: {
+    roledescription: "단계 막대",
+    hint: "화살표 키로 단계를 옮깁니다. 위아래 화살표는 다른 실행의 같은 단계로 갑니다.",
+    run: "실행",
+    stage: "단계",
+    start: "시작",
+    duration: "걸린 시간",
+    total: "합계",
+    share: "비율",
+    p95: "p95",
+    overP95: (by) => `p95 초과 ${by}`,
+    ofP95: (percent) => `p95의 ${percent}`,
+    empty: "실행 기록이 없습니다",
+  },
+  qrCode: {
+    label: "QR 코드",
+    loading: "불러오는 중",
+    expired: "만료된 코드입니다",
+    refresh: "새로 고침",
+    tooLong: "QR 코드에 담기에 너무 깁니다",
+  },
+  signaturePad: {
+    label: "서명",
+    placeholder: "여기에 서명하세요",
+    undo: "실행 취소",
+    clear: "지우기",
+    empty: "서명 없음",
+    signed: (n) => `서명함, 획 ${n}개`,
+    hint: "마우스·손가락·펜으로 그립니다. Ctrl+Z는 마지막 획 취소, Delete는 모두 지우기입니다.",
+  },
+  angleSlider: { label: "각도" },
 };
 
 export const en: Messages = {
@@ -927,6 +1066,75 @@ export const en: Messages = {
   colorSwatch: { none: "No color" },
   colorField: { invalid: "Enter a color, like #336791 or rgb(51, 103, 145)." },
   colorPicker: { label: "Color", dialog: "Choose a color", format: "Format", value: "Color value", swatches: "Suggested colors" },
+  chart: {
+    roledescription: "chart",
+    legend: "Legend",
+    showTable: "Show as table",
+    hideTable: "Hide table",
+    empty: "No data",
+    loading: "Loading",
+    hint: "Use the arrow keys to step through the values.",
+    rangeHint: "Shift and the arrow keys mark a range; Enter zooms to it.",
+    noValue: "No value",
+    x: "Item",
+    series: "Series",
+    value: "Value",
+    share: "Share",
+    summary: ({ series, from, to, count, thresholds }) =>
+      `${series.join(", ")}. ${count} ${plural(count, "value", "values")} from ${from} to ${to}.${thresholds.length ? ` Reference lines: ${thresholds.join(", ")}.` : ""}`,
+    rangeSelected: (from, to) => `Selected ${from} to ${to}.`,
+    sparkline: ({ min, max, last }) => `Low ${min}, high ${max}, last ${last}`,
+    heatmapHint: "Arrow keys move between cells. Home and End go to the start and end of a row; Ctrl+Home and Ctrl+End to the first and last cell.",
+    total: "Total",
+  },
+  gantt: {
+    roledescription: "schedule",
+    hint: "Arrow keys move between items; Enter opens one. Home and End go to the start and end of a row, Page Up and Page Down to the previous and next period.",
+    rowHeader: "Resource",
+    maintenance: "Maintenance",
+    milestone: "Milestone",
+    now: "Now",
+    progress: (percent) => `${percent} done`,
+    span: (from, to) => `${from} to ${to}`,
+    previous: "Previous period",
+    next: "Next period",
+    today: "Today",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    empty: "Nothing scheduled in this period",
+    showing: (range) => `Showing ${range}`,
+  },
+  stageBar: {
+    roledescription: "stage bar",
+    hint: "Arrow keys move between stages; up and down go to the same stage in another run.",
+    run: "Run",
+    stage: "Stage",
+    start: "Start",
+    duration: "Duration",
+    total: "Total",
+    share: "Share",
+    p95: "p95",
+    overP95: (by) => `over p95 by ${by}`,
+    ofP95: (percent) => `${percent} of p95`,
+    empty: "No runs yet",
+  },
+  qrCode: {
+    label: "QR code",
+    loading: "Loading",
+    expired: "This code has expired",
+    refresh: "Refresh",
+    tooLong: "Too long for a QR code",
+  },
+  signaturePad: {
+    label: "Signature",
+    placeholder: "Sign here",
+    undo: "Undo",
+    clear: "Clear",
+    empty: "Not signed",
+    signed: (n) => `Signed, ${n} ${plural(n, "stroke", "strokes")}`,
+    hint: "Draw with a mouse, finger or pen. Ctrl+Z undoes the last stroke; Delete clears it all.",
+  },
+  angleSlider: { label: "Angle" },
 };
 
 /** Messages with every key optional, at any depth: what LocaleProvider's `messages` takes. */

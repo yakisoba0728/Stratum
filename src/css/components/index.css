@@ -74,3 +74,11 @@
 @import "./timerangepicker.css";
 @import "./scheduler.css";
 @import "./color.css";
+@import "./chart.css";
+@import "./sparkline.css";
+@import "./heatmap.css";
+@import "./gantt.css";
+@import "./stagebar.css";
+@import "./qrcode.css";
+@import "./signaturepad.css";
+@import "./angleslider.css";

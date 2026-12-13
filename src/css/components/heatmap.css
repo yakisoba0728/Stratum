@@ -1,0 +1,84 @@
+/* Heatmap: .heatmap > .heatmap-scroll (scrolls both ways) > .heatmap-grid (corner + .heatmap-cols sticky at the top +
+   .heatmap-rows sticky at the side + .heatmap-cells: svg.heatmap-svg of rects and the [role=grid] layer that holds the
+   focused cell) + the tooltip (Chart's bubble) + .heatmap-legend (ramp with ticks, the "no value" key).
+   One hue from near the surface (low) to a deep accent (high) in both themes: in light the high end is darker, in
+   dark it is lighter, so more is always more contrast. Each cell mixes the two ends by its share (--t, 0–1) in OKLab.
+   A missing value is hatched at 45°, so it never reads as a low one. Right to left, columns run from the right. */
+.heatmap {
+  --heatmap-low: color-mix(in oklab, var(--color-accent) 9%, var(--color-surface));
+  --heatmap-high: color-mix(in oklab, var(--color-accent) 72%, var(--color-text));
+  position: relative; display: grid; gap: 10px; min-width: 0; color: var(--color-text);
+}
+.heatmap-scroll { position: relative; overflow: auto; min-width: 0; overscroll-behavior: contain; }
+.heatmap-grid { display: grid; width: max-content; }
+.heatmap-corner { position: sticky; inset-block-start: 0; inset-inline-start: 0; z-index: 3; background: var(--color-surface); }
+.heatmap-cols {
+  position: sticky; inset-block-start: 0; z-index: 2; height: var(--heatmap-head-h); background: var(--color-surface);
+  box-shadow: inset 0 -1px 0 var(--color-line);
+}
+.heatmap-col-label {
+  position: absolute; inset-block-end: 5px; padding-inline-start: 2px; white-space: nowrap;
+  font-size: var(--text-xs); line-height: 1; color: var(--color-text-hint); font-variant-numeric: tabular-nums;
+  border-inline-start: 1px solid var(--color-line);
+}
+.heatmap-col-label[data-major] { color: var(--color-text); font-weight: 500; }
+.heatmap-rows {
+  position: sticky; inset-inline-start: 0; z-index: 1; display: grid; align-content: start;
+  background: var(--color-surface); box-shadow: inset -1px 0 0 var(--color-line);
+}
+.heatmap-rows:dir(rtl) { box-shadow: inset 1px 0 0 var(--color-line); }
+.heatmap-row-label {
+  display: flex; align-items: center; padding-inline: 0 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: var(--text-xs); color: var(--color-text-hint);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.heatmap-row-label[data-active] { color: var(--color-text); }
+.heatmap-cells { position: relative; cursor: default; }
+.heatmap-svg { display: block; }
+.heatmap-cells:dir(rtl) .heatmap-svg { scale: -1 1; }
+.heatmap-cell { fill: color-mix(in oklab, var(--heatmap-high) calc(var(--t, 0) * 100%), var(--heatmap-low)); }
+.heatmap-hatch-bg { fill: var(--color-surface); }
+.heatmap-hatch { stroke: color-mix(in srgb, var(--color-text-hint), transparent 45%); stroke-width: 1.5; }
+.heatmap-hover { fill: none; stroke: var(--color-text); stroke-width: 1.5; pointer-events: none; }
+
+/* The grid layer: only the focused cell takes space, over its drawn cell, with the focus ring. */
+.heatmap-a11y { position: absolute; inset: 0; pointer-events: none; }
+.heatmap-focus {
+  position: absolute; box-sizing: border-box; border-radius: 2px; outline: none;
+  scroll-margin-block-start: var(--heatmap-head-h); scroll-margin-inline-start: var(--heatmap-row-w);
+}
+.heatmap-focus:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 0; box-shadow: 0 0 0 4px var(--color-focus-ring); }
+.heatmap-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.heatmap-tooltip .chart-swatch[data-missing] { background: repeating-linear-gradient(45deg, var(--color-tooltip-hint) 0 1px, transparent 1px 3px); }
+
+/* ——— Legend ——— */
+.heatmap-legend { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 20px; font-size: var(--text-xs); color: var(--color-text-hint); }
+.heatmap-scale { display: grid; gap: 4px; width: 180px; padding-inline: 1px; }
+.heatmap-ramp {
+  display: block; height: 8px; border-radius: 2px;
+  background: linear-gradient(in oklab to right, var(--heatmap-low), var(--heatmap-high));
+}
+.heatmap-ramp:dir(rtl) { background: linear-gradient(in oklab to left, var(--heatmap-low), var(--heatmap-high)); }
+.heatmap-scale-ticks { position: relative; height: 16px; font-variant-numeric: tabular-nums; }
+.heatmap-scale-ticks > span { position: absolute; translate: -50% 0; white-space: nowrap; line-height: 16px; }
+.heatmap-scale-ticks > span:dir(rtl) { translate: 50% 0; }
+.heatmap-scale-ticks > span[data-edge="start"] { translate: 0 0; }
+.heatmap-scale-ticks > span[data-edge="end"] { translate: -100% 0; }
+.heatmap-scale-ticks > span[data-edge="end"]:dir(rtl) { translate: 100% 0; }
+.heatmap-missing-key { display: inline-flex; align-items: center; gap: 6px; line-height: 8px; }
+.heatmap-missing-swatch {
+  width: 14px; height: 8px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--color-line);
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--color-text-hint), transparent 45%) 0 1.5px, var(--color-surface) 1.5px 4px);
+}
+
+:root[data-motion="reduce"] .heatmap-row-label { transition: none; }
+
+/* Forced colours: the ramp keeps its colours (they are the data; the value is in every cell's name and the tooltip),
+   the hatch and the edges take system colours. */
+@media (forced-colors: active) {
+  .heatmap-svg, .heatmap-ramp { forced-color-adjust: none; }
+  .heatmap-hover { stroke: Highlight; }
+  .heatmap-focus:focus-visible { outline-color: Highlight; }
+  .heatmap-missing-swatch { forced-color-adjust: none; background: repeating-linear-gradient(45deg, CanvasText 0 1.5px, Canvas 1.5px 4px); }
+  .heatmap-cols, .heatmap-rows { box-shadow: none; border-color: CanvasText; }
+}

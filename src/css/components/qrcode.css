@@ -1,0 +1,40 @@
+/* QRCode: .qrcode > svg.qrcode-svg (a background rect + one path of dark modules) + .qrcode-logo (centred over the hole
+   the modules leave) + .qrcode-cover (loading spinner, or the expired note and refresh button).
+   Scanners want dark modules on a light ground, so the colours swap in dark mode: the text colour on the surface in
+   light, the page colour on the text colour in dark (both tokens), always dark on light. In forced colours the code is
+   data, not decoration: it stays black on white whatever the system palette is (a light-on-dark one would invert it). */
+.qrcode {
+  --qr-fg: light-dark(var(--color-text), var(--color-bg));
+  --qr-bg: light-dark(var(--color-surface), var(--color-text));
+  position: relative; display: inline-grid; width: var(--qr-size, 160px); height: var(--qr-size, 160px); flex: none;
+  border-radius: var(--radius-md); overflow: hidden; vertical-align: middle;
+}
+.qrcode-svg { display: block; width: 100%; height: 100%; }
+.qrcode-bg { fill: var(--qr-bg); }
+.qrcode-modules { fill: var(--qr-fg); }
+.qrcode-logo {
+  position: absolute; inset: 0; margin: auto; display: grid; place-items: center; width: var(--qr-hole); height: var(--qr-hole);
+  border-radius: var(--radius-sm); background: var(--qr-bg); overflow: hidden;
+}
+.qrcode-logo > :is(img, svg) { display: block; width: 86%; height: 86%; object-fit: contain; }
+.qrcode-error { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 12px; text-align: center; font-size: var(--text-xs); color: var(--color-text-hint); background: var(--color-surface); }
+
+.qrcode-cover {
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 12px;
+  text-align: center; background: color-mix(in oklab, var(--color-surface) 78%, transparent);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  animation: qrcode-in var(--dur) var(--ease-out);
+}
+.qrcode-note { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--color-text); }
+.qrcode[data-status="loading"] .qrcode-cover { background: color-mix(in oklab, var(--color-surface) 55%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.qrcode[data-status="expired"] .qrcode-svg { opacity: 0.35; }
+@keyframes qrcode-in { from { opacity: 0; } }
+
+:root[data-motion="reduce"] .qrcode-cover { animation: none; }
+@media (prefers-reduced-motion: reduce) { .qrcode-cover { animation-duration: var(--dur-fast); } }
+
+@media (forced-colors: active) {
+  .qrcode-svg { forced-color-adjust: none; }
+  .qrcode { --qr-fg: #000; --qr-bg: #fff; }
+  .qrcode-cover { background: Canvas; border: 1px solid CanvasText; }
+}

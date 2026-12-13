@@ -73,6 +73,8 @@ export const PAGES: PageEntry[] = [
   p("datepicker", "DatePicker", "폼", tr("날짜 고르기.", "Pick a date."), ["DatePicker", "DateRangePicker", "Calendar", "parseISODate", "toISODate", "addDays", "addMonths", "todayISO"], () => import("../pages/datepicker"), ["날짜", "달력", "기간", "date", "calendar", "date range"]),
   p("slider", "Slider", "폼", tr("끌어서 값 고르기.", "Drag to pick a value."), ["Slider"], () => import("../pages/slider"), ["슬라이더", "범위", "range"]),
   p("fileupload", "FileUpload", "폼", tr("끌어다 놓는 파일 올리기.", "Drag-and-drop file upload."), ["FileUpload", "acceptsFile", "formatBytes"], () => import("../pages/fileupload"), ["파일", "업로드", "드롭", "file", "upload", "dropzone"]),
+  p("signaturepad", "SignaturePad", "폼", tr("손으로 그리는 서명.", "A hand-drawn signature."), ["SignaturePad", "signatureToSVG", "signatureToSVGDataURL", "signatureToPNGDataURL"], () => import("../pages/signaturepad"), ["서명", "사인", "전자 서명", "계약", "signature", "sign", "e-signature"]),
+  p("angleslider", "AngleSlider", "폼", tr("각도를 고르는 다이얼.", "A dial for an angle."), ["AngleSlider"], () => import("../pages/angleslider"), ["각도", "회전", "방향", "다이얼", "angle", "rotation", "direction", "dial", "knob"]),
   p("otpinput", "OtpInput", "폼", tr("인증 코드 입력.", "A verification code input."), ["OtpInput", "cleanOtp"], () => import("../pages/otpinput"), ["인증 코드", "OTP", "one-time code", "verification code", "pin"]),
   p("formlayout", "Fieldset·FormSection·SaveBar", "폼", tr("설정 화면 틀과 저장 바.", "Settings layout and a save bar."), ["Fieldset", "FormSection", "SaveBar", "useFormDirty"], () => import("../pages/formlayout"), ["폼", "저장", "설정", "form", "save", "settings"]),
 
@@ -87,6 +89,12 @@ export const PAGES: PageEntry[] = [
   p("card", "Card", "데이터 표시", tr("내용을 묶는 면.", "A surface that groups content."), ["Card"], () => import("../pages/card"), ["카드", "panel"]),
   p("relativetime", "RelativeTime", "데이터 표시", tr("\"3분 전\".", "\"3 minutes ago\"."), ["RelativeTime", "formatRelative", "formatAbsolute"], () => import("../pages/relativetime"), ["시간", "날짜", "상대 시간", "time", "date", "relative time", "time ago"]),
   p("separator", "Separator", "데이터 표시", tr("구분선.", "A dividing line."), ["Separator"], () => import("../pages/separator"), ["구분선", "divider", "rule"]),
+  p("chart", "Chart", "데이터 표시", tr("시계열·막대·도넛 차트와 ChartBase.", "Time series, bar and donut charts, and ChartBase."), ["ChartBase", "TimeSeriesChart", "BarChart", "DonutChart", "useChart", "ChartPath", "timeTicks", "scaleTime", "formatUnit", "unitTicks"], () => import("../pages/chart"), ["차트", "그래프", "시계열", "막대", "도넛", "파이", "chart", "graph", "time series", "bar chart", "donut", "pie"]),
+  p("sparkline", "Sparkline", "데이터 표시", tr("축 없는 작은 추이.", "A small trend without axes."), ["Sparkline"], () => import("../pages/sparkline"), ["스파크라인", "추이", "미니 차트", "sparkline", "trend", "mini chart"]),
+  p("heatmap", "Heatmap", "데이터 표시", tr("행 × 시간 격자의 색.", "Colour on a rows × time grid."), ["Heatmap"], () => import("../pages/heatmap"), ["히트맵", "격자", "heatmap", "grid", "matrix"]),
+  p("gantt", "Gantt", "데이터 표시", tr("시간 축 위의 일정과 점검 시간.", "A schedule and maintenance windows on a time axis."), ["Gantt", "expandRecurrence", "weekStartOf", "startOfWeek", "calendarRange"], () => import("../pages/gantt"), ["간트", "일정", "타임라인", "점검", "유지 보수", "반복", "gantt", "schedule", "timeline", "maintenance window", "recurring"]),
+  p("stagebar", "StageBar", "데이터 표시", tr("단계별 걸린 시간과 p95.", "Time per stage against its p95."), ["StageBar", "formatDuration", "durationTicks"], () => import("../pages/stagebar"), ["단계", "폭포", "워터폴", "파이프라인", "p95", "소요 시간", "stage", "waterfall", "pipeline", "duration", "latency"]),
+  p("qrcode", "QRCode", "데이터 표시", tr("SVG QR 코드와 만료 덮개.", "An SVG QR code with an expired cover."), ["QRCode", "encodeQR", "qrPath"], () => import("../pages/qrcode"), ["QR", "큐알", "바코드", "결제", "로그인", "qr code", "barcode", "payment", "login"]),
 
   p("tabs", "Tabs", "탐색·레이아웃", tr("탭.", "Tabs."), ["Tabs", "SegmentedControl"], () => import("../pages/tabs"), ["탭", "세그먼트", "tab", "segmented control"]),
   p("accordion", "Accordion", "탐색·레이아웃", tr("접고 펴는 구역.", "Sections that open and close."), ["Accordion", "Disclosure"], () => import("../pages/accordion"), ["아코디언", "접기", "collapse", "disclosure", "expand"]),

@@ -705,3 +705,110 @@ Object.assign(cases, {
     <S.ColorPicker aria-label="강조색" defaultOpen size="sm" format="rgb" formats={["rgb"]}><S.ColorPicker.Area /><S.ColorPicker.Slider channel="hue" /><S.ColorPicker.Field aria-label="값" /></S.ColorPicker>,
   ],
 } satisfies Record<string, ReactElement[]>);
+
+// Charts (appended: by S.*). Fixed times so the server and the browser draw the same ticks.
+const t0 = Date.UTC(2026, 11, 14, 0, 0);
+const traffic = Array.from({ length: 12 }, (_, i) => ({ time: t0 + i * 36e5, web: 40 + ((i * 7) % 23), api: i === 5 ? null : 20 + ((i * 5) % 17) }));
+const trafficSeries = [{ key: "web", label: "웹" }, { key: "api", label: "API" }];
+const sales = [{ month: "1월", online: 120, store: 80 }, { month: "2월", online: 140, store: 75 }, { month: "3월", online: 90, store: 110 }];
+const salesSeries = [{ key: "online", label: "온라인" }, { key: "store", label: "매장" }];
+Object.assign(cases, {
+  ChartBase: [
+    <S.ChartBase label="빈 차트" data={[]} series={trafficSeries} x={{ key: "time" }} />,
+    <S.ChartBase label="불러오는 중" data={traffic} series={trafficSeries} x={{ key: "time", utc: true }} loading unit="percent" />,
+    <S.ChartBase label="임계선" data={traffic} series={trafficSeries} x={{ key: "time" }} thresholds={[{ value: 80, label: "경고", tone: "warning", fill: "above" }]} annotations={[{ start: t0 + 2 * 36e5, end: t0 + 3 * 36e5, label: "배포" }]} syncId="ssr">
+      {(c) => <rect x={c.plot.left} y={c.plot.top} width={4} height={4} />}
+    </S.ChartBase>,
+  ],
+  useChart: [<S.ChartBase label="차트" data={traffic} series={trafficSeries} x={{ key: "time" }}><Hook use={S.useChart} /></S.ChartBase>],
+  ChartPath: [<svg><S.ChartPath d="M0,0L10,10" /></svg>],
+  TimeSeriesChart: [
+    <S.TimeSeriesChart label="요청 수" data={traffic} series={trafficSeries} unit="req/s" />,
+    <S.TimeSeriesChart label="CPU" data={traffic} series={trafficSeries} variant="stacked" curve="monotone" unit="percent" onRangeSelect={() => {}} />,
+    <S.TimeSeriesChart label="메모리" data={traffic} series={trafficSeries} variant="area" curve="step" unit="bytes" locale="en-US" x={{ key: "time", utc: true, hour12: true }} />,
+  ],
+  BarChart: [
+    <S.BarChart label="월 매출" data={sales} series={salesSeries} x="month" unit="원" />,
+    <S.BarChart label="월 매출 누적" data={sales} series={salesSeries} x="month" stacked orientation="horizontal" />,
+    <S.BarChart label="시간별 배송" data={traffic} series={trafficSeries} x={{ key: "time", type: "time" }} interval={36e5} />,
+  ],
+  DonutChart: [
+    <S.DonutChart label="저장 공간" data={[{ key: "a", label: "사진", value: 42 }, { key: "b", label: "문서", value: 18 }, { key: "c", label: "기타", value: 6 }]} unit="bytes" />,
+    <S.DonutChart label="결제 수단" variant="pie" data={[{ key: "card", label: "카드", value: 70 }, { key: "bank", label: "계좌", value: 30 }]} total={false} />,
+  ],
+  Sparkline: [
+    <S.Sparkline data={[3, 5, 4, 8, 6, 9]} />,
+    <S.Sparkline data={[3, null, 4, 8, 6, 9]} variant="area" label="주간 방문자" width={120} showMinMax tone="success" />,
+    <S.Sparkline data={[1, 4, 2, 6]} variant="bar" height={24} />,
+  ],
+  Heatmap: [
+    <S.Heatmap label="CPU 사용률" rows={["web-1", "web-2"]} columns={[t0, t0 + 36e5, t0 + 72e5]} values={[[12, 48, 90], [null, 30, 55]]} unit="percent" />,
+    <S.Heatmap label="요일별 주문" rows={[{ key: "mon", label: "월" }]} columns={["오전", "오후"]} values={[[3, 9]]} legend={false} maxHeight={200} />,
+  ],
+} satisfies Record<string, ReactElement[]>);
+
+// Gantt: a week from the locale's first day with a maintenance window, a fixed `now` (so server and client agree),
+// recurring items, a day view, an empty span.
+const ganttRows = [{ key: "db", label: "db-primary", description: "PostgreSQL" }, "api"];
+const ganttItems = [
+  { id: "m", row: "db", start: t0 + 2 * 36e5, end: t0 + 4 * 36e5, label: "정기 점검", kind: "maintenance" as const },
+  { id: "d", row: "api", start: t0 + 9 * 36e5, end: t0 + 30 * 36e5, label: "배포", progress: 0.4 },
+  { id: "r", row: "api", start: t0 + 50 * 36e5, label: "출시" },
+  ...S.expandRecurrence({ id: "b", start: t0 + 3 * 36e5, duration: 36e5, every: "day", utc: true, item: { row: "db", label: "백업" } }, { start: t0, end: t0 + 7 * 864e5 }),
+];
+Object.assign(cases, {
+  Gantt: [
+    <S.Gantt label="주간 점검 일정" rows={ganttRows} items={ganttItems} date={t0} now={t0 + 15 * 36e5} utc windows={[{ start: t0 + 26 * 36e5, end: t0 + 28 * 36e5, label: "DB 점검" }]} />,
+    <S.Gantt label="오늘" view="day" rows={ganttRows} items={ganttItems} now={t0} utc hour12 locale="en-US" maxHeight={200} toolbar={false} />,
+    <S.Gantt label="빈 기간" rows={ganttRows} items={[]} range={{ start: t0, end: t0 + 3 * 864e5 }} now={null} />,
+  ],
+} satisfies Record<string, ReactElement[]>);
+
+// StageBar: a waterfall with p95 marks and an overrun, a ratio line, clickable segments, an empty one.
+const pipeline = [{ key: "queue", label: "대기", p95: 400 }, { key: "build", label: "빌드", p95: 2000 }, { key: "deploy", label: "배포" }];
+const pipelineRuns = [
+  { id: "a", label: "#1", stages: [{ key: "queue", duration: 300 }, { key: "build", duration: 2400 }, { key: "deploy", duration: 500 }] },
+  { id: "b", label: "#2", stages: [{ key: "queue", duration: 100 }, { key: "build", start: 50, duration: 1200 }, { key: "deploy", duration: null }] },
+];
+Object.assign(cases, {
+  StageBar: [
+    <S.StageBar label="배포 파이프라인" stages={pipeline} runs={pipelineRuns} />,
+    <S.StageBar label="비율" variant="ratio" stages={pipeline} runs={pipelineRuns.slice(0, 1)} legend={false} table={false} locale="en-US" />,
+    <S.StageBar label="누르기" stages={pipeline} runs={pipelineRuns} onSegmentClick={() => {}} totals={false} />,
+    <S.StageBar label="빈 기록" stages={pipeline} runs={[]} />,
+  ],
+} satisfies Record<string, ReactElement[]>);
+
+// QRCode: plain, every level and a logo, the loading and expired covers, one too long to encode.
+Object.assign(cases, {
+  QRCode: [
+    <S.QRCode value="https://stratum.dev" />,
+    <S.QRCode value="WIFI:T:WPA;S:office;P:secret;;" level="H" size={120} margin={2} logo={<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" /></svg>} />,
+    <S.QRCode value="otp://42" status="loading" />,
+    <S.QRCode value="otp://42" status="expired" onRefresh={() => {}} label="로그인 QR" />,
+    <S.QRCode value={"x".repeat(3000)} level="H" />,
+  ],
+} satisfies Record<string, ReactElement[]>);
+
+// SignaturePad: empty, with strokes given up front (drawn after hydration, the markup stays the same), in a required
+// Field, disabled with an alternative.
+const signed = [[{ x: 0.1, y: 0.1, w: 0.008 }, { x: 0.3, y: 0.2, w: 0.008 }, { x: 0.5, y: 0.1, w: 0.008 }]];
+Object.assign(cases, {
+  SignaturePad: [
+    <S.SignaturePad />,
+    <S.SignaturePad defaultStrokes={signed} format="svg" name="sig" height={120} />,
+    <S.Field label="계약자 서명" required><S.SignaturePad name="sig" /></S.Field>,
+    <S.SignaturePad disabled alternative={<S.Input aria-label="이름으로 서명" />} label="서명" />,
+  ],
+} satisfies Record<string, ReactElement[]>);
+
+// AngleSlider: a bare dial, with labelled marks and a name, in a Field, disabled, in English.
+Object.assign(cases, {
+  AngleSlider: [
+    <S.AngleSlider />,
+    <S.AngleSlider defaultValue={225} marks={[{ value: 0, label: "N" }, { value: 90, label: "E" }, { value: 180, label: "S" }, { value: 270, label: "W" }]} name="wind" size={120} />,
+    <S.Field label="회전" description="이미지를 돌립니다"><S.AngleSlider name="rotate" defaultValue={30} marks /></S.Field>,
+    <S.AngleSlider disabled defaultValue={90} showValue={false} />,
+    <S.LocaleProvider locale="en-US"><S.AngleSlider value={12.5} step={0.5} /></S.LocaleProvider>,
+  ],
+} satisfies Record<string, ReactElement[]>);
