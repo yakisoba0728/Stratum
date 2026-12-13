@@ -552,3 +552,9 @@ Object.assign(cases, {
     <S.Transfer aria-label="잠김" options={[]} disabled />,
   ],
 } satisfies Record<string, ReactElement[]>);
+Object.assign(cases, {
+  Tour: [
+    <S.Tour steps={[{ target: "#search", title: "검색", description: "주문을 찾습니다." }, { title: "끝" }]} />,
+    <S.Tour steps={[{ title: "가운데" }]} defaultOpen modal={false} step={0} onStepChange={() => {}} hideSkip padding={4} />,
+  ],
+} satisfies Record<string, ReactElement[]>);

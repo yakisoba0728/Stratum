@@ -56,3 +56,4 @@ export * from "./cascader/index.js";
 export * from "./bottomnav/index.js";
 export * from "./sortable/index.js";
 export * from "./transfer/index.js";
+export * from "./tour/index.js";
