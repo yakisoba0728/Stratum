@@ -70,6 +70,10 @@ export function Sparkline({
     return () => ro.disconnect();
   }, [widthProp]);
   const width = widthProp ?? measured ?? 120;
+  // Morph on new data only: the first measurement and a resize redraw in place.
+  const drawnSize = useRef(`${width}x${height}`);
+  const animate = drawnSize.current === `${width}x${height}`;
+  useIsoLayoutEffect(() => { drawnSize.current = `${width}x${height}`; });
 
   const values = data.map((v) => (typeof v === "number" && Number.isFinite(v) ? v : null));
   const nums = values.filter((v): v is number => v != null);
@@ -130,9 +134,9 @@ export function Sparkline({
       {...a11y}
       {...rest}
     >
-      {variant === "area" && <ChartPath className="sparkline-area" d={area} />}
-      {!bar && <ChartPath className="sparkline-line" d={line} />}
-      {bars.map((d, i) => d && <ChartPath key={i} className="sparkline-bar" data-last={i === lastIdx || undefined} d={d} />)}
+      {variant === "area" && <ChartPath className="sparkline-area" d={area} animate={animate} />}
+      {!bar && <ChartPath className="sparkline-line" d={line} animate={animate} />}
+      {bars.map((d, i) => d && <ChartPath key={i} className="sparkline-bar" data-last={i === lastIdx ? "" : undefined} d={d} animate={animate} />)}
       {showMinMax && minIdx >= 0 && maxIdx >= 0 && !bar && (
         <>
           <circle className="sparkline-extreme" cx={pts[minIdx]![0]} cy={pts[minIdx]![1]} r={2} />

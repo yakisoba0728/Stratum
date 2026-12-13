@@ -14,11 +14,19 @@ const dial = (page: Page, id: string) => page.getByTestId(id).locator(".angle-di
 /** The hand's painted rotation in degrees. */
 const hand = (page: Page, id: string) =>
   page.getByTestId(id).locator(".angle-hand").evaluate((el) => parseFloat(getComputedStyle(el).rotate) || 0);
-/** Page coordinates of the point at `deg` (0 at the top, clockwise) and `r` (0–1 of the radius) on a dial. */
+/**
+ * Whole-pixel page coordinates near `deg` (0 at the top, clockwise) at `r` (0–1 of the radius) on a dial, and the angle
+ * those exact coordinates make with the dial's centre: Firefox and WebKit deliver mouse positions in whole pixels, and
+ * at this radius a pixel is more than a degree.
+ */
 async function at(page: Page, id: string, deg: number, r = 0.8) {
+  await dial(page, id).scrollIntoViewIfNeeded(); // page.mouse only reaches what is on screen
   const b = (await dial(page, id).boundingBox())!;
+  const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
   const a = (deg * Math.PI) / 180;
-  return { x: b.x + b.width / 2 + Math.sin(a) * (b.width / 2) * r, y: b.y + b.height / 2 - Math.cos(a) * (b.height / 2) * r };
+  const x = Math.round(cx + Math.sin(a) * (b.width / 2) * r), y = Math.round(cy - Math.cos(a) * (b.height / 2) * r);
+  const angle = (Math.round((Math.atan2(x - cx, -(y - cy)) * 180) / Math.PI) + 360) % 360;
+  return { x, y, angle: String(angle) };
 }
 
 test("a labelled, described slider in the tab order; arrows 1°, Shift 15°, Home/End, wrapping past 0 and 360 @cross", async ({ page }) => {
@@ -55,12 +63,14 @@ test("dragging follows the pointer and snaps near a mark; the commit comes once,
   await page.mouse.move(p0.x, p0.y);
   await page.mouse.down();
   await expect(s).toBeFocused();
-  await expect(s).toHaveAttribute("aria-valuenow", "120");
+  await expect(s).toHaveAttribute("aria-valuenow", p0.angle);
+  let p = p0;
   for (const d of [150, 170, 200]) {
-    const p = await at(page, "rotate", d);
+    p = await at(page, "rotate", d);
     await page.mouse.move(p.x, p.y, { steps: 3 });
   }
-  await expect(s).toHaveAttribute("aria-valuenow", "200");
+  await expect(s).toHaveAttribute("aria-valuenow", p.angle);
+  expect(Math.abs(Number(p.angle) - 200)).toBeLessThanOrEqual(2);
   await expect(page.getByTestId("rotate-commit")).toHaveText("확정: —");
   // 182° is within 4° of the 180° mark.
   const p1 = await at(page, "rotate", 182);
@@ -129,6 +139,8 @@ test("disabled: out of the tab order, keys and drags do nothing", async ({ page 
   await expect(s).toHaveAttribute("aria-disabled", "true");
   await expect(s).toHaveAttribute("tabindex", "-1");
   const p = await at(page, "disabled", 300);
+  // The press lands on the dial (so "nothing changed" is the dial refusing it, not a miss).
+  expect(await dial(page, "disabled").evaluate((el, [x, y]) => el.contains(document.elementFromPoint(x!, y!)), [p.x, p.y])).toBe(true);
   await page.mouse.click(p.x, p.y);
   await expect(s).toHaveAttribute("aria-valuenow", "135");
   await expect(s).not.toBeFocused();

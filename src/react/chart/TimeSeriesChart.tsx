@@ -70,16 +70,16 @@ function TimeSeriesMarks({ variant, curve, points }: { variant: "line" | "area" 
     <>
       {variant !== "line" && drawn.map((d, i) => {
         const s = visible[i]!;
-        return <ChartPath key={`a-${d.key}`} className="chart-area" data-series={s.key} data-stacked={variant === "stacked" || undefined} data-dim={(focus && focus !== s.key) || undefined} d={d.area ?? ""} animate={c.animate} style={{ "--series": s.colorValue } as CSSProperties} />;
+        return <ChartPath key={`a-${d.key}`} className="chart-area" data-series={s.key} data-stacked={variant === "stacked" ? "" : undefined} data-dim={(focus && focus !== s.key) ? "" : undefined} d={d.area ?? ""} animate={c.animate} style={{ "--series": s.colorValue } as CSSProperties} />;
       })}
       {drawn.map((d, i) => {
         const s = visible[i]!;
-        return <ChartPath key={`l-${d.key}`} className="chart-line" data-series={s.key} data-slot={s.slot || undefined} data-dim={(focus && focus !== s.key) || undefined} d={d.line} animate={c.animate} style={{ "--series": s.colorValue } as CSSProperties} />;
+        return <ChartPath key={`l-${d.key}`} className="chart-line" data-series={s.key} data-slot={s.slot || undefined} data-dim={(focus && focus !== s.key) ? "" : undefined} d={d.line} animate={c.animate} style={{ "--series": s.colorValue } as CSSProperties} />;
       })}
       {showPoints && drawn.map((d, i) => {
         const s = visible[i]!;
         return (
-          <g key={`p-${d.key}`} data-series={s.key} data-dim={(focus && focus !== s.key) || undefined} style={{ "--series": s.colorValue } as CSSProperties}>
+          <g key={`p-${d.key}`} data-series={s.key} data-dim={(focus && focus !== s.key) ? "" : undefined} style={{ "--series": s.colorValue } as CSSProperties}>
             {d.dots.map((p, j) => p && <circle key={j} className="chart-dot" cx={p[0]} cy={p[1]} r={3} />)}
           </g>
         );

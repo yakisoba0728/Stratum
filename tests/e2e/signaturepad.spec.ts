@@ -12,6 +12,12 @@ test.beforeEach(async ({ page }) => {
 const surface = (page: Page, id: string) => page.getByTestId(id).locator(".signature-pad");
 /** Draws a zigzag across the pad with the mouse. */
 async function sign(page: Page, pad: Locator, from = 0.15, to = 0.8) {
+  await pad.scrollIntoViewIfNeeded(); // page.mouse only reaches what is on screen (the lower pads start below the fold)
+  // …and the pointer must land on the pad itself, or a "no ink" check (disabled) would pass for the wrong reason.
+  expect(await pad.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  })).toBe(true);
   const b = (await pad.boundingBox())!;
   await page.mouse.move(b.x + b.width * from, b.y + b.height * 0.6);
   await page.mouse.down();
@@ -47,7 +53,10 @@ test.describe("at a pixel ratio of 2", () => {
     await sign(page, surface(page, "delivery"));
     const before = await ink(page, "delivery");
     await page.setViewportSize({ width: 420, height: 900 });
-    await expect.poll(async () => (await canvas.evaluate((c: HTMLCanvasElement) => c.clientWidth))).toBeLessThan(w[1]!);
+    // Wait for the backing store, not just the CSS box: the box shrinks first, the canvas is re-sized (and redrawn)
+    // when the ResizeObserver reports, and reading ink in between counts the old, unscaled pixels.
+    await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => (c.width === c.clientWidth * 2 ? c.clientWidth : 1e9))).toBeLessThan(w[1]!);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const after = await ink(page, "delivery");
     expect(after.n).toBeGreaterThan(before.n * 0.2);
     expect(after.n).toBeLessThan(before.n);
@@ -77,7 +86,7 @@ test("required in a form: an empty submit shows the Field's error on the pad; a 
   await expect(page.getByTestId("sent")).toHaveText("아직 보내지 않음");
   await sign(page, pad);
   await page.getByTestId("submit").click();
-  await expect(page.getByTestId("sent")).toHaveText("보냄: data:image/svg+xml;charset=…");
+  await expect(page.getByTestId("sent")).toHaveText("보냄: data:image/svg+xml;charset…"); // the demo shows the first 26 characters
   await page.getByTestId("reset").click();
   await expect(pad).toHaveAccessibleDescription(/서명 없음/);
   // The keyboard alternative is a real field.

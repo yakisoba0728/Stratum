@@ -306,6 +306,11 @@ export function ChartBase<T extends object = ChartDatum>(props: ChartBaseProps<T
   }, [widthProp]);
   const width = widthProp ?? measured ?? 600;
   const horizontal = orientation === "horizontal";
+  // Marks morph when the data changes, not when the box does: the first measurement (from the 600px guess) and a
+  // resize redraw in place. Otherwise a line would sweep in on load, and a resized chart would lag behind its box.
+  const drawnSize = useRef(`${width}x${height}`);
+  const resized = drawnSize.current !== `${width}x${height}`;
+  useIsoLayoutEffect(() => { drawnSize.current = `${width}x${height}`; });
 
   // ——— Series ———
   const [hidden, setHidden] = useControllable<string[]>(hiddenProp, defaultHiddenSeries ?? [], onHiddenSeriesChange);
@@ -637,7 +642,7 @@ export function ChartBase<T extends object = ChartDatum>(props: ChartBaseProps<T
 
   const ctx: ChartContextValue<T> = {
     data, series, visible, width, height, plot, horizontal, xType, xValues, categoryScale, valueScale, pos, slot, value, stack, point,
-    active, setActive, format, formatX, id: uid, animate: data.length <= 1500,
+    active, setActive, format, formatX, id: uid, animate: data.length <= 1500 && !resized,
   };
 
   // ——— Summary ———
@@ -706,8 +711,8 @@ export function ChartBase<T extends object = ChartDatum>(props: ChartBaseProps<T
     <div
       ref={rootRef}
       className={cx("chart", className)}
-      data-loading={loading || undefined}
-      data-empty={empty || undefined}
+      data-loading={loading ? "" : undefined}
+      data-empty={empty ? "" : undefined}
       data-orientation={horizontal ? "horizontal" : undefined}
       aria-busy={loading || undefined}
       style={style}
@@ -728,7 +733,7 @@ export function ChartBase<T extends object = ChartDatum>(props: ChartBaseProps<T
           aria-labelledby={ariaLabelledby}
           aria-describedby={cx(summaryId, description ? `${uid}-desc` : undefined, !empty ? hintId : undefined, ariaDescribedby) || undefined}
           tabIndex={empty ? undefined : 0}
-          data-selectable={selectable || undefined}
+          data-selectable={selectable ? "" : undefined}
           onPointerMove={onPointerMove}
           onPointerLeave={() => !dragFrom.current && leave()}
           onPointerDown={onPointerDown}
@@ -780,8 +785,8 @@ export function ChartBase<T extends object = ChartDatum>(props: ChartBaseProps<T
             {axes && !empty && tickLabels.map(({ t }) => {
               const p = valueScale(t);
               return horizontal
-                ? <line key={t} className="chart-grid" data-zero={t === 0 || undefined} x1={p} x2={p} y1={plot.top} y2={plot.top + plot.height} />
-                : <line key={t} className="chart-grid" data-zero={t === 0 || undefined} x1={plot.left} x2={plot.left + plot.width} y1={p} y2={p} />;
+                ? <line key={t} className="chart-grid" data-zero={t === 0 ? "" : undefined} x1={p} x2={p} y1={plot.top} y2={plot.top + plot.height} />
+                : <line key={t} className="chart-grid" data-zero={t === 0 ? "" : undefined} x1={plot.left} x2={plot.left + plot.width} y1={p} y2={p} />;
             })}
             {/* Threshold regions. */}
             {!empty && thresholds.map((t, i) => {
@@ -832,7 +837,7 @@ export function ChartBase<T extends object = ChartDatum>(props: ChartBaseProps<T
             {catTicks.map((t, i) => (
               horizontal
                 ? <text key={i} className="chart-tick" x={plot.left - 8} y={t.at} dy="0.32em" textAnchor="end">{t.label}</text>
-                : <text key={i} className="chart-tick" data-major={t.major || undefined} x={t.at} y={plot.top + plot.height + 18} textAnchor={t.at < plot.left + 20 && xType !== "band" ? "start" : t.at > plot.left + plot.width - 20 && xType !== "band" ? "end" : "middle"}>{t.label}</text>
+                : <text key={i} className="chart-tick" data-major={t.major ? "" : undefined} x={t.at} y={plot.top + plot.height + 18} textAnchor={t.at < plot.left + 20 && xType !== "band" ? "start" : t.at > plot.left + plot.width - 20 && xType !== "band" ? "end" : "middle"}>{t.label}</text>
             ))}
             {/* Crosshair. */}
             {crossAt != null && slot === 0 && (
@@ -896,7 +901,7 @@ function TooltipBody<T>({ ctx, active, navigation, annotations }: { ctx: ChartCo
     <>
       <div className="chart-tooltip-title">{ctx.formatX(active.index)}</div>
       {ctx.visible.map((s) => (
-        <div key={s.key} className="chart-tooltip-row" data-active={active.series === s.key || undefined} style={{ "--series": s.colorValue } as CSSProperties} data-slot={s.slot || undefined}>
+        <div key={s.key} className="chart-tooltip-row" data-active={active.series === s.key ? "" : undefined} style={{ "--series": s.colorValue } as CSSProperties} data-slot={s.slot || undefined}>
           <span className="chart-swatch" />
           <span className="chart-tooltip-label">{s.label}</span>
           <span className="chart-tooltip-value">{ctx.format(ctx.value(active.index, s.key))}</span>

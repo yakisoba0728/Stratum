@@ -159,7 +159,7 @@ const WrenchIcon = () => (
   </svg>
 );
 const Chevron = ({ back }: { back?: boolean }) => (
-  <svg className="gantt-icon gantt-chevron" data-back={back || undefined} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+  <svg className="gantt-icon gantt-chevron" data-back={back ? "" : undefined} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
     <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
@@ -463,7 +463,7 @@ export function Gantt(props: GanttProps) {
       ref={merged}
       className={cx("gantt", className)}
       style={{ "--gantt-lane-h": `${laneHeight}px`, ...style } as CSSProperties}
-      data-panning={panning || undefined}
+      data-panning={panning ? "" : undefined}
       {...rest}
     >
       {toolbar && (
@@ -487,7 +487,7 @@ export function Gantt(props: GanttProps) {
             <div ref={scaleEl} className="gantt-scale">
               <div className="gantt-cells">
                 {axis.cells.map((c) => (
-                  <span key={c.start} className="gantt-cell" data-weekend={c.weekend || undefined} data-today={now != null && now >= c.start && now < c.end && axis.cells.length > 1 ? "" : undefined} style={band(c.start, c.end)}>
+                  <span key={c.start} className="gantt-cell" data-weekend={c.weekend ? "" : undefined} data-today={now != null && now >= c.start && now < c.end && axis.cells.length > 1 ? "" : undefined} style={band(c.start, c.end)}>
                     {c.label && <span className="gantt-cell-label">{c.label}</span>}
                   </span>
                 ))}
@@ -520,7 +520,7 @@ export function Gantt(props: GanttProps) {
             onPointerCancel={endPan}
           >
             <div className="gantt-backdrop" aria-hidden="true">
-              {axis.cells.map((c) => <span key={c.start} className="gantt-col" data-weekend={c.weekend || undefined} style={band(c.start, c.end)} />)}
+              {axis.cells.map((c) => <span key={c.start} className="gantt-col" data-weekend={c.weekend ? "" : undefined} style={band(c.start, c.end)} />)}
               {axis.minor.map((t) => <span key={t.value} className="gantt-minor" style={{ insetInlineStart: `${pct(t.value)}%` }} />)}
               {allWindows.filter((w) => !w.rows).map((w, i) => <span key={i} className="gantt-window" style={band(w.s, w.e)} />)}
               {nowIn && <span className="gantt-now" style={{ insetInlineStart: `${pct(now)}%` }} />}
@@ -548,9 +548,9 @@ export function Gantt(props: GanttProps) {
                         data-id={p.item.id}
                         data-kind={kind}
                         data-tone={tone}
-                        data-active={activeId === p.item.id || undefined}
-                        data-clip-start={(!p.milestone && p.start < from) || undefined}
-                        data-clip-end={(!p.milestone && p.end > to) || undefined}
+                        data-active={activeId === p.item.id ? "" : undefined}
+                        data-clip-start={(!p.milestone && p.start < from) ? "" : undefined}
+                        data-clip-end={(!p.milestone && p.end > to) ? "" : undefined}
                         tabIndex={p.item.id === tabId ? 0 : -1}
                         aria-label={itemName(p)}
                         style={{

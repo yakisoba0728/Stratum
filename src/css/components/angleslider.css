@@ -53,7 +53,8 @@
 .angle[data-disabled] .angle-dial { cursor: not-allowed; background: var(--color-fill); box-shadow: inset 0 0 0 1px var(--color-line); }
 .angle[data-disabled] :is(.angle-thumb, .angle-hand::after) { border-color: var(--color-text-disabled); }
 .angle[data-disabled] .angle-hand::before { background: var(--color-text-disabled); }
-.angle[data-disabled] .angle-value { color: var(--color-text-disabled); }
+/* The value stays readable (4.5:1 on the fill, light and dark): only the thumb and hand go grey. */
+.angle[data-disabled] .angle-value { color: var(--color-text-hint); }
 
 :root[data-motion="reduce"] :is(.angle-hand, .angle-thumb) { transition: none; }
 @media (prefers-reduced-motion: reduce) { :is(.angle-hand, .angle-thumb) { transition-property: outline-offset, outline-color; } }

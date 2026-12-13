@@ -145,8 +145,8 @@ export function AngleSlider(props: AngleSliderProps) {
     <div
       ref={merged}
       className={cx("angle", className)}
-      data-disabled={off || undefined}
-      data-dragging={dragging || undefined}
+      data-disabled={off ? "" : undefined}
+      data-dragging={dragging ? "" : undefined}
       style={{ "--angle-size": `${size}px`, "--angle": `${shown}deg`, ...style } as CSSProperties}
       {...rest}
     >
@@ -160,7 +160,7 @@ export function AngleSlider(props: AngleSliderProps) {
         onLostPointerCapture={end}
       >
         {markList.map((mk) => (
-          <span key={mk.value} className="angle-mark" data-labelled={mk.label != null || undefined} style={{ "--at": `${mk.value}deg` } as CSSProperties} aria-hidden="true">
+          <span key={mk.value} className="angle-mark" data-labelled={mk.label != null ? "" : undefined} style={{ "--at": `${mk.value}deg` } as CSSProperties} aria-hidden="true">
             {mk.label != null && <span className="angle-mark-label">{mk.label}</span>}
           </span>
         ))}

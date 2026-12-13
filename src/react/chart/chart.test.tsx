@@ -196,6 +196,19 @@ describe("ChartBase", () => {
     expect(() => render(<Dots />)).toThrow(/inside ChartBase/);
   });
 
+  it("marks morph on new data but not on a new size (the first measurement or a resize redraws in place)", () => {
+    const seen: boolean[] = [];
+    const Probe = () => { seen.push(useChart().animate); return null; };
+    const data = [{ x: "a", n: 1 }, { x: "b", n: 3 }];
+    const chart = (width: number, d = data) => <ChartBase label="점" data={d} series={[{ key: "n", label: "개수" }]} x={{ key: "x", type: "band" }} width={width}><Probe /></ChartBase>;
+    const { rerender } = render(chart(400));
+    expect(seen.at(-1)).toBe(true);
+    rerender(chart(300));
+    expect(seen.at(-1)).toBe(false);
+    rerender(chart(300, [{ x: "a", n: 2 }, { x: "b", n: 1 }]));
+    expect(seen.at(-1)).toBe(true);
+  });
+
   it("formatValue wins over the unit in the tooltip and table; native props reach the root", async () => {
     render(<TimeSeriesChart label="CPU" data={cpu} series={series} unit="percent" formatValue={(v) => `${v} pts`} data-testid="root" className="mine" />);
     expect(screen.getByTestId("root")).toHaveClass("chart", "mine");

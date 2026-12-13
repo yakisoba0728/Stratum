@@ -345,7 +345,7 @@ export function StageBar(props: StageBarProps) {
                       {stages.map((st) => {
                         const s = r.segs.find((x) => x.stage.key === st.key);
                         return (
-                          <td key={st.key} data-over={s?.over != null || undefined}>
+                          <td key={st.key} data-over={s?.over != null ? "" : undefined}>
                             {s ? fmt(s.duration) : "–"}
                             {s?.over != null && <span className="stagebar-table-over"> ({sm.overP95(formatDuration(s.over, { locale, signed: true }))})</span>}
                           </td>

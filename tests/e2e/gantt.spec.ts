@@ -16,9 +16,16 @@ const body = (page: Page) => page.getByRole("group", { name: "주간 점검 일�
 const bar = (page: Page, name: RegExp, id = "schedule") => page.getByTestId(id).getByRole("button", { name });
 const tip = (page: Page, id = "schedule") => page.getByTestId(id).locator(".gantt-tooltip");
 const rangeText = (page: Page) => page.getByTestId("range-text");
+/** A week title: ICU puts spaces round the tilde in some builds ("13일~19일" / "13일 ~ 19일"), so either, exactly. */
+const week = (from: string, to: string) => new RegExp(`^${from} ?~ ?${to}$`);
+/** The start shown in the range text ("12월 13일 23:56", or "12월 14일" at midnight), as epoch ms in UTC (2026). */
+const shownStart = (text: string) => {
+  const m = /^(\d+)월 (\d+)일(?: (\d+):(\d+))?/.exec(text)!;
+  return Date.UTC(2026, Number(m[1]) - 1, Number(m[2]), Number(m[3] ?? 0), Number(m[4] ?? 0));
+};
 
 test("the week from Sunday, with day headers, the now line and the hatched windows @cross", async ({ page }) => {
-  await expect(schedule(page).locator(".gantt-title")).toHaveText("2026년 12월 13일~19일");
+  await expect(schedule(page).locator(".gantt-title")).toHaveText(week("2026년 12월 13일", "19일"));
   await expect(schedule(page).locator(".gantt-cell-label")).toHaveCount(7);
   await expect(schedule(page).locator(".gantt-cell-label").first()).toHaveText("12월 13일 (일)");
   await expect(schedule(page).locator(".gantt-now-label")).toHaveText("지금");
@@ -65,18 +72,18 @@ test("tab lands on one bar; arrows move along a row and across rows; the tooltip
 test("previous / today / next and PageUp/PageDown move a week; + and − zoom, focus stays in the chart @cross", async ({ page }) => {
   const start = await rangeText(page).textContent();
   await schedule(page).getByRole("button", { name: "다음 기간" }).click();
-  await expect(schedule(page).locator(".gantt-title")).toHaveText("2026년 12월 20일~26일");
+  await expect(schedule(page).locator(".gantt-title")).toHaveText(week("2026년 12월 20일", "26일"));
   await expect(rangeText(page)).not.toHaveText(start!);
-  await expect(schedule(page).locator(".gantt-sr[aria-live]")).toHaveText("표시 기간: 2026년 12월 20일~26일");
+  await expect(schedule(page).locator(".gantt-sr[aria-live]")).toHaveText(week("표시 기간: 2026년 12월 20일", "26일"));
   await schedule(page).getByRole("button", { name: "오늘" }).click();
-  await expect(schedule(page).locator(".gantt-title")).toHaveText("2026년 12월 13일~19일");
+  await expect(schedule(page).locator(".gantt-title")).toHaveText(week("2026년 12월 13일", "19일"));
   await bar(page, /^v2.4 배포/).focus();
   await page.keyboard.press("PageUp");
-  await expect(schedule(page).locator(".gantt-title")).toHaveText("2026년 12월 6일~12일");
+  await expect(schedule(page).locator(".gantt-title")).toHaveText(week("2026년 12월 6일", "12일"));
   // The focused bar left the span: focus stays inside the schedule.
   expect(await schedule(page).evaluate((el) => el.contains(document.activeElement))).toBe(true);
   await page.keyboard.press("PageDown");
-  await expect(schedule(page).locator(".gantt-title")).toHaveText("2026년 12월 13일~19일");
+  await expect(schedule(page).locator(".gantt-title")).toHaveText(week("2026년 12월 13일", "19일"));
   await bar(page, /^v2.4 배포/).focus();
   await page.keyboard.press("+");
   await expect(rangeText(page)).toContainText("12월 14일"); // 3.5 days around the bar's middle
@@ -112,12 +119,19 @@ test("dragging the background pans; Ctrl+wheel zooms around the pointer @cross",
   const row = (await schedule(page).getByRole("group", { name: "웹 프론트" }).boundingBox())!;
   const y = row.y + row.height - 3; // below the bars, on the background
   const title = schedule(page).locator(".gantt-title");
-  await page.mouse.move(scale.x + scale.width * 0.6, y);
+  // About one day to the left, in whole pixels: Firefox and WebKit round mouse positions, so the expected shift is
+  // worked out from the pixels actually sent (a day is ~100px, a pixel ~14 minutes).
+  const x0 = Math.round(scale.x + scale.width * 0.6), x1 = Math.round(x0 - scale.width / 7);
+  await page.mouse.move(x0, y);
   await page.mouse.down();
-  await page.mouse.move(scale.x + scale.width * 0.6 - scale.width / 7, y, { steps: 6 }); // one day to the left
+  await page.mouse.move(x1, y, { steps: 6 });
   await page.mouse.up();
-  await expect(title).not.toHaveText("2026년 12월 13일~19일");
-  await expect(rangeText(page)).toContainText("12월 14일");
+  await expect(title).not.toHaveText(week("2026년 12월 13일", "19일"));
+  // The chart turns pixels into time by the scale's clientWidth (whole pixels), so the expectation does too.
+  const w = await schedule(page).locator(".gantt-scale").evaluate((el) => el.clientWidth);
+  const expected = Date.UTC(2026, 11, 13) + ((x0 - x1) / w) * 7 * 864e5;
+  // The range text shows minutes: the start is the pixels' time to the minute.
+  await expect.poll(async () => Math.abs(shownStart((await rangeText(page).textContent())!) - expected)).toBeLessThanOrEqual(60_000);
   // Zoom in around Wednesday noon: it stays under the pointer.
   await schedule(page).getByRole("button", { name: "오늘" }).click();
   const at = scale.x + scale.width * (3.5 / 7);

@@ -21,12 +21,15 @@ test("inside a Stat it fills the chart slot and follows the stat's colour @cross
     getComputedStyle(svg.closest(".stat-chart")!).color,
   ]);
   expect(line).toBe(slot);
-  // Narrower page: it follows its parent.
+  // Narrower page: the stats reflow (four across → one column, so each Stat may get wider) and the line follows its
+  // Stat's new width, whichever way that went.
   await page.setViewportSize({ width: 390, height: 900 });
   await settled(page);
-  const narrow = await rect(page, "spark-visitors");
-  expect(narrow.width).toBeLessThan(spark.width);
-  expect(narrow.width).toBeGreaterThan(200);
+  const [stat2, narrow] = await Promise.all([rect(page, "stat-visitors"), rect(page, "spark-visitors")]);
+  expect(stat2.width).not.toBeCloseTo(stat.width, 0);
+  expect(narrow.width).toBeGreaterThan(stat2.width - 40);
+  expect(narrow.width).toBeLessThanOrEqual(stat2.width);
+  expect(narrow.right).toBeLessThanOrEqual(390);
 });
 
 test("a label makes it an image that reads its values; without one it is hidden @cross", async ({ page }) => {

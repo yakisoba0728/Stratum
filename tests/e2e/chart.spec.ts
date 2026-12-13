@@ -40,7 +40,13 @@ test("tab reaches the legend, then the plot; arrows step through the values and 
   await page.keyboard.press("Home");
   await expect(live(page, "cpu")).toContainText("00:00");
   await expect(tooltip(page, "cpu")).toBeVisible();
-  await expect(cpu.locator(".chart-crosshair")).toBeVisible();
+  // A one-pixel vertical <line> has a zero-width box, which Playwright calls hidden: the crosshair is drawn only while
+  // there is a point, so its presence (and place) is the check. Home puts it on the plot's left edge.
+  await expect(cpu.locator(".chart-crosshair")).toHaveCount(1);
+  expect(await cpu.locator(".chart-crosshair").evaluate((el) => {
+    const grid = (el.closest("svg")!.querySelector(".chart-grid") as SVGGraphicsElement).getBBox();
+    return Math.abs(Number(el.getAttribute("x1")) - grid.x);
+  })).toBeLessThan(1);
   // Up and down narrow to one series; web-2's gap reads as no value.
   await page.keyboard.press("ArrowDown");
   await expect(live(page, "cpu")).not.toContainText("web-2");
@@ -60,7 +66,7 @@ test("hovering shows the crosshair and a tooltip; charts with the same syncId fo
   await expect(tooltip(page, "cpu")).toContainText("%");
   // The other ops charts draw their crosshair at the same time, without a tooltip of their own.
   for (const id of ["memory", "throughput"]) {
-    await expect(page.getByTestId(id).locator(".chart-crosshair")).toBeVisible();
+    await expect(page.getByTestId(id).locator(".chart-crosshair")).toHaveCount(1); // see above: a 1px line is "hidden"
     await expect(tooltip(page, id)).toBeHidden();
   }
   const at = (id: string) => page.getByTestId(id).locator(".chart-crosshair").evaluate((el) => {
@@ -74,7 +80,7 @@ test("hovering shows the crosshair and a tooltip; charts with the same syncId fo
   expect(await at("throughput")).toBeCloseTo(share, 2);
   await page.mouse.move(b.x + b.width / 2, b.y - 60);
   await expect(tooltip(page, "cpu")).toBeHidden();
-  await expect(page.getByTestId("memory").locator(".chart-crosshair")).toBeHidden();
+  await expect(page.getByTestId("memory").locator(".chart-crosshair")).toHaveCount(0);
 });
 
 test("the legend hides and shows a series; the value axis keeps its domain @cross", async ({ page }) => {
@@ -125,6 +131,7 @@ test("Shift+arrows then Enter select a range from the keyboard and announce it @
 test("new data morphs the lines' shape, caught mid-flight", async ({ page }) => {
   const line = '[data-testid="cpu"] .chart-line[data-series="web1"]';
   const d = () => page.locator(line).evaluate((el) => getComputedStyle(el).getPropertyValue("d"));
+  await settled(page);
   const before = await d();
   await stretch(page);
   await page.getByTestId("cpu-refresh").click();
@@ -140,6 +147,7 @@ test("new data morphs the lines' shape, caught mid-flight", async ({ page }) => 
 
 test("with reduced motion the new data snaps into place", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await settled(page);
   await page.getByTestId("cpu-refresh").click();
   expect(await seek(page, 0.5, '[data-testid="cpu"]')).toBe(0);
 });
@@ -191,8 +199,16 @@ test("bars: the hovered bar's series leads the tooltip; stacking keeps 2px gaps 
 
 test("horizontal bars put the categories down the side; ↑/↓ move between them @cross", async ({ page }) => {
   const regions = page.getByTestId("regions");
-  const names = await regions.locator(".chart-axis text").allTextContents();
-  expect(names).toEqual(expect.arrayContaining(["서울", "경기 남부", "부산·경남", "제주"]));
+  // Category labels are the ticks left of the plot, one under another.
+  const labels = await regions.locator("svg.chart-svg").evaluate((svg) => {
+    // The baseline (value 0) runs down the plot's left edge.
+    const left = Number(svg.querySelector(".chart-axis")!.getAttribute("x1"));
+    return [...svg.querySelectorAll<SVGTextElement>(".chart-tick")]
+      .filter((t) => Number(t.getAttribute("x")) < left)
+      .map((t) => ({ name: t.textContent, y: Number(t.getAttribute("y")) }));
+  });
+  expect(labels.map((l) => l.name)).toEqual(expect.arrayContaining(["서울", "경기 남부", "부산·경남", "제주"]));
+  expect(labels.map((l) => l.y)).toEqual([...labels.map((l) => l.y)].sort((a, b) => a - b));
   await page.getByRole("group", { name: "지역별 배송" }).focus();
   await page.keyboard.press("Home");
   await expect(live(page, "regions")).toContainText("서울");
