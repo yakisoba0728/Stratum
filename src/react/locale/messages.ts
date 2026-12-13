@@ -440,6 +440,45 @@ export interface Messages {
     required: string;
   };
   angleSlider: { label: string };
+  /** SplitButton: the menu button's name, read after the main button's text ("저장 옵션 더 보기"). */
+  splitButton: { more: string };
+  /** Splitter: a handle's name when the panel before it has no `label`. */
+  splitter: { resize: string };
+  /** Editable: the preview's description, the text shown while empty, the confirm and cancel buttons, and what is
+   * announced while saving and after a failed save. */
+  editable: { hint: string; placeholder: string; submit: string; cancel: string; saving: string; failed: string };
+  virtualList: { loading: string };
+  logViewer: {
+    label: string; tools: string; search: string; searchPlaceholder: string; prev: string; next: string; matchCase: string; regex: string;
+    invalidRegex: string; noMatches: string; matches: (current: number, total: number, capped: boolean) => string;
+    wrap: string; ansi: string; timestamps: string; copyAll: string; copySelection: (lines: number) => string;
+    jump: string; jumpNew: (lines: number) => string; newLines: (lines: number, errors: number) => string; line: (n: number) => string;
+    levels: { debug: string; info: string; warn: string; error: string }; empty: string;
+  };
+  chat: {
+    list: string; you: string; newMessages: (n: number) => string; jump: string; loadingOlder: string; empty: string;
+    status: { sending: string; sent: string; delivered: string; read: string; failed: string }; retry: string;
+    today: string; yesterday: string; typing: (names: string[]) => string;
+    composer: string; placeholder: string; send: string; composerHint: string; composerHintMod: string;
+    attachment: {
+      uploading: string; uploadingPct: (pct: number) => string; uploadingOf: (name: string) => string;
+      cancel: (name: string) => string; remove: (name: string) => string;
+    };
+  };
+  activityFeed: {
+    label: string; today: string; yesterday: string; showNew: (n: number) => string; newEvents: (n: number) => string; loading: string; empty: string;
+  };
+  /** RichTextEditor: the editor's and toolbar's names, each tool, the link popover, the counter and the hint. */
+  richTextEditor: {
+    label: string; toolbar: string; hint: string;
+    bold: string; italic: string; underline: string; strike: string; code: string; link: string;
+    heading2: string; heading3: string; bulletList: string; orderedList: string; quote: string; codeBlock: string; divider: string;
+    undo: string; redo: string;
+    linkTitle: string; linkUrl: string; linkText: string; linkApply: string; linkRemove: string; linkInvalid: string;
+    count: (n: number, max?: number) => string; over: (over: number, max: number) => string; required: string;
+  };
+  /** Mentions: the suggestion list's name, its loading and empty notes, the count announced, and the field's hint. */
+  mentions: { list: string; loading: string; empty: string; status: (n: number) => string; hint: (prefixes: string) => string };
 }
 
 export const ko: Messages = {
@@ -788,6 +827,49 @@ export const ko: Messages = {
     required: "필수",
   },
   angleSlider: { label: "각도" },
+  splitButton: { more: "옵션 더 보기" },
+  splitter: { resize: "크기 조절" },
+  editable: { hint: "눌러서 편집", placeholder: "비어 있음", submit: "저장", cancel: "취소", saving: "저장 중", failed: "저장하지 못했습니다. 이전 값으로 되돌렸습니다." },
+  virtualList: { loading: "더 불러오는 중" },
+  logViewer: {
+    label: "로그", tools: "로그 도구", search: "로그에서 찾기", searchPlaceholder: "찾기", prev: "이전 결과", next: "다음 결과",
+    matchCase: "대소문자 구분", regex: "정규식", invalidRegex: "정규식 오류", noMatches: "결과 없음",
+    matches: (c, n, capped) => `${c > 0 ? c : "–"} / ${n}${capped ? "+" : ""}`,
+    wrap: "줄 바꿈", ansi: "ANSI 색", timestamps: "시각", copyAll: "로그 복사", copySelection: (n) => `선택한 ${n}줄 복사`,
+    jump: "맨 아래로", jumpNew: (n) => `맨 아래로 · 새 줄 ${n}개`,
+    newLines: (n, e) => (e ? `새 줄 ${n}개, 오류 ${e}개` : `새 줄 ${n}개`), line: (n) => `${n}번 줄`,
+    levels: { debug: "디버그", info: "정보", warn: "경고", error: "오류" }, empty: "로그가 없습니다",
+  },
+  chat: {
+    list: "메시지", you: "나", newMessages: (n) => `새 메시지 ${n}개`, jump: "맨 아래로", loadingOlder: "이전 메시지 불러오는 중", empty: "아직 메시지가 없습니다",
+    status: { sending: "보내는 중", sent: "보냄", delivered: "전달됨", read: "읽음", failed: "보내지 못했습니다" }, retry: "다시 보내기",
+    today: "오늘", yesterday: "어제",
+    typing: (names) => (names.length === 0 ? "입력 중" : names.length === 1 ? `${names[0]}님이 입력 중` : names.length === 2 ? `${names[0]}, ${names[1]}님이 입력 중` : `${names[0]} 외 ${names.length - 1}명이 입력 중`),
+    composer: "메시지", placeholder: "메시지 입력", send: "보내기",
+    composerHint: "Enter로 보내고 Shift+Enter로 줄을 바꿉니다", composerHintMod: "Ctrl+Enter 또는 ⌘+Enter로 보냅니다",
+    attachment: {
+      uploading: "올리는 중", uploadingPct: (p) => `올리는 중 ${p}%`, uploadingOf: (n) => `${n} 올리는 중`,
+      cancel: (n) => `${n} 올리기 취소`, remove: (n) => `${n} 빼기`,
+    },
+  },
+  activityFeed: {
+    label: "활동", today: "오늘", yesterday: "어제", showNew: (n) => `새 이벤트 ${n}개`, newEvents: (n) => `새 이벤트 ${n}개`,
+    loading: "이전 활동 불러오는 중", empty: "아직 활동이 없습니다",
+  },
+  richTextEditor: {
+    label: "본문", toolbar: "서식", hint: "Markdown처럼 써도 됩니다(## 제목, - 목록, **굵게**). 목록에서 Tab은 들여쓰기, Esc를 누른 뒤 Tab은 편집기 밖으로 나갑니다.",
+    bold: "굵게", italic: "기울임", underline: "밑줄", strike: "취소선", code: "인라인 코드", link: "링크",
+    heading2: "제목 2", heading3: "제목 3", bulletList: "글머리 기호 목록", orderedList: "번호 목록", quote: "인용", codeBlock: "코드 블록", divider: "구분선",
+    undo: "실행 취소", redo: "다시 실행",
+    linkTitle: "링크", linkUrl: "주소", linkText: "표시할 글자", linkApply: "적용", linkRemove: "링크 없애기",
+    linkInvalid: "http·https·mailto·tel 주소나 상대 주소만 쓸 수 있습니다.",
+    count: (n, max) => (max === undefined ? `${n}자` : `${n} / ${max}자`), over: (over, max) => `${max}자를 넘었습니다. ${over}자를 줄이세요.`,
+    required: "내용을 입력하세요.",
+  },
+  mentions: {
+    list: "제안", loading: "찾는 중…", empty: "맞는 항목이 없습니다", status: (n) => (n ? `제안 ${n}개` : "제안 없음"),
+    hint: (p) => `${p} 다음에 이름을 쓰면 제안이 열립니다. 위아래 화살표로 고르고 Enter나 Tab으로 넣습니다.`,
+  },
 };
 
 export const en: Messages = {
@@ -1139,6 +1221,50 @@ export const en: Messages = {
     required: "Required",
   },
   angleSlider: { label: "Angle" },
+  splitButton: { more: "More options" },
+  splitter: { resize: "Resize" },
+  editable: { hint: "Press to edit", placeholder: "Empty", submit: "Save", cancel: "Cancel", saving: "Saving", failed: "Couldn't save. The previous value is back." },
+  virtualList: { loading: "Loading more" },
+  logViewer: {
+    label: "Log", tools: "Log tools", search: "Find in log", searchPlaceholder: "Find", prev: "Previous match", next: "Next match",
+    matchCase: "Match case", regex: "Regular expression", invalidRegex: "Invalid pattern", noMatches: "No results",
+    matches: (c, n, capped) => `${c > 0 ? c : "–"} of ${n}${capped ? "+" : ""}`,
+    wrap: "Wrap lines", ansi: "ANSI colours", timestamps: "Timestamps", copyAll: "Copy log", copySelection: (n) => `Copy ${n} selected ${plural(n, "line", "lines")}`,
+    jump: "Jump to end", jumpNew: (n) => `Jump to end · ${n} new ${plural(n, "line", "lines")}`,
+    newLines: (n, e) => `${n} new ${plural(n, "line", "lines")}${e ? `, ${e} ${plural(e, "error", "errors")}` : ""}`, line: (n) => `Line ${n}`,
+    levels: { debug: "debug", info: "info", warn: "warning", error: "error" }, empty: "No log lines",
+  },
+  chat: {
+    list: "Messages", you: "You", newMessages: (n) => `${n} new ${plural(n, "message", "messages")}`, jump: "Jump to latest", loadingOlder: "Loading earlier messages", empty: "No messages yet",
+    status: { sending: "Sending", sent: "Sent", delivered: "Delivered", read: "Read", failed: "Not sent" }, retry: "Retry",
+    today: "Today", yesterday: "Yesterday",
+    typing: (names) => (names.length === 0 ? "Typing" : names.length === 1 ? `${names[0]} is typing` : names.length === 2 ? `${names[0]} and ${names[1]} are typing` : `${names[0]} and ${names.length - 1} others are typing`),
+    composer: "Message", placeholder: "Write a message", send: "Send",
+    composerHint: "Enter sends, Shift+Enter adds a line", composerHintMod: "Ctrl+Enter or ⌘+Enter sends",
+    attachment: {
+      uploading: "Uploading", uploadingPct: (p) => `Uploading ${p}%`, uploadingOf: (n) => `Uploading ${n}`,
+      cancel: (n) => `Cancel uploading ${n}`, remove: (n) => `Remove ${n}`,
+    },
+  },
+  activityFeed: {
+    label: "Activity", today: "Today", yesterday: "Yesterday", showNew: (n) => `${n} new ${plural(n, "event", "events")}`,
+    newEvents: (n) => `${n} new ${plural(n, "event", "events")}`, loading: "Loading earlier activity", empty: "No activity yet",
+  },
+  richTextEditor: {
+    label: "Text", toolbar: "Formatting", hint: "Markdown works as you type (## heading, - list, **bold**). In a list, Tab indents; press Esc, then Tab, to leave the editor.",
+    bold: "Bold", italic: "Italic", underline: "Underline", strike: "Strikethrough", code: "Inline code", link: "Link",
+    heading2: "Heading 2", heading3: "Heading 3", bulletList: "Bulleted list", orderedList: "Numbered list", quote: "Quote", codeBlock: "Code block", divider: "Divider",
+    undo: "Undo", redo: "Redo",
+    linkTitle: "Link", linkUrl: "Address", linkText: "Text to show", linkApply: "Apply", linkRemove: "Remove link",
+    linkInvalid: "Use an http, https, mailto or tel address, or a relative one.",
+    count: (n, max) => (max === undefined ? `${n} ${plural(n, "character", "characters")}` : `${n} / ${max}`),
+    over: (over, max) => `Over the ${max}-character limit. Remove ${over}.`,
+    required: "Enter some text.",
+  },
+  mentions: {
+    list: "Suggestions", loading: "Searching…", empty: "No matches", status: (n) => (n ? `${n} ${plural(n, "suggestion", "suggestions")}` : "No suggestions"),
+    hint: (p) => `Type ${p} for suggestions. Use the arrow keys to choose, Enter or Tab to insert.`,
+  },
 };
 
 /** Messages with every key optional, at any depth: what LocaleProvider's `messages` takes. */

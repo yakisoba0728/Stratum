@@ -87,3 +87,14 @@ export * from "./qrcode/index.js";
 export * from "./signaturepad/index.js";
 // AngleSlider: a dial for an angle (APG slider, 1° and 15° steps, marks, forms and Field).
 export * from "./angleslider/index.js";
+export * from "./buttongroup/index.js";
+export * from "./splitbutton/index.js";
+export * from "./splitter/index.js";
+export * from "./scrollarea/index.js";
+export * from "./editable/index.js";
+export * from "./virtual/index.js";
+export * from "./logviewer/index.js";
+export * from "./activityfeed/index.js";
+export * from "./chat/index.js";
+export * from "./richtexteditor/index.js";
+export * from "./mentions/index.js";

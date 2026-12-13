@@ -1,0 +1,55 @@
+/* Splitter: .splitter[data-orientation] > .splitter-panel (flex-grow = its size in percent) + .splitter-handle[role=separator]
+   between each two (> .splitter-grip). The frame fills its parent: give the parent (or the splitter) a height.
+   A handle is a 1px line in the layout, grabbed over 24px (WCAG 2.5.8) by its ::before: 5px over the panel before it (no
+   further: that panel's scrollbar is there) and the rest over the panel after. On hover, focus or drag the line thickens
+   to the accent with a grip, as SplitView's handle does. Each panel is its own stacking context, so a sticky header
+   inside can't cover a handle. Changes made at once (a key, a double-click, a collapse, new sizes from outside) ease
+   the panels there (--ease-emph: panels are surfaces fixed to an edge); a drag follows the pointer with no easing.
+   Reduced motion: no easing. Logical properties: right to left mirrors itself. */
+.splitter { display: flex; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.splitter[data-orientation="vertical"] { flex-direction: column; }
+.splitter[data-resizing] { user-select: none; cursor: col-resize; }
+.splitter[data-orientation="vertical"][data-resizing] { cursor: row-resize; }
+
+.splitter-panel {
+  flex: 1 1 0px; min-width: 0; min-height: 0; overflow: auto; isolation: isolate;
+  transition: flex-grow var(--dur) var(--ease-emph);
+}
+.splitter[data-resizing] > .splitter-panel { transition: none; }
+
+.splitter-handle { position: relative; z-index: var(--z-raised); flex: none; width: 1px; touch-action: none; outline: 0; cursor: col-resize; }
+.splitter[data-orientation="vertical"] > .splitter-handle { width: auto; height: 1px; cursor: row-resize; }
+.splitter-handle::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: -5px; width: 24px; }
+.splitter[data-orientation="vertical"] > .splitter-handle::before { inset-inline: 0; inset-block: -5px auto; width: auto; height: 24px; }
+.splitter-handle::after {
+  content: ""; position: absolute; inset: 0; background: var(--color-line);
+  transition: background-color var(--dur) var(--ease-out), scale var(--dur) var(--ease-out);
+}
+.splitter-grip {
+  position: absolute; z-index: var(--z-raised); top: 50%; left: 50%; width: 6px; height: 28px; translate: -50% -50%; border-radius: 3px;
+  background: var(--color-accent); box-shadow: 0 0 0 2px var(--color-surface); opacity: 0; scale: 1 0.5; pointer-events: none;
+  transition: opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-out);
+}
+.splitter[data-orientation="vertical"] > .splitter-handle > .splitter-grip { width: 28px; height: 6px; scale: 0.5 1; }
+/* Hover, keyboard focus and a drag: a 2px accent line (scaled from the 1px one, so it stays centred) and the grip. Only
+   this splitter's own handles: a nested splitter's stay quiet while an outer one is dragged. */
+.splitter-handle:is(:hover, :focus-visible)::after, .splitter-handle[data-dragging]::after { background: var(--color-accent); scale: 2 1; }
+.splitter[data-orientation="vertical"] > .splitter-handle:is(:hover, :focus-visible)::after,
+.splitter[data-orientation="vertical"] > .splitter-handle[data-dragging]::after { scale: 1 2; }
+.splitter-handle:is(:hover, :focus-visible) > .splitter-grip, .splitter-handle[data-dragging] > .splitter-grip { opacity: 1; scale: 1 1; }
+.splitter-handle[data-dragging] > .splitter-grip { scale: 1 1.25; }
+.splitter[data-orientation="vertical"] > .splitter-handle[data-dragging] > .splitter-grip { scale: 1.25 1; }
+
+/* Reduced motion: base.css stops transitions under the media query; the test switch needs the same here. */
+:root[data-motion="reduce"] :is(.splitter-panel, .splitter-grip), :root[data-motion="reduce"] .splitter-handle::after {
+  transition-duration: 0s !important; transition-delay: 0s !important;
+}
+
+/* Forced colours (Windows High Contrast): the line is CanvasText (Highlight with the grip on hover, focus or drag) and
+   the handle takes a real focus outline around its grab area. */
+@media (forced-colors: active) {
+  .splitter-handle::after { background-color: CanvasText; }
+  .splitter-handle:is(:hover, :focus-visible)::after, .splitter-handle[data-dragging]::after { background-color: Highlight; }
+  .splitter-grip { background-color: Highlight; }
+  .splitter-handle:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+}

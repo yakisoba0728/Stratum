@@ -1,0 +1,30 @@
+/* VirtualList: .virtual-list[data-orientation] (the scroller, or the page with .virtual-list-window)
+     > header? + .virtual-list-items (paddings stand in for the items not rendered) > .virtual-list-item × the range
+     + .virtual-list-loading? + footer?
+   Items are in normal flow; an item kept rendered outside the range (it holds focus) is placed absolutely at its
+   offset ([data-kept]). The browser's scroll anchoring is off: the virtualizer corrects the position itself when an
+   item above the view changes size, and two corrections would jump. Give the list a height (or max-height). */
+.virtual-list {
+  position: relative; min-width: 0; min-height: 0; overflow: auto; overflow-anchor: none;
+  overscroll-behavior: contain; outline: 0; border-radius: var(--radius-sm);
+}
+.virtual-list:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.virtual-list[data-orientation="horizontal"] { overflow-y: hidden; }
+.virtual-list-window { overflow: visible; overscroll-behavior: auto; }
+.virtual-list-items { position: relative; overflow-anchor: none; }
+.virtual-list[data-orientation="horizontal"] > .virtual-list-items { display: flex; inline-size: max-content; min-block-size: 100%; }
+.virtual-list[data-orientation="horizontal"] .virtual-list-item { flex: none; }
+.virtual-list-item { box-sizing: border-box; min-width: 0; }
+/* Its own size is measured: anything inside that sets a margin on the item's edges would be outside the box. */
+.virtual-list-item > :first-child { margin-block-start: 0; }
+.virtual-list-item > :last-child { margin-block-end: 0; }
+
+.virtual-list-loading {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 12px 16px; color: var(--color-text-hint); font-size: var(--text-sm);
+}
+.virtual-list-empty { padding: 24px 16px; color: var(--color-text-hint); font-size: var(--text-sm); text-align: center; }
+
+@media (forced-colors: active) {
+  .virtual-list:focus-visible { outline-color: Highlight; }
+}

@@ -45,6 +45,8 @@ export const PAGES: PageEntry[] = [
   p("kbd", "Kbd", "액션", tr("키를 키 모양으로.", "Keys drawn as keys."), ["Kbd"], () => import("../pages/kbd"), ["단축키", "키보드", "shortcut", "keyboard"]),
   p("toggle", "Toggle·ToggleGroup", "액션", tr("눌린 채로 남는 버튼.", "A button that stays pressed."), ["Toggle", "ToggleGroup"], () => import("../pages/toggle"), ["토글", "토글 버튼", "pressed", "toggle button"]),
   p("toolbar", "Toolbar", "액션", tr("버튼 여러 개를 Tab 한 번으로.", "Many buttons, one Tab stop."), ["Toolbar"], () => import("../pages/toolbar"), ["도구 모음", "툴바", "tool bar"]),
+  p("buttongroup", "ButtonGroup", "액션", tr("붙어 있는 버튼 묶음.", "Buttons joined into one bar."), ["ButtonGroup", ".btn-group"], () => import("../pages/buttongroup"), ["버튼 묶음", "버튼 그룹", "button group", "segmented buttons"]),
+  p("splitbutton", "SplitButton", "액션", tr("주 동작과 옆의 메뉴.", "A main action with a menu beside it."), ["SplitButton"], () => import("../pages/splitbutton"), ["분할 버튼", "드롭다운 버튼", "split button", "dropdown button"]),
   p("copybutton", "CopyButton", "액션", tr("눌러서 복사.", "Press to copy."), ["CopyButton", "copyText"], () => import("../pages/copybutton"), ["복사", "클립보드", "copy", "clipboard"]),
 
   p("dialog", "Dialog", "오버레이", tr("하던 일을 멈추고 답을 받는 창.", "A window that pauses work for an answer."), ["Dialog", "ConfirmDialog"], () => import("../pages/dialog"), ["모달", "대화상자", "확인", "modal", "confirm"]),
@@ -76,6 +78,9 @@ export const PAGES: PageEntry[] = [
   p("signaturepad", "SignaturePad", "폼", tr("손으로 그리는 서명.", "A hand-drawn signature."), ["SignaturePad", "signatureToSVG", "signatureToSVGDataURL", "signatureToPNGDataURL"], () => import("../pages/signaturepad"), ["서명", "사인", "전자 서명", "계약", "signature", "sign", "e-signature"]),
   p("angleslider", "AngleSlider", "폼", tr("각도를 고르는 다이얼.", "A dial for an angle."), ["AngleSlider"], () => import("../pages/angleslider"), ["각도", "회전", "방향", "다이얼", "angle", "rotation", "direction", "dial", "knob"]),
   p("otpinput", "OtpInput", "폼", tr("인증 코드 입력.", "A verification code input."), ["OtpInput", "cleanOtp"], () => import("../pages/otpinput"), ["인증 코드", "OTP", "one-time code", "verification code", "pin"]),
+  p("editable", "Editable", "폼", tr("그 자리에서 고치는 글.", "Text you edit in place."), ["Editable"], () => import("../pages/editable"), ["인라인 편집", "제자리 편집", "inline edit", "editable text", "click to edit"]),
+  p("richtexteditor", "RichTextEditor", "폼", tr("굵게·목록·링크가 되는 글 편집기.", "A text editor with bold, lists and links."), ["RichTextEditor", "sanitizeHtml"], () => import("../pages/richtexteditor"), ["리치 텍스트", "편집기", "에디터", "WYSIWYG", "서식", "마크다운", "rich text", "editor", "wysiwyg", "formatting", "markdown", "contenteditable"]),
+  p("mentions", "Mentions", "폼", tr("@로 사람을 부르는 입력.", "A text box that mentions people with @."), ["Mentions", "parseMentions"], () => import("../pages/mentions"), ["멘션", "언급", "골뱅이", "태그", "자동 완성", "mention", "mentions", "at-mention", "autocomplete", "tagging"]),
   p("formlayout", "Fieldset·FormSection·SaveBar", "폼", tr("설정 화면 틀과 저장 바.", "Settings layout and a save bar."), ["Fieldset", "FormSection", "SaveBar", "useFormDirty"], () => import("../pages/formlayout"), ["폼", "저장", "설정", "form", "save", "settings"]),
 
   p("datatable", "DataTable", "데이터 표시", tr("정렬하고 고르는 표.", "A table to sort and select in."), ["DataTable", "SelectionBar"], () => import("../pages/datatable"), ["표", "테이블", "그리드", "table", "grid", "data grid"]),
@@ -95,11 +100,17 @@ export const PAGES: PageEntry[] = [
   p("gantt", "Gantt", "데이터 표시", tr("시간 축 위의 일정과 점검 시간.", "A schedule and maintenance windows on a time axis."), ["Gantt", "expandRecurrence", "weekStartOf", "startOfWeek", "calendarRange"], () => import("../pages/gantt"), ["간트", "일정", "타임라인", "점검", "유지 보수", "반복", "gantt", "schedule", "timeline", "maintenance window", "recurring"]),
   p("stagebar", "StageBar", "데이터 표시", tr("단계별 걸린 시간과 p95.", "Time per stage against its p95."), ["StageBar", "formatDuration", "durationTicks"], () => import("../pages/stagebar"), ["단계", "폭포", "워터폴", "파이프라인", "p95", "소요 시간", "stage", "waterfall", "pipeline", "duration", "latency"]),
   p("qrcode", "QRCode", "데이터 표시", tr("SVG QR 코드와 만료 덮개.", "An SVG QR code with an expired cover."), ["QRCode", "encodeQR", "qrPath"], () => import("../pages/qrcode"), ["QR", "큐알", "바코드", "결제", "로그인", "qr code", "barcode", "payment", "login"]),
+  p("virtuallist", "VirtualList", "데이터 표시", tr("긴 목록을 보이는 만큼만 그리기.", "Long lists that render only what is in view."), ["VirtualList", "useVirtualizer"], () => import("../pages/virtuallist"), ["가상 스크롤", "가상화", "무한 스크롤", "긴 목록", "virtual", "virtualized", "virtual scroll", "windowing", "infinite scroll"]),
+  p("logviewer", "LogViewer", "데이터 표시", tr("찾기·따라가기가 있는 긴 로그.", "Long logs with search and tail-follow."), ["LogViewer", "useLogBuffer"], () => import("../pages/logviewer"), ["로그", "터미널", "콘솔", "ANSI", "log", "logs", "terminal", "console", "tail"]),
+  p("activityfeed", "ActivityFeed", "데이터 표시", tr("실시간 활동 타임라인.", "A live activity timeline."), ["ActivityFeed"], () => import("../pages/activityfeed"), ["활동", "피드", "타임라인", "알림", "activity", "feed", "timeline", "audit log", "notifications"]),
+  p("chat", tr("채팅", "Chat"), "데이터 표시", tr("대화 목록, 말풍선, 입력창.", "Conversation, bubbles and composer."), ["MessageList", "Message", "MessageBubble", "MessageAttachment", "TypingIndicator", "MessageDivider", "Composer", "StreamingText", "messageGroups"], () => import("../pages/chat"), ["채팅", "메시지", "말풍선", "대화", "입력 중", "스트리밍", "chat", "message", "bubble", "conversation", "composer", "typing", "streaming"]),
 
   p("tabs", "Tabs", "탐색·레이아웃", tr("탭.", "Tabs."), ["Tabs", "SegmentedControl"], () => import("../pages/tabs"), ["탭", "세그먼트", "tab", "segmented control"]),
   p("accordion", "Accordion", "탐색·레이아웃", tr("접고 펴는 구역.", "Sections that open and close."), ["Accordion", "Disclosure"], () => import("../pages/accordion"), ["아코디언", "접기", "collapse", "disclosure", "expand"]),
   p("appshell", "AppShell·Nav", "탐색·레이아웃", tr("사이드바가 있는 앱 틀.", "An app frame with a sidebar."), ["AppShell", "Nav", "PageHeader", "Breadcrumb", "PageTransition"], () => import("../pages/appshell"), ["셸", "사이드바", "내비게이션", "브레드크럼", "shell", "sidebar", "navigation", "breadcrumb", "layout"]),
   p("splitview", "SplitView", "탐색·레이아웃", tr("목록과 상세를 나란히.", "A list and its detail side by side."), ["SplitView", "useSplitViewNavigation"], () => import("../pages/splitview"), ["분할", "목록 상세", "split", "master detail", "list detail"]),
+  p("splitter", "Splitter", "탐색·레이아웃", tr("크기를 바꾸는 칸 나누기.", "Panels you can resize."), ["Splitter", "SplitterPanel"], () => import("../pages/splitter"), ["분할", "크기 조절", "패널", "resizable", "resizable panels", "split pane"]),
+  p("scrollarea", "ScrollArea", "탐색·레이아웃", tr("얇은 덮개 스크롤바.", "Thin overlay scrollbars."), ["ScrollArea"], () => import("../pages/scrollarea"), ["스크롤", "스크롤바", "scroll", "scrollbar", "overflow"]),
   p("stepper", "Stepper", "탐색·레이아웃", tr("몇 단계 중 어디인지.", "Which step of several you're on."), ["Stepper"], () => import("../pages/stepper"), ["단계", "스텝", "마법사", "steps", "wizard"]),
   p("motion", tr("모션 도구", "Motion tools"), "탐색·레이아웃", tr("앱의 모션을 Stratum과 맞추는 함수.", "Functions that match your app's motion to Stratum's."), ["reducedMotion", "duration", "easing"], () => import("../pages/motion"), ["모션", "애니메이션", "동작 줄이기", "motion", "animation", "reduced motion"]),
 

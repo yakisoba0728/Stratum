@@ -812,3 +812,154 @@ Object.assign(cases, {
     <S.LocaleProvider locale="en-US"><S.AngleSlider value={12.5} step={0.5} /></S.LocaleProvider>,
   ],
 } satisfies Record<string, ReactElement[]>);
+
+// ButtonGroup, SplitButton, Splitter, ScrollArea, Editable (by S.*).
+const splitter = (
+  <S.Splitter defaultSizes={[25, 75]}>
+    <S.Splitter.Panel label="폴더" minSize={15} collapsible>받은편지함</S.Splitter.Panel>
+    <S.SplitterPanel>
+      <S.Splitter orientation="vertical">
+        <S.SplitterPanel label="목록" defaultSize={40}>메일 목록</S.SplitterPanel>
+        <S.SplitterPanel>본문</S.SplitterPanel>
+      </S.Splitter>
+    </S.SplitterPanel>
+  </S.Splitter>
+);
+Object.assign(cases, {
+  ButtonGroup: [
+    <S.ButtonGroup aria-label="기간" size="sm"><Button>일</Button><Button>주</Button><IconButton label="다음" icon={<svg aria-hidden />} /></S.ButtonGroup>,
+    <S.ButtonGroup aria-label="정렬" orientation="vertical" attached={false} variant="transparent" disabled><Button>왼쪽</Button></S.ButtonGroup>,
+  ],
+  SplitButton: [
+    <S.SplitButton menu={<MenuItem>임시 저장</MenuItem>}>저장</S.SplitButton>,
+    <S.SplitButton variant="secondary" size="sm" loading defaultOpen menu={<MenuItem>예약 발송</MenuItem>}>보내기</S.SplitButton>,
+  ],
+  Splitter: [
+    splitter,
+    <S.Splitter sizes={[0, 100]}><S.SplitterPanel collapsible minSize={20}>탐색기</S.SplitterPanel><S.SplitterPanel>편집기</S.SplitterPanel></S.Splitter>,
+  ],
+  SplitterPanel: [splitter],
+  ScrollArea: [
+    <S.ScrollArea style={{ maxHeight: 200 }} aria-label="최근 활동"><p>파일을 올렸습니다</p></S.ScrollArea>,
+    <S.ScrollArea type="always" scrollbars="horizontal" edges="shadow" scrollHideDelay={300}><p>넓은 표</p></S.ScrollArea>,
+    <S.ScrollArea edges="fade" type="scroll"><p>알림</p></S.ScrollArea>,
+  ],
+  Editable: [
+    <S.Editable aria-label="프로젝트 이름" defaultValue="Q4 로드맵" />,
+    <Field label="팀 이름"><S.Editable name="team" required /></Field>,
+    <S.Editable aria-label="설명" multiline defaultEditing defaultValue={"첫 줄\n둘째 줄"} showControls />,
+    <S.Editable aria-label="담당" defaultValue="김하나" readOnly />,
+  ],
+} satisfies Record<string, ReactElement[]>);
+
+// VirtualList, useVirtualizer: on the server only the first few items (or the last, initialAlign="end").
+const vrows = Array.from({ length: 500 }, (_, i) => `행 ${i + 1}`);
+function VirtualHook() {
+  const v = S.useVirtualizer({ count: 200, estimateSize: 32, initialCount: 5 });
+  return (
+    <div ref={v.scrollRef} style={{ height: 160, overflow: "auto" }}>
+      <ul ref={v.listRef} style={{ paddingBlockStart: v.before, paddingBlockEnd: v.after }}>
+        {v.items.map((it) => <li key={it.key} ref={v.measureElement} data-index={it.index}>{it.index}</li>)}
+      </ul>
+    </div>
+  );
+}
+Object.assign(cases, {
+  VirtualList: [
+    <S.VirtualList items={vrows} estimateSize={36} style={{ height: 240 }} aria-label="행">{(r) => r}</S.VirtualList>,
+    <S.VirtualList items={vrows} initialAlign="end" follow="end" initialCount={4} loading>{(r) => <p>{r}</p>}</S.VirtualList>,
+    <S.VirtualList items={vrows} horizontal estimateSize={120} initialRect={{ width: 480, height: 120 }}>{(r) => r}</S.VirtualList>,
+    <S.VirtualList items={[]} empty="항목이 없습니다">{() => null}</S.VirtualList>,
+  ],
+  useVirtualizer: [<VirtualHook />],
+} satisfies Record<string, ReactElement[]>);
+
+// LogViewer, useLogBuffer: the last lines on the server (it follows the end), timestamps by a given formatter (the
+// server's time zone would differ from the browser's).
+const logLines = Array.from({ length: 300 }, (_, i) => (i % 7 === 0 ? `ERROR \x1b[31mjob ${i} failed\x1b[0m` : `INFO job ${i} ok`));
+function LogBufferHook() {
+  const buffer = S.useLogBuffer<string>({ limit: 100, initial: ["INFO 시작"] });
+  return <S.LogViewer lines={buffer.lines} toolbar={false} />;
+}
+Object.assign(cases, {
+  LogViewer: [
+    <S.LogViewer lines={logLines} style={{ height: 320 }} aria-label="빌드 로그" />,
+    <S.LogViewer lines={[{ text: "WARN 느린 질의", time: 0 }]} formatTime={() => "00:00:00.000"} follow={false} defaultWrap defaultAnsi={false} defaultSelection={{ start: 0, end: 0 }} defaultQuery="질의" />,
+    <S.LogViewer lines={[]} lineNumbers={false} searchable={false} actions={<button>지우기</button>} />,
+  ],
+  useLogBuffer: [<LogBufferHook />],
+} satisfies Record<string, ReactElement[]>);
+
+// ActivityFeed: day headings and relative times from `now` (in `timeZone`), so the server and the hydrating render agree.
+const feedNow = Date.UTC(2024, 4, 14, 9);
+const feedItems = Array.from({ length: 40 }, (_, i) => ({
+  id: i, time: feedNow - i * 5 * 3_600_000, actor: `사람 ${i}`, summary: "님이 문서를 고쳤습니다",
+  tone: (["neutral", "success", "danger"] as const)[i % 3], status: i % 3 === 2 ? "실패" : undefined,
+  target: i % 4 === 0 ? { label: "기획서", href: "#doc" } : undefined,
+}));
+Object.assign(cases, {
+  ActivityFeed: [
+    <S.ActivityFeed items={feedItems} now={feedNow} timeZone="Asia/Seoul" style={{ height: 320 }} hasMore loading />,
+    <S.ActivityFeed items={feedItems.slice(0, 3)} now={feedNow} groupByDay={false} paused renderItem={(it) => <p>{String(it.id)}</p>} aria-label="배포" />,
+    <S.ActivityFeed items={[]} empty="조용합니다" />,
+  ],
+} satisfies Record<string, ReactElement[]>);
+
+// Chat parts: a conversation (opens at the newest), its rows, the composer and a streamed answer.
+type ChatMsg = { id: number; mine: boolean; text: string; time: number };
+const chatNow = Date.UTC(2024, 4, 14, 9);
+const chat: ChatMsg[] = Array.from({ length: 60 }, (_, i) => ({ id: i, mine: i % 4 === 3, text: `메시지 ${i}`, time: chatNow - (60 - i) * 60_000 }));
+const chatGroups = S.messageGroups(chat, { author: (m) => (m.mine ? "me" : "you"), time: (m) => m.time });
+const conversation = (
+  <S.MessageList messages={chat} getKey={(m) => m.id} style={{ height: 360 }} loadingOlder footer={<S.TypingIndicator names={["김하나"]} />}>
+    {(m, i) => (
+      <S.Message side={m.mine ? "sent" : "received"} author="김하나" avatar={<Avatar name="김하나" size="sm" />} time={m.time} timeZone="UTC" group={chatGroups[i]} status={m.mine ? "read" : undefined}>
+        {m.text}
+      </S.Message>
+    )}
+  </S.MessageList>
+);
+Object.assign(cases, {
+  MessageList: [conversation, <S.MessageList messages={[]} getKey={() => 0}>{() => null}</S.MessageList>],
+  Message: [
+    <S.Message author="이도윤" group="first" time={chatNow} timeZone="Asia/Seoul">안녕하세요</S.Message>,
+    <S.Message side="sent" status="failed" onRetry={() => {}}>
+      <S.MessageBubble>보내지 못한 메시지</S.MessageBubble>
+      <S.MessageAttachment name="보고서.pdf" size={1_200_000} />
+    </S.Message>,
+  ],
+  MessageBubble: [<S.MessageBubble>말풍선</S.MessageBubble>],
+  MessageAttachment: [
+    <S.MessageAttachment name="사진.jpg" preview="/p.jpg" progress={40} onCancel={() => {}} />,
+    <S.MessageAttachment name="표.xlsx" error="올리지 못했습니다" onRemove={() => {}} href="/f" />,
+    <S.MessageAttachment name="큰 파일.zip" progress={null} />,
+  ],
+  TypingIndicator: [<S.TypingIndicator />, <S.TypingIndicator names={["김하나", "이도윤"]} showLabel avatar={<Avatar name="김하나" size="sm" />} />],
+  MessageDivider: [<S.MessageDivider date={chatNow} now={chatNow} timeZone="UTC" />, <S.MessageDivider date={chatNow} />, <S.MessageDivider>읽지 않은 메시지</S.MessageDivider>],
+  Composer: [
+    <S.Composer onSend={() => {}} name="body" />,
+    <Field label="답장"><S.Composer onSend={() => {}} sendOn="mod-enter" defaultValue="초안" attachments={<S.MessageAttachment name="a.png" onRemove={() => {}} />} leading={<button type="button">첨부</button>} /></Field>,
+    <S.Composer onSend={() => {}} disabled placeholder="읽기 전용 대화" />,
+  ],
+  StreamingText: [<S.StreamingText text="답을 쓰는 중입니다." streaming />, <S.StreamingText text="끝난 답." announce={false} />],
+} satisfies Record<string, ReactElement[]>);
+
+// RichTextEditor: the document is filled in on the client (the server renders the box, the toolbar and the count).
+Object.assign(cases, {
+  RichTextEditor: [
+    <S.RichTextEditor aria-label="본문" defaultValue="<h2>제목</h2><p>본문 <strong>굵게</strong></p>" name="body" maxLength={200} placeholder="내용을 쓰세요" />,
+    <Field label="설명" required><S.RichTextEditor tools={["bold", "italic", "link"]} toolbarEnd={<button type="button">저장</button>} /></Field>,
+    <S.RichTextEditor aria-label="읽기" value="<p>읽기 전용</p>" readOnly />,
+    <S.RichTextEditor aria-label="꺼짐" disabled tools={false} />,
+  ],
+} satisfies Record<string, ReactElement[]>);
+
+// Mentions: a textarea whose suggestion list (closed on the server) opens at the caret.
+const mentionPeople = [{ value: "김하나", description: "디자인", avatar: <Avatar name="김하나" size="sm" /> }, { value: "이도윤" }];
+Object.assign(cases, {
+  Mentions: [
+    <S.Mentions aria-label="댓글" options={mentionPeople} name="comment" defaultValue="@김하나 확인 부탁드려요" />,
+    <Field label="메모" description="@로 사람을, #로 채널을 부릅니다"><S.Mentions prefix={["@", "#"]} options={{ "@": mentionPeople, "#": [{ value: "배포" }] }} limit={200} /></Field>,
+    <S.Mentions aria-label="찾기" loadOptions={async () => []} emptyLabel={null} disabled />,
+  ],
+} satisfies Record<string, ReactElement[]>);

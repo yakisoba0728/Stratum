@@ -1,0 +1,538 @@
+import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { reducedMotion } from "../internal/motion.js";
+
+// The windowing engine under VirtualList, MessageList, LogViewer and ActivityFeed (and DataTable's `virtualize`).
+// It keeps a size per item key (measured with one ResizeObserver, an estimate until then), the scroll position, and
+// from those the range of items to render. Items are laid out in normal flow between two spacers (`before`, `after`:
+// paddings on the element that holds them), so whatever renders looks right before anything is measured, on the
+// server too. Three things keep the view still while sizes and data change under it:
+//   - an item above the viewport that turns out bigger or smaller than its estimate moves the scroll position by the
+//     difference (the browser's own scroll anchoring is off for the list: it would correct a second time);
+//   - when the items change (a page of older messages prepended, events inserted at the top), the first item in view
+//     stays where it was;
+//   - `follow`: at the followed edge (the end for a chat or a log, the start for a feed), the view stays there as
+//     items arrive and grow (streaming text), until the user scrolls away from it.
+
+export type VirtualKey = string | number;
+
+export interface VirtualItem {
+  index: number;
+  key: VirtualKey;
+  /** Offset from the start of the list, px. */
+  start: number;
+  size: number;
+  end: number;
+  /**
+   * Outside the rendered range, kept mounted (`keepMounted`: the focused item, the keyboard's current one). Place it
+   * out of flow at `start` (VirtualList positions it absolutely inside the list).
+   */
+  kept: boolean;
+}
+
+export type VirtualAlign = "start" | "center" | "end" | "auto";
+export interface VirtualScrollOptions {
+  /** Where the item lands: start, center, end, or auto (only as far as it takes to show it). Default auto. */
+  align?: VirtualAlign;
+  /** smooth scrolls (at once under reduced motion). Default auto (at once). */
+  behavior?: "auto" | "smooth";
+}
+
+export interface UseVirtualizerOptions {
+  /** How many items there are. */
+  count: number;
+  /** A size (px) for items not measured yet: a number, or one per index. Default 40. Closer is smoother. */
+  estimateSize?: number | ((index: number) => number);
+  /**
+   * A stable key per index (an id). Sizes are kept by key, so items that move (a prepend, a sort) keep theirs, and the
+   * item in view is found again after the data changes. Default: the index. Keep the function stable (memoize it).
+   */
+  getItemKey?: (index: number) => VirtualKey;
+  /** Items in a row (scrollLeft, widths) instead of a column. Right to left is read from the scroller. */
+  horizontal?: boolean;
+  /** Items rendered beyond each end of the viewport. Default 4. */
+  overscan?: number;
+  /** Scroll the page instead of an element (`scrollRef` is then not needed). */
+  window?: boolean;
+  /** false renders every item (still measured; follow and anchoring still apply). Default true. */
+  enabled?: boolean;
+  /**
+   * The viewport size to assume before anything is measured: on the server and in the hydrating render. Without it,
+   * `initialCount` items render instead.
+   */
+  initialRect?: { width: number; height: number };
+  /** Items rendered before anything is measured, when there is no `initialRect`. Default 10. */
+  initialCount?: number;
+  /** Start at the end (a chat, a log): the first render shows the last items, and the view opens scrolled to the end. */
+  initialAlign?: "start" | "end";
+  /**
+   * Stay at this edge while at it: items added or growing there keep it in view. Scrolling away from the edge stops
+   * following; scrolling back resumes. Default none.
+   */
+  follow?: "start" | "end" | false;
+  /** How close to an edge (px) counts as at it (`atStart`, `atEnd`, following). Default 24. */
+  edgeThreshold?: number;
+  /** Indices to keep rendered wherever the view is (out of flow when outside the range): the focused item. */
+  keepMounted?: readonly number[];
+  /** The first items came into view (load older). Called once per `count`. */
+  onStartReached?: () => void;
+  /** The last items came into view (load more). Called once per `count`. */
+  onEndReached?: () => void;
+  /** How many items before an end counts as reaching it. Default 2. */
+  reachThreshold?: number;
+}
+
+export interface Virtualizer {
+  /** The items to render, in index order: the range, plus kept items outside it (`kept`). */
+  items: VirtualItem[];
+  /** The space before the first item rendered in flow (px): the list's leading padding. */
+  before: number;
+  /** The space after the last item rendered in flow (px): the list's trailing padding. */
+  after: number;
+  /** All items' sizes, measured or estimated. */
+  totalSize: number;
+  /** The rendered range: [start, end). */
+  range: { start: number; end: number };
+  /** Within `edgeThreshold` of the start (state: renders when it changes). */
+  atStart: boolean;
+  /** Within `edgeThreshold` of the end (state: renders when it changes). */
+  atEnd: boolean;
+  /** The scrolling element (not with `window`). */
+  scrollRef: (el: HTMLElement | null) => void;
+  /** The element that holds the items (its padding takes `before` and `after`): where the list starts in the scroller. */
+  listRef: (el: HTMLElement | null) => void;
+  /** Ref for each rendered item, with `data-index` on it: measures it now and whenever it resizes. */
+  measureElement: (el: HTMLElement | null) => void;
+  scrollToIndex: (index: number, options?: VirtualScrollOptions) => void;
+  /** To this offset from the start of the list (px). */
+  scrollToOffset: (offset: number, options?: Pick<VirtualScrollOptions, "behavior">) => void;
+  scrollToStart: (options?: Pick<VirtualScrollOptions, "behavior">) => void;
+  scrollToEnd: (options?: Pick<VirtualScrollOptions, "behavior">) => void;
+  /** The index of a key now, or -1. */
+  indexOf: (key: VirtualKey) => number;
+  /** The key at an index. */
+  keyAt: (index: number) => VirtualKey;
+  /** If at the followed edge, go back to it (after content outside the items changed size). */
+  stick: () => void;
+  /** The range of items in view (not counting overscan): [start, end). */
+  visibleRange: () => { start: number; end: number };
+}
+
+interface State {
+  sizes: Map<VirtualKey, number>;
+  version: number;
+  scroller: HTMLElement | null;
+  list: HTMLElement | null;
+  ro: ResizeObserver | null;
+  mounted: boolean;
+  /** The scroller's scroll position (px from its start), as last read. */
+  offset: number;
+  /** Where the list starts in the scroll content. */
+  margin: number;
+  viewport: number;
+  rtl: boolean;
+  keys: VirtualKey[];
+  starts: Float64Array;
+  prevKeys: VirtualKey[] | null;
+  prevStarts: Float64Array | null;
+  rendered: { start: number; end: number };
+  atStart: boolean;
+  atEnd: boolean;
+  firedStart: number;
+  firedEnd: number;
+  pending: { index: number; align: Exclude<VirtualAlign, "auto">; tries: number } | null;
+  aligned: boolean;
+  /** `version` as of the last commit: sizes measured since then, while following, go back to the edge. */
+  seen: number;
+}
+
+const DEFAULT_SIZE = 40;
+
+/** Same keys in the same order (an unmemoized `getItemKey` makes a new array each render: that is not a change). */
+function sameKeys(a: readonly VirtualKey[], b: readonly VirtualKey[]) {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+/** The first index whose item ends after `x` (binary search over the starts). */
+function indexAt(starts: Float64Array, count: number, x: number) {
+  let lo = 0, hi = count - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (starts[mid + 1] > x) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+
+/**
+ * Windowing for long lists, without dependencies: which items to render for the scroll position, their offsets, and the
+ * spacers around them. Fixed or variable sizes (measured with ResizeObserver, corrected in place), horizontal, the
+ * window or an element as the scroller, scrolling to an index, starting at the end, following an edge, and callbacks
+ * at either end. See `VirtualList` for the component on top of it.
+ */
+export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
+  const {
+    count, estimateSize = DEFAULT_SIZE, getItemKey, horizontal = false, overscan = 4, window: inWindow = false, enabled = true,
+    initialRect, initialCount = 10, initialAlign = "start", keepMounted,
+  } = options;
+  const opts = useRef(options);
+  opts.current = options;
+  const ref = useRef<State>(null);
+  ref.current ??= {
+    sizes: new Map(), version: 0, scroller: null, list: null, ro: null, mounted: false, offset: 0, margin: 0,
+    viewport: initialRect ? (horizontal ? initialRect.width : initialRect.height) : 0, rtl: false, keys: [], starts: new Float64Array(1),
+    prevKeys: null, prevStarts: null, rendered: { start: 0, end: 0 }, atStart: initialAlign !== "end", atEnd: initialAlign === "end",
+    firedStart: -1, firedEnd: -1, pending: null, aligned: false, seen: 0,
+  };
+  const s = ref.current;
+  const [, render] = useReducer((n: number) => n + 1, 0);
+  const [scroller, setScroller] = useState<HTMLElement | null>(null);
+  const [list, setList] = useState<HTMLElement | null>(null);
+  const [edges, setEdges] = useState({ atStart: s.atStart, atEnd: s.atEnd });
+
+  const keys = useMemo(() => {
+    const k = new Array<VirtualKey>(count);
+    for (let i = 0; i < count; i++) k[i] = getItemKey ? getItemKey(i) : i;
+    return k;
+  }, [count, getItemKey]);
+  const estimate = (i: number) => (typeof estimateSize === "number" ? estimateSize : estimateSize(i));
+  const starts = useMemo(() => {
+    const a = new Float64Array(count + 1);
+    for (let i = 0; i < count; i++) a[i + 1] = a[i] + (s.sizes.get(keys[i]) ?? estimate(i));
+    return a;
+  }, [keys, s.version, estimateSize]);
+  s.keys = keys;
+  s.starts = starts;
+  const total = starts[count];
+  const keyIndex = useMemo(() => {
+    let map: Map<VirtualKey, number> | null = null;
+    return (key: VirtualKey) => {
+      if (!getItemKey) return typeof key === "number" && key >= 0 && key < count ? key : -1;
+      map ??= new Map(keys.map((k, i) => [k, i]));
+      return map.get(key) ?? -1;
+    };
+  }, [keys]);
+
+  // Stable: a ref that changed every render would be detached and attached again each time.
+  const scrollRef = useCallback((node: HTMLElement | null) => {
+    if (s.scroller !== node) {
+      s.scroller = node;
+      setScroller(node);
+    }
+  }, []);
+  const listRef = useCallback((node: HTMLElement | null) => {
+    if (s.list !== node) {
+      s.list = node;
+      setList(node);
+    }
+  }, []);
+
+  // ---- Reading and writing the scroll position ---------------------------------------------------------------------
+  const el = () => (inWindow ? null : s.scroller);
+  const readOffset = () => {
+    if (inWindow) return typeof window === "undefined" ? 0 : horizontal ? Math.abs(window.scrollX) : window.scrollY;
+    const e = s.scroller;
+    return e ? (horizontal ? Math.abs(e.scrollLeft) : e.scrollTop) : 0;
+  };
+  const readViewport = () => {
+    if (inWindow) return horizontal ? window.innerWidth : window.innerHeight;
+    const e = s.scroller;
+    return e ? (horizontal ? e.clientWidth : e.clientHeight) : 0;
+  };
+  /** Where the list starts in the scroll content (a header above it in the scroller, or the page above it). */
+  const readMargin = () => {
+    const l = s.list;
+    if (!l) return 0;
+    const lr = l.getBoundingClientRect();
+    if (inWindow) return horizontal ? (s.rtl ? window.innerWidth - lr.right + Math.abs(window.scrollX) : lr.left + window.scrollX) : lr.top + window.scrollY;
+    const e = s.scroller;
+    if (!e || e === l) return 0;
+    const sr = e.getBoundingClientRect();
+    if (!horizontal) return lr.top - sr.top - e.clientTop + e.scrollTop;
+    if (s.rtl) return sr.right - lr.right - (parseFloat(getComputedStyle(e).borderRightWidth) || 0) + Math.abs(e.scrollLeft);
+    return lr.left - sr.left - e.clientLeft + e.scrollLeft;
+  };
+  const write = (px: number, behavior: "auto" | "smooth" = "auto") => {
+    const to = Math.max(0, px);
+    const smooth = behavior === "smooth" && !reducedMotion();
+    if (inWindow) {
+      if (typeof window.scrollTo === "function") window.scrollTo({ [horizontal ? "left" : "top"]: s.rtl ? -to : to, behavior: smooth ? "smooth" : "instant" });
+      return;
+    }
+    const e = s.scroller;
+    if (!e) return;
+    const v = horizontal && s.rtl ? -to : to;
+    if (smooth && typeof e.scrollTo === "function") e.scrollTo({ [horizontal ? "left" : "top"]: v, behavior: "smooth" });
+    else if (horizontal) e.scrollLeft = v;
+    else e.scrollTop = v;
+    if (!smooth) s.offset = readOffset();
+  };
+  const scrollSize = () => {
+    if (inWindow) return horizontal ? document.documentElement.scrollWidth : document.documentElement.scrollHeight;
+    const e = s.scroller;
+    return e ? (horizontal ? e.scrollWidth : e.scrollHeight) : 0;
+  };
+  const toEnd = (behavior: "auto" | "smooth" = "auto") => write(Math.max(s.margin + s.starts[s.keys.length] - s.viewport, scrollSize() - s.viewport), behavior);
+
+  // ---- The range ----------------------------------------------------------------------------------------------------
+  const rangeFor = (n: number, st: Float64Array) => {
+    if (!enabled || n === 0) return { start: 0, end: n };
+    const vp = s.viewport;
+    if (!s.mounted && !(vp > 0)) {
+      const c = Math.min(n, initialCount);
+      return initialAlign === "end" ? { start: n - c, end: n } : { start: 0, end: c };
+    }
+    let o = s.mounted ? s.offset - s.margin : initialAlign === "end" ? st[n] - vp : 0;
+    o = Math.max(0, o);
+    const first = indexAt(st, n, o), last = indexAt(st, n, Math.max(o, o + vp - 0.5));
+    return { start: Math.max(0, first - overscan), end: Math.min(n, last + 1 + overscan) };
+  };
+  const visibleRange = () => {
+    const n = s.keys.length;
+    if (!n) return { start: 0, end: 0 };
+    const o = Math.max(0, s.offset - s.margin);
+    return { start: indexAt(s.starts, n, o), end: indexAt(s.starts, n, Math.max(o, o + s.viewport - 1)) + 1 };
+  };
+  const range = rangeFor(count, starts);
+  s.rendered = range;
+
+  const items: VirtualItem[] = [];
+  const kept = [...new Set(keepMounted ?? [])].filter((i) => i >= 0 && i < count && (i < range.start || i >= range.end)).sort((a, b) => a - b);
+  const push = (i: number, k: boolean) => items.push({ index: i, key: keys[i], start: starts[i], size: starts[i + 1] - starts[i], end: starts[i + 1], kept: k });
+  for (const i of kept) if (i < range.start) push(i, true);
+  for (let i = range.start; i < range.end; i++) push(i, false);
+  for (const i of kept) if (i >= range.end) push(i, true);
+
+  // ---- Keeping up with the scroller ---------------------------------------------------------------------------------
+  const edgesNow = () => {
+    const n = s.keys.length, o = s.offset - s.margin, t = s.starts[n], near = opts.current.edgeThreshold ?? 24;
+    return { atStart: o <= near, atEnd: o + s.viewport >= t - near };
+  };
+  /** Reads the scroller, updates the edges, fires the reach callbacks, and renders if the range moved. */
+  const sync = (sync = true) => {
+    if (!s.mounted) return;
+    s.offset = readOffset();
+    s.viewport = readViewport();
+    const e = edgesNow();
+    if (e.atStart !== s.atStart || e.atEnd !== s.atEnd) {
+      s.atStart = e.atStart;
+      s.atEnd = e.atEnd;
+      setEdges(e);
+    }
+    const n = s.keys.length;
+    const o = opts.current, reach = o.reachThreshold ?? 2;
+    if (s.aligned && n > 0 && s.viewport > 0) {
+      const v = visibleRange();
+      if (v.start <= reach && s.firedStart !== n && o.onStartReached) {
+        s.firedStart = n;
+        o.onStartReached();
+      }
+      if (v.end >= n - reach && s.firedEnd !== n && o.onEndReached) {
+        s.firedEnd = n;
+        o.onEndReached();
+      }
+    }
+    const r = rangeFor(n, s.starts);
+    if (r.start !== s.rendered.start || r.end !== s.rendered.end) {
+      if (sync) flushSync(render);
+      else render();
+    }
+  };
+  const syncRef = useRef(sync);
+  syncRef.current = sync;
+
+  /** The followed edge, if the view is at it. */
+  const following = () => {
+    const f = opts.current.follow;
+    return f === "end" && s.atEnd ? "end" : f === "start" && s.atStart ? "start" : null;
+  };
+  const stick = () => {
+    const f = following();
+    if (f === "end") toEnd();
+    else if (f === "start" && s.offset - s.margin > 0) write(s.margin);
+  };
+
+  const target = (index: number, align: Exclude<VirtualAlign, "auto">) => {
+    const n = s.keys.length, i = Math.max(0, Math.min(n - 1, index));
+    const a = s.starts[i], size = s.starts[i + 1] - a, vp = s.viewport, t = s.starts[n];
+    const at = align === "start" ? a : align === "end" ? a + size - vp : a + size / 2 - vp / 2;
+    return s.margin + Math.max(0, Math.min(Math.max(0, t - vp), at));
+  };
+  /** After sizes change, a scroll to an index that went by estimates goes again to where the item really is. */
+  const settle = () => {
+    const p = s.pending;
+    if (!p) return;
+    if (p.tries-- <= 0 || p.index >= s.keys.length) {
+      s.pending = null;
+      return;
+    }
+    const to = target(p.index, p.align);
+    if (Math.abs(to - readOffset()) > 1) write(to);
+    else s.pending = null;
+  };
+
+  const scrollToIndex = (index: number, { align = "auto", behavior = "auto" }: VirtualScrollOptions = {}) => {
+    const n = s.keys.length;
+    if (!n) return;
+    const i = Math.max(0, Math.min(n - 1, index));
+    let a: Exclude<VirtualAlign, "auto">;
+    if (align === "auto") {
+      const o = s.offset - s.margin, start = s.starts[i], end = s.starts[i + 1];
+      if (start >= o && end <= o + s.viewport) return;
+      a = start < o || end - start > s.viewport ? "start" : "end";
+    } else a = align;
+    write(target(i, a), behavior);
+    s.pending = behavior === "smooth" && !reducedMotion() ? null : { index: i, align: a, tries: 4 };
+    syncRef.current();
+  };
+
+  // ---- Measuring items ----------------------------------------------------------------------------------------------
+  const onResize = (entries: ResizeObserverEntry[]) => {
+    if (!s.mounted) return;
+    const o = s.offset - s.margin, f = following();
+    let correction = 0, changed = false;
+    for (const entry of entries) {
+      const node = entry.target as HTMLElement;
+      if (!node.isConnected) continue;
+      const i = Number(node.dataset.index);
+      if (!(i >= 0 && i < s.keys.length)) continue;
+      const box = entry.borderBoxSize?.[0];
+      const size = box ? (horizontal ? box.inlineSize : box.blockSize) : horizontal ? node.offsetWidth : node.offsetHeight;
+      const key = s.keys[i];
+      const was = s.sizes.get(key) ?? (typeof opts.current.estimateSize === "function" ? opts.current.estimateSize(i) : opts.current.estimateSize ?? DEFAULT_SIZE);
+      if (!s.sizes.has(key) || Math.abs(size - was) >= 0.5) s.sizes.set(key, size);
+      if (Math.abs(size - was) < 0.5) continue;
+      changed = true;
+      // An item that starts above the view pushed (or pulled) everything in view: keep the view where it was.
+      if (s.starts[i] < o - 0.5 && !f) correction += size - was;
+    }
+    if (!changed) return;
+    s.version++;
+    flushSync(render);
+    if (f) stick();
+    else if (correction) write(s.offset + correction);
+    settle();
+    syncRef.current();
+  };
+  const onResizeRef = useRef(onResize);
+  onResizeRef.current = onResize;
+  const measureElement = useCallback((node: HTMLElement | null) => {
+    if (!node || typeof ResizeObserver === "undefined") return;
+    s.ro ??= new ResizeObserver((entries) => onResizeRef.current(entries));
+    s.ro.observe(node, { box: "border-box" });
+    return () => s.ro?.unobserve(node);
+  }, []) as (el: HTMLElement | null) => void;
+
+  // ---- Mount: the scroller's events and size; the first alignment ---------------------------------------------------
+  useLayoutEffect(() => {
+    const e = el();
+    if (!inWindow && !e) return;
+    s.mounted = true;
+    s.rtl = horizontal && getComputedStyle(e ?? document.documentElement).direction === "rtl";
+    s.viewport = readViewport();
+    s.margin = readMargin();
+    s.offset = readOffset();
+    if (!s.aligned) {
+      if (initialAlign === "end") toEnd();
+      s.aligned = true;
+    }
+    const target: HTMLElement | Window = e ?? window;
+    const onScroll = () => syncRef.current();
+    const drop = () => void (s.pending = null);
+    target.addEventListener("scroll", onScroll, { passive: true });
+    target.addEventListener("wheel", drop, { passive: true });
+    target.addEventListener("touchstart", drop, { passive: true });
+    let ro: ResizeObserver | null = null;
+    const onSize = () => {
+      s.viewport = readViewport();
+      s.margin = readMargin();
+      stick();
+      syncRef.current();
+    };
+    if (e && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(onSize);
+      ro.observe(e);
+    } else if (inWindow) window.addEventListener("resize", onSize);
+    syncRef.current(false);
+    return () => {
+      target.removeEventListener("scroll", onScroll);
+      target.removeEventListener("wheel", drop);
+      target.removeEventListener("touchstart", drop);
+      ro?.disconnect();
+      if (inWindow) window.removeEventListener("resize", onSize);
+      s.mounted = false;
+    };
+  }, [scroller, list, inWindow, horizontal]);
+  useLayoutEffect(() => () => {
+    s.ro?.disconnect();
+    s.ro = null;
+  }, []);
+
+  // ---- After every commit: anchoring, following, the range ----------------------------------------------------------
+  useLayoutEffect(() => {
+    if (!s.mounted) {
+      s.prevKeys = keys;
+      s.prevStarts = starts;
+      return;
+    }
+    const prev = s.prevKeys, prevStarts = s.prevStarts;
+    s.prevKeys = keys;
+    s.prevStarts = starts;
+    s.margin = readMargin();
+    if (prev && prevStarts && !sameKeys(prev, keys)) {
+      const f = following();
+      if (f) stick();
+      else if (prev.length) {
+        // The first item in view before the change stays where it was, if it is still there.
+        const o = s.offset - s.margin;
+        const at = indexAt(prevStarts, prev.length, Math.max(0, o));
+        const now = keyIndex(prev[at]);
+        if (now >= 0) {
+          const moved = starts[now] - prevStarts[at];
+          if (Math.abs(moved) > 0.5) write(s.offset + moved);
+        }
+      }
+    } else if (s.seen !== s.version && following()) stick();
+    s.seen = s.version;
+    settle();
+    syncRef.current(false);
+  });
+
+  return {
+    items,
+    before: starts[range.start],
+    after: total - starts[range.end],
+    totalSize: total,
+    range,
+    atStart: edges.atStart,
+    atEnd: edges.atEnd,
+    scrollRef,
+    listRef,
+    measureElement,
+    scrollToIndex,
+    scrollToOffset: (offset, { behavior = "auto" } = {}) => {
+      write(s.margin + offset, behavior);
+      syncRef.current();
+    },
+    scrollToStart: ({ behavior = "auto" } = {}) => {
+      write(s.margin, behavior);
+      syncRef.current();
+    },
+    scrollToEnd: ({ behavior = "auto" } = {}) => {
+      toEnd(behavior);
+      if (behavior !== "smooth" || reducedMotion()) {
+        // At the end now (even if the browser's scroll event comes a frame later): following resumes at once.
+        s.atEnd = true;
+        setEdges((e) => (e.atEnd ? e : { ...e, atEnd: true }));
+      }
+      syncRef.current();
+    },
+    indexOf: keyIndex,
+    keyAt: (i: number) => keys[i],
+    stick,
+    visibleRange,
+  };
+}

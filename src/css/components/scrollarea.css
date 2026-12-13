@@ -1,0 +1,112 @@
+/* ScrollArea: .scroll-area[data-type][data-scrollbars][data-edges] > .scroll-area-viewport (the native scroller) +
+   .scroll-area-edge × 4 (edges="shadow") + .scroll-area-bar[data-orientation] > .scroll-area-thumb.
+   JS keeps the root's state attributes: data-overflow-x / -y (that way has more than fits), data-more-top / -bottom /
+   -left / -right (physical: there is more beyond that edge), data-scrolling (a moment after each scroll event),
+   data-dragging (a thumb is held); and the thumbs' length and translate.
+   The native scrollbars are hidden and thin bars are drawn over the content's inline-end and bottom edges, so nothing
+   moves when they show. A bar fades in with --ease-out and out faster with --ease-in, after --scroll-area-hide-delay.
+   The root is a flex column, so a max-height on it is enough: the viewport shrinks to it and scrolls.
+   Forced colours (Windows High Contrast): the system's scrollbars come back and the drawn ones go. */
+@property --scroll-area-fade-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --scroll-area-fade-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --scroll-area-fade-left { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --scroll-area-fade-right { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+.scroll-area {
+  --scroll-area-bar: 10px;
+  --scroll-area-fade: 32px;
+  --scroll-area-thumb: color-mix(in srgb, var(--color-text), transparent 72%);
+  --scroll-area-thumb-active: color-mix(in srgb, var(--color-text), transparent 52%);
+  position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+}
+.scroll-area-viewport { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; outline: 0; }
+.scroll-area[data-scrollbars="vertical"] > .scroll-area-viewport { overflow-x: hidden; }
+.scroll-area[data-scrollbars="horizontal"] > .scroll-area-viewport { overflow-y: hidden; }
+/* The keyboard is in it: a ring on the area (the viewport's own ring would be cut by a fade mask). */
+.scroll-area:has(> .scroll-area-viewport:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+@media not (forced-colors: active) {
+  .scroll-area-viewport { scrollbar-width: none; }
+  .scroll-area-viewport::-webkit-scrollbar { display: none; }
+}
+
+/* ---------- Bars ---------- */
+.scroll-area-bar {
+  position: absolute; z-index: var(--z-raised); touch-action: none; user-select: none;
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-in) var(--scroll-area-hide-delay, 600ms);
+}
+.scroll-area-bar[data-orientation="vertical"] { inset-block: 0; inset-inline-end: 0; width: var(--scroll-area-bar); }
+.scroll-area-bar[data-orientation="horizontal"] { inset-inline: 0; bottom: 0; height: var(--scroll-area-bar); }
+/* Both ways: the bars stop short of the corner they would share. */
+.scroll-area[data-overflow-x][data-overflow-y] > .scroll-area-bar[data-orientation="vertical"],
+.scroll-area[data-type="always"][data-scrollbars="both"] > .scroll-area-bar[data-orientation="vertical"] { bottom: var(--scroll-area-bar); }
+.scroll-area[data-overflow-x][data-overflow-y] > .scroll-area-bar[data-orientation="horizontal"],
+.scroll-area[data-type="always"][data-scrollbars="both"] > .scroll-area-bar[data-orientation="horizontal"] { inset-inline-end: var(--scroll-area-bar); }
+
+/* When a bar shows: always; auto while its way overflows; hover also needs the pointer (or the keyboard) in the area,
+   or a scroll; scroll needs a scroll. A held thumb keeps its bar. */
+.scroll-area[data-type="always"] > .scroll-area-bar,
+.scroll-area[data-type="auto"][data-overflow-y] > .scroll-area-bar[data-orientation="vertical"],
+.scroll-area[data-type="auto"][data-overflow-x] > .scroll-area-bar[data-orientation="horizontal"],
+.scroll-area[data-type="hover"]:is(:hover, [data-scrolling], [data-dragging], :has(> .scroll-area-viewport:focus-visible))[data-overflow-y] > .scroll-area-bar[data-orientation="vertical"],
+.scroll-area[data-type="hover"]:is(:hover, [data-scrolling], [data-dragging], :has(> .scroll-area-viewport:focus-visible))[data-overflow-x] > .scroll-area-bar[data-orientation="horizontal"],
+.scroll-area[data-type="scroll"]:is([data-scrolling], [data-dragging])[data-overflow-y] > .scroll-area-bar[data-orientation="vertical"],
+.scroll-area[data-type="scroll"]:is([data-scrolling], [data-dragging])[data-overflow-x] > .scroll-area-bar[data-orientation="horizontal"] {
+  opacity: 1; pointer-events: auto; transition: opacity var(--dur) var(--ease-out);
+}
+
+/* The thumb: 6px, 8px under the pointer or while held. left/top are physical on purpose: JS translates it in px. */
+.scroll-area-thumb {
+  position: absolute; left: 0; top: 0; border-radius: 999px; background: var(--scroll-area-thumb);
+  transition: background-color var(--dur) var(--ease-out), inset var(--dur) var(--ease-out);
+}
+.scroll-area-bar[data-orientation="vertical"] > .scroll-area-thumb { inset-inline: 2px; }
+.scroll-area-bar[data-orientation="horizontal"] > .scroll-area-thumb { inset-block: 2px; }
+.scroll-area-bar:hover > .scroll-area-thumb, .scroll-area[data-dragging] .scroll-area-thumb { background: var(--scroll-area-thumb-active); }
+.scroll-area-bar[data-orientation="vertical"]:hover > .scroll-area-thumb { inset-inline: 1px; }
+.scroll-area-bar[data-orientation="horizontal"]:hover > .scroll-area-thumb { inset-block: 1px; }
+/* Nothing to scroll that way (type always): the thumb fills the track, faintly. */
+.scroll-area:not([data-overflow-y]) > .scroll-area-bar[data-orientation="vertical"] > .scroll-area-thumb,
+.scroll-area:not([data-overflow-x]) > .scroll-area-bar[data-orientation="horizontal"] > .scroll-area-thumb { opacity: 0.5; }
+
+/* ---------- Edges ---------- */
+/* fade: the content fades out over --scroll-area-fade at each edge with more beyond it. The lengths are registered
+   (@property) so the fade eases in and out. The mask only uses alpha: #000 is "fully shown", not a colour. */
+.scroll-area[data-edges="fade"] > .scroll-area-viewport {
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 var(--scroll-area-fade-top), #000 calc(100% - var(--scroll-area-fade-bottom)), transparent),
+    linear-gradient(to right, transparent, #000 var(--scroll-area-fade-left), #000 calc(100% - var(--scroll-area-fade-right)), transparent);
+  mask-composite: intersect;
+  transition:
+    --scroll-area-fade-top var(--dur) var(--ease-out), --scroll-area-fade-bottom var(--dur) var(--ease-out),
+    --scroll-area-fade-left var(--dur) var(--ease-out), --scroll-area-fade-right var(--dur) var(--ease-out);
+}
+.scroll-area[data-edges="fade"][data-more-top] > .scroll-area-viewport { --scroll-area-fade-top: var(--scroll-area-fade); }
+.scroll-area[data-edges="fade"][data-more-bottom] > .scroll-area-viewport { --scroll-area-fade-bottom: var(--scroll-area-fade); }
+.scroll-area[data-edges="fade"][data-more-left] > .scroll-area-viewport { --scroll-area-fade-left: var(--scroll-area-fade); }
+.scroll-area[data-edges="fade"][data-more-right] > .scroll-area-viewport { --scroll-area-fade-right: var(--scroll-area-fade); }
+
+/* shadow: a soft shade over the content at each edge with more beyond it. */
+.scroll-area-edge {
+  position: absolute; z-index: var(--z-raised); pointer-events: none; opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-in);
+}
+.scroll-area-edge[data-edge="top"] { inset-inline: 0; top: 0; height: 12px; background: linear-gradient(to bottom, var(--color-shadow-far), transparent); }
+.scroll-area-edge[data-edge="bottom"] { inset-inline: 0; bottom: 0; height: 12px; background: linear-gradient(to top, var(--color-shadow-far), transparent); }
+.scroll-area-edge[data-edge="left"] { inset-block: 0; left: 0; width: 12px; background: linear-gradient(to right, var(--color-shadow-far), transparent); }
+.scroll-area-edge[data-edge="right"] { inset-block: 0; right: 0; width: 12px; background: linear-gradient(to left, var(--color-shadow-far), transparent); }
+.scroll-area[data-more-top] > .scroll-area-edge[data-edge="top"],
+.scroll-area[data-more-bottom] > .scroll-area-edge[data-edge="bottom"],
+.scroll-area[data-more-left] > .scroll-area-edge[data-edge="left"],
+.scroll-area[data-more-right] > .scroll-area-edge[data-edge="right"] { opacity: 1; transition: opacity var(--dur) var(--ease-out); }
+
+/* Reduced motion: base.css stops transitions under the media query; the test switch needs the same here. */
+:root[data-motion="reduce"] :is(.scroll-area-bar, .scroll-area-thumb, .scroll-area-edge, .scroll-area-viewport) {
+  transition-duration: 0s !important;
+}
+
+@media (forced-colors: active) {
+  .scroll-area-bar, .scroll-area-edge { display: none; }
+  .scroll-area[data-edges="fade"] > .scroll-area-viewport { mask-image: none; }
+  .scroll-area:has(> .scroll-area-viewport:focus-visible) { outline-color: Highlight; }
+}

@@ -1,0 +1,115 @@
+/* LogViewer: .log-viewer[data-wrap][data-ansi] (a flex column: give it a height)
+     > .log-viewer-toolbar (Toolbar: search field with its counter, previous/next, case and regex toggles, wrap, ANSI,
+       timestamps, copy, actions)
+     + .log-viewer-body > .log-viewer-scroller[role=log] > .log-viewer-lines (virtualized; paddings stand in for the
+       lines not rendered) > .log-line[data-level][data-selected] × the range
+       + .log-viewer-jump (scrolled up while following)
+     + .log-viewer-status (the polite live region that counts new lines).
+   A line is a grid: number (a button: selects), time, level mark, text. The numbers stay put when long lines scroll
+   sideways (sticky). Levels are a mark and hidden text as well as colour; ANSI colours 0–15 are --log-ansi-N. */
+.log-viewer {
+  --log-bg: var(--color-surface);
+  --log-line-height: 20px;
+  --log-ansi-0: light-dark(#1b1e23, #3b3f46);
+  --log-ansi-1: var(--color-danger);
+  --log-ansi-2: var(--color-success);
+  --log-ansi-3: var(--color-warning);
+  --log-ansi-4: var(--color-accent);
+  --log-ansi-5: light-dark(#8e3fa8, #d39be6);
+  --log-ansi-6: light-dark(#0f7884, #6fcad3);
+  --log-ansi-7: light-dark(#5d636b, #c9ccd1);
+  --log-ansi-8: var(--color-text-hint);
+  --log-ansi-9: color-mix(in srgb, var(--color-danger), light-dark(#000, #fff) 15%);
+  --log-ansi-10: color-mix(in srgb, var(--color-success), light-dark(#000, #fff) 15%);
+  --log-ansi-11: color-mix(in srgb, var(--color-warning), light-dark(#000, #fff) 15%);
+  --log-ansi-12: color-mix(in srgb, var(--color-accent), light-dark(#000, #fff) 15%);
+  --log-ansi-13: light-dark(#a24fbd, #e2b6f0);
+  --log-ansi-14: light-dark(#13909e, #93dbe2);
+  --log-ansi-15: var(--color-text);
+  display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--log-bg); overflow: hidden;
+}
+.log-viewer-toolbar {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  padding: 6px 8px; border-block-end: 1px solid var(--color-line); background: var(--color-surface-1);
+}
+.log-viewer-search { flex: 1 1 200px; max-width: 320px; min-width: 140px; }
+.log-viewer-count { font: var(--text-xs) / 1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--color-text-hint); }
+.log-viewer-count[data-invalid] { color: var(--color-danger); }
+.log-viewer-glyph { font: 600 var(--text-xs) / 1 var(--font-mono); letter-spacing: -0.02em; }
+
+.log-viewer-body { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.log-viewer-scroller {
+  flex: 1 1 auto; min-height: 0; overflow: auto; overflow-anchor: none; overscroll-behavior: contain; outline: 0;
+  font: var(--text-sm) / var(--log-line-height) var(--font-mono); font-variant-ligatures: none; tab-size: 4;
+}
+.log-viewer-scroller:focus-visible { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.log-viewer-lines { position: relative; inline-size: max-content; min-inline-size: 100%; padding-block-end: 4px; }
+.log-viewer[data-wrap] .log-viewer-lines { inline-size: auto; }
+.log-viewer-empty { padding: 24px 16px; color: var(--color-text-hint); font: var(--text-sm) / 1.5 var(--font-sans); text-align: center; }
+
+/* ---------- A line ---------- */
+.log-line {
+  display: grid; grid-template-columns: auto auto 16px minmax(0, 1fr); column-gap: 8px; align-items: start;
+  min-height: var(--log-line-height); padding-inline-end: 12px; color: var(--color-text);
+}
+.log-viewer:not(:has(.log-line-number)) .log-line { padding-inline-start: 8px; }
+.log-viewer-lines:not([data-timestamps]) .log-line { grid-template-columns: auto 16px minmax(0, 1fr); }
+.log-viewer-lines:not([data-timestamps]) .log-line-time { display: none; }
+.log-viewer:not(:has(.log-line-number)) .log-viewer-lines:not([data-timestamps]) .log-line { grid-template-columns: 16px minmax(0, 1fr); }
+.log-line-text { white-space: pre; min-width: 0; }
+.log-viewer[data-wrap] .log-line-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The row's tint (level, hover, selection): the sticky number cell paints it over the log's background too. */
+.log-line { --log-row-tint: transparent; background: var(--log-row-tint); }
+.log-line[data-level="warn"] { --log-row-tint: color-mix(in srgb, var(--color-warning), transparent 92%); }
+.log-line[data-level="error"] { --log-row-tint: color-mix(in srgb, var(--color-danger), transparent 91%); }
+.log-line:hover { --log-row-tint: var(--color-hover); }
+.log-line[data-selected] { --log-row-tint: var(--color-accent-fill); }
+.log-line[data-level="debug"] .log-line-text { color: var(--color-text-hint); }
+.log-line[data-selected] .log-line-number { color: var(--color-accent); }
+
+.log-line-number {
+  position: sticky; inset-inline-start: 0; z-index: var(--z-raised);
+  box-sizing: content-box; min-inline-size: calc(var(--log-digits, 3) * 1ch); padding-inline: 12px 8px;
+  border: 0; border-inline-end: 1px solid var(--color-line);
+  background: linear-gradient(var(--log-row-tint), var(--log-row-tint)) padding-box, var(--log-bg) padding-box;
+  font: inherit; color: var(--color-text-hint); text-align: end; font-variant-numeric: tabular-nums; cursor: pointer;
+  user-select: none; align-self: stretch;
+}
+.log-line-number:hover { color: var(--color-text); }
+.log-line-number:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; border-radius: 2px; }
+.log-line-time { color: var(--color-text-hint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.log-line-level { display: flex; align-items: center; block-size: var(--log-line-height); }
+.log-line-level svg { inline-size: 14px; block-size: 14px; }
+.log-line[data-level="warn"] .log-line-level { color: var(--color-warning); }
+.log-line[data-level="error"] .log-line-level { color: var(--color-danger); }
+.log-line[data-level="debug"] .log-line-level { color: var(--color-text-hint); }
+
+.log-mark { background: color-mix(in srgb, var(--color-warning), transparent 62%); color: inherit; border-radius: 2px; }
+.log-mark[data-current] { background: var(--color-warning); color: light-dark(#fff, #101214); outline: 1px solid var(--color-warning); }
+
+/* Scrolled up while following: back to the end. */
+.log-viewer-jump {
+  position: absolute; inset-block-end: 12px; inset-inline-end: 16px; z-index: var(--z-raised-over);
+  box-shadow: var(--shadow-1);
+  animation: log-viewer-jump-in var(--dur) var(--ease-out);
+}
+@keyframes log-viewer-jump-in { from { opacity: 0; translate: 0 6px; } }
+
+.log-viewer-sr, .log-viewer-status {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) { .log-viewer-jump { animation: none; } }
+:root[data-motion="reduce"] .log-viewer-jump { animation: none; }
+
+@media (forced-colors: active) {
+  .log-viewer { border-color: CanvasText; }
+  .log-line-number { forced-color-adjust: none; background: Canvas; color: CanvasText; border-inline-end-color: CanvasText; }
+  .log-line[data-selected] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .log-line[data-selected] .log-line-number { background: Highlight; color: HighlightText; }
+  .log-line[data-level] .log-line-level { color: CanvasText; }
+  .log-mark { forced-color-adjust: none; background: Mark; color: MarkText; }
+  .log-mark[data-current] { outline: 2px solid Highlight; }
+  .log-line-number:focus-visible { outline-color: Highlight; }
+}

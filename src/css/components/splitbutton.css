@@ -1,0 +1,7 @@
+/* SplitButton: .btn-group.split-btn[role=group] > .btn.split-btn-main + .btn.split-btn-menu (the Menu trigger, a
+   chevron that turns over while the menu is open). The joining (square inner corners, the 1px parting line, no press
+   shrink, forced-colours edges) is ButtonGroup's (buttongroup.css); this only narrows the chevron button to a near
+   square: 38px beside a md button, 30px beside a sm one, with the 16px chevron. */
+.split-btn > .btn.split-btn-menu { padding-inline: 10px; gap: 0; }
+.split-btn > .btn.split-btn-menu.btn-sm { padding-inline: 7px; }
+.split-btn > .split-btn-menu > .menu-chevron { width: var(--icon-sm); height: var(--icon-sm); }

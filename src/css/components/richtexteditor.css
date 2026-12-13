@@ -1,0 +1,92 @@
+/* RichTextEditor: .rte.field-control (the field box: border, focus ring, invalid edge) > .rte-toolbar (a Toolbar laid
+   flat along the top, sticky while the page scrolls past a long text) + .rte-content[role="textbox"] (the document,
+   between --rte-min-height and --rte-max-height, then it scrolls) + .rte-foot (.rte-count). .rte-value (the form value)
+   is hidden. The document's own type is set here, quiet and readable: paragraphs at body size, headings by weight and
+   size steps, lists, a quote bar, inline code on a faint fill, code blocks on surface-1, a hairline divider. */
+.rte.field-control {
+  display: flex; flex-direction: column; height: auto; padding: 0; overflow: visible;
+  font-size: var(--text-base); line-height: var(--text-base--line-height);
+}
+.rte-value {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; border: 0; opacity: 0; pointer-events: none;
+}
+
+.rte-toolbar.toolbar {
+  position: sticky; inset-block-start: var(--rte-sticky-top, 0); z-index: var(--z-raised);
+  gap: 2px; padding: 4px; border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
+  background: var(--color-surface); box-shadow: none; border-block-end: 1px solid var(--color-line);
+}
+.rte-toolbar .toolbar-separator { margin-inline: 2px; height: 18px; }
+.rte-toolbar-end { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+
+.rte-content {
+  position: relative; flex: 1; box-sizing: border-box;
+  min-height: var(--rte-min-height, calc(var(--text-base--line-height) * 5 + 24px));
+  max-height: var(--rte-max-height, none); overflow-y: auto;
+  padding: 12px 14px; outline: none; color: var(--color-text);
+  overflow-wrap: anywhere; white-space: pre-wrap; tab-size: 4; caret-color: var(--color-accent);
+}
+.rte-content[data-empty]::before {
+  content: attr(data-placeholder); position: absolute; inset-inline: 14px; inset-block-start: 12px;
+  color: var(--color-text-hint); pointer-events: none;
+}
+.rte[data-disabled] .rte-content { color: var(--color-text-disabled); cursor: not-allowed; }
+.rte:is([data-disabled], [data-readonly]) { background-color: var(--color-surface-1); }
+.rte[data-disabled] { border-color: var(--color-line); }
+
+/* ---- The document ---- */
+.rte-content > :first-child { margin-block-start: 0; }
+.rte-content > :last-child { margin-block-end: 0; }
+.rte-content p { margin: 0 0 0.5em; }
+.rte-content h2 {
+  margin: 1.1em 0 0.4em; font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.rte-content h3 { margin: 1em 0 0.3em; font-size: var(--text-md); line-height: var(--text-md--line-height); font-weight: 650; }
+.rte-content :is(ul, ol) { margin: 0 0 0.5em; padding-inline-start: 1.5em; }
+.rte-content li > p { margin: 0; }
+.rte-content li + li { margin-block-start: 0.15em; }
+.rte-content li > :is(ul, ol) { margin-block: 0.15em 0; }
+.rte-content ul { list-style: disc; }
+.rte-content ul ul { list-style: circle; }
+.rte-content ul ul ul { list-style: square; }
+.rte-content ol { list-style: decimal; }
+.rte-content ol ol { list-style: lower-alpha; }
+.rte-content ol ol ol { list-style: lower-roman; }
+.rte-content li::marker { color: var(--color-text-hint); }
+.rte-content blockquote {
+  margin: 0 0 0.5em; padding-inline-start: 14px; border-inline-start: 3px solid var(--color-line); color: var(--color-text-hint);
+}
+.rte-content blockquote > p:last-child { margin-block-end: 0; }
+.rte-content :not(pre) > code {
+  padding: 0.1em 0.3em; border-radius: var(--radius-xs); background: var(--color-fill);
+  font-size: 0.875em; font-family: var(--font-mono);
+}
+.rte-content pre {
+  margin: 0 0 0.5em; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--color-surface-1);
+  box-shadow: inset 0 0 0 1px var(--color-line); overflow-x: auto; white-space: pre;
+  font: var(--text-sm) / var(--text-sm--line-height) var(--font-mono);
+}
+.rte-content pre > code { font: inherit; }
+.rte-content hr { margin: 1em 0; border: 0; border-block-start: 1px solid var(--color-line); }
+.rte-content a { color: var(--color-accent-text); text-decoration: underline; text-underline-offset: 0.15em; text-decoration-thickness: 1px; }
+.rte-content strong { font-weight: 650; }
+.rte-content s { color: var(--color-text-hint); }
+
+.rte-foot { display: flex; justify-content: flex-end; padding: 0 14px 8px; color: var(--color-text-hint); font-size: var(--text-xs); line-height: var(--text-xs--line-height); }
+.rte-count { font-variant-numeric: tabular-nums; }
+
+/* ---- The link popover ---- */
+.rte-link { width: min(320px, calc(100vw - 32px)); }
+.rte-link-form { display: grid; gap: 12px; }
+.rte-link-actions { display: flex; justify-content: flex-end; gap: 6px; }
+
+/* Forced colours: the toolbar's hairline and the code fills are dropped; lines keep the structure readable. */
+@media (forced-colors: active) {
+  .rte-toolbar.toolbar { outline: 0; border-block-end-color: CanvasText; }
+  .rte-content pre { outline: 1px solid CanvasText; }
+  .rte-content blockquote { border-inline-start-color: CanvasText; }
+  .rte-content hr { border-block-start-color: CanvasText; }
+  .rte-content[data-empty]::before { color: GrayText; }
+}

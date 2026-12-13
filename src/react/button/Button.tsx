@@ -1,5 +1,6 @@
-import type { ComponentProps, MouseEvent, ReactElement, ReactNode } from "react";
+import { useContext, type ComponentProps, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
+import { ButtonGroupContext } from "../buttongroup/context.js";
 
 interface ButtonLook {
   variant?: "primary" | "secondary" | "transparent" | "danger";
@@ -49,7 +50,10 @@ const guard = <E extends MouseEvent>(blocked: boolean | undefined, onClick?: (e:
 export function Button(props: ButtonLinkProps): ReactElement;
 export function Button(props: ButtonProps): ReactElement;
 export function Button(props: ButtonProps | ButtonLinkProps): ReactElement {
-  const { variant = "primary", size = "md", block, loading, icon, className, children, ...rest } = props;
+  // Inside a ButtonGroup its size, variant and disabled are the defaults; the button's own props win.
+  const group = useContext(ButtonGroupContext);
+  const { variant = group?.variant ?? "primary", size = group?.size ?? "md", block, loading, icon, className, children, ...rest } = props;
+  if (group?.disabled && rest.disabled === undefined) rest.disabled = true;
   const classes = cx("btn", variant !== "primary" && `btn-${variant}`, size === "sm" && "btn-sm", block && "btn-block", className);
   const inner = <>{loading ? <span className="btn-spinner" aria-hidden /> : icon}{children}</>;
   if (rest.href !== undefined) {
@@ -111,7 +115,10 @@ export interface IconButtonLinkProps extends IconButtonLook, Omit<ComponentProps
 export function IconButton(props: IconButtonLinkProps): ReactElement;
 export function IconButton(props: IconButtonProps): ReactElement;
 export function IconButton(props: IconButtonProps | IconButtonLinkProps): ReactElement {
-  const { label, icon, size = "sm", loading, className, ...rest } = props;
+  // Inside a ButtonGroup it takes the group's size (md or sm) and disabled; its own props win.
+  const group = useContext(ButtonGroupContext);
+  const { label, icon, size = group?.size ?? "sm", loading, className, ...rest } = props;
+  if (group?.disabled && rest.disabled === undefined) rest.disabled = true;
   const classes = cx("icon-btn", size !== "sm" && `icon-btn-${size}`, className);
   const inner = loading ? <span className="btn-spinner" aria-hidden /> : icon;
   if (rest.href !== undefined) {

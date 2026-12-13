@@ -1,0 +1,50 @@
+/* Editable: .editable[data-state="preview" | "editing" | "saving"][data-empty] > .editable-preview (a button; a span when
+   read-only) > .editable-text (+ .editable-spinner while saving), or .editable-edit > .editable-input.field-control
+   (+ .editable-controls). .editable-value (the saved text for a form) and .editable-status (the announcement) are hidden.
+   The preview and the input share one box (padding, 1px border, radius, the font around them), so the text doesn't move
+   when one replaces the other: in a heading it edits at the heading's size. The preview shows its box on hover; empty,
+   it shows the placeholder in the hint colour. md (40px tall for body text) and .editable-sm (34px). */
+.editable { position: relative; display: grid; min-width: 0; font: inherit; }
+.editable-preview, .editable-input.field-control {
+  box-sizing: border-box; width: 100%; height: auto; min-height: var(--control-md); padding: 8px 12px;
+  border-radius: var(--radius-md); font: inherit; letter-spacing: inherit;
+}
+.editable-sm :is(.editable-preview, .editable-input.field-control) { min-height: var(--control-sm); padding: 5px 8px; border-radius: var(--radius-sm); }
+
+.editable-preview {
+  border: 1px solid transparent;
+  display: flex; align-items: center; gap: 8px; margin: 0; background: transparent; color: inherit; text-align: start; cursor: text;
+  transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+}
+button.editable-preview:not(:disabled, [aria-busy="true"]):hover { background: var(--color-hover); }
+button.editable-preview:disabled { color: var(--color-text-disabled); cursor: not-allowed; }
+.editable-preview[aria-busy="true"] { cursor: progress; }
+.editable-preview[aria-invalid="true"] { border-color: var(--color-danger); }
+span.editable-preview { cursor: default; }
+.editable-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editable-multiline .editable-preview { align-items: flex-start; }
+.editable-multiline .editable-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.editable[data-empty] .editable-text { color: var(--color-text-hint); }
+.editable[data-state="saving"] .editable-text { color: var(--color-text-hint); }
+.editable-spinner { flex: none; width: var(--icon-sm); height: var(--icon-sm); color: var(--color-text-hint); }
+
+.editable-edit { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.editable-multiline .editable-edit { flex-direction: column; align-items: stretch; }
+.editable-input { flex: 1; min-width: 0; }
+textarea.editable-input.field-control { min-height: 0; resize: none; field-sizing: content; }
+.editable-controls { display: flex; flex: none; gap: 2px; }
+.editable-multiline .editable-controls { justify-content: flex-end; }
+/* The input opens with a short settle of its edge, not a jump: the box is already where the preview was. */
+@starting-style { .editable-input.field-control { border-color: transparent; } }
+
+.editable-value, .editable-status {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; border: 0; opacity: 0; pointer-events: none;
+}
+
+/* Forced colours (Windows High Contrast): the hover fill is gone, so the preview shows a ButtonText edge on hover (and a
+   GrayText one while disabled is left plain). */
+@media (forced-colors: active) {
+  button.editable-preview:not(:disabled):hover { border-color: ButtonText; }
+  .editable[data-empty] .editable-text { color: GrayText; }
+}
