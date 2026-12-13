@@ -71,9 +71,12 @@ test("typeahead (a Hangul initial too) and * opening every sibling", async ({ pa
 
 test("a branch's height eases open from nothing and folds back, through intermediate frames; the arrow turns", async ({ page }) => {
   const read = () => groupHeight(page, "files", "design");
+  // The arrow's turn too: frozen with the height and finished by release(), it would otherwise run on at the stretched
+  // ×20 length, past what settled() waits for, and be read half turned.
+  const moving = '[data-testid="files"] [data-id="design"] > .tree-group, [data-testid="files"] [data-id="design"] > .tree-row > .tree-toggle > svg';
   await stretch(page);
   await toggle(page, "files", "design").click();
-  const up = await scrub(page, '[data-testid="files"] [data-id="design"] > .tree-group', 12, read);
+  const up = await scrub(page, moving, 12, read);
   await release(page);
   await settled(page);
   const full = await fullHeight(page, "files", "design");
@@ -86,7 +89,7 @@ test("a branch's height eases open from nothing and folds back, through intermed
 
   await stretch(page);
   await toggle(page, "files", "design").click();
-  const down = await scrub(page, '[data-testid="files"] [data-id="design"] > .tree-group', 12, read);
+  const down = await scrub(page, moving, 12, read);
   await release(page);
   for (let i = 1; i < down.length; i++) expect(down[i]!).toBeLessThanOrEqual(down[i - 1]! + 0.5);
   expect(down.filter((h) => h > 2 && h < full - 2).length).toBeGreaterThan(2);
@@ -162,6 +165,9 @@ test("checkboxes: a branch checks all under it, follows its children (mixed), an
   // 수영구 is locked: 부산 checks 해운대구 only, and counts as checked (a disabled child doesn't hold it back).
   await node(page, "areas", "busan").locator(":scope > .tree-row").click();
   await expect(node(page, "areas", "busan")).toHaveAttribute("aria-checked", "true");
+  // 부산 is closed (its rows aren't drawn until it first opens): open it to see its children.
+  await toggle(page, "areas", "busan").click();
+  await expect(node(page, "areas", "haeundae")).toHaveAttribute("aria-checked", "true");
   await expect(node(page, "areas", "suyeong")).toHaveAttribute("aria-checked", "false");
 });
 

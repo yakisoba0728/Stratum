@@ -26,6 +26,8 @@ test("opens on the chosen path's last column; columns sit side by side; ↑/↓/
   expect(await focusedText(page)).toBe("합정동");
   const lists = panel.locator(".cascader-column");
   await expect(lists).toHaveCount(3);
+  // At rest: the columns after the first slide in from the one before them as the panel opens (over it, for a moment).
+  await settled(page);
   const [a, b] = await Promise.all([lists.nth(0).boundingBox(), lists.nth(1).boundingBox()]);
   expect(b!.x).toBeGreaterThanOrEqual(a!.x + a!.width - 1);
   expect(Math.abs(b!.y - a!.y)).toBeLessThan(1);
