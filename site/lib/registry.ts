@@ -87,6 +87,9 @@ export const PAGES: PageEntry[] = [
   p("card", "Card", "데이터 표시", tr("내용을 묶는 면.", "A surface that groups content."), ["Card"], () => import("../pages/card"), ["카드", "panel"]),
   p("relativetime", "RelativeTime", "데이터 표시", tr("\"3분 전\".", "\"3 minutes ago\"."), ["RelativeTime", "formatRelative", "formatAbsolute"], () => import("../pages/relativetime"), ["시간", "날짜", "상대 시간", "time", "date", "relative time", "time ago"]),
   p("separator", "Separator", "데이터 표시", tr("구분선.", "A dividing line."), ["Separator"], () => import("../pages/separator"), ["구분선", "divider", "rule"]),
+  p("chart", "Chart", "데이터 표시", tr("시계열·막대·도넛 차트와 ChartBase.", "Time series, bar and donut charts, and ChartBase."), ["ChartBase", "TimeSeriesChart", "BarChart", "DonutChart", "useChart", "ChartPath", "timeTicks", "scaleTime", "formatUnit", "unitTicks"], () => import("../pages/chart"), ["차트", "그래프", "시계열", "막대", "도넛", "파이", "chart", "graph", "time series", "bar chart", "donut", "pie"]),
+  p("sparkline", "Sparkline", "데이터 표시", tr("축 없는 작은 추이.", "A small trend without axes."), ["Sparkline"], () => import("../pages/sparkline"), ["스파크라인", "추이", "미니 차트", "sparkline", "trend", "mini chart"]),
+  p("heatmap", "Heatmap", "데이터 표시", tr("행 × 시간 격자의 색.", "Colour on a rows × time grid."), ["Heatmap"], () => import("../pages/heatmap"), ["히트맵", "격자", "heatmap", "grid", "matrix"]),
 
   p("tabs", "Tabs", "탐색·레이아웃", tr("탭.", "Tabs."), ["Tabs", "SegmentedControl"], () => import("../pages/tabs"), ["탭", "세그먼트", "tab", "segmented control"]),
   p("accordion", "Accordion", "탐색·레이아웃", tr("접고 펴는 구역.", "Sections that open and close."), ["Accordion", "Disclosure"], () => import("../pages/accordion"), ["아코디언", "접기", "collapse", "disclosure", "expand"]),
