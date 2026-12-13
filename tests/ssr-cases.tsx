@@ -549,3 +549,14 @@ Object.assign(cases, {
   StatusStrip: strip,
   IncidentBanner: incidents,
 } satisfies Record<string, ReactElement[]>);
+Object.assign(cases, {
+  Watermark: [
+    <S.Watermark content="대외비"><p>본문</p></S.Watermark>,
+    <S.Watermark content={["대외비", "김하늘 · 2026-12-14"]} rotate={-30} gap={[60, 40]} fontSize={16} opacity={0.2} protect><p>본문</p></S.Watermark>,
+    <S.Watermark image={pixel} imageWidth={80} imageHeight={40}><p>본문</p></S.Watermark>,
+  ],
+  Marquee: [
+    <S.Marquee aria-label="고객사"><span>A사</span><span>B사</span></S.Marquee>,
+    <S.Marquee orientation="vertical" reverse fade speed={20} gap={12} controls={false} defaultPaused>소식</S.Marquee>,
+  ],
+} satisfies Record<string, ReactElement[]>);

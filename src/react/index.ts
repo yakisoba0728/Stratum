@@ -60,3 +60,5 @@ export * from "./highlight/index.js";
 export * from "./statusdot/index.js";
 export * from "./statusstrip/index.js";
 export * from "./incidentbanner/index.js";
+export * from "./watermark/index.js";
+export * from "./marquee/index.js";
