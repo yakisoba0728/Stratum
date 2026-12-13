@@ -471,3 +471,42 @@ Object.assign(cases, {
   Form: [invite, <S.Form />],
   FormValidationContext: [<S.FormValidationContext value={{ code: "만료된 코드입니다." }}><Field label="코드"><Input name="code" /></Field></S.FormValidationContext>],
 } satisfies Record<string, ReactElement[]>);
+
+// ButtonGroup, SplitButton, Splitter, ScrollArea, Editable (by S.*).
+const splitter = (
+  <S.Splitter defaultSizes={[25, 75]}>
+    <S.Splitter.Panel label="폴더" minSize={15} collapsible>받은편지함</S.Splitter.Panel>
+    <S.SplitterPanel>
+      <S.Splitter orientation="vertical">
+        <S.SplitterPanel label="목록" defaultSize={40}>메일 목록</S.SplitterPanel>
+        <S.SplitterPanel>본문</S.SplitterPanel>
+      </S.Splitter>
+    </S.SplitterPanel>
+  </S.Splitter>
+);
+Object.assign(cases, {
+  ButtonGroup: [
+    <S.ButtonGroup aria-label="기간" size="sm"><Button>일</Button><Button>주</Button><IconButton label="다음" icon={<svg aria-hidden />} /></S.ButtonGroup>,
+    <S.ButtonGroup aria-label="정렬" orientation="vertical" attached={false} variant="transparent" disabled><Button>왼쪽</Button></S.ButtonGroup>,
+  ],
+  SplitButton: [
+    <S.SplitButton menu={<MenuItem>임시 저장</MenuItem>}>저장</S.SplitButton>,
+    <S.SplitButton variant="secondary" size="sm" loading defaultOpen menu={<MenuItem>예약 발송</MenuItem>}>보내기</S.SplitButton>,
+  ],
+  Splitter: [
+    splitter,
+    <S.Splitter sizes={[0, 100]}><S.SplitterPanel collapsible minSize={20}>탐색기</S.SplitterPanel><S.SplitterPanel>편집기</S.SplitterPanel></S.Splitter>,
+  ],
+  SplitterPanel: [splitter],
+  ScrollArea: [
+    <S.ScrollArea style={{ maxHeight: 200 }} aria-label="최근 활동"><p>파일을 올렸습니다</p></S.ScrollArea>,
+    <S.ScrollArea type="always" scrollbars="horizontal" edges="shadow" scrollHideDelay={300}><p>넓은 표</p></S.ScrollArea>,
+    <S.ScrollArea edges="fade" type="scroll"><p>알림</p></S.ScrollArea>,
+  ],
+  Editable: [
+    <S.Editable aria-label="프로젝트 이름" defaultValue="Q4 로드맵" />,
+    <Field label="팀 이름"><S.Editable name="team" required /></Field>,
+    <S.Editable aria-label="설명" multiline defaultEditing defaultValue={"첫 줄\n둘째 줄"} showControls />,
+    <S.Editable aria-label="담당" defaultValue="김하나" readOnly />,
+  ],
+} satisfies Record<string, ReactElement[]>);

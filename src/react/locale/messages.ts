@@ -198,6 +198,13 @@ export interface Messages {
   toolbar: { label: string };
   /** TopNav: the landmark, and the collapsed menu's button and sheet title. */
   topNav: { label: string; menu: string; menuTitle: string };
+  /** SplitButton: the menu button's name, read after the main button's text ("저장 옵션 더 보기"). */
+  splitButton: { more: string };
+  /** Splitter: a handle's name when the panel before it has no `label`. */
+  splitter: { resize: string };
+  /** Editable: the preview's description, the text shown while empty, the confirm and cancel buttons, and what is
+   * announced while saving and after a failed save. */
+  editable: { hint: string; placeholder: string; submit: string; cancel: string; saving: string; failed: string };
 }
 
 export const ko: Messages = {
@@ -343,6 +350,9 @@ export const ko: Messages = {
   toaster: { label: "알림", close: "닫기" },
   toolbar: { label: "도구 모음" },
   topNav: { label: "주 메뉴", menu: "메뉴 열기", menuTitle: "메뉴" },
+  splitButton: { more: "옵션 더 보기" },
+  splitter: { resize: "크기 조절" },
+  editable: { hint: "눌러서 편집", placeholder: "비어 있음", submit: "저장", cancel: "취소", saving: "저장 중", failed: "저장하지 못했습니다. 이전 값으로 되돌렸습니다." },
 };
 
 export const en: Messages = {
@@ -491,6 +501,9 @@ export const en: Messages = {
   toaster: { label: "Notifications", close: "Close" },
   toolbar: { label: "Toolbar" },
   topNav: { label: "Main", menu: "Open menu", menuTitle: "Menu" },
+  splitButton: { more: "More options" },
+  splitter: { resize: "Resize" },
+  editable: { hint: "Press to edit", placeholder: "Empty", submit: "Save", cancel: "Cancel", saving: "Saving", failed: "Couldn't save. The previous value is back." },
 };
 
 /** Messages with every key optional, at any depth: what LocaleProvider's `messages` takes. */

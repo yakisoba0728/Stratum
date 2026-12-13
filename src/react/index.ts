@@ -49,3 +49,8 @@ export * from "./toggle/index.js";
 export * from "./toolbar/index.js";
 export * from "./listbox/index.js";
 export * from "./locale/index.js";
+export * from "./buttongroup/index.js";
+export * from "./splitbutton/index.js";
+export * from "./splitter/index.js";
+export * from "./scrollarea/index.js";
+export * from "./editable/index.js";
