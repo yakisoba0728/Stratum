@@ -95,6 +95,9 @@ test("grid: ↓ moves a whole row; the order follows", async ({ page }) => {
 });
 
 test("board: dragging a card into another column moves it there", async ({ page }) => {
+  // The board is below the fold, and page.mouse takes viewport coordinates: bring it to the middle (clear of the
+  // auto-scroll edges) first.
+  await page.getByTestId("col-doing").evaluate((el) => el.scrollIntoView({ block: "center" }));
   const card = await centre(page, "col-todo", "환불 API");
   const done = (await page.getByTestId("col-done").boundingBox())!;
   await drag(page, card, { x: done.x + done.width / 2, y: done.y + 24 }, 16);

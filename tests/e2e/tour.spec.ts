@@ -125,6 +125,8 @@ test("reduced motion: no glide between steps", async ({ page }) => {
 test("right to left: → goes back, ← goes on", async ({ page }) => {
   await page.goto("/?dir=rtl#tour");
   await page.getByTestId("tour-start").click();
+  // Keys only once the tour has focus: sooner, ← went to the page (flaky on Chromium).
+  await expect(page.getByRole("button", { name: "다음" })).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByTestId("tour-step")).toHaveText("2");
   await page.keyboard.press("ArrowRight");

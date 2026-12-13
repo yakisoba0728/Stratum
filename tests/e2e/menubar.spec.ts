@@ -46,7 +46,8 @@ test("↓ opens a menu on its first row with the keyboard ring; ←/→ inside m
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => isOpen(page, "menu-view")).toBe(true);
   expect(await isOpen(page, "menu-edit")).toBe(false);
-  expect(await focusedText(page)).toContain("눈금자");
+  // As any Menu, 보기 starts on its checked radio (확대 100%), not its first row.
+  expect(await focusedText(page)).toBe("100%");
   await expect(panel(page, "menu-view").locator(".menu-hl")).toHaveAttribute("data-kbd", "");
   await page.keyboard.press("ArrowRight"); // past the disabled 공유
   await expect.poll(() => isOpen(page, "menu-help")).toBe(true);
