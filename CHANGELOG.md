@@ -9,6 +9,7 @@
 - LocaleProvider: `locale="ko_KR"`처럼 잘못 쓴 한국어 태그에서 날짜·숫자는 ko-KR로 물러나는데 문구는 영어 표였던 것. 이제 한국어 표.
 - Calendar·DatePicker·DateRangePicker: `YYYY-MM-DD`가 아닌 `value`·`min`·`max`·`defaultMonth`(`"23/11/2026"`)가 오면 렌더 중 RangeError로 트리가 무너지던 것. 달 부분만 맞는 값(API 시각 `"2026-11-23T10:00:00Z"`)은 그려지지만 날짜에 Tab 정거장이 없던 것. 이제 실제 날짜가 아닌 값은 비어 있는 것으로 보고(`defaultMonth`는 `"2026-11"`도 받음), DatePicker는 그 글자를 형식 오류와 함께 보임.
 - SelectionBar: 영어 `unit`(`" selected"`)의 앞 공백이 화면에서 사라져 "3selected"로 보이던 것.
+- Menu·ContextMenu 하위 메뉴: 부모 메뉴가 아직 커지며 들어오는 중에 키보드로 빠르게 열면(↓·End·↑·→) 그 순간의 부모 상자에 맞춰 자리를 잡아 부모 가장자리에 2–4px 겹친 채 남던 것. 이제 부모가 자리를 잡은 뒤 다시 배치.
 
 ### 사이트
 - Props 표의 영어 기본값 세 곳을 라이브러리 문구에 맞춤(Textarea `limitMessage`, NumberInput `rangeMessage`, OtpInput `incompleteMessage`).
