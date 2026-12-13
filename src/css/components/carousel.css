@@ -1,0 +1,89 @@
+/* Carousel: section.carousel[data-orientation][data-autoplay] (--carousel-per-view) > button.carousel-play +
+   .carousel-viewport (scrolls, snaps) > .carousel-slide…; + button.carousel-nav[data-dir] ×2 + .carousel-dots > button.carousel-dot[aria-current].
+   The viewport is a native scroll container with mandatory snapping, so a swipe, a trackpad or a scrollbar-less wheel
+   is the browser's own scrolling; the component scrolls it smoothly for the buttons, keys and dots (at once under
+   reduced motion). --carousel-per-view slides share the width (the gaps --carousel-gap between them). The previous and
+   next buttons float over the viewport's edges (mirrored right to left); the dots and the slide-show button sit under it.
+   The current dot stretches into a short bar (ease-out). Vertical: the viewport is --carousel-height tall (320px) and
+   the buttons sit at its top and bottom. */
+.carousel {
+  --carousel-gap: 16px;
+  --carousel-height: 320px;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 12px; min-width: 0;
+}
+.carousel-viewport {
+  grid-row: 1; grid-column: 1;
+  display: flex; gap: var(--carousel-gap); min-width: 0;
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
+  border-radius: var(--radius-lg);
+}
+.carousel-viewport::-webkit-scrollbar { display: none; }
+.carousel-viewport:focus-visible { outline-offset: 2px; }
+.carousel-slide {
+  flex: 0 0 calc((100% - (var(--carousel-per-view, 1) - 1) * var(--carousel-gap)) / var(--carousel-per-view, 1));
+  min-width: 0; scroll-snap-align: start;
+}
+
+.carousel-nav {
+  grid-row: 1; grid-column: 1; align-self: center; z-index: 1; margin-inline: 8px;
+  display: grid; place-items: center; width: var(--control-md); height: var(--control-md); padding: 0;
+  border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-1);
+  transition: background-color var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
+}
+.carousel-nav[data-dir="prev"] { justify-self: start; }
+.carousel-nav[data-dir="next"] { justify-self: end; }
+.carousel-nav > svg { width: var(--icon); height: var(--icon); }
+.carousel-nav[data-dir="prev"] > svg { scale: -1 1; }
+.carousel:where(:dir(rtl)) .carousel-nav[data-dir="prev"] > svg { scale: 1 1; }
+.carousel:where(:dir(rtl)) .carousel-nav[data-dir="next"] > svg { scale: -1 1; }
+.carousel-nav:not([aria-disabled="true"]):hover { background: var(--color-surface-2); }
+.carousel-nav:not([aria-disabled="true"]):active { scale: var(--press); transition-duration: var(--dur-fast); }
+.carousel-nav[aria-disabled="true"] { opacity: 0; pointer-events: none; }
+/* A disabled button that has keyboard focus stays visible, so focus is never on something unseen. */
+.carousel-nav[aria-disabled="true"]:focus-visible { opacity: var(--disabled-opacity); }
+
+.carousel-play {
+  grid-row: 2; grid-column: 1; justify-self: start; align-self: center;
+  display: grid; place-items: center; width: var(--control-xs); height: var(--control-xs); padding: 0;
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-hint); cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+.carousel-play:hover { background: var(--color-hover); color: var(--color-text); }
+.carousel-play > svg { width: var(--icon-sm); height: var(--icon-sm); }
+
+.carousel-dots { grid-row: 2; grid-column: 1; justify-self: center; display: flex; align-items: center; }
+.carousel-dot {
+  display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer;
+}
+.carousel-dot::before {
+  content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--color-fill-strong);
+  transition: width var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+.carousel-dot:hover::before { background: var(--color-text-hint); }
+.carousel-dot[aria-current="true"]::before { width: 20px; background: var(--color-accent); }
+.carousel-dot:focus-visible { outline-offset: -2px; border-radius: var(--radius-sm); }
+
+/* Vertical: a column of slides, the buttons at the top and bottom pointing up and down. */
+.carousel[data-orientation="vertical"] .carousel-viewport {
+  flex-direction: column; height: var(--carousel-height);
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; scroll-snap-type: y mandatory;
+}
+.carousel[data-orientation="vertical"] .carousel-slide { flex-basis: calc((100% - (var(--carousel-per-view, 1) - 1) * var(--carousel-gap)) / var(--carousel-per-view, 1)); }
+.carousel[data-orientation="vertical"] .carousel-nav { justify-self: center; margin: 8px 0; }
+.carousel[data-orientation="vertical"] .carousel-nav[data-dir="prev"] { align-self: start; }
+.carousel[data-orientation="vertical"] .carousel-nav[data-dir="next"] { align-self: end; }
+.carousel[data-orientation="vertical"] .carousel-nav[data-dir="prev"] > svg { scale: 1; rotate: -90deg; }
+.carousel[data-orientation="vertical"] .carousel-nav[data-dir="next"] > svg { scale: 1; rotate: 90deg; }
+
+:root[data-motion="reduce"] .carousel :is(.carousel-nav, .carousel-play) { transition: none; }
+:root[data-motion="reduce"] .carousel .carousel-dot::before { transition: none; }
+
+/* Forced colours: the buttons lose their fill and shadow, so they get an edge; the dots are outlined, the current one
+   filled with Highlight. */
+@media (forced-colors: active) {
+  .carousel-nav, .carousel-play { border: 1px solid ButtonText; }
+  .carousel-dot::before { background: Canvas; border: 1px solid CanvasText; forced-color-adjust: none; }
+  .carousel-dot[aria-current="true"]::before { background: Highlight; border-color: Highlight; }
+}

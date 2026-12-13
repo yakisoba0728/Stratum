@@ -1,0 +1,92 @@
+/* DataList: .datalist-frame (an inline-size container) > dl.datalist[data-layout][data-columns][data-variant][data-size] >
+   div.datalist-item[data-span] > dt.datalist-label + dd.datalist-value[data-empty].
+   horizontal: each column of pairs is two tracks, labels and values; items are subgrids, so every label in a column
+   lines up at the width of the longest one (up to --datalist-label-max, then it wraps). vertical: the label sits above
+   the value. Columns fold by the list's own width (a container query on the frame): at most 3 under 960px, 2 under
+   640px, 1 under 400px; an item spanning as many columns as are left (or "full") takes the whole row.
+   bordered: a table-like box, a hairline around every cell (each cell's 1px shadow fills half of each 1px gap from
+   either side, as .stat-grid does) and labels on a tinted ground. No motion: it is static content. */
+.datalist-frame { container: datalist / inline-size; min-width: 0; }
+.datalist {
+  --datalist-cols: 1;
+  --datalist-label-max: 14rem;
+  display: grid; margin: 0; min-width: 0;
+  column-gap: 24px; row-gap: 12px;
+  font-size: var(--text-base); line-height: var(--text-base--line-height); color: var(--color-text);
+}
+.datalist[data-columns="2"] { --datalist-cols: 2; }
+.datalist[data-columns="3"] { --datalist-cols: 3; }
+.datalist[data-columns="4"] { --datalist-cols: 4; }
+.datalist[data-columns="5"] { --datalist-cols: 5; }
+.datalist[data-columns="6"] { --datalist-cols: 6; }
+
+.datalist-label { min-width: 0; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); overflow-wrap: break-word; }
+.datalist-value { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.datalist-value[data-empty] { color: var(--color-text-hint); }
+.datalist-empty-label {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* Horizontal: label and value tracks per column; the item is a subgrid across its two (or 2 × span) tracks. The label
+   sits on the value's first line (its smaller text is set on the same baseline). */
+.datalist[data-layout="horizontal"] { grid-template-columns: repeat(var(--datalist-cols), fit-content(var(--datalist-label-max)) minmax(0, 1fr)); }
+.datalist[data-layout="horizontal"] > .datalist-item {
+  display: grid; grid-template-columns: subgrid; grid-column: span 2; align-items: baseline; column-gap: inherit;
+}
+.datalist[data-layout="horizontal"] .datalist-label { grid-column: 1; }
+.datalist[data-layout="horizontal"] .datalist-value { grid-column: 2 / -1; }
+.datalist[data-layout="horizontal"] > .datalist-item[data-span="2"] { grid-column: span 4; }
+.datalist[data-layout="horizontal"] > .datalist-item[data-span="3"] { grid-column: span 6; }
+.datalist[data-layout="horizontal"] > .datalist-item[data-span="4"] { grid-column: span 8; }
+.datalist[data-layout="horizontal"] > .datalist-item[data-span="5"] { grid-column: span 10; }
+.datalist[data-layout="horizontal"] > .datalist-item[data-span="6"] { grid-column: span 12; }
+
+/* Vertical: one track per column; the label above its value. */
+.datalist[data-layout="vertical"] { grid-template-columns: repeat(var(--datalist-cols), minmax(0, 1fr)); row-gap: 16px; }
+.datalist[data-layout="vertical"] > .datalist-item { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.datalist[data-layout="vertical"] > .datalist-item[data-span="2"] { grid-column: span 2; }
+.datalist[data-layout="vertical"] > .datalist-item[data-span="3"] { grid-column: span 3; }
+.datalist[data-layout="vertical"] > .datalist-item[data-span="4"] { grid-column: span 4; }
+.datalist[data-layout="vertical"] > .datalist-item[data-span="5"] { grid-column: span 5; }
+.datalist[data-layout="vertical"] > .datalist-item[data-span="6"] { grid-column: span 6; }
+.datalist > .datalist-item[data-span="full"] { grid-column: 1 / -1; }
+
+/* Folding by the list's own width. An item spanning at least the columns left takes the whole row. */
+@container datalist (max-width: 959px) {
+  .datalist:is([data-columns="4"], [data-columns="5"], [data-columns="6"]) { --datalist-cols: 3; }
+  .datalist:is([data-columns="4"], [data-columns="5"], [data-columns="6"]) > .datalist-item:is([data-span="3"], [data-span="4"], [data-span="5"], [data-span="6"]) { grid-column: 1 / -1; }
+}
+@container datalist (max-width: 639px) {
+  .datalist:not([data-columns="1"]) { --datalist-cols: 2; }
+  .datalist > .datalist-item[data-span] { grid-column: 1 / -1; }
+}
+@container datalist (max-width: 399px) {
+  .datalist { --datalist-cols: 1; }
+}
+
+.datalist[data-size="sm"] { column-gap: 16px; row-gap: 8px; font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+.datalist[data-size="sm"] .datalist-label { font-size: var(--text-xs); line-height: var(--text-xs--line-height); }
+.datalist[data-size="sm"][data-layout="vertical"] { row-gap: 12px; }
+
+/* Bordered: a box of cells. The gaps are the hairlines, so the item and its two cells fill their tracks edge to edge. */
+.datalist[data-variant="bordered"] {
+  gap: 1px; overflow: hidden;
+  border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-surface);
+}
+.datalist[data-variant="bordered"] > .datalist-item { row-gap: 0; align-items: stretch; box-shadow: 0 0 0 1px var(--color-line); background: var(--color-surface); }
+.datalist[data-variant="bordered"] .datalist-label,
+.datalist[data-variant="bordered"] .datalist-value { padding: 10px 14px; }
+.datalist[data-variant="bordered"] .datalist-label { background: var(--color-surface-1); color: var(--color-text-hint); }
+.datalist[data-variant="bordered"][data-layout="horizontal"] .datalist-label { box-shadow: 0 0 0 1px var(--color-line); align-self: stretch; }
+.datalist[data-variant="bordered"][data-layout="horizontal"] .datalist-label { padding-block: calc(10px + (var(--text-base--line-height) - var(--text-sm--line-height)) / 2); }
+.datalist[data-variant="bordered"][data-layout="vertical"] .datalist-label { padding-block-end: 8px; }
+.datalist[data-variant="bordered"][data-layout="vertical"] .datalist-value { padding-block-start: 8px; }
+.datalist[data-variant="bordered"][data-size="sm"] .datalist-label,
+.datalist[data-variant="bordered"][data-size="sm"] .datalist-value { padding: 6px 10px; }
+.datalist[data-variant="bordered"][data-size="sm"][data-layout="horizontal"] .datalist-label { padding-block: calc(6px + (var(--text-sm--line-height) - var(--text-xs--line-height)) / 2); }
+
+/* Forced colours: shadows are dropped, so the bordered cells get outlines for their hairlines. */
+@media (forced-colors: active) {
+  .datalist[data-variant="bordered"] { border-color: CanvasText; }
+  .datalist[data-variant="bordered"] > .datalist-item, .datalist[data-variant="bordered"] .datalist-label { outline: 1px solid CanvasText; }
+}

@@ -1,0 +1,54 @@
+/* Rating: .rating[role=radiogroup|img][data-size][data-disabled][data-readonly][data-hovering] > .rating-star (--rating-fill
+   0–1) > .rating-icon.rating-empty + .rating-icon.rating-fill + label.rating-hit[data-half] > input.rating-input.
+   Each star is two copies of its icon: the empty one in a neutral fill, the filled one in --rating-color clipped to the
+   star's share (from the inline start, so right to left it fills from the right). The radios are invisible over the
+   star (the half one over its inline-start half): a click goes to the native radio, so the label, the form and the
+   keyboard are the browser's. Keyboard focus rings the star of the focused radio. The pointer previews (the stars fill
+   to it without colour transition delay); the chosen star pops once (Rating.tsx, a small spring); reduced motion: no
+   transitions. Sizes: sm 16px, md 20px, lg 28px. */
+.rating {
+  --rating-size: 20px;
+  --rating-color: var(--color-warning);
+  --rating-empty: var(--color-fill-strong);
+  display: inline-flex; align-items: center; gap: 2px; vertical-align: middle;
+}
+.rating[data-size="sm"] { --rating-size: 16px; gap: 1px; }
+.rating[data-size="lg"] { --rating-size: 28px; gap: 4px; }
+.rating-star {
+  position: relative; display: block; flex: none; width: var(--rating-size); height: var(--rating-size);
+  border-radius: var(--radius-xs);
+  transition: scale var(--dur) var(--ease-out);
+}
+.rating-icon { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.rating-icon > svg { width: 100%; height: 100%; }
+.rating-empty { color: var(--rating-empty); }
+.rating-fill {
+  color: var(--rating-color);
+  clip-path: inset(0 calc((1 - var(--rating-fill, 0)) * 100%) 0 0);
+  transition: clip-path var(--dur-fast) var(--ease-out);
+}
+.rating:where(:dir(rtl)) .rating-fill { clip-path: inset(0 0 0 calc((1 - var(--rating-fill, 0)) * 100%)); }
+/* While previewing under the pointer the stars follow it at once. */
+.rating[data-hovering] .rating-fill { transition: none; }
+.rating:not([data-disabled]) .rating-star[data-hover] { scale: 1.12; }
+
+.rating-hit { position: absolute; inset: 0; cursor: pointer; }
+.rating-hit[data-half] { inset-inline-end: 50%; z-index: 1; }
+.rating[data-disabled] .rating-hit { cursor: default; }
+/* Invisible but in place (focus scrolls to the star) and still a native radio. */
+.rating-input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: inherit; appearance: none;
+}
+.rating-star:has(.rating-input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.rating[data-disabled] { opacity: var(--disabled-opacity); }
+
+:root[data-motion="reduce"] .rating :is(.rating-star, .rating-fill) { transition: none; }
+
+/* Forced colours: both icons would be forced to the text colour. The empty one is GrayText, the filled one Highlight,
+   and the focused star keeps its Highlight ring. */
+@media (forced-colors: active) {
+  .rating-empty { color: GrayText; }
+  .rating-fill { color: Highlight; }
+  .rating-icon { forced-color-adjust: none; }
+  .rating-star:has(.rating-input:focus-visible) { outline-color: Highlight; }
+}

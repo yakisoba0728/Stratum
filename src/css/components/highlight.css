@@ -1,0 +1,18 @@
+/* Highlight: span.highlight[data-tone] > text + mark.highlight-mark. The mark is a soft tint behind the matched letters,
+   inheriting the text's size and weight; a little inline padding keeps the tint off the neighbouring letters without
+   moving them (an equal negative margin), and a box-decoration-break clone keeps a mark that wraps rounded on both lines.
+   accent tints with the accent colour instead of the warning one. No motion: the marks change as the query changes. */
+.highlight-mark {
+  /* The warning colour at a quarter: yellowish on light, a warm amber on dark (warning-soft is mixed toward the surface
+     and nearly vanishes on dark). */
+  --highlight: color-mix(in srgb, var(--color-warning), transparent 74%);
+  padding: 0 2px; margin: 0 -2px; border-radius: var(--radius-xs);
+  background: var(--highlight); color: inherit;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+.highlight[data-tone="accent"] .highlight-mark { --highlight: var(--color-accent-fill); }
+
+/* Forced colours: the tint is dropped; the system's own mark colours take its place. */
+@media (forced-colors: active) {
+  .highlight-mark { background: Mark; color: MarkText; forced-color-adjust: none; }
+}

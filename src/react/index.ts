@@ -49,3 +49,10 @@ export * from "./toggle/index.js";
 export * from "./toolbar/index.js";
 export * from "./listbox/index.js";
 export * from "./locale/index.js";
+// Display components: Carousel, Timeline, DataList, Image and Lightbox, Rating, Highlight.
+export * from "./carousel/index.js";
+export * from "./timeline/index.js";
+export * from "./datalist/index.js";
+export * from "./image/index.js";
+export * from "./rating/index.js";
+export * from "./highlight/index.js";

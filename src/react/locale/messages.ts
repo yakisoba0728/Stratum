@@ -198,6 +198,40 @@ export interface Messages {
   toolbar: { label: string };
   /** TopNav: the landmark, and the collapsed menu's button and sheet title. */
   topNav: { label: string; menu: string; menuTitle: string };
+  // Display components: Carousel, Timeline, DataList, Image and Lightbox, Rating (Highlight has no text).
+  /** Carousel: the region's and each slide's role description, the buttons, a slide's position, the picker's dots
+   * and the automatic slide show's button. */
+  carousel: {
+    roleDescription: string;
+    slideRoleDescription: string;
+    prev: string;
+    next: string;
+    slide: (index: number, total: number) => string;
+    pickers: string;
+    goTo: (index: number) => string;
+    play: string;
+    pause: string;
+  };
+  /** Timeline: the word read after a pending item's title. */
+  timeline: { pending: string };
+  /** DataList: read for an item without a value (the dash it shows is hidden). */
+  dataList: { empty: string };
+  /** Image: the fallback's text when the image fails, and the name of the button that opens the preview. */
+  image: { error: string; preview: (alt: string) => string };
+  /** Lightbox: the viewer's name and its buttons; `position` is "3 / 8", `zoom` the zoom level read out. */
+  lightbox: {
+    label: string;
+    close: string;
+    prev: string;
+    next: string;
+    zoomIn: string;
+    zoomOut: string;
+    reset: string;
+    position: (index: number, total: number) => string;
+    zoom: (percent: number) => string;
+  };
+  /** Rating: the group's name without a label, each choice's name, and the read-only rating's name. */
+  rating: { label: string; value: (value: number) => string; readOnly: (value: number, count: number) => string };
 }
 
 export const ko: Messages = {
@@ -343,6 +377,32 @@ export const ko: Messages = {
   toaster: { label: "알림", close: "닫기" },
   toolbar: { label: "도구 모음" },
   topNav: { label: "주 메뉴", menu: "메뉴 열기", menuTitle: "메뉴" },
+  carousel: {
+    roleDescription: "캐러셀",
+    slideRoleDescription: "슬라이드",
+    prev: "이전 슬라이드",
+    next: "다음 슬라이드",
+    slide: (i, n) => `${i} / ${n}`,
+    pickers: "슬라이드 고르기",
+    goTo: (i) => `${i}번 슬라이드`,
+    play: "자동 넘김 시작",
+    pause: "자동 넘김 멈춤",
+  },
+  timeline: { pending: "대기 중" },
+  dataList: { empty: "없음" },
+  image: { error: "이미지를 불러오지 못했습니다", preview: (alt) => (alt ? `${alt} 크게 보기` : "이미지 크게 보기") },
+  lightbox: {
+    label: "이미지 보기",
+    close: "닫기",
+    prev: "이전 이미지",
+    next: "다음 이미지",
+    zoomIn: "확대",
+    zoomOut: "축소",
+    reset: "원래 크기",
+    position: (i, n) => `${i} / ${n}`,
+    zoom: (p) => `${p}%`,
+  },
+  rating: { label: "평점", value: (v) => `${v}점`, readOnly: (v, n) => `${n}점 만점에 ${v}점` },
 };
 
 export const en: Messages = {
@@ -491,6 +551,32 @@ export const en: Messages = {
   toaster: { label: "Notifications", close: "Close" },
   toolbar: { label: "Toolbar" },
   topNav: { label: "Main", menu: "Open menu", menuTitle: "Menu" },
+  carousel: {
+    roleDescription: "carousel",
+    slideRoleDescription: "slide",
+    prev: "Previous slide",
+    next: "Next slide",
+    slide: (i, n) => `${i} of ${n}`,
+    pickers: "Choose a slide",
+    goTo: (i) => `Slide ${i}`,
+    play: "Start slide rotation",
+    pause: "Stop slide rotation",
+  },
+  timeline: { pending: "Pending" },
+  dataList: { empty: "None" },
+  image: { error: "Couldn't load the image", preview: (alt) => (alt ? `View ${alt} larger` : "View image larger") },
+  lightbox: {
+    label: "Image viewer",
+    close: "Close",
+    prev: "Previous image",
+    next: "Next image",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    reset: "Actual size",
+    position: (i, n) => `${i} of ${n}`,
+    zoom: (p) => `${p}%`,
+  },
+  rating: { label: "Rating", value: (v) => `${v} ${plural(v, "star", "stars")}`, readOnly: (v, n) => `Rated ${v} out of ${n}` },
 };
 
 /** Messages with every key optional, at any depth: what LocaleProvider's `messages` takes. */
