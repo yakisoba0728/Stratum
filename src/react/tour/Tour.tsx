@@ -92,6 +92,9 @@ export function Tour(props: TourProps) {
   const setDialog = useMergedRefs(dialog, ref);
 
   useEffect(() => setClient(true), []);
+  // On screen while open, and for the exit fade after. Derived, not waited for: opening shows the dialog (and moves focus
+  // into it) in the same commit, so a key pressed right after the click that opened it (Escape) already reaches it.
+  const live = client && (open || shown);
   useEffect(() => {
     if (open) return setShown(true);
     const t = setTimeout(() => setShown(false), Math.max(duration("--dur"), 0));
@@ -101,7 +104,7 @@ export function Tour(props: TourProps) {
   // Into the top layer (modal) or just shown; focus to the main button, and back where it was on close.
   useLayoutEffect(() => {
     const el = dialog.current;
-    if (!el || !shown) return;
+    if (!el || !live) return;
     if (open && !el.open) {
       from.current = document.activeElement;
       el.removeAttribute("data-closing");
@@ -120,11 +123,11 @@ export function Tour(props: TourProps) {
       else done();
       if (inside && from.current instanceof HTMLElement) returnFocus(from.current);
     }
-  }, [open, shown, modal]);
+  }, [open, live, modal]);
   useEffect(() => {
     if (!open || !modal || !dialog.current) return;
     return registerModal(dialog.current);
-  }, [open, modal, shown]);
+  }, [open, modal, live]);
 
   // Places the cut-out over the target (padded) and the bubble beside it; no target: a closed cut-out in the middle
   // (the page all dimmed) and the bubble centred.
@@ -157,7 +160,7 @@ export function Tour(props: TourProps) {
   // A new step: scroll its target into view if it isn't, glide the cut-out there (not while following a scroll).
   useLayoutEffect(() => {
     const d = dialog.current;
-    if (!open || !shown || !d) return;
+    if (!open || !live || !d) return;
     const el = resolve(current?.target);
     if (el && !inView(el.getBoundingClientRect())) el.scrollIntoView?.({ block: "center", inline: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
     const first = !d.hasAttribute("data-placed");
@@ -172,11 +175,11 @@ export function Tour(props: TourProps) {
     if (first) return;
     const t = setTimeout(() => d.removeAttribute("data-moving"), duration("--dur-slow") + 50);
     return () => clearTimeout(t);
-  }, [open, shown, at, current?.target]);
+  }, [open, live, at, current?.target]);
 
   // Follows the target as the page scrolls or resizes, or the target itself changes size.
   useEffect(() => {
-    if (!open || !shown) return;
+    if (!open || !live) return;
     let frame = 0;
     const later = () => void (frame ||= requestAnimationFrame(() => { frame = 0; syncRef.current(); }));
     addEventListener("scroll", later, { capture: true, passive: true });
@@ -190,7 +193,7 @@ export function Tour(props: TourProps) {
       ro?.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [open, shown, at, current?.target]);
+  }, [open, live, at, current?.target]);
 
   // Each open starts at the first step (uncontrolled), and drops the placed flag so the cut-out appears in place.
   useEffect(() => {
@@ -201,7 +204,7 @@ export function Tour(props: TourProps) {
     if (stepProp === undefined && stepState !== defaultStep) setStep(defaultStep);
   }, [open]);
 
-  if (!client || !shown || !current) return null;
+  if (!live || !current) return null;
 
   const close = () => setOpen(false);
   const go = (i: number) => {

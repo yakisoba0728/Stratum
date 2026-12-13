@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { LocaleProvider } from "../locale/LocaleProvider.js";
 import { Tour, type TourStep } from "./index.js";
 
@@ -46,6 +46,26 @@ describe("Tour", () => {
     expect(screen.queryByRole("button", { name: "이전" })).toBeNull();
     expect(screen.getByRole("button", { name: "건너뛰기" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "닫기" })).toBeInTheDocument();
+  });
+
+  it("is up with focus inside in the very commit that opens it (a key pressed right after the click reaches it)", async () => {
+    const seen: string[] = [];
+    // A parent's layout effect runs after its children's in the same commit: by then the dialog must be open, focused.
+    function Probe() {
+      const [open, setOpen] = useState(false);
+      useLayoutEffect(() => {
+        if (open) seen.push(`${!!document.querySelector("dialog.tour[open]")} ${document.activeElement?.textContent}`);
+      }, [open]);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>둘러보기</button>
+          <Tour steps={[{ title: "안내", description: "설명" }]} open={open} onOpenChange={setOpen} />
+        </>
+      );
+    }
+    render(<Probe />);
+    await userEvent.click(screen.getByRole("button", { name: "둘러보기" }));
+    expect(seen[0]).toBe("true 완료");
   });
 
   it("다음/이전 walk the steps (focus stays on the button); the last step says 완료 and finishing closes, focus back to the opener", async () => {
