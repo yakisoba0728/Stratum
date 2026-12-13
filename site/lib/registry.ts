@@ -78,6 +78,7 @@ export const PAGES: PageEntry[] = [
   p("otpinput", "OtpInput", "폼", tr("인증 코드 입력.", "A verification code input."), ["OtpInput", "cleanOtp"], () => import("../pages/otpinput"), ["인증 코드", "OTP", "one-time code", "verification code", "pin"]),
   p("editable", "Editable", "폼", tr("그 자리에서 고치는 글.", "Text you edit in place."), ["Editable"], () => import("../pages/editable"), ["인라인 편집", "제자리 편집", "inline edit", "editable text", "click to edit"]),
   p("richtexteditor", "RichTextEditor", "폼", tr("굵게·목록·링크가 되는 글 편집기.", "A text editor with bold, lists and links."), ["RichTextEditor", "sanitizeHtml"], () => import("../pages/richtexteditor"), ["리치 텍스트", "편집기", "에디터", "WYSIWYG", "서식", "마크다운", "rich text", "editor", "wysiwyg", "formatting", "markdown", "contenteditable"]),
+  p("mentions", "Mentions", "폼", tr("@로 사람을 부르는 입력.", "A text box that mentions people with @."), ["Mentions", "parseMentions"], () => import("../pages/mentions"), ["멘션", "언급", "골뱅이", "태그", "자동 완성", "mention", "mentions", "at-mention", "autocomplete", "tagging"]),
   p("formlayout", "Fieldset·FormSection·SaveBar", "폼", tr("설정 화면 틀과 저장 바.", "Settings layout and a save bar."), ["Fieldset", "FormSection", "SaveBar", "useFormDirty"], () => import("../pages/formlayout"), ["폼", "저장", "설정", "form", "save", "settings"]),
 
   p("datatable", "DataTable", "데이터 표시", tr("정렬하고 고르는 표.", "A table to sort and select in."), ["DataTable", "SelectionBar"], () => import("../pages/datatable"), ["표", "테이블", "그리드", "table", "grid", "data grid"]),

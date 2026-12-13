@@ -1,0 +1,10 @@
+/* Mentions: .mentions (the box around a Textarea) > textarea.field-control + .mentions-anchor (an invisible point at
+   the prefix's place, one line tall, that the suggestion list hangs from) + the Combobox list (.combobox-list, its
+   options, highlight, loading and empty rows, motion and forced colours all Combobox's). The list is as wide as a name
+   with its second line needs, not the textarea; an option may lead with an avatar. */
+.mentions { position: relative; display: grid; min-width: 0; }
+.mentions-anchor { position: absolute; width: 1px; height: 0; visibility: hidden; pointer-events: none; }
+.mentions > .combobox-list { width: min(18rem, calc(100vw - 16px)) !important; }
+.mentions-option { display: inline-flex; align-items: center; gap: 8px; min-width: 0; vertical-align: middle; }
+.mentions-option > :not(:last-child) { flex: none; }
+.mentions-option > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -612,3 +612,13 @@ Object.assign(cases, {
     <S.RichTextEditor aria-label="꺼짐" disabled tools={false} />,
   ],
 } satisfies Record<string, ReactElement[]>);
+
+// Mentions: a textarea whose suggestion list (closed on the server) opens at the caret.
+const mentionPeople = [{ value: "김하나", description: "디자인", avatar: <Avatar name="김하나" size="sm" /> }, { value: "이도윤" }];
+Object.assign(cases, {
+  Mentions: [
+    <S.Mentions aria-label="댓글" options={mentionPeople} name="comment" defaultValue="@김하나 확인 부탁드려요" />,
+    <Field label="메모" description="@로 사람을, #로 채널을 부릅니다"><S.Mentions prefix={["@", "#"]} options={{ "@": mentionPeople, "#": [{ value: "배포" }] }} limit={200} /></Field>,
+    <S.Mentions aria-label="찾기" loadOptions={async () => []} emptyLabel={null} disabled />,
+  ],
+} satisfies Record<string, ReactElement[]>);

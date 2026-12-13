@@ -235,6 +235,8 @@ export interface Messages {
     linkTitle: string; linkUrl: string; linkText: string; linkApply: string; linkRemove: string; linkInvalid: string;
     count: (n: number, max?: number) => string; over: (over: number, max: number) => string; required: string;
   };
+  /** Mentions: the suggestion list's name, its loading and empty notes, the count announced, and the field's hint. */
+  mentions: { list: string; loading: string; empty: string; status: (n: number) => string; hint: (prefixes: string) => string };
 }
 
 export const ko: Messages = {
@@ -418,6 +420,10 @@ export const ko: Messages = {
     linkInvalid: "http·https·mailto·tel 주소나 상대 주소만 쓸 수 있습니다.",
     count: (n, max) => (max === undefined ? `${n}자` : `${n} / ${max}자`), over: (over, max) => `${max}자를 넘었습니다. ${over}자를 줄이세요.`,
     required: "내용을 입력하세요.",
+  },
+  mentions: {
+    list: "제안", loading: "찾는 중…", empty: "맞는 항목이 없습니다", status: (n) => (n ? `제안 ${n}개` : "제안 없음"),
+    hint: (p) => `${p} 다음에 이름을 쓰면 제안이 열립니다. 위아래 화살표로 고르고 Enter나 Tab으로 넣습니다.`,
   },
 };
 
@@ -606,6 +612,10 @@ export const en: Messages = {
     count: (n, max) => (max === undefined ? `${n} ${plural(n, "character", "characters")}` : `${n} / ${max}`),
     over: (over, max) => `Over the ${max}-character limit. Remove ${over}.`,
     required: "Enter some text.",
+  },
+  mentions: {
+    list: "Suggestions", loading: "Searching…", empty: "No matches", status: (n) => (n ? `${n} ${plural(n, "suggestion", "suggestions")}` : "No suggestions"),
+    hint: (p) => `Type ${p} for suggestions. Use the arrow keys to choose, Enter or Tab to insert.`,
   },
 };
 
