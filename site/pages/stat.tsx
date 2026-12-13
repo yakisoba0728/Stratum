@@ -1,19 +1,8 @@
 import { useState } from "react";
-import { AnimatedNumber, Button, Stat } from "@yakihyuk0728/stratum-ui";
+import { AnimatedNumber, Button, Sparkline, Stat } from "@yakihyuk0728/stratum-ui";
 import { indent, snippet } from "../lib/code";
 import { ctl, Example, Examples, Playground, Props, PropsTable } from "../lib/docs";
 import { tr } from "../lib/i18n";
-
-/** A tiny decorative line chart (the figures say the same). */
-function Sparkline({ values }: { values: number[] }) {
-  const w = 96, h = 32, max = Math.max(...values), min = Math.min(...values);
-  const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - 2 - ((v - min) / (max - min || 1)) * (h - 4)}`).join(" ");
-  return (
-    <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <polyline points={pts} vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
 
 const controls = {
   label: ctl.text("Label", tr("매출", "Revenue")),
@@ -48,7 +37,7 @@ function DashboardExample() {
           <Stat.Value><AnimatedNumber value={month.revenue} format={{ style: "currency", currency: tr("KRW", "USD"), maximumFractionDigits: 0 }} /></Stat.Value>
           <Stat.Delta trend="up">{month.delta.revenue}%</Stat.Delta>
           <Stat.Help>{tr("지난달 대비", "vs. last month")}</Stat.Help>
-          <Stat.Chart><Sparkline values={month.spark} /></Stat.Chart>
+          <Stat.Chart><Sparkline data={month.spark} /></Stat.Chart>
         </Stat>
         <Stat>
           <Stat.Label>{tr("활성 사용자", "Active users")}</Stat.Label>
@@ -85,7 +74,7 @@ export default function StatPage() {
               <Stat.Value>{v.value}</Stat.Value>
               {v.delta && <Stat.Delta trend={v.trend} tone={v.tone === "auto" ? undefined : v.tone}>{v.delta}</Stat.Delta>}
               {v.help && <Stat.Help>{v.help}</Stat.Help>}
-              {v.chart && <Stat.Chart><Sparkline values={[8, 9, 11, 10, 12, 13, 15]} /></Stat.Chart>}
+              {v.chart && <Stat.Chart><Sparkline data={[8, 9, 11, 10, 12, 13, 15]} /></Stat.Chart>}
             </Stat>
           </div>
         )}
@@ -96,7 +85,7 @@ ${indent([
             `<Stat.Value>${v.value}</Stat.Value>`,
             v.delta && `<Stat.Delta trend="${v.trend}"${v.tone !== "auto" ? ` tone="${v.tone}"` : ""}>${v.delta}</Stat.Delta>`,
             v.help && `<Stat.Help>${v.help}</Stat.Help>`,
-            v.chart && `<Stat.Chart><Sparkline aria-hidden /></Stat.Chart>`,
+            v.chart && `<Stat.Chart><Sparkline data={spark} /></Stat.Chart>`,
           ].filter(Boolean).join("\n"))}
 </Stat>`)
         }
@@ -113,7 +102,7 @@ ${indent([
     <Stat.Value><AnimatedNumber value={revenue} format={{ style: "currency", currency: "KRW" }} /></Stat.Value>
     <Stat.Delta trend="up">27%</Stat.Delta>
     <Stat.Help>지난달 대비</Stat.Help>
-    <Stat.Chart><Sparkline values={spark} /></Stat.Chart>
+    <Stat.Chart><Sparkline data={spark} /></Stat.Chart>
   </Stat>
   <Stat>
     <Stat.Label>결제 실패율</Stat.Label>
@@ -134,7 +123,7 @@ ${indent([
     <Stat.Value><AnimatedNumber value={revenue} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} /></Stat.Value>
     <Stat.Delta trend="up">27%</Stat.Delta>
     <Stat.Help>vs. last month</Stat.Help>
-    <Stat.Chart><Sparkline values={spark} /></Stat.Chart>
+    <Stat.Chart><Sparkline data={spark} /></Stat.Chart>
   </Stat>
   <Stat>
     <Stat.Label>Payment failure rate</Stat.Label>
@@ -162,12 +151,12 @@ ${indent([
   <Stat status="operational">
     <Stat.Label>${tr("결제 성공률", "Payment success")}</Stat.Label>
     <Stat.Value>99.97%</Stat.Value>
-    <Stat.Chart><Sparkline values={success} /></Stat.Chart>
+    <Stat.Chart><Sparkline data={success} /></Stat.Chart>
   </Stat>
   <Stat status="degraded">
     <Stat.Label>${tr("평균 응답 시간", "Avg. response time")}</Stat.Label>
     <Stat.Value>840ms</Stat.Value>
-    <Stat.Chart placement="end"><Sparkline values={latency} /></Stat.Chart>
+    <Stat.Chart placement="end"><Sparkline data={latency} /></Stat.Chart>
   </Stat>
   <Stat status="outage">
     <Stat.Label>${tr("로그인", "Sign-in")}</Stat.Label>
@@ -179,12 +168,12 @@ ${indent([
             <Stat status="operational">
               <Stat.Label>{tr("결제 성공률", "Payment success")}</Stat.Label>
               <Stat.Value>99.97%</Stat.Value>
-              <Stat.Chart><Sparkline values={[99.9, 99.95, 99.97, 99.96, 99.98, 99.97, 99.97]} /></Stat.Chart>
+              <Stat.Chart><Sparkline data={[99.9, 99.95, 99.97, 99.96, 99.98, 99.97, 99.97]} /></Stat.Chart>
             </Stat>
             <Stat status="degraded">
               <Stat.Label>{tr("평균 응답 시간", "Avg. response time")}</Stat.Label>
               <Stat.Value>840ms</Stat.Value>
-              <Stat.Chart placement="end"><Sparkline values={[420, 460, 510, 620, 700, 790, 840]} /></Stat.Chart>
+              <Stat.Chart placement="end"><Sparkline data={[420, 460, 510, 620, 700, 790, 840]} /></Stat.Chart>
             </Stat>
             <Stat status="outage">
               <Stat.Label>{tr("로그인", "Sign-in")}</Stat.Label>
@@ -203,7 +192,7 @@ ${indent([
             { name: "Stat.Value", type: "<dd>", description: tr("큰 값(tabular-nums). AnimatedNumber를 넣어도 됩니다.", "The big value (tabular-nums). An AnimatedNumber works too.") },
             { name: "Stat.Delta", type: "<dd>", description: tr("변화량(아래 표).", "The change (see the table below).") },
             { name: "Stat.Help", type: "<dd>", description: tr("값 아래 짧은 설명(\"지난달 대비\").", "A short note under the value (\"vs. last month\").") },
-            { name: "Stat.Chart", type: "<dd>", description: tr("Stat 폭의 작은 차트 자리. 장식이면 aria-hidden을.", "A small, Stat-wide chart slot. Add aria-hidden if it's decorative.") },
+            { name: "Stat.Chart", type: "<dd>", description: tr("Stat 폭의 작은 차트 자리. 보통 Sparkline을 넣습니다(label이 없으면 장식으로 숨겨짐).", "A small, Stat-wide chart slot, usually for a Sparkline (hidden as decoration without a label).") },
             { name: "status", type: '"operational" | "degraded" | "partial-outage" | "outage" | "maintenance" | "unknown"', description: tr("측정하는 대상의 상태: 시작 쪽 색 띠, 라벨 앞 StatusDot, 라벨 뒤에 읽는 낱말.", "The state of what it measures: a coloured band along the start edge, a StatusDot before the label, a word read after it.") },
             { name: "tone", type: '"success" | "warning" | "danger" | "info" | "neutral" | "unknown"', description: tr("색만 직접(status보다 우선).", "The colour directly (over status).") },
             { name: "dot", type: "boolean", default: "true", description: tr("false면 띠만 남깁니다.", "false keeps only the band.") },
