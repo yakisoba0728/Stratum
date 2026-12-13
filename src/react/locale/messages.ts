@@ -208,6 +208,37 @@ export interface Messages {
   menubar: { label: string };
   /** TableOfContents: the navigation landmark's name when it is given none. */
   tableOfContents: { label: string };
+  // BottomNav, Sortable, Transfer, Tour (appended).
+  /** BottomNav: the landmark's name when it is given none, and an item's badge count as read aloud. */
+  bottomNav: { label: string; badge: (count: number) => string };
+  /** Sortable: the keyboard instructions, a grip's name, and what is announced as an item is picked up, moved, dropped
+   * or put back (positions are 1-based; `list` names the other list an item moved into). */
+  sortable: {
+    instructions: string;
+    handle: (item: string) => string;
+    lifted: (item: string, position: number, total: number) => string;
+    moved: (item: string, position: number, total: number, list?: string) => string;
+    dropped: (item: string, from: number, to: number, list?: string) => string;
+    cancelled: (item: string, position: number) => string;
+  };
+  /** Transfer: the two lists' default titles, the move buttons, search, select-all, the count and empty lists, and the
+   * announcement after a move. */
+  transfer: {
+    source: string;
+    target: string;
+    toTarget: string;
+    toSource: string;
+    allToTarget: string;
+    allToSource: string;
+    search: (list: string) => string;
+    selectAll: (list: string) => string;
+    count: (selected: number, total: number) => string;
+    empty: string;
+    noMatch: string;
+    moved: (count: number, list: string) => string;
+  };
+  /** Tour: the dialog's name without a title, its buttons, and the step counter (`progress` as read aloud). */
+  tour: { label: string; prev: string; next: string; skip: string; done: string; close: string; progress: (step: number, total: number) => string };
 }
 
 export const ko: Messages = {
@@ -357,6 +388,30 @@ export const ko: Messages = {
   cascader: { placeholder: "선택하세요", search: "검색", empty: "맞는 항목이 없습니다", status: (n) => (n ? `${n}개 찾음` : "맞는 항목 없음"), back: "뒤로", required: "항목을 선택하세요." },
   menubar: { label: "메뉴 막대" },
   tableOfContents: { label: "목차" },
+  bottomNav: { label: "하단 메뉴", badge: (n) => `새 항목 ${n}개` },
+  sortable: {
+    instructions: "Space나 Enter로 들고 화살표로 옮긴 뒤 Space로 놓습니다. Esc는 취소합니다.",
+    handle: (t) => (t ? `${t} 옮기기` : "옮기기"),
+    lifted: (t, p, n) => `${t} 들어 올림. ${n}개 중 ${p}번째.`,
+    moved: (_t, p, n, list) => `${list ? `${list}, ` : ""}${n}개 중 ${p}번째.`,
+    dropped: (t, from, to, list) => (list ? `${t}: ${list}의 ${to}번째로 옮김.` : `${t}: ${from}번째에서 ${to}번째로 옮김.`),
+    cancelled: (t, p) => `옮기기 취소함. ${t}은(는) ${p}번째 그대로.`,
+  },
+  transfer: {
+    source: "선택 가능",
+    target: "선택됨",
+    toTarget: "선택한 항목 추가",
+    toSource: "선택한 항목 빼기",
+    allToTarget: "모두 추가",
+    allToSource: "모두 빼기",
+    search: (l) => `${l} 검색`,
+    selectAll: (l) => `${l} 모두 선택`,
+    count: (s, n) => (s ? `${n}개 중 ${s}개 선택` : `${n}개`),
+    empty: "항목이 없습니다",
+    noMatch: "찾는 항목이 없습니다",
+    moved: (n, l) => `${n}개를 ${l}(으)로 옮김`,
+  },
+  tour: { label: "둘러보기", prev: "이전", next: "다음", skip: "건너뛰기", done: "완료", close: "닫기", progress: (s, n) => `${n}단계 중 ${s}단계` },
 };
 
 export const en: Messages = {
@@ -509,6 +564,30 @@ export const en: Messages = {
   cascader: { placeholder: "Select…", search: "Search", empty: "No matches", status: (n) => (n ? `${n} ${plural(n, "match", "matches")}` : "No matches"), back: "Back", required: "Select an option." },
   menubar: { label: "Menu bar" },
   tableOfContents: { label: "On this page" },
+  bottomNav: { label: "Main", badge: (n) => `${n} new` },
+  sortable: {
+    instructions: "Press Space or Enter to pick up, the arrow keys to move, and Space to drop. Escape cancels.",
+    handle: (t) => (t ? `Reorder ${t}` : "Reorder"),
+    lifted: (t, p, n) => `Picked up ${t}. Position ${p} of ${n}.`,
+    moved: (_t, p, n, list) => `${list ? `${list}, p` : "P"}osition ${p} of ${n}.`,
+    dropped: (t, from, to, list) => (list ? `${t} moved to ${list}, position ${to}.` : `${t} moved from position ${from} to ${to}.`),
+    cancelled: (t, p) => `Move cancelled. ${t} is back at position ${p}.`,
+  },
+  transfer: {
+    source: "Available",
+    target: "Selected",
+    toTarget: "Add selected",
+    toSource: "Remove selected",
+    allToTarget: "Add all",
+    allToSource: "Remove all",
+    search: (l) => `Search ${l}`,
+    selectAll: (l) => `Select all in ${l}`,
+    count: (s, n) => (s ? `${s} of ${n} selected` : `${n} ${plural(n, "item", "items")}`),
+    empty: "No items",
+    noMatch: "No matches",
+    moved: (n, l) => `${n} ${plural(n, "item", "items")} moved to ${l}`,
+  },
+  tour: { label: "Tour", prev: "Back", next: "Next", skip: "Skip", done: "Done", close: "Close", progress: (s, n) => `Step ${s} of ${n}` },
 };
 
 /** Messages with every key optional, at any depth: what LocaleProvider's `messages` takes. */

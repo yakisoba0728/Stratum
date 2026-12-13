@@ -107,7 +107,7 @@ textarea.field-textarea { min-height: 0; resize: none; overflow-y: hidden;
   border-radius: var(--radius-lg); background: var(--color-surface-raised); box-shadow: var(--shadow-2);
   transition: translate var(--dur-slow) var(--ease-emph), opacity var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), left var(--dur-slow) var(--ease-emph), right var(--dur-slow) var(--ease-emph), visibility 0s;
 }
-.savebar[data-docked] { position: fixed; z-index: var(--z-pane); inset-inline: 0; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(760px, calc(100vw - 32px)); margin: 0 auto; }
+.savebar[data-docked] { position: fixed; z-index: var(--z-pane); inset-inline: 0; bottom: max(calc(16px + env(safe-area-inset-bottom, 0px)), calc(var(--bottomnav-space, 0px) + 8px)); width: min(760px, calc(100vw - 32px)); margin: 0 auto; }
 /* Visibility flips only once it is gone, so Tab never lands on a hidden bar. */
 .savebar[data-state="hidden"] { translate: 0 calc(100% + 24px + env(safe-area-inset-bottom, 0px)); opacity: 0; visibility: hidden;
   transition: translate var(--dur) var(--ease-in), opacity var(--dur) var(--ease-in), background-color var(--dur), box-shadow var(--dur), visibility 0s linear var(--dur); }
@@ -144,7 +144,7 @@ textarea.field-textarea { min-height: 0; resize: none; overflow-y: hidden;
 .savebar-discard { color: var(--color-danger); }
 .savebar-discard:hover { background: var(--color-danger-soft); color: var(--color-danger); }
 @media (max-width: 520px) {
-  .savebar[data-docked] { width: calc(100vw - 16px); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .savebar[data-docked] { width: calc(100vw - 16px); bottom: max(calc(8px + env(safe-area-inset-bottom, 0px)), calc(var(--bottomnav-space, 0px) + 8px)); }
   .savebar { padding: 8px; padding-inline-start: 14px; }
   .savebar kbd { display: none; }
 }

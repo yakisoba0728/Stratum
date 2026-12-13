@@ -12,7 +12,7 @@
   --toaster-start: var(--toaster-inset-inline-start, 0px);
   --toaster-end: var(--toaster-inset-inline-end, 0px);
   position: fixed;
-  inset: auto auto max(calc(var(--toaster-offset, 24px) + env(safe-area-inset-bottom, 0px)), calc(var(--savebar-space, 0px) + 12px), calc(var(--splitview-footer-space, 0px) + 12px)) calc(50% + (var(--toaster-start) - var(--toaster-end)) / 2);
+  inset: auto auto max(calc(var(--toaster-offset, 24px) + env(safe-area-inset-bottom, 0px)), calc(var(--savebar-space, 0px) + 12px), calc(var(--splitview-footer-space, 0px) + 12px), calc(var(--bottomnav-space, 0px) + 12px)) calc(50% + (var(--toaster-start) - var(--toaster-end)) / 2);
   z-index: var(--z-toast);
   width: min(var(--toast-w), 100vw - 32px - var(--toaster-start) - var(--toaster-end)); height: 0; margin: 0; padding: 0; border: 0;
   overflow: visible; background: none; color: inherit; translate: -50% 0;

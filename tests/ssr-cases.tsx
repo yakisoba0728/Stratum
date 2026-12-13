@@ -514,3 +514,15 @@ Object.assign(cases, {
     <S.Cascader aria-label="지역" options={cascaderOptions} disabled displayRender={(l) => l.at(-1)} />,
   ],
 } satisfies Record<string, ReactElement[]>);
+// BottomNav, Sortable, Transfer, Tour (appended).
+const bottomNav = (
+  <S.BottomNav aria-label="운영 메뉴" defaultValue="orders" hideOnScroll>
+    <S.BottomNav.Item icon={<svg aria-hidden />} label="홈" href="/" />
+    <S.BottomNavItem icon={<svg aria-hidden />} label="주문" value="orders" badge={120} />
+    <S.BottomNav.Item icon={<svg aria-hidden />} label="알림" value="alerts" badge disabled />
+  </S.BottomNav>
+);
+Object.assign(cases, {
+  BottomNav: [bottomNav, <S.BottomNav hideAbove={600}><S.BottomNav.Item icon={<svg aria-hidden />} label="홈" current /></S.BottomNav>, <S.BottomNav hideAbove={false} />],
+  BottomNavItem: [bottomNav],
+} satisfies Record<string, ReactElement[]>);
