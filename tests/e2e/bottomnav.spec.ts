@@ -58,9 +58,9 @@ test("pressing an item moves the pill there, decelerating; a badge clears on its
 });
 
 test("badges: a count is read after the label, above 99 shows 99+; a disabled item does nothing", async ({ page }) => {
-  await expect(bar(page).getByRole("button", { name: "알림, 새 항목 3개" })).toBeVisible();
+  await expect(bar(page).getByRole("button", { name: "알림 새 항목 3개" })).toBeVisible();
   await page.getByTestId("bn-alert").click();
-  await expect(bar(page).getByRole("button", { name: "알림, 새 항목 4개" })).toBeVisible();
+  await expect(bar(page).getByRole("button", { name: "알림 새 항목 4개" })).toBeVisible();
   const off = bar(page).getByRole("link", { name: "통계" });
   await expect(off).toHaveAttribute("aria-disabled", "true");
   await off.click({ force: true });

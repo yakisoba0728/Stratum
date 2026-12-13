@@ -150,8 +150,9 @@ function BottomNavRoot(props: BottomNavProps) {
         aria-label={rest["aria-labelledby"] ? ariaLabel : (ariaLabel ?? m.label)}
         className={cx("bottomnav", className)}
         data-hide-above={hideAbove === false ? undefined : hideAbove === 900 ? "900" : ""}
-        data-above={above || undefined}
-        data-away={away || undefined}
+        // Present-or-absent flags, written "" (as the other components' data attributes).
+        data-above={above ? "" : undefined}
+        data-away={away ? "" : undefined}
         onFocus={(e) => {
           rest.onFocus?.(e);
           // A keyboard user reaching a hidden bar brings it back.
@@ -190,11 +191,6 @@ function BottomNavItem(props: BottomNavItemProps) {
   const current = currentProp ?? (value !== undefined && ctx?.value === value);
   const count = typeof badge === "number" && badge > 0 ? (badge > 99 ? "99+" : String(badge)) : null;
   const said = count ? m.badge(badge as number) : null;
-  // The count follows the label: "알림, 새 항목 3개". Browsers put a space between the item's flex children when they
-  // build its name ("알림 , …"), so a plain-text label gets the whole name as aria-label (it starts with the visible
-  // text); any other label is followed by a visually hidden ", 새 항목 3개".
-  const plain = typeof label === "string" || typeof label === "number";
-  const named = said && plain ? `${label}, ${said}` : undefined;
   const inner = (
     <>
       <span className="bottomnav-icon">
@@ -202,12 +198,15 @@ function BottomNavItem(props: BottomNavItemProps) {
         {(count || badge === true) && <span className="bottomnav-badge" data-dot={count ? undefined : ""} aria-hidden>{count}</span>}
       </span>
       <span className="bottomnav-label">{label}</span>
-      {said && !plain && <span className="sr-only">{`, ${said}`}</span>}
+      {/* The count is read after the label: "알림 새 항목 3개" (the badge itself is aria-hidden). The name comes from the
+          content, so it holds the visible label; no comma: a name joins a block-level (here a flex item, or the absolute
+          sr-only span) with a space on each side, which would read "알림 , …". The space is explicit for the same
+          result wherever display isn't known (jsdom). */}
+      {said && <>{" "}<span className="sr-only">{said}</span></>}
     </>
   );
   const common = {
     ...rest,
-    "aria-label": rest["aria-label"] ?? named,
     className: cx("bottomnav-item", className),
     "aria-current": current ? ("page" as const) : undefined,
     onClick: (e: MouseEvent<HTMLElement>) => {
