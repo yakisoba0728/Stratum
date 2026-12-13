@@ -496,3 +496,9 @@ const menubar = [false, true].map((open) => (
   </S.Menubar>
 ));
 Object.assign(cases, { Menubar: menubar, MenubarMenu: [menubar[0]!] } satisfies Record<string, ReactElement[]>);
+Object.assign(cases, {
+  TableOfContents: [
+    <S.TableOfContents items={[{ id: "intro", label: "소개" }, { id: "install", label: "설치", level: 3 }]} />,
+    <S.TableOfContents title="이 페이지" selector="h2" offset={64} updateHash className="side" />,
+  ],
+} satisfies Record<string, ReactElement[]>);

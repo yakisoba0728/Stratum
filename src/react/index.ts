@@ -51,3 +51,4 @@ export * from "./listbox/index.js";
 export * from "./locale/index.js";
 export * from "./tree/index.js";
 export * from "./menubar/index.js";
+export * from "./tableofcontents/index.js";
