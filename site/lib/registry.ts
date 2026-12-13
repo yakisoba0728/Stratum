@@ -101,6 +101,9 @@ export const PAGES: PageEntry[] = [
   p("pricingtable", "PricingTable", "랜딩", tr("요금제 표.", "A table of plans."), ["PricingTable", "PricingPlan"], () => import("../pages/pricingtable"), ["요금", "가격", "플랜", "pricing", "price", "plans"]),
   p("testimonial", "Testimonial", "랜딩", tr("고객 후기.", "A customer quote."), ["Testimonial"], () => import("../pages/testimonial"), ["후기", "추천사", "인용", "review", "quote"]),
   p("reveal", "Reveal", "랜딩", tr("스크롤하면 떠오르는 것.", "Things that rise in as you scroll."), ["Reveal", "useReveal"], () => import("../pages/reveal"), ["스크롤", "나타남", "애니메이션", "scroll", "appear", "animation"]),
+
+  // Tree, Cascader, Menubar, TableOfContents (appended).
+  p("tree", "Tree", "데이터 표시", tr("펼치고 접는 계층 목록.", "A hierarchy that opens and closes."), ["Tree"], () => import("../pages/tree"), ["트리", "트리 뷰", "폴더", "계층", "tree view", "folders", "hierarchy"]),
 ];
 
 export const byId = new Map(PAGES.map((page) => [page.id, page]));

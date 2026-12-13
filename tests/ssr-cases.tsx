@@ -471,3 +471,18 @@ Object.assign(cases, {
   Form: [invite, <S.Form />],
   FormValidationContext: [<S.FormValidationContext value={{ code: "만료된 코드입니다." }}><Field label="코드"><Input name="code" /></Field></S.FormValidationContext>],
 } satisfies Record<string, ReactElement[]>);
+
+// Tree, Cascader, Menubar, TableOfContents (appended: by S.*).
+const treeItems = [
+  { id: "docs", label: "문서", children: [{ id: "plan", label: "기획안.pdf" }, { id: "old", label: "보관", disabled: true, children: [{ id: "2024", label: "2024년" }] }] },
+  { id: "team", label: "팀", hasChildren: true },
+  { id: "readme", label: "읽어 보기.md" },
+];
+Object.assign(cases, {
+  Tree: [
+    <S.Tree label="파일" items={treeItems} defaultExpanded={["docs"]} defaultValue={["plan"]} />,
+    <Field label="공유할 폴더"><S.Tree items={treeItems} checkboxes name="share" defaultExpanded={["docs", "old"]} defaultValue={["2024"]} loadChildren={async () => []} /></Field>,
+    <S.Tree aria-label="목차" items={treeItems} selectionMode="none" expanded={[]} onExpandedChange={() => {}} disabled />,
+    <S.Tree label="빈 트리" items={[]} />,
+  ],
+} satisfies Record<string, ReactElement[]>);

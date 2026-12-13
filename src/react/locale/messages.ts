@@ -198,6 +198,16 @@ export interface Messages {
   toolbar: { label: string };
   /** TopNav: the landmark, and the collapsed menu's button and sheet title. */
   topNav: { label: string; menu: string; menuTitle: string };
+  // Tree, Cascader, Menubar, TableOfContents (appended).
+  /** Tree: shown without items, and read after a node whose children are loading. */
+  tree: { empty: string; loading: string };
+  /** Cascader: the trigger's placeholder, the search field, its empty result and result count, the phone sheet's back
+   * row, and the constraint message when `required` and nothing is chosen. */
+  cascader: { placeholder: string; search: string; empty: string; status: (count: number) => string; back: string; required: string };
+  /** Menubar: the bar's name when it is given none. */
+  menubar: { label: string };
+  /** TableOfContents: the navigation landmark's name when it is given none. */
+  tableOfContents: { label: string };
 }
 
 export const ko: Messages = {
@@ -343,6 +353,10 @@ export const ko: Messages = {
   toaster: { label: "알림", close: "닫기" },
   toolbar: { label: "도구 모음" },
   topNav: { label: "주 메뉴", menu: "메뉴 열기", menuTitle: "메뉴" },
+  tree: { empty: "항목이 없습니다", loading: "불러오는 중" },
+  cascader: { placeholder: "선택하세요", search: "검색", empty: "맞는 항목이 없습니다", status: (n) => (n ? `${n}개 찾음` : "맞는 항목 없음"), back: "뒤로", required: "항목을 선택하세요." },
+  menubar: { label: "메뉴 막대" },
+  tableOfContents: { label: "목차" },
 };
 
 export const en: Messages = {
@@ -491,6 +505,10 @@ export const en: Messages = {
   toaster: { label: "Notifications", close: "Close" },
   toolbar: { label: "Toolbar" },
   topNav: { label: "Main", menu: "Open menu", menuTitle: "Menu" },
+  tree: { empty: "No items", loading: "Loading" },
+  cascader: { placeholder: "Select…", search: "Search", empty: "No matches", status: (n) => (n ? `${n} ${plural(n, "match", "matches")}` : "No matches"), back: "Back", required: "Select an option." },
+  menubar: { label: "Menu bar" },
+  tableOfContents: { label: "On this page" },
 };
 
 /** Messages with every key optional, at any depth: what LocaleProvider's `messages` takes. */

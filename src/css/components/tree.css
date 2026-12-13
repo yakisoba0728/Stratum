@@ -1,0 +1,94 @@
+/* Tree: ul.tree[role=tree] > li.tree-item[role=treeitem] > .tree-row (.tree-toggle + .tree-check? + .tree-icon? +
+   .tree-label) + .tree-group[data-state] > ul.tree-group-inner[role=group] > li.tree-item …
+   Rows indent by level (--tree-level, set on the row; --tree-indent per level). A branch's group eases its single grid
+   row between 0fr and 1fr as Accordion's panel does, so a toggle mid-flight turns around where it is; closed, it is
+   visibility:hidden (out of the tab order and the accessibility tree). A group first opened after the page loaded
+   eases open from nothing (data-enter, @starting-style). The arrow turns a quarter toward the inline end; a spinner
+   takes its place while children load. Chosen rows take the accent tint; keyboard focus the accent ring, inside the
+   row. Checkboxes (data-checkboxes) draw Checkbox's box from the row's data-state. Right to left mirrors throughout. */
+.tree {
+  --tree-indent: 20px;
+  display: grid; align-content: start; gap: 1px; min-width: 0; margin: 0; padding: 0; list-style: none;
+}
+.tree-item { display: grid; min-width: 0; outline: 0; }
+.tree-group-inner { display: grid; gap: 1px; min-height: 0; margin: 0; padding: 0; list-style: none; overflow: hidden; }
+.tree-group-inner > .tree-item:first-child { margin-block-start: 1px; }
+
+.tree-row {
+  display: flex; align-items: center; gap: 6px; min-width: 0; min-height: var(--control-sm);
+  padding-block: 4px; padding-inline: calc(4px + var(--tree-level, 0) * var(--tree-indent)) 10px;
+  border-radius: var(--radius-sm); color: var(--color-text); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: background var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+.tree-row:hover { background: var(--color-hover); }
+.tree-item:focus-visible > .tree-row { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.tree-item[aria-selected="true"] > .tree-row { background: var(--color-accent-soft); }
+.tree-item[aria-selected="true"] > .tree-row > .tree-label { font-weight: 500; }
+.tree-item[aria-disabled="true"] > .tree-row { color: var(--color-text-disabled); cursor: default; }
+.tree-item[aria-disabled="true"] > .tree-row:hover { background: transparent; }
+.tree[aria-disabled="true"] .tree-row { opacity: var(--disabled-opacity); color: var(--color-text); }
+
+.tree-toggle {
+  display: grid; flex: none; place-items: center; width: 20px; height: 20px; margin-inline-end: -2px;
+  border-radius: var(--radius-xs); color: var(--color-text-hint);
+}
+.tree-toggle > svg { width: var(--icon-sm); height: var(--icon-sm); transition: rotate var(--dur-slow) var(--ease-out); }
+.tree-toggle > svg:dir(rtl) { scale: -1 1; }
+.tree-item[aria-expanded="true"] > .tree-row > .tree-toggle > svg { rotate: 90deg; }
+.tree-item[aria-expanded="true"] > .tree-row > .tree-toggle > svg:dir(rtl) { rotate: -90deg; }
+.tree-row:hover > .tree-toggle:not([data-leaf]) { color: var(--color-text); }
+.tree-toggle > .spinner { --spinner-size: 14px; }
+
+.tree-icon { display: flex; flex: none; color: var(--color-text-hint); transition: color var(--dur) var(--ease-out); }
+.tree-icon > svg { width: var(--icon); height: var(--icon); }
+.tree-item[aria-selected="true"] > .tree-row > .tree-icon { color: var(--color-accent); }
+.tree-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-base); line-height: var(--text-base--line-height); }
+
+/* The checkbox: Checkbox's box (selection.css), drawn from the row's state instead of a native input's. */
+.tree-check {
+  position: relative; flex: none; width: var(--check); height: var(--check); margin-inline: 2px;
+  border: 1.5px solid var(--color-border-control); border-radius: var(--radius-xs); background: var(--color-surface);
+  transition: background var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), scale var(--dur-slow) var(--ease-spring);
+}
+.tree-check > svg { position: absolute; inset: -1.5px; width: var(--check); height: var(--check); fill: none; stroke: var(--color-accent-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.tree-check-tick { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--dur-fast) var(--ease-in), opacity var(--dur-fast) var(--ease-in); }
+.tree-check-bar { transform-box: fill-box; transform-origin: center; scale: 0 1; opacity: 0; transition: scale var(--dur-fast) var(--ease-in), opacity var(--dur-fast) var(--ease-in); }
+.tree-row:hover > .tree-check { border-color: var(--color-text-hint); }
+.tree-row:active > .tree-check { scale: var(--press); }
+.tree-row:is([data-state="checked"], [data-state="mixed"]) > .tree-check { border-color: var(--color-accent); background: var(--color-accent); }
+.tree-row[data-state="checked"] .tree-check-tick { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset var(--dur-slow) var(--ease-out) calc(var(--dur-fast) / 3), opacity var(--dur-fast) var(--ease-out); }
+.tree-row[data-state="mixed"] .tree-check-bar { scale: 1 1; opacity: 1; transition: scale var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+.tree-item[aria-disabled="true"] > .tree-row > .tree-check { opacity: var(--disabled-opacity); }
+
+/* Height decelerates both ways (as Accordion's: an ease-in fold would stall when it turns around mid-flight); closing is
+   shorter. Visibility waits for the fold to finish so the rows stay put meanwhile. */
+.tree-group {
+  display: grid; grid-template-rows: 0fr; visibility: hidden;
+  transition: grid-template-rows var(--dur) var(--ease-out), visibility 0s var(--dur);
+}
+.tree-group[data-state="open"] {
+  grid-template-rows: 1fr; visibility: visible;
+  transition: grid-template-rows var(--dur-slow) var(--ease-out), visibility 0s;
+}
+@starting-style { .tree-group[data-enter][data-state="open"] { grid-template-rows: 0fr; } }
+
+.tree-empty { padding: 12px; color: var(--color-text-hint); font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+
+@media (max-width: 520px) {
+  .tree-row { min-height: var(--control-md); }
+}
+
+/* Reduced motion: branches open and close at once, the arrow turns at once. */
+:root[data-motion="reduce"] :is(.tree-group, .tree-group[data-state="open"], .tree-toggle > svg) { transition: none; }
+
+/* Forced colours: the tints and the inset ring are lost, so keyboard focus is an outline and a chosen row the system
+   highlight; the checkbox keeps an edge and fills with Highlight; disabled rows are GrayText. */
+@media (forced-colors: active) {
+  .tree-item:focus-visible > .tree-row { outline: 2px solid CanvasText; outline-offset: -2px; }
+  .tree-item[aria-selected="true"] > .tree-row { background: Highlight; color: HighlightText; }
+  .tree-item[aria-selected="true"] > .tree-row :is(.tree-toggle, .tree-icon) { color: HighlightText; }
+  .tree-check { border-color: CanvasText; }
+  .tree-row:is([data-state="checked"], [data-state="mixed"]) > .tree-check { border-color: Highlight; background: Highlight; }
+  .tree-check > svg { stroke: HighlightText; }
+  .tree-item[aria-disabled="true"] > .tree-row { color: GrayText; }
+}
