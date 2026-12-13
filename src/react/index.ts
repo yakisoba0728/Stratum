@@ -58,3 +58,4 @@ export * from "./virtual/index.js";
 export * from "./logviewer/index.js";
 export * from "./activityfeed/index.js";
 export * from "./chat/index.js";
+export * from "./richtexteditor/index.js";

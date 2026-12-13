@@ -226,6 +226,15 @@ export interface Messages {
   activityFeed: {
     label: string; today: string; yesterday: string; showNew: (n: number) => string; newEvents: (n: number) => string; loading: string; empty: string;
   };
+  /** RichTextEditor: the editor's and toolbar's names, each tool, the link popover, the counter and the hint. */
+  richTextEditor: {
+    label: string; toolbar: string; hint: string;
+    bold: string; italic: string; underline: string; strike: string; code: string; link: string;
+    heading2: string; heading3: string; bulletList: string; orderedList: string; quote: string; codeBlock: string; divider: string;
+    undo: string; redo: string;
+    linkTitle: string; linkUrl: string; linkText: string; linkApply: string; linkRemove: string; linkInvalid: string;
+    count: (n: number, max?: number) => string; over: (over: number, max: number) => string; required: string;
+  };
 }
 
 export const ko: Messages = {
@@ -399,6 +408,16 @@ export const ko: Messages = {
   activityFeed: {
     label: "활동", today: "오늘", yesterday: "어제", showNew: (n) => `새 이벤트 ${n}개`, newEvents: (n) => `새 이벤트 ${n}개`,
     loading: "이전 활동 불러오는 중", empty: "아직 활동이 없습니다",
+  },
+  richTextEditor: {
+    label: "본문", toolbar: "서식", hint: "Markdown처럼 써도 됩니다(## 제목, - 목록, **굵게**). 목록에서 Tab은 들여쓰기, Esc를 누른 뒤 Tab은 편집기 밖으로 나갑니다.",
+    bold: "굵게", italic: "기울임", underline: "밑줄", strike: "취소선", code: "인라인 코드", link: "링크",
+    heading2: "제목 2", heading3: "제목 3", bulletList: "글머리 기호 목록", orderedList: "번호 목록", quote: "인용", codeBlock: "코드 블록", divider: "구분선",
+    undo: "실행 취소", redo: "다시 실행",
+    linkTitle: "링크", linkUrl: "주소", linkText: "표시할 글자", linkApply: "적용", linkRemove: "링크 없애기",
+    linkInvalid: "http·https·mailto·tel 주소나 상대 주소만 쓸 수 있습니다.",
+    count: (n, max) => (max === undefined ? `${n}자` : `${n} / ${max}자`), over: (over, max) => `${max}자를 넘었습니다. ${over}자를 줄이세요.`,
+    required: "내용을 입력하세요.",
   },
 };
 
@@ -576,6 +595,17 @@ export const en: Messages = {
   activityFeed: {
     label: "Activity", today: "Today", yesterday: "Yesterday", showNew: (n) => `${n} new ${plural(n, "event", "events")}`,
     newEvents: (n) => `${n} new ${plural(n, "event", "events")}`, loading: "Loading earlier activity", empty: "No activity yet",
+  },
+  richTextEditor: {
+    label: "Text", toolbar: "Formatting", hint: "Markdown works as you type (## heading, - list, **bold**). In a list, Tab indents; press Esc, then Tab, to leave the editor.",
+    bold: "Bold", italic: "Italic", underline: "Underline", strike: "Strikethrough", code: "Inline code", link: "Link",
+    heading2: "Heading 2", heading3: "Heading 3", bulletList: "Bulleted list", orderedList: "Numbered list", quote: "Quote", codeBlock: "Code block", divider: "Divider",
+    undo: "Undo", redo: "Redo",
+    linkTitle: "Link", linkUrl: "Address", linkText: "Text to show", linkApply: "Apply", linkRemove: "Remove link",
+    linkInvalid: "Use an http, https, mailto or tel address, or a relative one.",
+    count: (n, max) => (max === undefined ? `${n} ${plural(n, "character", "characters")}` : `${n} / ${max}`),
+    over: (over, max) => `Over the ${max}-character limit. Remove ${over}.`,
+    required: "Enter some text.",
   },
 };
 

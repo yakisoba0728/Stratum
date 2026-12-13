@@ -602,3 +602,13 @@ Object.assign(cases, {
   ],
   StreamingText: [<S.StreamingText text="답을 쓰는 중입니다." streaming />, <S.StreamingText text="끝난 답." announce={false} />],
 } satisfies Record<string, ReactElement[]>);
+
+// RichTextEditor: the document is filled in on the client (the server renders the box, the toolbar and the count).
+Object.assign(cases, {
+  RichTextEditor: [
+    <S.RichTextEditor aria-label="본문" defaultValue="<h2>제목</h2><p>본문 <strong>굵게</strong></p>" name="body" maxLength={200} placeholder="내용을 쓰세요" />,
+    <Field label="설명" required><S.RichTextEditor tools={["bold", "italic", "link"]} toolbarEnd={<button type="button">저장</button>} /></Field>,
+    <S.RichTextEditor aria-label="읽기" value="<p>읽기 전용</p>" readOnly />,
+    <S.RichTextEditor aria-label="꺼짐" disabled tools={false} />,
+  ],
+} satisfies Record<string, ReactElement[]>);
