@@ -63,10 +63,14 @@ test("search: ⌘F / Ctrl+F inside reaches the field; Enter and Shift+Enter step
   await expect(count).toHaveText("10000 / 10000+");
   await expect(current).toBeInViewport();
   expect(await current.evaluate((m) => m.closest<HTMLElement>(".log-line")!.dataset.line)).toBe("69997");
-  // A regular expression, and a broken one.
+  // A regular expression, and a broken one. A new search starts at the first match from the top of the view (as a
+  // browser's find does), and the view is down at line 69,997 now: back to the top first, so that is the first match.
+  await page.locator(`${sel("server")} .log-viewer-scroller`).evaluate((el) => el.scrollTo({ top: 0 }));
+  await expect.poll(() => page.locator(`${sel("server")} .log-viewer-scroller`).evaluate((el) => el.scrollTop)).toBe(0);
   await page.locator(sel("server")).getByRole("button", { name: "정규식" }).click();
   await field.fill("slow query \\d{4}ms");
   await expect(count).toHaveText(/^1 \//);
+  await expect(current).toBeInViewport();
   await field.fill("((");
   await expect(field).toHaveAttribute("aria-invalid", "true");
   await expect(count).toHaveText("정규식 오류");
