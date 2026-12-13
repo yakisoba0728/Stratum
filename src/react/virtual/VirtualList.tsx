@@ -57,7 +57,7 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
     items, children, getKey, estimateSize, horizontal = false, overscan, window: inWindow = false, enabled, initialRect,
     initialCount, initialAlign, follow, edgeThreshold, onStartReached, onEndReached, reachThreshold,
     empty, loading, loadingLabel = m.loading, header, footer, listRole = "list", itemRole, itemProps, handleRef,
-    className, style, ref, tabIndex, onFocus, onBlur, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, ...rest
+    className, style, ref, tabIndex, onFocus, onBlur, onKeyDown, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, ...rest
   } = props;
   const count = items.length;
   const itemKey = useMemo(() => (getKey ? (i: number) => getKey(items[i], i) : undefined), [getKey, items]);
@@ -124,6 +124,17 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
       onBlur={(e) => {
         onBlur?.(e);
         leave(e);
+      }}
+      onKeyDown={(e) => {
+        onKeyDown?.(e);
+        // Home and End on the scroller itself: to the real start and end. The browser's own End aims at the end as it
+        // is when pressed, and items measured on the way (taller than estimated) move the end further.
+        if (e.defaultPrevented || e.target !== e.currentTarget || inWindow || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (e.key === "End" || e.key === "Home") {
+          e.preventDefault();
+          if (e.key === "End") v.scrollToEnd({ behavior: "smooth" });
+          else v.scrollToStart({ behavior: "smooth" });
+        }
       }}
     >
       {header}

@@ -146,18 +146,15 @@ const icons = {
  * at most every few seconds; the lines themselves are not read out (`role="log"` with its live region off).
  */
 /**
- * A line number's name ("24번 줄", "Line 24") from its content, the number shown and the words around it hidden: an
- * aria-label would not contain the visible "24" as a word of its own ("24번"), and speech input users say what they see.
+ * A line number's name ("24번 줄", "Line 24") from its content: the number shown (hidden from the name) and the whole
+ * name in one visually hidden span. An aria-label would not hold the visible "24" as a word of its own ("24번"), and
+ * pieces around the number would be read apart ("24 번 줄": the hidden span is out of flow, so a space comes between).
  */
 function lineName(label: string, n: number) {
-  const num = String(n), at = label.indexOf(num);
-  if (at < 0) return <>{num}<span className="log-viewer-sr"> {label}</span></>;
-  const before = label.slice(0, at), after = label.slice(at + num.length);
   return (
     <>
-      {before && <span className="log-viewer-sr">{before}</span>}
-      {num}
-      {after && <span className="log-viewer-sr">{after}</span>}
+      <span aria-hidden="true">{n}</span>
+      <span className="log-viewer-sr">{label}</span>
     </>
   );
 }

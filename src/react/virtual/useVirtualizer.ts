@@ -329,7 +329,8 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     s.offset = readOffset();
     s.viewport = readViewport();
     const e = edgesNow();
-    if (s.seek && (s.seek === "end" ? e.atEnd : e.atStart)) s.seek = null;
+    // A seek is over only at the edge itself (not within the threshold: the last items, still being measured, can move it).
+    if (s.seek && atEdgeExactly(s.seek)) s.seek = null;
     if (e.atStart !== s.atStart || e.atEnd !== s.atEnd) {
       s.atStart = e.atStart;
       s.atEnd = e.atEnd;
@@ -366,6 +367,12 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     const f = following();
     if (f === "end") toEnd();
     else if (f === "start" && s.offset - s.margin > 0) write(s.margin);
+  };
+  /** At the very start, or the very end of the scroll (and of the items as measured so far). */
+  const atEdgeExactly = (edge: "start" | "end") => {
+    const o = readOffset();
+    if (edge === "start") return o - s.margin <= 1;
+    return o >= Math.max(s.margin + s.starts[s.keys.length] - s.viewport, scrollSize() - s.viewport) - 1;
   };
   /** Aims an edge-bound smooth scroll at the edge as it is now (after items were measured or changed). */
   const reseek = () => {
@@ -415,7 +422,9 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     // At the scroller's very end (and not also at its start: a list that all fit until it was measured stays at its
     // top), items that turn out taller or shorter keep the end in view: End means the end. Not for the page as the
     // scroller: the list's end in view there doesn't mean the reader is at it.
-    const atEnd = !inWindow && s.atEnd && !s.atStart && scrollSize() - s.viewport - s.offset <= (opts.current.edgeThreshold ?? 24);
+    // Read now (the last scroll event may not have been handled yet), against the items' end as it was before these sizes.
+    const live = readOffset() - s.margin, near = opts.current.edgeThreshold ?? 24;
+    const atEnd = !inWindow && live > near && live + s.viewport >= s.starts[s.keys.length] - near;
     let correction = 0, changed = false;
     for (const entry of entries) {
       const node = entry.target as HTMLElement;
@@ -466,7 +475,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     }
     const target: HTMLElement | Window = e ?? window;
     const onScroll = () => syncRef.current();
-    // The user takes over: a wheel or a touch ends a scroll to an index or an edge.
+    // The user takes over: a wheel, a touch or a key ends a scroll to an index or an edge.
     const drop = () => {
       s.pending = null;
       s.seek = null;
@@ -477,8 +486,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
       if (!edge) return;
       s.seek = null;
       s.offset = readOffset();
-      const e = edgesNow();
-      if (edge === "end" ? !e.atEnd : !e.atStart) {
+      if (!atEdgeExactly(edge)) {
         if (edge === "end") toEnd();
         else write(s.margin);
       }
@@ -487,6 +495,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     target.addEventListener("scroll", onScroll, { passive: true });
     target.addEventListener("wheel", drop, { passive: true });
     target.addEventListener("touchstart", drop, { passive: true });
+    target.addEventListener("keydown", drop);
     target.addEventListener("scrollend", onScrollEnd);
     let ro: ResizeObserver | null = null;
     const onSize = () => {
@@ -504,6 +513,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
       target.removeEventListener("scroll", onScroll);
       target.removeEventListener("wheel", drop);
       target.removeEventListener("touchstart", drop);
+      target.removeEventListener("keydown", drop);
       target.removeEventListener("scrollend", onScrollEnd);
       ro?.disconnect();
       if (inWindow) window.removeEventListener("resize", onSize);

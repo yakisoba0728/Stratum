@@ -16,7 +16,7 @@ afterEach(() => {
 
 const E = "\x1b";
 const log = () => screen.getByRole("log");
-const numbers = () => [...document.querySelectorAll<HTMLElement>(".log-line-number")].map((b) => parseInt(b.textContent!, 10));
+const numbers = () => [...document.querySelectorAll<HTMLElement>(".log-line-number")].map((b) => Number(b.querySelector("[aria-hidden]")!.textContent));
 const lineEl = (i: number) => document.querySelector<HTMLElement>(`.log-line[data-line="${i}"]`)!;
 const make = (n: number, f = (i: number) => `INFO request ${i + 1} ok`) => Array.from({ length: n }, (_, i) => f(i));
 
@@ -28,7 +28,7 @@ describe("LogViewer", () => {
     const shown = numbers();
     expect(shown.length).toBeLessThan(40);
     expect(shown.at(-1)).toBe(100_000);
-    // Named by its content (the words around the number hidden), so the name holds the visible "100000" as a word.
+    // Named by its content (a hidden "100000번 줄"; the visible number is hidden from the name), not an aria-label.
     expect(screen.getByRole("button", { name: "100000번 줄" })).not.toHaveAttribute("aria-label");
     // The numbers column is as wide as the largest number.
     expect(document.querySelector<HTMLElement>(".log-viewer")!.style.getPropertyValue("--log-digits")).toBe("6");
