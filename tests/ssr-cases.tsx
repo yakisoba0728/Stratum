@@ -544,3 +544,14 @@ Object.assign(cases, {
     <S.StageBar label="빈 기록" stages={pipeline} runs={[]} />,
   ],
 } satisfies Record<string, ReactElement[]>);
+
+// QRCode: plain, every level and a logo, the loading and expired covers, one too long to encode.
+Object.assign(cases, {
+  QRCode: [
+    <S.QRCode value="https://stratum.dev" />,
+    <S.QRCode value="WIFI:T:WPA;S:office;P:secret;;" level="H" size={120} margin={2} logo={<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" /></svg>} />,
+    <S.QRCode value="otp://42" status="loading" />,
+    <S.QRCode value="otp://42" status="expired" onRefresh={() => {}} label="로그인 QR" />,
+    <S.QRCode value={"x".repeat(3000)} level="H" />,
+  ],
+} satisfies Record<string, ReactElement[]>);

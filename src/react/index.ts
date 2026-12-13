@@ -55,3 +55,5 @@ export * from "./chart/index.js";
 export * from "./gantt/index.js";
 // StageBar: where a run's time went, stage by stage, against each stage's p95.
 export * from "./stagebar/index.js";
+// QRCode: an SVG QR Code from a dependency-free encoder (encodeQR), with a logo slot and loading/expired states.
+export * from "./qrcode/index.js";

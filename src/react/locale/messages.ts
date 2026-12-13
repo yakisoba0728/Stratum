@@ -251,6 +251,13 @@ export interface Messages {
     ofP95: (percent: string) => string;
     empty: string;
   };
+  qrCode: {
+    label: string;
+    loading: string;
+    expired: string;
+    refresh: string;
+    tooLong: string;
+  };
 }
 
 export const ko: Messages = {
@@ -447,6 +454,13 @@ export const ko: Messages = {
     overP95: (by) => `p95 초과 ${by}`,
     ofP95: (percent) => `p95의 ${percent}`,
     empty: "실행 기록이 없습니다",
+  },
+  qrCode: {
+    label: "QR 코드",
+    loading: "불러오는 중",
+    expired: "만료된 코드입니다",
+    refresh: "새로 고침",
+    tooLong: "QR 코드에 담기에 너무 깁니다",
   },
 };
 
@@ -647,6 +661,13 @@ export const en: Messages = {
     overP95: (by) => `over p95 by ${by}`,
     ofP95: (percent) => `${percent} of p95`,
     empty: "No runs yet",
+  },
+  qrCode: {
+    label: "QR code",
+    loading: "Loading",
+    expired: "This code has expired",
+    refresh: "Refresh",
+    tooLong: "Too long for a QR code",
   },
 };
 
