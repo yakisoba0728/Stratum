@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef, useState } from "react";
 import { Field } from "../form/index.js";
@@ -118,6 +118,38 @@ describe("TimeRangePicker", () => {
     // Presets outside the bounds are disabled.
     expect(screen.getByRole("button", { name: "지난 1시간" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "오늘" })).toBeDisabled(); // ends tonight, after max ("now")
+  });
+
+  it("a field's message waits for a press in the panel to end, so Apply stays under the pointer and is clicked", async () => {
+    render(<TimeRangePicker now={NOW} timeZone="UTC" />);
+    await openPanel();
+    const from = screen.getByRole("textbox", { name: "시작" });
+    const apply = screen.getByRole("button", { name: "적용" });
+    await userEvent.clear(from);
+    await userEvent.type(from, "어제");
+    fireEvent.pointerDown(apply);
+    act(() => apply.focus()); // the press moves focus: the field is left
+    expect(from).not.toHaveAttribute("aria-invalid");
+    fireEvent.pointerUp(apply);
+    await settle();
+    expect(from).toHaveAttribute("aria-invalid", "true");
+    // Left without a press (Tab), it shows at once.
+    await userEvent.clear(from);
+    await userEvent.type(from, "그제");
+    await userEvent.tab();
+    expect(from).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("◀ stops at min on a whole minute and then turns off, also when now has seconds", async () => {
+    const onValueChange = vi.fn();
+    const now = () => new Date(Date.UTC(2026, 11, 14, 15, 0, 30, 500));
+    render(<TimeRangePicker defaultValue={{ from: "now/d", to: "now" }} onValueChange={onValueChange} now={now} min="now-3d" max="now" timeZone="UTC" />);
+    const prev = screen.getByRole("button", { name: "이전 구간" });
+    for (let i = 0; i < 10 && !prev.hasAttribute("disabled"); i++) await userEvent.click(prev);
+    expect(prev).toBeDisabled();
+    // The bound is 15:00:30.5 three days back: the range starts on the next whole minute.
+    expect(onValueChange.mock.lastCall![0].from).toBe("2026-12-11T15:01:00Z");
+    expect(screen.getByRole("button", { name: "다음 구간" })).toBeEnabled();
   });
 
   it("the range calendar fills whole days", async () => {

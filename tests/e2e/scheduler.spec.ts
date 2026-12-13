@@ -45,9 +45,15 @@ test("month: six weeks from Sunday, multi-day bars across their days, '+N' opens
   const trip = await centre(event(page, "trip"));
   const d18 = await centre(day(page, "2026-12-18"));
   expect(trip.box.x + trip.box.width).toBeGreaterThan(d18.box.x + d18.box.width - 8);
-  // The year-end break runs into January: two pieces, the first open at its end.
-  await expect(team(page).locator('.scheduler-event[data-event-id="holiday"]')).toHaveCount(2);
-  await expect(team(page).locator('.scheduler-event[data-event-id="holiday"]').first()).toHaveAttribute("data-tail", "false");
+  // The year-end break starts on a Saturday and runs into the next week: a piece in each week's row, the first open at
+  // its end, the second at its start and reaching into January.
+  const holiday = team(page).locator('.scheduler-event[data-event-id="holiday"]');
+  await expect(holiday).toHaveCount(2);
+  await expect(day(page, "2026-12-26").locator('[data-event-id="holiday"]')).toHaveAttribute("data-tail", "false");
+  await expect(day(page, "2026-12-27").locator('[data-event-id="holiday"]')).toHaveAttribute("data-head", "false");
+  const piece = (await holiday.nth(1).boundingBox())!;
+  const jan2 = (await day(page, "2027-01-02").boundingBox())!;
+  expect(piece.x + piece.width).toBeGreaterThan(jan2.x + jan2.width - 8);
 
   const more = day(page, "2026-12-14").locator(".scheduler-more");
   await expect(more).toHaveText("+2개");
@@ -100,7 +106,8 @@ test("month keyboard: arrows, Enter picks the day, Tab reaches its events, Alt+�
 
 test("week: overlapping events side by side, the current-time line on today, a dragged range of times", async ({ page }) => {
   await view(page, "주").click();
-  await expect(team(page).locator(".scheduler-title")).toHaveText("2026년 12월 13일~19일");
+  // ICU versions differ on the spaces around the range's dash ("13일~19일", "13일 ~ 19일").
+  await expect(team(page).locator(".scheduler-title")).toHaveText(/^2026년 12월 13일 ?~ ?19일$/);
   const standup = (await event(page, "standup").boundingBox())!;
   const review = (await event(page, "design").boundingBox())!;
   expect(review.x).toBeGreaterThanOrEqual(standup.x + standup.width - 1);
