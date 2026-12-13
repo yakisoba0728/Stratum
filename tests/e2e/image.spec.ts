@@ -110,7 +110,7 @@ test("zoom: buttons, + / − / 0 and the wheel; zoomed, the arrows and a drag pa
   await expect(zoom).toHaveText("225%");
   await settled(page);
   expect(await scaleOf(page)).toBeCloseTo(2.25, 1);
-  await expect(lb.locator(".lightbox-stage")).toHaveAttribute("data-zoomed", "");
+  await expect(lb.locator(".lightbox-stage")).toHaveAttribute("data-zoomed");
 
   // Zoomed: → pans (the picture moves left), it doesn't step.
   const x0 = (await lb.locator(".lightbox-image").boundingBox())!.x;

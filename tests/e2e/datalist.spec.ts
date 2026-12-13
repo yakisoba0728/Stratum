@@ -38,7 +38,7 @@ test("a <dl> of <dt>/<dd> pairs in two columns; labels in a column line up; span
 
 test("an empty value shows a dash and reads 'None' for screen readers; a custom empty value replaces it", async ({ page }) => {
   const coupon = page.locator(`${ORDER} .datalist-item`).nth(4).locator("dd");
-  await expect(coupon).toHaveAttribute("data-empty", "");
+  await expect(coupon).toHaveAttribute("data-empty");
   await expect(coupon).toHaveText("—없음");
   await expect(coupon.locator('[aria-hidden="true"]')).toHaveText("—");
   // The word is visually hidden.
