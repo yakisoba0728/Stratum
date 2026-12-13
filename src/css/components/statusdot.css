@@ -1,0 +1,71 @@
+/* StatusDot: .statusdot[data-tone][data-mark][data-size] > .statusdot-mark (+ .statusdot-label + .statusdot-sr).
+   One status at a glance: a mark in the tone's colour and a word beside it (visible, or read only by assistive
+   technology). The mark's ::before is the dot or shape, its ::after the "live" pulse; an icon mark holds Alert's line
+   icon instead. size sm is Badge's 6px status dot. Tones: success, warning, danger, info (the accent, as in Alert and
+   Toast), neutral and unknown (both the hint grey; unknown is a hollow ring, so the two differ without colour).
+   `mark="shape"` gives each tone its own shape; forced colours draw every dot that way (the colours are gone there). */
+.statusdot {
+  --statusdot-tone: var(--color-text-hint);
+  --statusdot-size: var(--dot);
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%;
+  vertical-align: middle; color: inherit;
+}
+.statusdot[data-size="sm"] { --statusdot-size: 6px; }
+.statusdot[data-size="lg"] { --statusdot-size: 10px; }
+.statusdot[data-tone="success"] { --statusdot-tone: var(--color-success); }
+.statusdot[data-tone="warning"] { --statusdot-tone: var(--color-warning); }
+.statusdot[data-tone="danger"] { --statusdot-tone: var(--color-danger); }
+.statusdot[data-tone="info"] { --statusdot-tone: var(--color-accent); }
+
+.statusdot-mark {
+  position: relative; display: grid; place-items: center; flex: none;
+  width: var(--statusdot-size); height: var(--statusdot-size); color: var(--statusdot-tone);
+}
+.statusdot-mark::before {
+  content: ""; width: 100%; height: 100%; border-radius: 50%; background: currentColor; box-sizing: border-box;
+}
+/* Unknown: no data, so no fill. A border, not a shadow: forced colours keep borders. */
+.statusdot[data-tone="unknown"] .statusdot-mark::before { background: none; border: 1.5px solid currentColor; }
+
+/* Shapes (mark="shape", and every dot in forced colours, below): circle, triangle, square, diamond, ring, dashed ring.
+   The triangle and diamond are drawn a size up so they weigh about as much as the disc. */
+.statusdot[data-mark="shape"][data-tone="warning"] .statusdot-mark::before { width: 130%; height: 120%; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.statusdot[data-mark="shape"][data-tone="danger"] .statusdot-mark::before { border-radius: 1px; }
+.statusdot[data-mark="shape"][data-tone="info"] .statusdot-mark::before { width: 125%; height: 125%; border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.statusdot[data-mark="shape"][data-tone="neutral"] .statusdot-mark::before { background: none; border: 1.5px solid currentColor; }
+.statusdot[data-mark="shape"][data-tone="unknown"] .statusdot-mark::before { border-style: dashed; }
+
+/* Icon: Alert's line icon in the tone, a size that sits on a line of text. Amber is pulled toward the body colour, as
+   Alert and Badge do. */
+.statusdot[data-mark="icon"] { --statusdot-size: var(--icon-sm); }
+.statusdot[data-mark="icon"][data-size="sm"] { --statusdot-size: 12px; }
+.statusdot[data-mark="icon"][data-size="lg"] { --statusdot-size: var(--icon); }
+.statusdot[data-mark="icon"] .statusdot-mark::before { display: none; }
+.statusdot[data-mark="icon"] .statusdot-mark > svg { width: 100%; height: 100%; }
+.statusdot[data-mark="icon"][data-tone="warning"] .statusdot-mark { color: color-mix(in srgb, var(--statusdot-tone), var(--color-text) 30%); }
+
+/* Pulse: a soft ring spreads from the mark and fades, slowly, over and over: something is live. Its resting state is
+   invisible, so wherever the animation is off (reduced motion) nothing is left behind. */
+.statusdot[data-pulse] .statusdot-mark::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--statusdot-tone); opacity: 0; pointer-events: none;
+  animation: statusdot-pulse calc(var(--dur-slow) * 6) var(--ease-out) infinite;
+}
+.statusdot[data-pulse][data-mark="icon"] .statusdot-mark::after { inset: 15%; }
+@keyframes statusdot-pulse { from { opacity: 0.45; scale: 1; } to { opacity: 0; scale: 2.6; } }
+:root[data-motion="reduce"] .statusdot[data-pulse] .statusdot-mark::after { animation: none; }
+
+.statusdot-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.statusdot-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* Forced colours: the tones become one system colour, so every mark is drawn as its shape (a dot included) in
+   CanvasText; the pulse goes (it would be a solid blot). */
+@media (forced-colors: active) {
+  .statusdot-mark { forced-color-adjust: none; color: CanvasText; }
+  .statusdot[data-mark="icon"][data-tone] .statusdot-mark { color: CanvasText; }
+  .statusdot[data-pulse] .statusdot-mark::after { display: none; }
+  .statusdot:not([data-mark="icon"])[data-tone="warning"] .statusdot-mark::before { width: 130%; height: 120%; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .statusdot:not([data-mark="icon"])[data-tone="danger"] .statusdot-mark::before { border-radius: 1px; }
+  .statusdot:not([data-mark="icon"])[data-tone="info"] .statusdot-mark::before { width: 125%; height: 125%; border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+  .statusdot:not([data-mark="icon"])[data-tone="neutral"] .statusdot-mark::before { background: none; border: 1.5px solid CanvasText; }
+  .statusdot:not([data-mark="icon"])[data-tone="unknown"] .statusdot-mark::before { border-style: dashed; }
+}

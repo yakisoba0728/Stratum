@@ -59,4 +59,35 @@ describe("Stat", () => {
     expect(screen.getByTestId("chart").tagName).toBe("DD");
     expect(screen.getByTestId("chart")).toHaveClass("stat-chart");
   });
+
+  it("status: the tone on the list, a StatusDot before the label and the status word read after it", () => {
+    const { container } = render(
+      <Stat status="degraded" data-testid="s">
+        <Stat.Label>응답 시간</Stat.Label>
+        <Stat.Value>840ms</Stat.Value>
+      </Stat>,
+    );
+    const dl = screen.getByTestId("s");
+    expect(dl).toHaveAttribute("data-tone", "warning");
+    expect(dl).toHaveAttribute("data-status", "degraded");
+    const term = screen.getByRole("term");
+    expect(term.querySelector(".statusdot")).toHaveAttribute("data-tone", "warning");
+    expect(term).toHaveTextContent(/^응답 시간, 성능 저하$/);
+    expect(container.querySelector(".stat-status-word")).not.toBeNull();
+  });
+
+  it("tone without the dot; no status leaves the label as it was; the chart's placement", () => {
+    render(
+      <>
+        <Stat tone="danger" dot={false} data-testid="a"><Stat.Label>오류율</Stat.Label></Stat>
+        <Stat data-testid="b"><Stat.Label>방문</Stat.Label><Stat.Chart placement="end" data-testid="c"><svg aria-hidden /></Stat.Chart></Stat>
+      </>,
+    );
+    expect(screen.getByTestId("a")).toHaveAttribute("data-tone", "danger");
+    expect(screen.getByTestId("a").querySelector(".statusdot")).toBeNull();
+    expect(screen.getByTestId("a")).toHaveTextContent("오류율, 오류");
+    expect(screen.getByTestId("b")).not.toHaveAttribute("data-tone");
+    expect(screen.getByTestId("b").querySelector("dt")!.innerHTML).toBe("방문");
+    expect(screen.getByTestId("c")).toHaveAttribute("data-placement", "end");
+  });
 });

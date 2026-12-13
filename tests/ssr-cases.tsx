@@ -519,3 +519,33 @@ Object.assign(cases, {
   Rating: rating,
   Highlight: [<S.Highlight query="일정">팀 일정과 개인 일정</S.Highlight>, <S.Highlight query={["ㅅㅇ", "(vat"]} tone="accent">서울 지점 (VAT 포함)</S.Highlight>, <S.Highlight query="">빈 검색어</S.Highlight>],
 } satisfies Record<string, ReactElement[]>);
+const day = (n: number) => `2026-12-${String(n).padStart(2, "0")}T00:00:00Z`;
+const strip = [
+  <S.StatusStrip
+    services={[
+      { name: "결제 API", status: "operational", history: [{ date: day(12), uptime: 100 }, { date: day(13), uptime: 99.2, incidents: 1 }, { date: day(14) }] },
+      { name: "웹훅", status: "degraded" },
+    ]}
+    updated={<S.RelativeTime date="2026-12-14T03:00:00Z" now="2026-12-14T03:05:00Z" />}
+    level={2}
+  />,
+  <S.StatusStrip services={[{ name: "API", status: "maintenance", history: [{ date: day(14), status: "maintenance" }] }]} period="hour" mark="shape" defaultExpanded />,
+];
+const incidents = [
+  <S.IncidentBanner incidents={[
+    { id: "a", title: "결제 지연", severity: "critical", services: ["결제 API"], startedAt: "2026-12-14T03:00:00Z", description: "일부 카드 결제가 늦게 승인됩니다.", action: <a href="#status">상태 페이지</a> },
+    { id: "b", title: "웹훅 재전송", severity: "minor", status: "monitoring" },
+  ]} sticky />,
+  <S.IncidentBanner layout="list" level={2} defaultCollapsed={["m"]} incidents={[{ id: "m", title: "정기 점검", severity: "maintenance", status: "identified", services: ["관리 콘솔"] }, { id: "r", title: "로그인 오류", status: "resolved" }]} />,
+  <S.IncidentBanner incidents={[{ id: "x", title: "숨김" }]} defaultDismissed={["x"]} />,
+];
+Object.assign(cases, {
+  StatusDot: [
+    <S.StatusDot status="operational" />,
+    <S.StatusDot status="outage" label="장애" pulse size="lg">결제 API</S.StatusDot>,
+    <S.StatusDot tone="warning" mark="shape" size="sm" />,
+    <S.StatusDot status="maintenance" mark="icon" />,
+  ],
+  StatusStrip: strip,
+  IncidentBanner: incidents,
+} satisfies Record<string, ReactElement[]>);
