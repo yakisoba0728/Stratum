@@ -48,6 +48,15 @@ describe("SSR (react-dom/server)", () => {
     expect(toISODate(new Date(2026, 10, 29))).toBe("2026-11-29");
     expect(acceptsFile(new File(["x"], "보고서.PDF", { type: "application/pdf" }), ".pdf, image/*")).toBe(true);
     expect(acceptsFile(new File(["x"], "노트.txt", { type: "text/plain" }), ".pdf, image/*")).toBe(false);
+    expect(S.parseTime("930")).toBe("09:30");
+    expect(S.parseTime("오후 9:30")).toBe("21:30");
+    expect(S.parseTime("25:00")).toBeNull();
+    const range = S.resolveTimeRange({ from: "now-6h", to: "now/d" }, new Date("2026-12-14T12:34:00Z"), { timeZone: "UTC" });
+    expect(range?.from.toISOString()).toBe("2026-12-14T06:34:00.000Z");
+    expect(range?.to.toISOString()).toBe("2026-12-14T23:59:59.999Z");
+    expect(S.parseColor("rgb(51, 103, 145)")).toEqual({ r: 51, g: 103, b: 145, a: 1 });
+    expect(S.formatColor(S.parseColor("#33679180")!, "hex")).toBe("#33679180");
+    expect(S.parseColor("not a colour")).toBeNull();
     const done = Promise.resolve(3);
     expect(() => toast.promise(done, { loading: "올리는 중…", success: (n) => `파일 ${n}개를 올렸습니다.`, error: "실패" })).not.toThrow();
     await done;
