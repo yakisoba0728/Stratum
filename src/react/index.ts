@@ -51,3 +51,4 @@ export * from "./listbox/index.js";
 export * from "./locale/index.js";
 export * from "./timepicker/index.js";
 export * from "./datetimepicker/index.js";
+export * from "./timerangepicker/index.js";

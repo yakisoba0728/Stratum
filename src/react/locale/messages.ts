@@ -3,6 +3,7 @@
 // still wins over both. Sections are per component; functions take what the text needs (a count, a name).
 import { createElement, Fragment, type ReactNode } from "react";
 import { formatBytes } from "../fileupload/files.js";
+import { timeRangeWordsEn, timeRangeWordsKo, type TimeRangeWords } from "../timerangepicker/ranges.js";
 
 // Text with an element in it (a rolling count, a bold phrase), without JSX in this file.
 const frag = (...children: ReactNode[]) => createElement(Fragment, null, ...children);
@@ -202,6 +203,28 @@ export interface Messages {
   timePicker: { invalid: string; unavailable: string; open: string; dialog: string };
   /** DateTimePicker: the names of its two inputs, and the message while only one of them is filled. */
   dateTimePicker: { date: string; time: string; missingDate: string; missingTime: string };
+  /** TimeRangePicker: the words ranges are described in (`last`, `today`…, as `formatTimeRange` takes them), the bar's
+   * buttons, the panel's headings and fields, and its error messages. */
+  timeRangePicker: TimeRangeWords & {
+    label: string;
+    dialog: string;
+    earlier: string;
+    later: string;
+    zoomOut: string;
+    presets: string;
+    recent: string;
+    custom: string;
+    from: string;
+    to: string;
+    hint: string;
+    apply: string;
+    invalid: string;
+    order: string;
+    outOfBounds: string;
+    timeZone: string;
+    local: string;
+    utc: string;
+  };
 }
 
 export const ko: Messages = {
@@ -349,6 +372,27 @@ export const ko: Messages = {
   topNav: { label: "주 메뉴", menu: "메뉴 열기", menuTitle: "메뉴" },
   timePicker: { invalid: "9:30, 오후 2:15처럼 시간을 입력하세요.", unavailable: "선택할 수 없는 시간입니다.", open: "시간 목록 열기", dialog: "시간 선택" },
   dateTimePicker: { date: "날짜", time: "시간", missingDate: "날짜도 입력하세요.", missingTime: "시간도 입력하세요." },
+  timeRangePicker: {
+    ...timeRangeWordsKo,
+    label: "시간 범위",
+    dialog: "시간 범위 선택",
+    earlier: "이전 구간",
+    later: "다음 구간",
+    zoomOut: "범위 넓히기",
+    presets: "빠른 선택",
+    recent: "최근 사용",
+    custom: "직접 지정",
+    from: "시작",
+    to: "끝",
+    hint: "now-6h, now/d, 15m, 2026-12-14 09:00처럼 씁니다.",
+    apply: "적용",
+    invalid: "now-1h, 15m, 2026-12-14 09:00처럼 입력하세요.",
+    order: "끝이 시작보다 빠릅니다.",
+    outOfBounds: "고를 수 있는 기간을 벗어났습니다.",
+    timeZone: "시간대",
+    local: "로컬",
+    utc: "UTC",
+  },
 };
 
 export const en: Messages = {
@@ -499,6 +543,27 @@ export const en: Messages = {
   topNav: { label: "Main", menu: "Open menu", menuTitle: "Menu" },
   timePicker: { invalid: "Enter a time, like 9:30 or 2:15 PM.", unavailable: "This time isn't available.", open: "Show times", dialog: "Choose a time" },
   dateTimePicker: { date: "Date", time: "Time", missingDate: "Enter a date too.", missingTime: "Enter a time too." },
+  timeRangePicker: {
+    ...timeRangeWordsEn,
+    label: "Time range",
+    dialog: "Choose a time range",
+    earlier: "Earlier",
+    later: "Later",
+    zoomOut: "Zoom out",
+    presets: "Quick ranges",
+    recent: "Recently used",
+    custom: "Custom range",
+    from: "From",
+    to: "To",
+    hint: "Like now-6h, now/d, 15m or 2026-12-14 09:00.",
+    apply: "Apply",
+    invalid: "Enter something like now-1h, 15m or 2026-12-14 09:00.",
+    order: "The end is before the start.",
+    outOfBounds: "This is outside the allowed range.",
+    timeZone: "Time zone",
+    local: "Local",
+    utc: "UTC",
+  },
 };
 
 /** Messages with every key optional, at any depth: what LocaleProvider's `messages` takes. */

@@ -484,3 +484,13 @@ Object.assign(cases, {
     <S.DateTimePicker aria-label="알림 예약" min="2026-12-01T09:00" max="2026-12-31T18:00" defaultTime="09:00" locale="en-GB" months={2} disabled />,
   ],
 } satisfies Record<string, ReactElement[]>);
+
+// TimeRangePicker (by S.*): relative, absolute with an offset (labelled in UTC until hydrated), open, in a Field.
+Object.assign(cases, {
+  TimeRangePicker: [
+    <S.TimeRangePicker />,
+    <Field label="조회 기간"><S.TimeRangePicker name="range" defaultValue={{ from: "2026-12-14T00:00:00.000Z", to: "2026-12-14T06:00:00.000Z" }} min="now-30d" max="now" /></Field>,
+    <S.TimeRangePicker defaultOpen timeZone="UTC" timeZoneSwitch locale="en-US" size="sm" recentRanges={[{ from: "now-2d", to: "now-1d" }]} addon={<Button size="sm">새로 고침</Button>} />,
+    <S.TimeRangePicker navigation={false} disabled value={{ from: "now/d", to: "now/d" }} onValueChange={() => {}} />,
+  ],
+} satisfies Record<string, ReactElement[]>);
