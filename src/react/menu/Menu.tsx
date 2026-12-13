@@ -621,7 +621,12 @@ function MenuSubContent(props: MenuSubContentProps) {
     const before = (e: Event & { newState?: string }) => {
       const now = e.newState === "open";
       holdExit(panel, now, held);
-      if (now) place(false);
+      if (!now) return;
+      place(false);
+      // Opened while the menu it comes from is still growing in (↓, End, ↑, → typed quickly): that menu's box is mid-scale,
+      // so the submenu would stay where it was then, over the menu's edge. Place it again once that menu has landed.
+      const moving = triggerRef.current?.closest<HTMLElement>(".menu")?.getAnimations?.().filter((a) => a.playState === "running") ?? [];
+      if (moving.length) void Promise.all(moving.map((a) => a.finished)).then(() => { if (panel.matches(":popover-open")) place(true); }, () => {});
     };
     const toggle = (e: Event & { newState?: string }) => {
       const now = e.newState === "open";
