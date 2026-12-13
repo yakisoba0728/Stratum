@@ -53,3 +53,5 @@ export * from "./locale/index.js";
 export * from "./chart/index.js";
 // Gantt: a schedule on the charts' time scale (maintenance windows, now line, recurring items).
 export * from "./gantt/index.js";
+// StageBar: where a run's time went, stage by stage, against each stage's p95.
+export * from "./stagebar/index.js";

@@ -529,3 +529,18 @@ Object.assign(cases, {
     <S.Gantt label="빈 기간" rows={ganttRows} items={[]} range={{ start: t0, end: t0 + 3 * 864e5 }} now={null} />,
   ],
 } satisfies Record<string, ReactElement[]>);
+
+// StageBar: a waterfall with p95 marks and an overrun, a ratio line, clickable segments, an empty one.
+const pipeline = [{ key: "queue", label: "대기", p95: 400 }, { key: "build", label: "빌드", p95: 2000 }, { key: "deploy", label: "배포" }];
+const pipelineRuns = [
+  { id: "a", label: "#1", stages: [{ key: "queue", duration: 300 }, { key: "build", duration: 2400 }, { key: "deploy", duration: 500 }] },
+  { id: "b", label: "#2", stages: [{ key: "queue", duration: 100 }, { key: "build", start: 50, duration: 1200 }, { key: "deploy", duration: null }] },
+];
+Object.assign(cases, {
+  StageBar: [
+    <S.StageBar label="배포 파이프라인" stages={pipeline} runs={pipelineRuns} />,
+    <S.StageBar label="비율" variant="ratio" stages={pipeline} runs={pipelineRuns.slice(0, 1)} legend={false} table={false} locale="en-US" />,
+    <S.StageBar label="누르기" stages={pipeline} runs={pipelineRuns} onSegmentClick={() => {}} totals={false} />,
+    <S.StageBar label="빈 기록" stages={pipeline} runs={[]} />,
+  ],
+} satisfies Record<string, ReactElement[]>);

@@ -11,7 +11,7 @@
    Marks are calm: 2px lines with round joins, a 10% wash under a single area, 8px dots with a 2px surface ring,
    bars no thicker than 24px with a rounded end and a square base, a 2px surface gap between stacked pieces. Gridlines
    are hairlines; reference lines 1.5px dashed. Values ease to new data (the paths' `d`), reduced motion jumps. */
-:where(.chart, .sparkline, .heatmap) {
+:where(.chart, .sparkline, .heatmap, .stagebar) {
   --chart-1: light-dark(oklch(from var(--color-accent) 0.592 0.128 h), oklch(from var(--color-accent) 0.636 0.126 h));
   --chart-2: light-dark(oklch(from var(--color-accent) 0.698 0.133 calc(h + 150)), oklch(from var(--color-accent) 0.661 0.132 calc(h + 150)));
   --chart-3: light-dark(oklch(from var(--color-accent) 0.697 0.105 calc(h - 83)), oklch(from var(--color-accent) 0.652 0.105 calc(h - 81)));
@@ -148,7 +148,7 @@
 /* Forced colours: system colours stand in for the palette, and a dash pattern per slot tells lines apart (colour is
    never the only cue there); swatches, the tooltip and the table get edges. */
 @media (forced-colors: active) {
-  :where(.chart, .sparkline, .heatmap) {
+  :where(.chart, .sparkline, .heatmap, .stagebar) {
     --chart-1: CanvasText; --chart-2: Highlight; --chart-3: LinkText; --chart-4: GrayText;
     --chart-5: CanvasText; --chart-6: Highlight; --chart-7: LinkText; --chart-8: GrayText; --chart-other: GrayText;
     --chart-grid: GrayText; --chart-axis: CanvasText;

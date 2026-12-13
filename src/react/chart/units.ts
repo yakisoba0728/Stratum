@@ -135,3 +135,48 @@ export function unitTicks(min: number, max: number, unit: ChartUnit | undefined,
     format: (v) => formatInStep(v, step, { compact: true, ...options, maximumFractionDigits: decimals, minimumFractionDigits: 0 }),
   };
 }
+
+// ——— Durations (ms · s · m), shared by StageBar and anything that times steps ———
+
+export type DurationUnit = "millisecond" | "second" | "minute" | "hour";
+const DURATION_MS: Record<DurationUnit, number> = { millisecond: 1, second: 1e3, minute: 6e4, hour: 36e5 };
+
+/** The unit a span of `ms` reads best in: ms under 1 s, seconds under 1 min, minutes under 1 h, then hours. */
+export const durationUnit = (ms: number): DurationUnit => {
+  const a = Math.abs(ms);
+  return a < 1e3 ? "millisecond" : a < 6e4 ? "second" : a < 36e5 ? "minute" : "hour";
+};
+
+/**
+ * A duration in the locale's short unit words: "320ms", "4.2초" / "4.2 sec", "2분 5초" / "2 min 5 sec". Under a minute
+ * it is one unit (seconds keep a decimal under 10 s); from a minute up, two (minutes and seconds, hours and minutes).
+ * `unit` forces one unit for every value (an axis).
+ */
+export function formatDuration(ms: number, options: { locale?: string; unit?: DurationUnit; maximumFractionDigits?: number; signed?: boolean } = {}): string {
+  const { locale = "ko-KR", signed = false } = options;
+  if (!Number.isFinite(ms)) return "–";
+  const sign = signed && ms > 0 ? "+" : ms < 0 ? "-" : "";
+  const a = Math.abs(ms);
+  const fmt = (v: number, unit: DurationUnit, digits: number) =>
+    numberFormat(locale, { style: "unit", unit, unitDisplay: "short", maximumFractionDigits: digits }).format(v);
+  if (options.unit) return sign + fmt(a / DURATION_MS[options.unit], options.unit, options.maximumFractionDigits ?? (options.unit === "millisecond" ? 0 : 1));
+  const unit = durationUnit(a);
+  if (unit === "millisecond") return sign + fmt(a, unit, options.maximumFractionDigits ?? 0);
+  if (unit === "second") return sign + fmt(a / 1e3, unit, options.maximumFractionDigits ?? (a < 1e4 ? 1 : 0));
+  const big: DurationUnit = unit === "minute" ? "minute" : "hour", small: DurationUnit = unit === "minute" ? "second" : "minute";
+  const whole = Math.floor(a / DURATION_MS[big]);
+  const rest = Math.round((a - whole * DURATION_MS[big]) / DURATION_MS[small]);
+  // 59.6 s rounds up to the next minute.
+  const [w, r] = rest >= 60 ? [whole + 1, 0] : [whole, rest];
+  return sign + (r ? `${fmt(w, big, 0)} ${fmt(r, small, 0)}` : fmt(w, big, 0));
+}
+
+/** Round ticks from 0 to past `max` ms in one unit (ms, s, min or h), each labelled in it: for a duration axis. */
+export function durationTicks(max: number, count = 5, options: { locale?: string } = {}): { ticks: number[]; max: number; unit: DurationUnit; format: (ms: number) => string } {
+  const unit = durationUnit(max > 0 ? max * 0.999 : 0);
+  const f = DURATION_MS[unit];
+  const nice = niceTicks(0, Math.max(max, f) / f, count);
+  const ticks = nice.ticks.map((t) => t * f);
+  const digits = stepDecimals(nice.step);
+  return { ticks, max: nice.max * f, unit, format: (ms) => formatDuration(ms, { locale: options.locale, unit, maximumFractionDigits: digits }) };
+}

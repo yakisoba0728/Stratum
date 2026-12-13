@@ -237,6 +237,20 @@ export interface Messages {
     empty: string;
     showing: (range: string) => string;
   };
+  stageBar: {
+    roledescription: string;
+    hint: string;
+    run: string;
+    stage: string;
+    start: string;
+    duration: string;
+    total: string;
+    share: string;
+    p95: string;
+    overP95: (by: string) => string;
+    ofP95: (percent: string) => string;
+    empty: string;
+  };
 }
 
 export const ko: Messages = {
@@ -419,6 +433,20 @@ export const ko: Messages = {
     zoomOut: "축소",
     empty: "이 기간에는 일정이 없습니다",
     showing: (range) => `표시 기간: ${range}`,
+  },
+  stageBar: {
+    roledescription: "단계 막대",
+    hint: "화살표 키로 단계를 옮깁니다. 위아래 화살표는 다른 실행의 같은 단계로 갑니다.",
+    run: "실행",
+    stage: "단계",
+    start: "시작",
+    duration: "걸린 시간",
+    total: "합계",
+    share: "비율",
+    p95: "p95",
+    overP95: (by) => `p95 초과 ${by}`,
+    ofP95: (percent) => `p95의 ${percent}`,
+    empty: "실행 기록이 없습니다",
   },
 };
 
@@ -605,6 +633,20 @@ export const en: Messages = {
     zoomOut: "Zoom out",
     empty: "Nothing scheduled in this period",
     showing: (range) => `Showing ${range}`,
+  },
+  stageBar: {
+    roledescription: "stage bar",
+    hint: "Arrow keys move between stages; up and down go to the same stage in another run.",
+    run: "Run",
+    stage: "Stage",
+    start: "Start",
+    duration: "Duration",
+    total: "Total",
+    share: "Share",
+    p95: "p95",
+    overP95: (by) => `over p95 by ${by}`,
+    ofP95: (percent) => `${percent} of p95`,
+    empty: "No runs yet",
   },
 };
 

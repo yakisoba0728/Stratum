@@ -14,5 +14,8 @@ export {
   formatTimeTick, formatTime, dateFormat, weekStartOf, startOfDay, startOfWeek, calendarRange,
   type LinearScale, type BandScale, type TimeScale, type NiceTicks, type TimeUnit, type TimeInterval, type TimeTick, type TimeBoundary, type TimeFormatOptions,
 } from "./scale.js";
-export { formatUnit, unitTicks, unitStep, type ChartUnit, type UnitFormatOptions, type UnitTicks, type UnitStep } from "./units.js";
+export {
+  formatUnit, unitTicks, unitStep, formatDuration, durationTicks, durationUnit,
+  type ChartUnit, type UnitFormatOptions, type UnitTicks, type UnitStep, type DurationUnit,
+} from "./units.js";
 export { downsampleIndices } from "./downsample.js";
