@@ -13,6 +13,11 @@
 - **`Watermark`**(보호 옵션은 보안이 아님), **`Marquee`**(멈춤 버튼, 동작 줄이기에서 스크롤).
 - **Stat:** `status`·`tone`·`dot` — 시작 쪽 색 띠, 라벨 앞 StatusDot, 라벨 뒤에 상태 낱말을 읽음. `Stat.Chart`에 `placement="bottom"|"end"`.
 - 내장 문구에 carousel·timeline·dataList·image·lightbox·rating·statusDot·statusStrip·incidentBanner·marquee 구역(ko·en).
+- **TimePicker·DateTimePicker:** 시간 입력(930·9:30·오후 9:30·3시 5분 직접 입력, 흐리면 locale 표기로 정리, `step` 분 간격 목록 팝오버, min·max·`isTimeDisabled`·`seconds`, `hourCycle`). DateTimePicker는 날짜와 시간을 한 값으로(YYYY-MM-DDTHH:mm), min·max의 날에는 시간도 제한, 한쪽만 채우면 빈 칸이 오류. `name` 폼 제출과 reset. 순수 함수 `parseTime`·`formatTime`·`parseISOTime`·`timeSlots`.
+- **TimeRangePicker:** 대시보드용 상대·절대 시간 범위 — 빠른 선택, 최근 사용(앱이 저장), 시작·끝 입력(`now-6h`·`now/d`·`2026-12-14 09:00`), 범위 달력, ◀ ▶·범위 넓히기(min·max에 닿으면 멈춤), 로컬·UTC 전환, `name`·`fromName`·`toName` 폼 제출. 순수 함수 `resolveTimeRange`·`formatTimeRange`·`shiftTimeRange`·`zoomTimeRange`·`parseRelative`(서버에서도).
+- **Scheduler:** 월·주·일·목록 일정표. 빈 칸 클릭·끌기·Enter로 범위 선택(`onSelect`), 일정 끌어 옮기기·끝 늘이기·Alt+화살표(`onEventChange`), 키보드로 옮기면 포커스가 따라가고 알림. 격자는 APG grid, 주 시작·형식은 Calendar와 같은 규칙, 서버 렌더는 `now`·`date`로.
+- **색 고르기:** `ColorPicker`(트리거+팝오버, `ColorPicker.Area`·`Slider`·`Field`·`Swatches`로 직접 짜기), `ColorArea`·`ColorSlider`·`ColorSwatch`·`ColorSwatchPicker`·`ColorField`. 부품이 한 상태를 나눠 써 회색·검정에서도 색상 유지, 값은 hex(투명하면 #rrggbbaa), `name` 폼 제출과 reset. 순수 함수 `parseColor`·`formatColor`·`formatHex`·`normalizeHex`·색 공간 변환·`contrastRatio`(서버에서도).
+- 내장 문구에 timePicker·dateTimePicker·timeRangePicker·scheduler·colorArea·colorSlider·colorSwatch·colorField·colorPicker 구역(ko·en).
 
 ### 동작 변경
 - `Stat.Chart`는 높이가 고정(`--stat-chart-height`, 기본 32px)이고 안의 차트(svg·div·span·canvas)가 그 칸을 채움. 기존 32px 스파크라인은 모양 그대로.

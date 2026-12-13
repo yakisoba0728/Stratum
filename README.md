@@ -278,6 +278,10 @@ export function Root() {
 | IncidentBanner | `IncidentBanner`, `incidentTone` | 페이지 위 장애 띠: 심각도 톤·상태·영향 서비스·시작 시각·동작, 하나씩 넘기기·모두 펼침, 접기·숨기기 콜백, 새 알림 안내(심각하면 alert), sticky, AppShell 높이 맞춤(`--incidentbanner-height`) |
 | Watermark | `Watermark` | 글·이미지를 비스듬히 반복, 토큰 색(밝음·어둠), 인쇄 유지, 포인터 통과·화면 읽기 제외, 선택적 보호(보안 아님) |
 | Marquee | `Marquee` | 끝없는 띠, 가로·세로, px/s 속도, RTL 반대 방향, 가장자리 흐림, 포인터·포커스·버튼으로 멈춤, 동작 줄이기에서 멈추고 스크롤 |
+| TimePicker | `TimePicker`, `DateTimePicker`, `parseTime`, `formatTime`, `parseISOTime`, `timeSlots` | 930·9:30·오후 9:30·3시 5분 직접 입력, 흐리면 locale 표기로 정리, `step` 분 간격 목록, `Intl` hourCycle(`hourCycle`로 덮음), min/max·`isTimeDisabled`·초. DateTimePicker는 날짜+시간 한 값(YYYY-MM-DDTHH:mm), 한쪽만 채우면 그 칸이 오류 |
+| TimeRangePicker | `TimeRangePicker`, `resolveTimeRange`, `formatTimeRange`, `shiftTimeRange`, `zoomTimeRange`, `parseRelative`, `defaultTimeRangePresets` | 대시보드 조회 기간: `now-6h`·`now/d` 같은 상대 표현과 절대 시각, 빠른 선택·최근 사용(`onRecentRangesChange`로 앱이 저장)·범위 달력, ◀ ▶와 범위 넓히기, 로컬·UTC 전환, min/max, 거꾸로 된 범위 오류 |
+| Scheduler | `Scheduler` | 월·주·일·목록 일정표, 여러 날 일정은 한 막대, `maxEvents` 넘으면 "+N개", 겹치는 일정 나란히·현재 시각 선. 빈 칸 클릭·끌기·Enter로 범위 선택(`onSelect`), 일정 끌어 옮기기·끝 늘이기·Alt+화살표(`onEventChange`, 15분 스냅), APG grid |
+| ColorPicker | `ColorPicker`(+`Area`·`Slider`·`Field`·`Swatches`·`Swatch`), `ColorArea`, `ColorSlider`, `ColorSwatch`, `ColorSwatchPicker`, `ColorField`, `parseColor`, `formatColor`, `contrastRatio` | 채도×명도 영역(Tab 한 번, 화살표·Shift·PageUp/Down), 색상·불투명도 슬라이더, 추천 색(radiogroup), hex·rgb()·hsl() 입력과 붙여 넣은 CSS 정리, 표기 전환, 회색·검정에서도 색상 유지, 값은 hex |
 | Locale | `LocaleProvider`, `koMessages`, `enMessages`, 타입 `Messages`·`PartialMessages` | 내장 문구의 언어(한국어 기본, 영어)와 Intl 기본 locale, 문구 덮어쓰기(위 "언어") |
 | 모션 도구 | `reducedMotion`, `duration`, `easing` | 동작 줄이기 판정(OS 설정 또는 `<html data-motion="reduce">`), 토큰과 같은 시간·곡선 값(서버에서도 호출 가능) |
 
