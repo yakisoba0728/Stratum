@@ -132,6 +132,15 @@ test("new data morphs the lines' shape, caught mid-flight", async ({ page }) => 
   const line = '[data-testid="cpu"] .chart-line[data-series="web1"]';
   const d = () => page.locator(line).evaluate((el) => getComputedStyle(el).getPropertyValue("d"));
   await settled(page);
+  if (!(await page.evaluate(() => CSS.supports("d", 'path("M0 0")')))) {
+    // No CSS `d` (WebKit): the documented fallback is a jump to the new shape, with nothing left running.
+    const attr = () => page.locator(line).getAttribute("d");
+    const was = await attr();
+    await page.getByTestId("cpu-refresh").click();
+    await expect.poll(attr).not.toBe(was);
+    expect(await page.locator(line).evaluate((el) => el.getAnimations().length)).toBe(0);
+    return;
+  }
   const before = await d();
   await stretch(page);
   await page.getByTestId("cpu-refresh").click();

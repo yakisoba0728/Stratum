@@ -61,7 +61,7 @@ describe("StageBar", () => {
     expect([...document.querySelectorAll(".stagebar-tick")].map((t) => t.textContent)).toEqual(["0초", "1초", "2초", "3초", "4초", "5초"]);
     // Over p95: danger hatch from the p95 point, an icon, and the words.
     const test = seg(/^시험: 1.8초/);
-    expect(test).toHaveAttribute("data-over");
+    expect(test).toHaveAttribute("data-over", "");
     expect(test).toHaveAccessibleName("시험: 1.8초, 시작 +2.1초, p95 초과 +320ms");
     expect(test.style.getPropertyValue("--p95")).toMatch(/^82\.4/);
     expect(test.querySelector(".stagebar-overrun")).not.toBeNull();

@@ -75,7 +75,9 @@ test("hovering a cell shows its tooltip; clicking picks it @cross", async ({ pag
   await expect(tip(page)).toContainText("%");
   await page.mouse.click(b.x + cw * 210.5, b.y + ch * 7.5);
   await expect(page.getByTestId("picked")).toContainText("db-primary · 17:30 UTC");
-  await page.mouse.move(b.x - 40, b.y - 40);
+  // Off the heatmap, inside the window (the cells' own box starts far off to the left once scrolled): the page's nav.
+  await page.mouse.move(1, 1);
+  await expect(page.locator(".heatmap-cells:hover")).toHaveCount(0);
   await expect(tip(page)).toBeHidden();
 });
 
