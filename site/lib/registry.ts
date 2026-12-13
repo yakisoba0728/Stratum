@@ -113,6 +113,8 @@ export const PAGES: PageEntry[] = [
   p("statusdot", "StatusDot", "데이터 표시", tr("상태 점과 낱말.", "A status dot and its word."), ["StatusDot", "statusTone", "worstStatus"], () => import("../pages/statusdot"), ["상태", "점", "정상", "장애", "status", "dot", "indicator", "health"]),
   p("statusstrip", "StatusStrip", "데이터 표시", tr("상태 페이지의 서비스 띠와 업타임.", "A status page's services and uptime."), ["StatusStrip", "summarizeStatus", "uptimePercent", "uptimeStatus", "formatUptime"], () => import("../pages/statusstrip"), ["상태 페이지", "업타임", "가동률", "장애", "status page", "uptime", "SLA", "incidents"]),
   p("incidentbanner", "IncidentBanner", "피드백", tr("페이지 위 장애 알림 띠.", "An incident band across the top of the page."), ["IncidentBanner", "incidentTone"], () => import("../pages/incidentbanner"), ["장애", "공지", "배너", "점검", "incident", "outage", "banner", "maintenance"]),
+  p("watermark", "Watermark", "데이터 표시", tr("내용 위에 흐리게 반복하는 표시.", "A faint mark repeated over content."), ["Watermark"], () => import("../pages/watermark"), ["워터마크", "대외비", "기밀", "초안", "watermark", "confidential", "draft"]),
+  p("marquee", "Marquee", "랜딩", tr("끝없이 흐르는 띠.", "A band that runs on a loop."), ["Marquee"], () => import("../pages/marquee"), ["마키", "흐르는 띠", "로고", "티커", "marquee", "ticker", "logos", "scroll"]),
 ];
 
 export const byId = new Map(PAGES.map((page) => [page.id, page]));
