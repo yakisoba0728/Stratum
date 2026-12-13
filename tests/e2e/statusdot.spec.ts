@@ -50,6 +50,8 @@ test("pulse runs; reduced motion stops it", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.evaluate(() => delete document.documentElement.dataset.motion);
   await go(page);
+  // No pulse at all (not a run of 0.01 ms that shows its first keyframe until it plays), right from the first read.
+  expect(await page.getByTestId("dot-live").evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
   const opacity = await page.getByTestId("dot-live").locator(".statusdot-mark").evaluate((el) => getComputedStyle(el, "::after").opacity);
   expect(opacity).toBe("0");
 });
