@@ -290,6 +290,17 @@ export function Root() {
 | QRCode | `QRCode`, `encodeQR`, `qrPath` | 의존성 없는 SVG QR 코드, 오류 정정 등급, 로고 자리, 불러오는 중·만료와 새로 고침 |
 | SignaturePad | `SignaturePad`, `signatureToSVG`, `signatureToSVGDataURL`, `signatureToPNGDataURL` | 손으로 그리는 서명(압력·속도로 굵기), PNG·SVG data URL, 폼 `name`·required, 키보드 대안(`alternative`) |
 | AngleSlider | `AngleSlider` | 각도 다이얼(APG slider, 1°·Shift 15°), 눈금과 붙기, 폼 `name`, Field 연동 |
+| ButtonGroup | `ButtonGroup` | 붙은 버튼 묶음(가로·세로), 크기·변형·비활성을 안쪽 Button·IconButton에 전함 |
+| SplitButton | `SplitButton` | 주 동작 + Menu 셰브론, 로딩, 메뉴만 비활성 |
+| Splitter | `Splitter`(+`Panel`), `SplitterPanel` | N칸 크기 조절 틀(APG window splitter), 최소·최대·접기, 두 번 누르면 기본 크기, `onSizesCommit`으로 저장, 중첩·RTL |
+| ScrollArea | `ScrollArea` | 네이티브 스크롤 위 덮개 스크롤바(auto·always·scroll·hover), 끌기·트랙 클릭, 가장자리 페이드·그림자 |
+| Editable | `Editable` | 제자리 편집, Enter·Esc·밖 누르면 확인, 비동기 저장 실패 시 되돌림, 여러 줄, Field 검증·폼 |
+| VirtualList | `VirtualList`, `useVirtualizer` | 의존성 없는 가상 스크롤, 크기 측정·화면 고정, 가로·RTL, `scrollToIndex`, 아래에서 시작·끝 따라가기, 양 끝 더 불러오기 |
+| LogViewer | `LogViewer`, `useLogBuffer` | 10만 줄 이상 로그, 스트리밍, 줄 번호 선택, 영역 안 찾기(정규식), 레벨·ANSI 색, 끝 따라가기, `role="log"` |
+| ActivityFeed | `ActivityFeed` | 실시간 활동 타임라인(WAI-ARIA feed), 새 항목 FLIP, 보는 동안 자리 고정 + "새 이벤트 N개", 날짜 묶음, 가상 스크롤 |
+| Chat | `MessageList`, `Message`, `MessageBubble`, `MessageAttachment`, `TypingIndicator`, `MessageDivider`, `Composer`, `StreamingText`, `messageGroups` | 대화 화면 부품: 따라가기·이전 메시지 붙이기, 묶음·전송 상태·다시 보내기, 첨부, IME 안전 입력, 스트리밍 글자 |
+| RichTextEditor | `RichTextEditor`, `sanitizeHtml`, `safeHref`, `normalizeHref` | execCommand 없는 서식 편집기(문단·제목·목록·인용·코드·링크), 허용 목록 정리, 자체 실행 취소, Markdown 입력 규칙, IME 안전, 폼·Field |
+| Mentions | `Mentions`, `parseMentions` | @로 사람 부르기, 캐럿 자리 제안, 여러 접두어, 초성 거르기, 비동기 제안, IME 조합 중 열리지 않음, 폼·Field |
 | Locale | `LocaleProvider`, `koMessages`, `enMessages`, 타입 `Messages`·`PartialMessages` | 내장 문구의 언어(한국어 기본, 영어)와 Intl 기본 locale, 문구 덮어쓰기(위 "언어") |
 | 모션 도구 | `reducedMotion`, `duration`, `easing` | 동작 줄이기 판정(OS 설정 또는 `<html data-motion="reduce">`), 토큰과 같은 시간·곡선 값(서버에서도 호출 가능) |
 
@@ -415,7 +426,7 @@ npm run size       # Button 하나만 import한 번들과 전체 번들 크기 �
 
 ## 알려진 한계
 
-- 가상 스크롤은 아직 없습니다(RTL은 `dir="rtl"`로 지원). DataTable의 열 순서 바꾸기·펼치는 행도 아직 없습니다.
+- DataTable의 열 순서 바꾸기·펼치는 행·가상 스크롤(긴 목록은 `VirtualList`)은 아직 없습니다. RTL은 `dir="rtl"`로 지원합니다.
 - 실제 터치 기기와 스크린리더 낭독은 직접 확인하지 않았습니다. 자동 테스트와 axe 검사만 했습니다.
 - WebKit·Firefox는 `overlay` 전환이 없어 React 컴포넌트(Dialog·Popover·Menu)가 퇴장을 대신 붙잡아 보여 줍니다. CSS만 쓰는 경우, `<form method="dialog">`로 닫는 경우, 그 밖의 팝오버 기반 부품(Select 목록 등)은 여전히 바로 사라집니다. 이 엔진에서 닫히는 Popover·Menu는 잠시 top layer 밖에 그려지고, 휴대폰 시트의 배경막은 그림자로 대신합니다.
 - CSS만 쓰는 `<details name>` Accordion은 Chromium에서만 높이가 움직입니다. WebKit·Firefox에서는 바로 열리고 닫힙니다.

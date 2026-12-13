@@ -25,6 +25,14 @@
 - **`SignaturePad`:** 압력·속도로 굵기를 바꾸는 서명, PNG·SVG data URL, 폼·Field 연동.
 - **`AngleSlider`:** 각도 다이얼(APG slider), 눈금에 붙기, 폼·Field 연동.
 - 내장 문구에 chart·gantt·stageBar·qrCode·signaturePad·angleSlider 구역(ko·en).
+- **레이아웃·편집:** `ButtonGroup`(붙은 버튼 묶음, Button·IconButton이 그 크기·변형·비활성을 기본값으로 따름), `SplitButton`(주 동작 + 메뉴), `Splitter`(N칸 크기 조절, 접기·저장·중첩·RTL), `ScrollArea`(덮개 스크롤바), `Editable`(제자리 편집, 비동기 저장 실패 시 되돌림).
+- **가상 스크롤 — `VirtualList`·`useVirtualizer`:** 의존성 없이 크기를 재고 화면을 고정. 가로·RTL, 아래에서 시작, 끝 따라가기, 양 끝에서 더 불러오기.
+- **`LogViewer`·`useLogBuffer`:** 10만 줄 이상의 스트리밍 로그, 영역 안 찾기(정규식), 레벨·ANSI 색, 줄 선택, 끝 따라가기.
+- **`ActivityFeed`:** 실시간 활동 타임라인(feed 패턴). 보는 동안 자리를 고정하고 "새 이벤트 N개"를 보여 줌.
+- **Chat 부품:** `MessageList`·`Message`·`MessageBubble`·`MessageAttachment`·`TypingIndicator`·`MessageDivider`·`Composer`(IME 조합 중 Enter 무시)·`StreamingText`·`messageGroups`.
+- **`RichTextEditor`:** execCommand 없는 서식 편집기. 허용 목록 정리(`sanitizeHtml`·`safeHref`), 자체 실행 취소, Markdown 입력 규칙, 한글 IME 안전, 폼·Field.
+- **`Mentions`:** 캐럿 자리에 제안을 띄우는 @멘션. 여러 접두어, 초성 거르기, 비동기 제안, `parseMentions`.
+- 내장 문구에 splitButton·splitter·editable·virtualList·logViewer·chat·activityFeed·richTextEditor·mentions 구역(ko·en).
 
 ### 동작 변경
 - `Stat.Chart`는 높이가 고정(`--stat-chart-height`, 기본 32px)이고 안의 차트(svg·div·span·canvas)가 그 칸을 채움. 기존 32px 스파크라인은 모양 그대로.

@@ -25,6 +25,14 @@
 - **`SignaturePad`:** stroke width from pressure or speed, PNG and SVG data URLs, forms and Field.
 - **`AngleSlider`:** an angle dial (APG slider) that snaps to marks, with forms and Field.
 - Built-in messages gain chart, gantt, stageBar, qrCode, signaturePad and angleSlider sections (ko and en).
+- **Layout and editing:** `ButtonGroup` (attached buttons; Button and IconButton take its size, variant and disabled as defaults), `SplitButton` (primary action + menu), `Splitter` (N resizable panes; collapse, persist, nesting, RTL), `ScrollArea` (overlay scrollbars), `Editable` (inline editing that reverts when an async save fails).
+- **Virtualization — `VirtualList`, `useVirtualizer`:** dependency-free, measured sizes with scroll anchoring; horizontal and RTL, start at the bottom, follow the end, load more at either end.
+- **`LogViewer`, `useLogBuffer`:** streaming logs of 100k+ lines, in-pane find (regex), level and ANSI colours, line selection, follow.
+- **`ActivityFeed`:** a live activity timeline (feed pattern) that holds its place while you read and offers "N new events".
+- **Chat parts:** `MessageList`, `Message`, `MessageBubble`, `MessageAttachment`, `TypingIndicator`, `MessageDivider`, `Composer` (ignores Enter mid-IME), `StreamingText`, `messageGroups`.
+- **`RichTextEditor`:** a formatting editor without execCommand: allowlist sanitizing (`sanitizeHtml`, `safeHref`), its own undo, Markdown input rules, safe with Korean IME, forms and Field.
+- **`Mentions`:** @-mentions with suggestions at the caret, several prefixes, Korean initial-consonant filtering, async options, `parseMentions`.
+- Built-in messages gain splitButton, splitter, editable, virtualList, logViewer, chat, activityFeed, richTextEditor and mentions sections (ko and en).
 
 ### Changed
 - `Stat.Chart` has a fixed height (`--stat-chart-height`, 32px by default) and the chart inside it (svg, div, span or canvas) fills it. An existing 32px sparkline looks the same.

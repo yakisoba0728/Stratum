@@ -290,6 +290,17 @@ export function Root() {
 | QRCode | `QRCode`, `encodeQR`, `qrPath` | Dependency-free SVG QR codes, error-correction levels, a logo slot, loading and expired states with refresh |
 | SignaturePad | `SignaturePad`, `signatureToSVG`, `signatureToSVGDataURL`, `signatureToPNGDataURL` | Hand-drawn signatures (width from pressure or speed), PNG and SVG data URLs, form `name` and required, a keyboard alternative (`alternative`) |
 | AngleSlider | `AngleSlider` | An angle dial (APG slider, 1°, Shift 15°), marks with snapping, form `name`, Field |
+| ButtonGroup | `ButtonGroup` | Attached button group (horizontal/vertical); passes size, variant and disabled to Button and IconButton |
+| SplitButton | `SplitButton` | Primary action + Menu chevron, loading, menu-only disabled |
+| Splitter | `Splitter` (+`Panel`), `SplitterPanel` | N-pane resizable layout (APG window splitter), min/max/collapse, double-click resets, `onSizesCommit` to persist, nesting, RTL |
+| ScrollArea | `ScrollArea` | Overlay scrollbars over native scrolling (auto, always, scroll, hover), drag and track click, edge fades and shadows |
+| Editable | `Editable` | Inline editing; Enter, Esc and click-outside; reverts on async save failure; multiline; Field validation and forms |
+| VirtualList | `VirtualList`, `useVirtualizer` | Dependency-free virtualization, measured sizes with scroll anchoring, horizontal/RTL, `scrollToIndex`, start at bottom and follow, load more at either end |
+| LogViewer | `LogViewer`, `useLogBuffer` | 100k+ line logs, streaming, line selection, in-pane find (regex), level and ANSI colours, follow, `role="log"` |
+| ActivityFeed | `ActivityFeed` | Live activity timeline (WAI-ARIA feed), FLIP entry, holds position while reading + "N new events", day groups, virtualized |
+| Chat | `MessageList`, `Message`, `MessageBubble`, `MessageAttachment`, `TypingIndicator`, `MessageDivider`, `Composer`, `StreamingText`, `messageGroups` | Chat parts: follow and prepend history, grouping, delivery states and retry, attachments, IME-safe composer, streaming text |
+| RichTextEditor | `RichTextEditor`, `sanitizeHtml`, `safeHref`, `normalizeHref` | Formatting editor without execCommand (paragraphs, headings, lists, quote, code, links), allowlist sanitizing, own undo, Markdown input rules, IME-safe, forms and Field |
+| Mentions | `Mentions`, `parseMentions` | @-mentions with suggestions at the caret, multiple prefixes, Korean initial-consonant filtering, async options, never opens mid-IME, forms and Field |
 | Locale | `LocaleProvider`, `koMessages`, `enMessages`, types `Messages`, `PartialMessages` | The language of built-in text (Korean by default, English) and the default Intl locale, per-text overrides (see "Language" above) |
 | Motion helpers | `reducedMotion`, `duration`, `easing` | Whether to reduce motion (the OS setting or `<html data-motion="reduce">`), the token durations and easings as values (callable on the server too) |
 
@@ -415,7 +426,7 @@ npm run size       # compares the bundle size of importing just Button with the 
 
 ## Known limitations
 
-- No virtual scrolling yet (RTL is supported with `dir="rtl"`). DataTable column reordering and expandable rows aren't there yet either.
+- DataTable has no column reordering, expandable rows or virtual scrolling yet (use `VirtualList` for long lists). RTL is supported with `dir="rtl"`.
 - Real touch devices and screen reader output haven't been checked by hand. Only automated tests and axe checks have been run.
 - WebKit and Firefox lack the `overlay` transition, so the React components (Dialog, Popover, Menu) hold on to the exit themselves to show it. CSS-only usage, closing through `<form method="dialog">`, and other popover-based parts (the Select list and so on) still disappear immediately. In these engines a closing Popover or Menu is briefly drawn outside the top layer, and the backdrop of phone sheets is replaced with a shadow.
 - The CSS-only `<details name>` Accordion animates its height only in Chromium. In WebKit and Firefox it opens and closes immediately.
