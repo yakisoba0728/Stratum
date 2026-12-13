@@ -47,8 +47,9 @@ test("search: ⌘F / Ctrl+F inside reaches the field; Enter and Shift+Enter step
   await page.keyboard.press(`${mod(browserName)}+f`);
   await expect(field).toBeFocused();
   await page.keyboard.type("timeout");
+  // 14,286 of the demo's 100,000 lines say "timeout": more than the 10,000 matches kept, and the counter says so.
   const count = page.locator(`${sel("server")} .log-viewer-count`);
-  await expect(count).toHaveText(/^1 \/ \d+$/);
+  await expect(count).toHaveText("1 / 10000+");
   const current = page.locator(`${sel("server")} mark[data-current]`);
   await expect(current).toBeInViewport();
   const first = await current.evaluate((m) => m.closest<HTMLElement>(".log-line")!.dataset.line);
@@ -57,10 +58,11 @@ test("search: ⌘F / Ctrl+F inside reaches the field; Enter and Shift+Enter step
   await expect.poll(() => current.evaluate((m) => m.closest<HTMLElement>(".log-line")!.dataset.line)).not.toBe(first);
   await page.keyboard.press("Shift+Enter");
   await expect(count).toHaveText(/^1 \//);
-  // Shift+Enter from the first goes round to the last: far down the 100,000 lines, rendered and in view.
+  // Shift+Enter from the first goes round to the last kept: the 10,000th, far down (index 69,997), rendered and in view.
   await page.keyboard.press("Shift+Enter");
+  await expect(count).toHaveText("10000 / 10000+");
   await expect(current).toBeInViewport();
-  expect(Number(await current.evaluate((m) => m.closest<HTMLElement>(".log-line")!.dataset.line))).toBeGreaterThan(90_000);
+  expect(await current.evaluate((m) => m.closest<HTMLElement>(".log-line")!.dataset.line)).toBe("69997");
   // A regular expression, and a broken one.
   await page.locator(sel("server")).getByRole("button", { name: "정규식" }).click();
   await field.fill("slow query \\d{4}ms");

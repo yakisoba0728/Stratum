@@ -156,7 +156,7 @@ describe("VirtualList", () => {
       const [items, setItems] = useState(() => rows(50, 100));
       return (
         <>
-          <button onClick={() => setItems((all) => [...rows(20, 80), ...all])}>older</button>
+          <button onClick={() => setItems((all) => [...rows(20, Number(all[0]!.id.slice(1)) - 20), ...all])}>older</button>
           <VirtualList items={items} getKey={getKey} estimateSize={40} initialAlign="end">{(r) => r.text}</VirtualList>
         </>
       );
@@ -170,6 +170,13 @@ describe("VirtualList", () => {
     expect(scroller().scrollTop).toBe(1000 + 800);
     expect(shown()).toContain(45);
     expect(screen.getByText("Row 125")).toBeInTheDocument();
+    // At the very top (where a list asks for older items), the rows in view stay mounted through the change: rendered
+    // for the old offset, the added rows would have taken their place for one commit.
+    scrollTo(0);
+    const top = screen.getByText("Row 80");
+    fireEvent.click(screen.getByText("older"));
+    expect(scroller().scrollTop).toBe(800);
+    expect(screen.getByText("Row 80")).toBe(top);
   });
 
   it("follows the end while at it, and stops when scrolled away", () => {

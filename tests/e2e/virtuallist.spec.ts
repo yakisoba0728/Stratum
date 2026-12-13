@@ -17,11 +17,13 @@ const items = (page: Page, id: string) => page.locator(`${sel(id)} .virtual-list
 const indices = (page: Page, id: string) =>
   items(page, id).evaluateAll((els) => els.map((el) => Number((el as HTMLElement).dataset.index)));
 const scrollTop = (page: Page, id: string) => page.locator(sel(id)).evaluate((el) => el.scrollTop);
-/** The item whose box is at the top edge of the scroller, and how far its top is from that edge. */
+/** The item whose box is at the top edge of the scroller, and how far its top is from that edge. Index -1 while none
+ *  is drawn there: a scroll set from script is rendered once its scroll event comes (WebKit: at the next frame). */
 const topItem = (page: Page, id: string) =>
   page.locator(sel(id)).evaluate((sc) => {
     const top = sc.getBoundingClientRect().top;
-    const el = [...sc.querySelectorAll<HTMLElement>(".virtual-list-item:not([data-kept])")].find((e) => e.getBoundingClientRect().bottom > top + 1)!;
+    const el = [...sc.querySelectorAll<HTMLElement>(".virtual-list-item:not([data-kept])")].find((e) => e.getBoundingClientRect().bottom > top + 1);
+    if (!el) return { index: -1, text: null, offset: 0 };
     return { index: Number(el.dataset.index), text: el.textContent, offset: Math.round(el.getBoundingClientRect().top - top) };
   });
 
@@ -70,6 +72,8 @@ test("keyboard: Tab into the list, then PageDown and End scroll it @cross", asyn
   await page.locator(`${sel("contacts")} .virtual-list-item`).last().locator("button").evaluate((b: HTMLElement) => b.focus({ preventScroll: true }));
   await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
   await expect(list).toBeFocused();
+  // The whole list on screen: Firefox's focus scroll stops once its top edge shows, which leaves the end below the fold.
+  await list.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await page.keyboard.press("PageDown");
   await expect.poll(() => scrollTop(page, "comments")).toBeGreaterThan(100);
   await page.keyboard.press("End");
@@ -96,9 +100,15 @@ test("a chat: opens at the end, keeps its place when older messages load above, 
   // At the end: the last message is in view.
   const [st, max] = await chat.evaluate((el) => [el.scrollTop, el.scrollHeight - el.clientHeight]);
   expect(Math.abs(st - max)).toBeLessThanOrEqual(2);
-  // Scroll up near the top: the older page loads (a busy row, then 30 more above), the message read stays put.
+  // Scroll up near the top: the older page loads (a busy row, then 30 more above), the message read stays put. A
+  // notch at a time, as a reader does: WebKit animates a wheel, and the list's own correction for a message measured
+  // above the view (a scrollTop write) ends that animation, so one long wheel stopped about 80px up there.
   await chat.hover();
-  await page.mouse.wheel(0, -(st - 60));
+  // Until the older page is asked for (the list goes busy), so the wheel can't go on to ask for the one after it.
+  for (let i = 0; i < 40 && !(await chat.getAttribute("aria-busy")) && (await page.getByTestId("chat-count").textContent()) === "40개"; i++) {
+    await page.mouse.wheel(0, -200);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  }
   await expect(page.getByTestId("chat-count")).toHaveText("70개", { timeout: 4000 });
   const read = await topItem(page, "chat");
   await page.waitForTimeout(100);

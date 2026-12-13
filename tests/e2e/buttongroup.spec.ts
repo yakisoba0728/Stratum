@@ -98,8 +98,9 @@ test("split button: the main button runs its action; the chevron opens the menu 
   // The demo's save keeps the pair loading for 1.2s, and a loading split button won't open its menu.
   await expect(c).not.toHaveAttribute("aria-disabled", { timeout: 5000 });
   await settled(page);
-  // Under the edge only when there is room: the pair sits low in a 720px window, where the menu flips above it.
-  await c.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  // Under the edge only when there is room. The page ends just under the pair (bottom 651px), so it can't be scrolled
+  // up, and in a 720px window the menu (about 140px) rightly flips above it: a taller window gives it the room.
+  await page.setViewportSize({ width: 1280, height: 1000 });
   await c.click();
   const panel = page.locator(".menu:popover-open");
   await expect(panel).toBeVisible();

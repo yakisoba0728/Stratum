@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Page, settled } from "./fixtures";
 import AxeBuilder from "./axe";
 
 // Chat parts (playground/pages/chat.tsx): a support conversation that opens at the newest message, follows new ones,
@@ -24,7 +24,8 @@ test("opens at the newest message; a sent one is followed, Shift+Enter is a new 
   await page.keyboard.press("Shift+Enter");
   await page.keyboard.type("둘째 줄");
   await expect(box(page)).toHaveValue("첫 줄\n둘째 줄");
-  // The field grew to two lines.
+  // The field grew to two lines: read once its height transition is over (right after the key it was still 36px).
+  await settled(page);
   const h1 = (await box(page).boundingBox())!.height;
   expect(h1).toBeGreaterThan(40);
   await page.keyboard.press("Enter");
@@ -67,17 +68,22 @@ test("scrolled up: arrivals don't move the view; the button counts them and goes
 
 test("older messages load at the top; the message read stays where it was @cross", async ({ page }) => {
   await log(page).evaluate((el) => (el.scrollTop = 0));
-  // The demo answers after 600ms. Marked once the list is busy, by when it has drawn the rows at the top: marked right
-  // after the scroll, the first row in the DOM was still one of the old range, which then left the window.
+  // The demo answers after 600ms. Read once the list is busy, by when it has drawn the rows at the top (the "loading"
+  // row above them): the first message there, by the demo's message id (its text repeats, and its avatar and name go
+  // once older messages from the same side join its group), and where it sits in the scroller.
   await expect(log(page)).toHaveAttribute("aria-busy", "true");
-  // The row at the top, marked in the DOM: its text is no name for it (the lines repeat, and once older messages from
-  // the same side come above, its avatar and name go as it joins their group). Rows are keyed, so the node stays.
-  await log(page).locator(".message-list-row:has(.message)").first().evaluate((el) => el.setAttribute("data-probe", ""));
+  const where = (sel: string) => log(page).evaluate((el, sel) => {
+    const m = el.querySelector<HTMLElement>(sel)!;
+    return { id: m.dataset.id!, top: m.getBoundingClientRect().top - el.getBoundingClientRect().top };
+  }, sel);
+  const before = await where(".message[data-id]");
   await expect(log(page)).not.toHaveAttribute("aria-busy", "true", { timeout: 4000 });
-  // The message that was at the top is still in view.
-  const same = log(page).locator(".message-list-row[data-probe]");
+  const same = log(page).locator(`.message[data-id="${before.id}"]`);
   await expect(same).toHaveCount(1);
   await expect(same).toBeInViewport();
+  // In the same place: 12 older messages came above it, and the "loading" row above went (polled: the new rows are
+  // measured a frame later, each correction keeping it in place again).
+  await expect.poll(async () => Math.abs((await where(`.message[data-id="${before.id}"]`)).top - before.top)).toBeLessThanOrEqual(2);
   expect(await log(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(300);
 });
 
