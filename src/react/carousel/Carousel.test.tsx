@@ -77,6 +77,30 @@ describe("Carousel", () => {
     expect(region).toHaveAttribute("data-orientation", "vertical");
   });
 
+  it("End then Home at once: Home stops the smooth scroll End set off before it has moved", () => {
+    // Layout: 480px slides side by side; the view hasn't moved yet (End's smooth scroll is only just starting).
+    const W = 480;
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const i = this.classList.contains("carousel-slide") ? [...this.parentElement!.children].indexOf(this) : 0;
+      return { left: i * W, right: i * W + W, top: 0, bottom: 100, width: W, height: 100, x: i * W, y: 0, toJSON() {} } as DOMRect;
+    });
+    const calls: ScrollToOptions[] = [];
+    const scrollTo = vi.fn((o: ScrollToOptions) => void calls.push(o));
+    try {
+      render(<Carousel aria-label="후기">{slides(5)}</Carousel>);
+      const viewport = screen.getByRole("region").querySelector<HTMLElement>(".carousel-viewport")!;
+      viewport.scrollTo = scrollTo as unknown as HTMLElement["scrollTo"];
+      fireEvent.keyDown(viewport, { key: "End" });
+      expect(calls).toEqual([{ left: 4 * W, behavior: "smooth" }]);
+      fireEvent.keyDown(viewport, { key: "Home" });
+      expect(current()).toBe(0);
+      // Not a scroll to 0 where the view already is (a no-op that leaves End's running): a pixel away and back, at once.
+      expect(calls.slice(1)).toEqual([{ left: 1, behavior: "instant" }, { left: 0, behavior: "instant" }]);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   it("several slides in view: one dot per position; none when all fit", () => {
     const { container, rerender } = render(<Carousel aria-label="팀" slidesPerView={2}>{slides(5)}</Carousel>);
     expect(screen.getAllByRole("button", { name: /번 슬라이드$/ })).toHaveLength(4);

@@ -130,16 +130,29 @@ function CarouselRoot(props: CarouselProps) {
     const s = vp?.querySelectorAll<HTMLElement>(":scope > .carousel-slide")[i];
     if (!vp || !s) return;
     const d = offsetOf(vp, s);
-    if (Math.abs(d) < 1) return;
+    const pos = vertical ? vp.scrollTop : vp.scrollLeft;
+    const set = (to: number, behavior: ScrollBehavior) => {
+      if (typeof vp.scrollTo === "function") vp.scrollTo(vertical ? { top: to, behavior } : { left: to, behavior });
+      else if (vertical) vp.scrollTop = to;
+      else vp.scrollLeft = to;
+    };
+    if (Math.abs(d) < 1) {
+      // Already there, but a smooth scroll of ours may have just set off for another slide without having moved yet
+      // (End, then Home at once). A scroll to where the view already is is a no-op that leaves that one running, so
+      // step a pixel away and back, at once: an instant scroll that moves cancels it.
+      if (target.current !== null && target.current !== i) {
+        set(pos !== 0 ? pos - Math.sign(pos) : !vertical && isRtl(vp) ? -1 : 1, "instant");
+        set(pos, "instant");
+        clearTimeout(settle.current);
+        target.current = null;
+      }
+      return;
+    }
     target.current = i;
     const behavior: ScrollBehavior = smooth && !reducedMotion() ? "smooth" : "auto";
-    // An absolute position, not scrollBy: d is measured from where the view is now, but while a smooth scroll is still
-    // under way Chromium adds a scrollBy to that scroll's destination, so End then Home in quick succession would land
-    // far from the first slide.
-    const to = (vertical ? vp.scrollTop : vp.scrollLeft) + (vertical ? d : isRtl(vp) ? -d : d);
-    if (typeof vp.scrollTo === "function") vp.scrollTo(vertical ? { top: to, behavior } : { left: to, behavior });
-    else if (vertical) vp.scrollTop = to;
-    else vp.scrollLeft = to;
+    // An absolute position (where the view is now plus d), not scrollBy: what a scrollBy is added to while a smooth
+    // scroll is under way differs by engine (the view's position, or that scroll's destination).
+    set(pos + (vertical ? d : isRtl(vp) ? -d : d), behavior);
     clearTimeout(settle.current);
     settle.current = setTimeout(() => (target.current = null), 1000);
   };
