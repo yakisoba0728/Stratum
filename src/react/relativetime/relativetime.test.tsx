@@ -82,6 +82,21 @@ describe("formatRelative", () => {
     expect(say("2025-02-01T09:00:00", "2026-01-05T08:00:00")).toBe("작년");
     expect(say("2027-01-02T09:00:00", "2026-12-01T08:00:00")).toBe("다음 달");
     expect(formatRelative(at("2026-11-21T23:30:00"), at("2026-12-01T23:30:00"), "en", seoul)).toBe("1 week ago");
+    // Weeks start on the locale's first day, as Calendar's do (weekStart): Monday in de-DE and en-GB, so the Sunday
+    // before a Monday is the week before last there; Sunday in ko-KR and en-US, where it stays last week.
+    const in_ = (date: string, now: string, locale: string) => formatRelative(at(date), at(now), locale, seoul);
+    expect(in_("2026-11-22T09:00:00", "2026-11-30T08:00:00", "de-DE")).toBe("vor 1 Woche");
+    expect(in_("2026-11-22T09:00:00", "2026-11-30T08:00:00", "en-GB")).toBe("1 week ago");
+    expect(in_("2026-11-23T07:00:00", "2026-11-30T08:00:00", "de-DE")).toBe("letzte Woche");
+    expect(in_("2026-11-23T07:00:00", "2026-11-30T08:00:00", "en-GB")).toBe("last week");
+    expect(in_("2026-11-22T09:00:00", "2026-11-30T08:00:00", "en-US")).toBe("last week");
+    expect(in_("2026-11-21T09:00:00", "2026-11-30T08:00:00", "en-US")).toBe("1 week ago");
+    // Next week too: from a Saturday, the Sunday eight days on is next week in de-DE (Monday weeks), not in en-US.
+    expect(in_("2026-12-06T09:00:00", "2026-11-28T08:00:00", "de-DE")).toBe("nächste Woche");
+    expect(in_("2026-12-06T09:00:00", "2026-11-28T08:00:00", "en-US")).toBe("in 1 week");
+    // The tag's own week preference wins (as in Calendar), and a malformed tag formats and counts weeks in Korean.
+    expect(in_("2026-11-22T09:00:00", "2026-11-30T08:00:00", "en-US-u-fw-mon")).toBe("1 week ago");
+    expect(in_("2026-11-22T09:00:00", "2026-11-30T08:00:00", "ko_KR")).toBe("지난주");
     // The time zone decides the calendar: 08:00 and 09:30 the day before are the same UTC day.
     expect(formatRelative(at("2026-11-28T09:30:00"), at("2026-11-29T08:00:00"), "ko-KR", seoul)).toBe("어제");
     expect(formatRelative(at("2026-11-28T09:30:00"), at("2026-11-29T08:00:00"), "ko-KR", { timeZone: "UTC" })).toBe("1일 전");

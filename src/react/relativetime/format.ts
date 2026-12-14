@@ -1,11 +1,14 @@
 // Pure date-text helpers (no React, no clock, no DOM): a server component can call them.
 
+import { weekStart } from "../datepicker/dates.js";
+
 export type DateInput = Date | string | number;
 
 export interface FormatRelativeOptions {
   /**
-   * `"auto"` says 어제 / 지난주 / 작년 when the date really is in the calendar day / week (from Sunday) / month / year
-   * that word names, and 1일 전 / 1주 전 / 1년 전 otherwise; `"always"` always says the number.
+   * `"auto"` says 어제 / 지난주 / 작년 when the date really is in the calendar day / week / month / year that word names,
+   * and 1일 전 / 1주 전 / 1년 전 otherwise; `"always"` always says the number. Weeks start on the locale's first day, as
+   * Calendar's do: Sunday in ko-KR and en-US, Monday in en-GB and de-DE.
    */
   numeric?: "auto" | "always";
   /** From this far away (ms, either direction) the absolute date is shown instead. */
@@ -57,11 +60,31 @@ function calendarOf(t: number, timeZone: string | undefined) {
   // A year before 1 reads as era "BC" with a positive year; such dates only need to differ, not be exact.
   return { day: Date.UTC(p.year, p.month - 1, p.day) / DAY, month: p.year * 12 + p.month, year: p.year };
 }
-/** How many calendar units `t` is from `n`: days, weeks (from Sunday, as Korean calendars start them), months or years. */
-function calendarDiff(unit: "day" | "week" | "month" | "year", t: number, n: number, timeZone: string | undefined) {
+// The locale's first day of the week, cached (lists re-render every tick). A malformed tag formats in Korean (see
+// `cached`), so its weeks are Korean too.
+let firstDays: Map<string, number> | undefined;
+function firstDayOf(locale: string) {
+  firstDays ??= new Map();
+  let day = firstDays.get(locale);
+  if (day === undefined) {
+    let tag = "ko-KR";
+    try {
+      tag = Intl.getCanonicalLocales(locale)[0] ?? tag;
+    } catch {
+      // malformed: Korean
+    }
+    day = weekStart(tag);
+    firstDays.set(locale, day);
+  }
+  return day;
+}
+
+/** How many calendar units `t` is from `n`: days, weeks (from the locale's first day of the week, `firstDay`: 0 = Sunday),
+ * months or years. */
+function calendarDiff(unit: "day" | "week" | "month" | "year", t: number, n: number, timeZone: string | undefined, firstDay: number) {
   const a = calendarOf(t, timeZone), b = calendarOf(n, timeZone);
-  // Day 3 (1970-01-04) was a Sunday.
-  if (unit === "week") return Math.floor((a.day - 3) / 7) - Math.floor((b.day - 3) / 7);
+  // Day 3 (1970-01-04) was a Sunday, so day 3 + firstDay starts a week.
+  if (unit === "week") return Math.floor((a.day - 3 - firstDay) / 7) - Math.floor((b.day - 3 - firstDay) / 7);
   return a[unit] - b[unit];
 }
 
@@ -76,7 +99,9 @@ export function formatAbsolute(date: DateInput, locale = "ko-KR", format: Intl.D
  * The unit and number come from the elapsed time (under 45 seconds → 방금, under 45 minutes → minutes, under 22 hours →
  * hours, under 7 days → days, under 26 days → weeks, under 320 days → months, then years), not from calendar days. A
  * word like 어제 / 작년 (`numeric: "auto"`) is used only when the calendar agrees, in `timeZone`: 22 hours earlier on the
- * same day says "1일 전", and January says "11개월 전" in December, not "작년". Returns "" for an invalid date.
+ * same day says "1일 전", and January says "11개월 전" in December, not "작년". Weeks start on `locale`'s first day of the
+ * week (Calendar's rule): a Sunday is 지난주 from the next Monday in ko-KR, but the week before last in de-DE. Returns ""
+ * for an invalid date.
  */
 export function formatRelative(date: DateInput, now: DateInput = Date.now(), locale = "ko-KR", options: FormatRelativeOptions = {}): string {
   const t = toTime(date), n = toTime(now);
@@ -88,7 +113,7 @@ export function formatRelative(date: DateInput, now: DateInput = Date.now(), loc
     const k = sign * Math.max(1, Math.round(v));
     // "auto" turns ±1 (and Korean ±2 days) into a calendar word: say the number unless the calendar is that far away.
     const calendar = unit === "day" || unit === "week" || unit === "month" || unit === "year";
-    if (calendar && rtf.resolvedOptions().numeric === "auto" && calendarDiff(unit, t, n, options.timeZone) !== k)
+    if (calendar && rtf.resolvedOptions().numeric === "auto" && calendarDiff(unit, t, n, options.timeZone, firstDayOf(locale)) !== k)
       return cached<Intl.RelativeTimeFormat>("r", locale, { numeric: "always" }).format(k, unit);
     return rtf.format(k, unit);
   };
