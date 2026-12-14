@@ -5,7 +5,7 @@ import { cx } from "../internal/cx.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import { useMessages } from "../locale/LocaleProvider.js";
-import { useRefusal, useTyping, useValidity } from "../timepicker/typing.js";
+import { useRefusal, useTyping, useValidity } from "../internal/typing.js";
 import { formatColor, formatHex, parseColor, type ColorFormat } from "./color.js";
 import { ColorSwatch } from "./ColorSwatch.js";
 import { ColorContext } from "./state.js";

@@ -8,7 +8,7 @@ import { useMergedRefs } from "../internal/refs.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { TimePicker, type TimePickerProps } from "../timepicker/TimePicker.js";
 import { parseISOTime } from "../timepicker/times.js";
-import { useRefusal } from "../timepicker/typing.js";
+import { useRefusal } from "../internal/typing.js";
 
 export interface DateTimePickerProps extends Omit<ComponentProps<"div">, "defaultValue" | "onChange" | "children"> {
   /** The moment as "YYYY-MM-DDTHH:mm" ("…THH:mm:ss" with `seconds`), local time; "" for none. */

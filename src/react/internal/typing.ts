@@ -1,5 +1,5 @@
-// Text inputs whose text and value differ (a time typed as "930" means "09:30"; a colour typed without its "#"): the same
-// three helpers DatePicker keeps for its inputs. Shared by TimePicker and ColorField.
+// Text inputs whose text and value differ (a date typed as "2026.11.23", a time as "930" for "09:30", a colour without
+// its "#"): three helpers shared by DatePicker, DateRangePicker, TimePicker, DateTimePicker and ColorField.
 import { useLayoutEffect, useRef } from "react";
 
 /** Keeps validity on the input and, after a pick, tells form listeners (Field, SaveBar) the value changed. */

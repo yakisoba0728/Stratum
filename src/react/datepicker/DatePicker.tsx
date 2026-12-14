@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from "react";
 import { IconButton } from "../button/index.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
 import { useControllable, useOpenState } from "../internal/controllable.js";
@@ -7,6 +7,7 @@ import { useMessages } from "../locale/LocaleProvider.js";
 import { flushSync } from "react-dom";
 import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
+import { useRefusal, useTyping, useValidity } from "../internal/typing.js";
 import { Popover } from "../popover/index.js";
 import { Calendar, type DateRange } from "./Calendar.js";
 import { parseISODate } from "./dates.js";
@@ -141,53 +142,6 @@ function Shell(props: ShellProps) {
       content={<div key={gen}>{calendar}</div>}
     />
   );
-}
-
-/** Keeps validity on the input and, after a pick, tells form listeners (Field, SaveBar) the value changed. */
-function useValidity(input: { current: HTMLInputElement | null }, message: string, announce: { current: boolean }) {
-  useLayoutEffect(() => {
-    const el = input.current;
-    if (!el) return;
-    el.setCustomValidity(message);
-    if (announce.current) {
-      announce.current = false;
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-  });
-}
-
-/**
- * Typing, handled on the input itself rather than in React's onChange (which runs at the root, after the Field's own
- * listener). On real input the browser runs microtasks between listeners, so the Field re-reads validity and may
- * re-render before onChange; a controlled input re-rendered with the old text there loses the keystroke. Here the text
- * and validity are updated first.
- */
-function useTyping(input: { current: HTMLInputElement | null }, onType: (text: string, el: HTMLInputElement) => void) {
-  const latest = useRef(onType);
-  latest.current = onType;
-  useLayoutEffect(() => {
-    const el = input.current;
-    if (!el) return;
-    const on = () => latest.current(el.value, el);
-    el.addEventListener("input", on);
-    return () => el.removeEventListener("input", on);
-  }, [input]);
-}
-
-/**
- * A controlled parent may refuse a typed or picked day (its `value` stays). The text then goes back to the value, so the
- * input (which carries `name`) never shows or submits a day the parent didn't take. The returned `offer` notes each one.
- */
-function useRefusal<T>(value: T, same: (a: T, b: T) => boolean, revert: () => void, announce: { current: boolean }) {
-  const offered = useRef<{ day: T } | null>(null);
-  useLayoutEffect(() => {
-    const o = offered.current;
-    offered.current = null;
-    if (!o || same(o.day, value)) return;
-    announce.current = false;
-    revert();
-  });
-  return (day: T) => void (offered.current = { day });
 }
 
 const openKey = (e: KeyboardEvent, setOpen: (o: boolean) => void, readOnly?: boolean) => {

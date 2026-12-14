@@ -10,7 +10,7 @@ import { useFormReset } from "../internal/reset.js";
 import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
 import { Popover } from "../popover/index.js";
 import { formatTime, parseTime, secondsOf, timePattern, timeSlots } from "./times.js";
-import { useRefusal, useTyping, useValidity } from "./typing.js";
+import { useRefusal, useTyping, useValidity } from "../internal/typing.js";
 
 const CLOCK = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
