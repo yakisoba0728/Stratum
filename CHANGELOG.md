@@ -2,7 +2,7 @@
 
 **한국어** · [English](CHANGELOG.en.md)
 
-## 미배포
+## 0.6.0
 
 ### 새 기능
 - **계층·탐색:** `Tree`(APG 트리 뷰), `Menubar`(Menu를 쓰는 메뉴 막대), `TableOfContents`(스크롤을 따라가는 목차), `Cascader`(여러 단계 선택).

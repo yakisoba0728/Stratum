@@ -2,7 +2,7 @@
 
 [한국어](CHANGELOG.md) · **English**
 
-## Unreleased
+## 0.6.0
 
 ### Added
 - **Hierarchy and navigation:** `Tree` (APG tree view), `Menubar` (a menu bar over Menu), `TableOfContents` (contents that follow the scroll), `Cascader` (multi-level select).
