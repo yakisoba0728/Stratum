@@ -96,7 +96,7 @@ export interface CheckboxGroupProps extends Omit<ComponentProps<"fieldset">, "de
   /**
    * Adds a parent checkbox above the children: checked when all are, mixed when some are, and clicking it checks or
    * clears every enabled child (at once, in the value and the form data; their boxes follow one stagger step apart).
-   * `true` uses the label "모두 선택".
+   * `true` uses the label "모두 선택" / "Select all".
    */
   selectAll?: boolean | ReactNode;
   /** Shows "checked / total" on the select-all row. */

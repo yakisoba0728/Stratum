@@ -2,13 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { createPortal } from "react-dom";
 import { IconButton } from "../button/index.js";
 import { cx } from "../internal/cx.js";
-import { useMessages } from "../locale/LocaleProvider.js";
+import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { isKey } from "../internal/keys.js";
 import { useIsMac } from "../internal/platform.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import { setNativeValue, useFieldContext, useFieldControl } from "./Field.js";
+import { plainNumber } from "./number.js";
 
 const icon = (d: string[]) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -179,7 +180,8 @@ export interface SearchInputProps extends Omit<InputProps, "type" | "prefix" | "
 
 /**
  * A search field: the clear button pops in once there is text; Escape clears (or leaves an empty field). Outside a Field,
- * without aria-label, aria-labelledby or a <label> of its own, it is named "검색" (a placeholder is not a name).
+ * without aria-label, aria-labelledby or a <label> of its own, it is named "검색" / "Search" (a placeholder is
+ * not a name).
  */
 export function SearchInput(props: SearchInputProps) {
   const m = useMessages().searchInput;
@@ -356,11 +358,15 @@ const never = () => () => {};
 /** An iPhone (not an iPad, whose number pad has a minus key); false on the server and in the hydrating render. */
 const useIsIPhone = () => useSyncExternalStore(never, () => /iPhone|iPod/.test(navigator.userAgent), () => false);
 const decimals = (n: number) => (String(n).split(".")[1] ?? "").length;
-const parse = (t: string) => (t.trim() === "" || isNaN(Number(t)) ? null : Number(t));
 
 /**
  * A number field (role spinbutton) with steppers: press and hold repeats, faster after eight steps, and stops at the
  * limit. ↑/↓ step (Shift ×10), Home/End jump to min/max. Each change ticks the value in from the side it moves toward.
+ *
+ * Typing takes the input locale's (LocaleProvider, else ko-KR) digit grouping and decimal sign: "1,234.5" in ko and
+ * en, "1.234,5" in de. A lone "." is always the decimal point, and a fractional step also takes a comma as one ("1,5").
+ * The text stays as typed until the field loses focus, then reads as a plain number ("1234.5"); the form gets the
+ * plain number either way.
  */
 export function NumberInput(props: NumberInputProps) {
   const m = useMessages().numberInput;
@@ -372,6 +378,14 @@ export function NumberInput(props: NumberInputProps) {
   const input = useRef<HTMLInputElement>(null);
   const inputRef = useMergedRefs(input, ref);
   const hold = useRef(0);
+  const locale = useIntlLocale();
+  const fractional = step % 1 !== 0;
+  /** The text as a plain number string ("1,234.5" → "1234.5"), or null when it isn't one. */
+  const plain = (t: string) => plainNumber(t, locale, fractional);
+  const parse = (t: string) => {
+    const p = plain(t);
+    return p == null ? null : Number(p);
+  };
   // NaN (an owner's `Number("")`) is no number: an empty box. Left as is it never equals itself, so the "changed from
   // outside" check below would set state on every render.
   const value = valueProp != null && Number.isNaN(valueProp) ? null : valueProp;
@@ -400,6 +414,24 @@ export function NumberInput(props: NumberInputProps) {
     if (value !== undefined && parse(text) !== value) setText(value?.toString() ?? "");
   });
   useEffect(() => () => clearTimeout(hold.current), []);
+  // The form gets the plain number ("1234.5"), also when it is sent before the field loses focus (Enter, a script).
+  useEffect(() => {
+    const el = input.current, form = el?.form;
+    if (!el || !form) return;
+    const send = (e: Event) => {
+      const p = plain(el.value);
+      if (!el.name || el.disabled || p == null || p === el.value) return;
+      const data = (e as FormDataEvent).formData;
+      const all = data.getAll(el.name);
+      const i = all.indexOf(el.value);
+      if (i < 0) return;
+      all[i] = p;
+      data.delete(el.name);
+      for (const v of all) data.append(el.name, v);
+    };
+    form.addEventListener("formdata", send);
+    return () => form.removeEventListener("formdata", send);
+  });
   // A form reset brings back the first value (a controlled field asks for it through onValueChange). The browser alone
   // would keep the current text: React keeps the value attribute equal to it.
   useFormReset(input, () => {
@@ -479,12 +511,11 @@ export function NumberInput(props: NumberInputProps) {
         aria-valuemax={max}
         value={text}
         onChange={(e) => {
-          // A fractional step takes the comma as the decimal separator ("1,5" → 1.5); otherwise a comma is left in
-          // so the value reads as invalid instead of silently becoming another number ("1,5" → 15).
+          // Commas and dots stay as typed ("1,234.5" is on its way to a number): `plainNumber` reads them, in the
+          // locale's grouping, and a comma that reads as nothing leaves the value invalid instead of silently becoming
+          // another number ("1,5" in a whole-step field isn't 15). Other characters (spaces, ’) are dropped.
           // Full-width digits and signs (a Korean IME in full-width mode: "１２") read as their ASCII forms first.
-          const wide = e.target.value.normalize("NFKC");
-          const typed = step % 1 ? wide.replace(/,/g, ".") : wide;
-          const clean = typed.replace(/[^\d.,\-]/g, "");
+          const clean = e.target.value.normalize("NFKC").replace(/[^\d.,\-]/g, "");
           e.target.setCustomValidity(error(clean));
           setText(clean);
           asked.current = true;
@@ -507,7 +538,13 @@ export function NumberInput(props: NumberInputProps) {
             }
           }
         }}
-        onBlur={(e) => { stop(); onBlur?.(e); }}
+        onBlur={(e) => {
+          stop();
+          // Leaving the field, the text reads as the plain number it is ("1,234.5" → "1234.5"); the value is the same.
+          const p = plain(text);
+          if (p != null && p !== text) setText(p);
+          onBlur?.(e);
+        }}
         {...rest}
         {...field}
       />

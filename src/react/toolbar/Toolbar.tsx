@@ -10,7 +10,7 @@ export interface ToolbarProps extends ComponentProps<"div"> {
   orientation?: "horizontal" | "vertical";
   /** Arrow keys wrap from the last control to the first (default true). */
   loop?: boolean;
-  /** The toolbar's name (default "도구 모음"); give one that says what it acts on ("서식", "파일 동작"). Ignored when
+  /** The toolbar's name (default "도구 모음" / "Toolbar"); give one that says what it acts on ("서식", "파일 동작"). Ignored when
    * aria-labelledby is given. */
   "aria-label"?: string;
 }

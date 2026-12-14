@@ -17,9 +17,9 @@ export interface CodeBlockProps extends Omit<ComponentProps<"div">, "children" |
   highlight?: boolean;
   /** A copy button in the corner (default true). */
   copy?: boolean;
-  /** The copy button's name (default "코드 복사"). */
+  /** The copy button's name (default "코드 복사" / "Copy code"). */
   copyLabel?: string;
-  /** Read out after a copy (default "복사했습니다"). */
+  /** Read out after a copy (default "복사했습니다" / "Copied"). */
   copiedLabel?: string;
   /** Numbers in a gutter; they are not selected or copied with the code. */
   lineNumbers?: boolean;
@@ -29,7 +29,7 @@ export interface CodeBlockProps extends Omit<ComponentProps<"div">, "children" |
   wrap?: boolean;
   /** Taller code scrolls inside the block ("320px", or a number in px). */
   maxHeight?: number | string;
-  /** The scrolling region's name (default the title when it is text, else "코드"). */
+  /** The scrolling region's name (default the title when it is text, else "코드" / "Code"). */
   label?: string;
 }
 

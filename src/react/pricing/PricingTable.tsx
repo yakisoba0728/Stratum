@@ -33,7 +33,8 @@ export interface PricingTableProps extends Omit<ComponentProps<"div">, "children
   billing?: string;
   defaultBilling?: string;
   onBillingChange?: (billing: string) => void;
-  /** The billing switch's options. Default monthly ("월간", "/월") and yearly ("연간", "/년"). */
+  /** The billing switch's options. Default monthly ("월간", "/월" / "Monthly", "/mo") and yearly ("연간", "/년" /
+   * "Yearly", "/yr"). */
   billingOptions?: BillingOption[];
   /** Show the billing switch (a SegmentedControl). Default: when `billing`, `defaultBilling`, `onBillingChange` or
    * `billingOptions` is given. */
@@ -72,7 +73,8 @@ function PricingTableRoot(props: PricingTableProps) {
 
 export interface PlanFeature {
   label: ReactNode;
-  /** Whether the plan has it. Default true; an excluded one is drawn dimmed with a dash and read as "제외: …". */
+  /** Whether the plan has it. Default true; an excluded one is drawn dimmed with a dash and read as "제외: …" /
+   * "Not included: …". */
   included?: boolean;
 }
 
@@ -88,7 +90,7 @@ export interface PlanProps extends Omit<ComponentProps<"li">, "title"> {
   features?: (string | PlanFeature)[];
   /** The plan to pick: an accent edge, a lift, and the badge. */
   highlighted?: boolean;
-  /** The highlighted plan's badge. Default "추천"; `false` hides it. Shown on any plan that sets it. */
+  /** The highlighted plan's badge. Default "추천" / "Recommended"; `false` hides it. Shown on any plan that sets it. */
   badge?: ReactNode;
   /** The call to action under the price, usually a Button (with `href`); it takes the card's full width. */
   cta?: ReactNode;

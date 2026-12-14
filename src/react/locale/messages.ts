@@ -981,7 +981,7 @@ export const en: Messages = {
   },
   searchInput: { label: "Search", placeholder: "Search", clear: "Clear search" },
   select: { placeholder: "Select…", required: "Select an option." },
-  selectionBar: { label: "Selection", unit: " selected", clear: "Clear selection" },
+  selectionBar: { label: "Selected items", unit: " selected", clear: "Clear selection" },
   slider: { min: "Minimum", max: "Maximum" },
   splitView: {
     close: "Close",

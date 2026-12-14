@@ -10,7 +10,7 @@ export interface DataTableColumnsMenuProps<T> extends Omit<MenuProps, "trigger" 
   /** The same object the table gets as `columnVisibility`. */
   columnVisibility: ColumnVisibility | undefined;
   onColumnVisibilityChange: (next: ColumnVisibility) => void;
-  /** The button that opens the menu. Default: a small secondary "열 표시" button. */
+  /** The button that opens the menu. Default: a small secondary "열 표시" / "Columns" button. */
   trigger?: MenuProps["trigger"];
   /** The default trigger's text. */
   label?: ReactNode;

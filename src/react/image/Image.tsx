@@ -22,7 +22,7 @@ export interface ImageProps extends Omit<ComponentProps<"img">, "src" | "alt" | 
   fit?: "cover" | "contain";
   /**
    * Shown when the image fails: another image's address (tried once), or any node. Default an image icon over
-   * "이미지를 불러오지 못했습니다"; it keeps the image's name for assistive technology.
+   * "이미지를 불러오지 못했습니다" / "Couldn't load the image"; it keeps the image's name for assistive technology.
    */
   fallback?: ReactNode;
   /** A placeholder in the Skeleton's tone while it loads (default true). */
@@ -33,7 +33,7 @@ export interface ImageProps extends Omit<ComponentProps<"img">, "src" | "alt" | 
   previewSrc?: string;
   /** Shown under the image in the preview. */
   caption?: ReactNode;
-  /** The preview button's accessible name (default "<alt> 크게 보기"). */
+  /** The preview button's accessible name (default "<alt> 크게 보기" / "View <alt> larger"). */
   previewLabel?: string;
   /** Props for the frame around the image (`className` and `style` above go there too). */
   frameProps?: ComponentProps<"span">;

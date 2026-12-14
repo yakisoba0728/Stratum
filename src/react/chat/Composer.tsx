@@ -20,7 +20,7 @@ export interface ComposerProps extends Omit<TextareaProps, "value" | "defaultVal
   sendOn?: "enter" | "mod-enter";
   /** Whether there is something to send. Default: text other than spaces. (Attachments alone: pass true.) */
   canSend?: boolean;
-  /** The send button's name. Default from the locale ("보내기"). */
+  /** The send button's name. Default "보내기" / "Send". */
   sendLabel?: string;
   /** Above the text: attachments waiting to go (MessageAttachment with onRemove). */
   attachments?: ReactNode;
