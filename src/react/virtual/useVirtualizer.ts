@@ -13,13 +13,36 @@ import { reducedMotion } from "../internal/motion.js";
 //     stays where it was;
 //   - `follow`: at the followed edge (the end for a chat or a log, the start for a feed), the view stays there as
 //     items arrive and grow (streaming text), until the user scrolls away from it.
+//
+// Writing the scroll position ends a scroll the browser is animating: WebKit rolls one wheel turn as an animation,
+// iOS's momentum is one, and Chromium and Firefox animate wheels too. Corrected at once, a wheel turn up through
+// items not measured yet stopped at the first one measured (about 80px). So while the user scrolls (a wheel, a touch
+// and its momentum: the scroll events that follow them), a correction for an item above the view is held instead:
+// the leading spacer gives up (or takes) as much, which keeps what is in view still without touching the scroll
+// position. Items are then laid out `defer` px before their offsets in the whole (`before`, each item's `start` and
+// `totalSize` say where they are laid out now). When the scroll stops (`scrollend`; or no scroll event for a moment,
+// where there is no scrollend, or the wheel didn't scroll), the spacer goes back and the scroll position moves by as
+// much, before the next paint: one write, after the animation. The same rule in every engine (a write ends an
+// animation in all of them).
+//   Held only while it can be: at once if the leading spacer can't give up that much (more grown above the view than
+// is left above the range: the view is nearly at the start, and the items would have to start above the list), if
+// the space a held shrink leaves above the first item would come into view, and at the very end. Never held: a
+// correction while no wheel or touch scroll is under way (the scrollbar dragged, a scroll from script), keyboard
+// scrolling (a key ends the user's scroll and lets a held correction go), scrolls asked for (`scrollToIndex`,
+// `scrollTo*`, a smooth seek to an edge: they let it go first), following an edge, staying at the very end, and
+// anchoring when the items change (a page prepended: written at once, by as much as the item in view moved; a held
+// correction stays held). Estimates on the high side hold best: a shrink waits until the very start, a growth only
+// until the items left above can't take it.
 
 export type VirtualKey = string | number;
 
 export interface VirtualItem {
   index: number;
   key: VirtualKey;
-  /** Offset from the start of the list, px. */
+  /**
+   * Offset from the start of the list, px: where the item is laid out now. While the user scrolls, a correction for an
+   * item above the view may be held until the scroll stops; until then this is that much before its offset in the whole.
+   */
   start: number;
   size: number;
   end: number;
@@ -91,11 +114,11 @@ export interface UseVirtualizerOptions {
 export interface Virtualizer {
   /** The items to render, in index order: the range, plus kept items outside it (`kept`). */
   items: VirtualItem[];
-  /** The space before the first item rendered in flow (px): the list's leading padding. */
+  /** The space before the first item rendered in flow (px): the list's leading padding (less a held correction). */
   before: number;
   /** The space after the last item rendered in flow (px): the list's trailing padding. */
   after: number;
-  /** All items' sizes, measured or estimated. */
+  /** All items' sizes, measured or estimated: the list's length as laid out now (less a held correction, like `start`). */
   totalSize: number;
   /** The rendered range: [start, end). */
   range: { start: number; end: number };
@@ -156,6 +179,17 @@ interface State {
   aligned: boolean;
   /** `version` as of the last commit: sizes measured since then, while following, go back to the edge. */
   seen: number;
+  /**
+   * A correction held while the user scrolls (px; positive: the view belongs that much further on). The items are laid
+   * out this much before their offsets until it is let go. See the notes at the top.
+   */
+  defer: number;
+  /** A wheel or touch scroll is under way (from the wheel or touchstart until the scroll stops). */
+  gesture: boolean;
+  /** A finger is on the scroller: the scroll isn't over even if it holds still. */
+  touching: boolean;
+  /** The wait for the scroll to stop, where there is no scrollend (or the wheel didn't scroll). */
+  idle: ReturnType<typeof setTimeout> | undefined;
 }
 
 const DEFAULT_SIZE = 40;
@@ -197,7 +231,8 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     sizes: new Map(), version: 0, scroller: null, list: null, ro: null, mounted: false, offset: 0, margin: 0,
     viewport: initialRect ? (horizontal ? initialRect.width : initialRect.height) : 0, rtl: false, keys: [], starts: new Float64Array(1),
     prevKeys: null, prevStarts: null, rendered: { start: 0, end: 0 }, atStart: initialAlign !== "end", atEnd: initialAlign === "end",
-    firedStart: -1, firedEnd: -1, pending: null, seek: null, aligned: false, seen: 0,
+    firedStart: -1, firedEnd: -1, pending: null, seek: null, aligned: false, seen: 0, defer: 0, gesture: false, touching: false,
+    idle: undefined,
   };
   const s = ref.current;
   const [, render] = useReducer((n: number) => n + 1, 0);
@@ -243,7 +278,10 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
   }, []);
 
   // ---- Reading and writing the scroll position ---------------------------------------------------------------------
+  // Positions are in the items' own layout (as if nothing were held): `view()` is where the view is in it, and
+  // `write` takes a position in it. They differ from the scroller's by `defer`, while a correction is held.
   const el = () => (inWindow ? null : s.scroller);
+  const view = () => s.offset + s.defer;
   const readOffset = () => {
     if (inWindow) return typeof window === "undefined" ? 0 : horizontal ? Math.abs(window.scrollX) : window.scrollY;
     const e = s.scroller;
@@ -268,7 +306,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     return lr.left - sr.left - e.clientLeft + e.scrollLeft;
   };
   const write = (px: number, behavior: "auto" | "smooth" = "auto") => {
-    const to = Math.max(0, px);
+    const to = Math.max(0, px - s.defer);
     const smooth = behavior === "smooth" && !reducedMotion();
     if (inWindow) {
       if (typeof window.scrollTo === "function") window.scrollTo({ [horizontal ? "left" : "top"]: s.rtl ? -to : to, behavior: smooth ? "smooth" : "instant" });
@@ -287,7 +325,8 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     const e = s.scroller;
     return e ? (horizontal ? e.scrollWidth : e.scrollHeight) : 0;
   };
-  const toEnd = (behavior: "auto" | "smooth" = "auto") => write(Math.max(s.margin + s.starts[s.keys.length] - s.viewport, scrollSize() - s.viewport), behavior);
+  const toEnd = (behavior: "auto" | "smooth" = "auto") =>
+    write(Math.max(s.margin + s.starts[s.keys.length] - s.viewport, scrollSize() + s.defer - s.viewport), behavior);
 
   // ---- Anchoring ----------------------------------------------------------------------------------------------------
   /** How far the first item in view at `o` (in the old layout) moved in the new one; null if it is gone. */
@@ -313,7 +352,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
   };
   // Rendered for where the view will be once anchored: rendered for the old offset, items added above would take its
   // place for one commit and the rows the reader is on would mount again (their DOM state lost: a selection, media).
-  const shift = anchoring(s.prevKeys) ? (anchorMove(s.prevKeys, s.prevStarts!, s.offset - s.margin) ?? 0) : 0;
+  const shift = anchoring(s.prevKeys) ? (anchorMove(s.prevKeys, s.prevStarts!, view() - s.margin) ?? 0) : 0;
 
   // ---- The range ----------------------------------------------------------------------------------------------------
   const rangeFor = (n: number, st: Float64Array) => {
@@ -323,7 +362,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
       const c = Math.min(n, initialCount);
       return initialAlign === "end" ? { start: n - c, end: n } : { start: 0, end: c };
     }
-    let o = s.mounted ? s.offset + shift - s.margin : initialAlign === "end" ? st[n] - vp : 0;
+    let o = s.mounted ? view() + shift - s.margin : initialAlign === "end" ? st[n] - vp : 0;
     o = Math.max(0, o);
     const first = indexAt(st, n, o), last = indexAt(st, n, Math.max(o, o + vp - 0.5));
     return { start: Math.max(0, first - overscan), end: Math.min(n, last + 1 + overscan) };
@@ -331,7 +370,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
   const visibleRange = () => {
     const n = s.keys.length;
     if (!n) return { start: 0, end: 0 };
-    const o = Math.max(0, s.offset - s.margin);
+    const o = Math.max(0, view() - s.margin);
     return { start: indexAt(s.starts, n, o), end: indexAt(s.starts, n, Math.max(o, o + s.viewport - 1)) + 1 };
   };
   const range = rangeFor(count, starts);
@@ -339,14 +378,17 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
 
   const items: VirtualItem[] = [];
   const kept = [...new Set(keepMounted ?? [])].filter((i) => i >= 0 && i < count && (i < range.start || i >= range.end)).sort((a, b) => a - b);
-  const push = (i: number, k: boolean) => items.push({ index: i, key: keys[i], start: starts[i], size: starts[i + 1] - starts[i], end: starts[i + 1], kept: k });
+  // Where the items are laid out now: a held correction places them that much before their offsets.
+  const held = s.defer;
+  const push = (i: number, k: boolean) =>
+    items.push({ index: i, key: keys[i], start: starts[i] - held, size: starts[i + 1] - starts[i], end: starts[i + 1] - held, kept: k });
   for (const i of kept) if (i < range.start) push(i, true);
   for (let i = range.start; i < range.end; i++) push(i, false);
   for (const i of kept) if (i >= range.end) push(i, true);
 
   // ---- Keeping up with the scroller ---------------------------------------------------------------------------------
   const edgesNow = () => {
-    const n = s.keys.length, o = s.offset - s.margin, t = s.starts[n], near = opts.current.edgeThreshold ?? 24;
+    const n = s.keys.length, o = view() - s.margin, t = s.starts[n], near = opts.current.edgeThreshold ?? 24;
     return { atStart: o <= near, atEnd: o + s.viewport >= t - near };
   };
   /** Reads the scroller, updates the edges, fires the reach callbacks, and renders if the range moved. */
@@ -354,6 +396,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     if (!s.mounted) return;
     s.offset = readOffset();
     s.viewport = readViewport();
+    if (owed()) release(sync);
     const e = edgesNow();
     // A seek is over only at the edge itself (not within the threshold: the last items, still being measured, can move it).
     if (s.seek && atEdgeExactly(s.seek)) s.seek = null;
@@ -392,13 +435,47 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
   const stick = () => {
     const f = following();
     if (f === "end") toEnd();
-    else if (f === "start" && s.offset - s.margin > 0) write(s.margin);
+    else if (f === "start" && view() - s.margin > 0) write(s.margin);
   };
   /** At the very start, or the very end of the scroll (and of the items as measured so far). */
   const atEdgeExactly = (edge: "start" | "end") => {
-    const o = readOffset();
+    const o = readOffset() + s.defer;
     if (edge === "start") return o - s.margin <= 1;
-    return o >= Math.max(s.margin + s.starts[s.keys.length] - s.viewport, scrollSize() - s.viewport) - 1;
+    return o >= Math.max(s.margin + s.starts[s.keys.length] - s.viewport, scrollSize() + s.defer - s.viewport) - 1;
+  };
+
+  // ---- Holding a correction while the user scrolls ------------------------------------------------------------------
+  /** A held correction that can't wait for the scroll to stop (see the notes at the top). */
+  const owed = () => {
+    const d = s.defer;
+    if (!d) return false;
+    if (!s.gesture) return true;
+    const p = s.offset - s.margin, near = opts.current.edgeThreshold ?? 24;
+    // Grown: the leading spacer must be able to give it up, and the view not be at the list's start (more is above).
+    if (d > 0 ? s.starts[rangeFor(s.keys.length, s.starts).start]! < d || p <= near : p < near - d) return true;
+    return atEdgeExactly("end");
+  };
+  /**
+   * Lets a held correction go, before the next paint: the leading spacer goes back (the list's padding, set here so
+   * the new position isn't clamped to the shorter length) and the scroll position moves by as much. The rendered range
+   * doesn't change (the view is at the same place in the items), and the render that follows places them again.
+   */
+  const release = (sync = true) => {
+    if (!s.defer) return;
+    const at = view();
+    s.defer = 0;
+    const l = s.list;
+    if (l) l.style[horizontal ? "paddingInlineStart" : "paddingBlockStart"] = `${s.starts[s.rendered.start]}px`;
+    write(at);
+    if (sync) flushSync(render);
+    else render();
+  };
+  /** The user's scroll is over (it stopped, a key was pressed, a scroll was asked for): corrections are written again. */
+  const endGesture = (sync = true) => {
+    clearTimeout(s.idle);
+    s.gesture = false;
+    s.touching = false;
+    release(sync);
   };
   /** Aims an edge-bound smooth scroll at the edge as it is now (after items were measured or changed). */
   const reseek = () => {
@@ -421,17 +498,18 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
       return;
     }
     const to = target(p.index, p.align);
-    if (Math.abs(to - readOffset()) > 1) write(to);
+    if (Math.abs(to - readOffset() - s.defer) > 1) write(to);
     else s.pending = null;
   };
 
   const scrollToIndex = (index: number, { align = "auto", behavior = "auto" }: VirtualScrollOptions = {}) => {
     const n = s.keys.length;
     if (!n) return;
+    endGesture();
     const i = Math.max(0, Math.min(n - 1, index));
     let a: Exclude<VirtualAlign, "auto">;
     if (align === "auto") {
-      const o = s.offset - s.margin, start = s.starts[i], end = s.starts[i + 1];
+      const o = view() - s.margin, start = s.starts[i], end = s.starts[i + 1];
       if (start >= o && end <= o + s.viewport) return;
       a = start < o || end - start > s.viewport ? "start" : "end";
     } else a = align;
@@ -444,12 +522,12 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
   // ---- Measuring items ----------------------------------------------------------------------------------------------
   const onResize = (entries: ResizeObserverEntry[]) => {
     if (!s.mounted) return;
-    const o = s.offset - s.margin, f = following();
+    const o = view() - s.margin, f = following();
     // At the scroller's very end (and not also at its start: a list that all fit until it was measured stays at its
     // top), items that turn out taller or shorter keep the end in view: End means the end. Not for the page as the
     // scroller: the list's end in view there doesn't mean the reader is at it.
     // Read now (the last scroll event may not have been handled yet), against the items' end as it was before these sizes.
-    const live = readOffset() - s.margin, near = opts.current.edgeThreshold ?? 24;
+    const live = readOffset() + s.defer - s.margin, near = opts.current.edgeThreshold ?? 24;
     const atEnd = !inWindow && live > near && live + s.viewport >= s.starts[s.keys.length] - near;
     let correction = 0, changed = false;
     for (const entry of entries) {
@@ -469,11 +547,15 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     }
     if (!changed) return;
     s.version++;
+    // While the user scrolls, a correction for items above the view is held (the render lays the items out that much
+    // before their offsets): the next sync lets it go at once if it can't wait.
+    const hold = correction !== 0 && s.gesture && !s.seek && !f && !atEnd;
+    if (hold) s.defer += correction;
     flushSync(render);
     if (s.seek) reseek();
     else if (f) stick();
     else if (atEnd) toEnd();
-    else if (correction) write(s.offset + correction);
+    else if (correction && !hold) write(view() + correction);
     settle();
     syncRef.current();
   };
@@ -500,14 +582,53 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
       s.aligned = true;
     }
     const target: HTMLElement | Window = e ?? window;
-    const onScroll = () => syncRef.current();
+    // The user's scroll stops at scrollend; without it (or when the wheel didn't scroll), after a moment without a
+    // scroll event. Not while a finger is on the scroller: lifting it may start momentum.
+    const ends = "onscrollend" in target;
+    const stop = () => {
+      if (s.touching) return;
+      endGesture();
+      syncRef.current();
+    };
+    const wait = () => {
+      clearTimeout(s.idle);
+      if (!s.touching) s.idle = setTimeout(stop, ends ? 500 : 150);
+    };
+    const onScroll = () => {
+      if (s.gesture) wait();
+      syncRef.current();
+    };
     // The user takes over: a wheel, a touch or a key ends a scroll to an index or an edge.
     const drop = () => {
       s.pending = null;
       s.seek = null;
     };
+    const onWheel = () => {
+      drop();
+      s.gesture = true;
+      wait();
+    };
+    const onTouchStart = () => {
+      drop();
+      s.gesture = true;
+      s.touching = true;
+      clearTimeout(s.idle);
+    };
+    const onTouchEnd = () => {
+      s.touching = false;
+      if (s.gesture) wait();
+    };
+    // Keys scroll in small steps (or seek, Home and End): corrected at once, as they come.
+    const onKeyDown = () => {
+      drop();
+      if (s.gesture) {
+        endGesture();
+        syncRef.current();
+      }
+    };
     // A smooth scroll to an edge that stopped short of it (a write cancelled it, or the edge moved): the rest at once.
     const onScrollEnd = () => {
+      if (s.gesture) stop();
       const edge = s.seek;
       if (!edge) return;
       s.seek = null;
@@ -519,9 +640,11 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
       syncRef.current();
     };
     target.addEventListener("scroll", onScroll, { passive: true });
-    target.addEventListener("wheel", drop, { passive: true });
-    target.addEventListener("touchstart", drop, { passive: true });
-    target.addEventListener("keydown", drop);
+    target.addEventListener("wheel", onWheel, { passive: true });
+    target.addEventListener("touchstart", onTouchStart, { passive: true });
+    target.addEventListener("touchend", onTouchEnd, { passive: true });
+    target.addEventListener("touchcancel", onTouchEnd, { passive: true });
+    target.addEventListener("keydown", onKeyDown);
     target.addEventListener("scrollend", onScrollEnd);
     let ro: ResizeObserver | null = null;
     const onSize = () => {
@@ -537,12 +660,18 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     syncRef.current(false);
     return () => {
       target.removeEventListener("scroll", onScroll);
-      target.removeEventListener("wheel", drop);
-      target.removeEventListener("touchstart", drop);
-      target.removeEventListener("keydown", drop);
+      target.removeEventListener("wheel", onWheel);
+      target.removeEventListener("touchstart", onTouchStart);
+      target.removeEventListener("touchend", onTouchEnd);
+      target.removeEventListener("touchcancel", onTouchEnd);
+      target.removeEventListener("keydown", onKeyDown);
       target.removeEventListener("scrollend", onScrollEnd);
       ro?.disconnect();
       if (inWindow) window.removeEventListener("resize", onSize);
+      // The scroller goes (or changes): nothing to hold a correction for.
+      clearTimeout(s.idle);
+      s.gesture = s.touching = false;
+      s.defer = 0;
       s.mounted = false;
     };
   }, [scroller, list, inWindow, horizontal]);
@@ -569,9 +698,9 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
       else {
         // The first item in view before the change stays where it was, if it is still there. Content above the list
         // that came or went in the same commit (a "loading older" row) counts too.
-        const moved = anchorMove(prev, prevStarts, s.offset - margin);
+        const moved = anchorMove(prev, prevStarts, view() - margin);
         const by = moved === null ? 0 : moved + s.margin - margin;
-        if (Math.abs(by) > 0.5) write(s.offset + by);
+        if (Math.abs(by) > 0.5) write(view() + by);
       }
     } else if (s.seen !== s.version && following()) stick();
     s.seen = s.version;
@@ -581,9 +710,10 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
 
   return {
     items,
-    before: starts[range.start],
+    // A held correction can't take the spacer below 0: the sync after this render lets it go first.
+    before: Math.max(0, starts[range.start] - held),
     after: total - starts[range.end],
-    totalSize: total,
+    totalSize: total - held,
     range,
     atStart: edges.atStart,
     atEnd: edges.atEnd,
@@ -592,16 +722,19 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     measureElement,
     scrollToIndex,
     scrollToOffset: (offset, { behavior = "auto" } = {}) => {
+      endGesture();
       write(s.margin + offset, behavior);
       syncRef.current();
     },
     scrollToStart: ({ behavior = "auto" } = {}) => {
+      endGesture();
       write(s.margin, behavior);
       s.pending = null;
       s.seek = behavior === "smooth" && !reducedMotion() ? "start" : null;
       syncRef.current();
     },
     scrollToEnd: ({ behavior = "auto" } = {}) => {
+      endGesture();
       toEnd(behavior);
       s.pending = null;
       s.seek = behavior === "smooth" && !reducedMotion() ? "end" : null;
