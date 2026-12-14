@@ -25,7 +25,7 @@ describe("JSDoc defaults", () => {
         offenders.push(`${relative(root, file)}: ${block.slice(at, at + 80).replace(/\s+/g, " ")}`);
       }
     }
-    // Combobox and the virtual list are being changed elsewhere at the same time (VirtualList's loading text is one).
-    expect(offenders.filter((o) => !/^(combobox|virtual)\//.test(o))).toEqual([]);
+    // The virtual list is being changed elsewhere at the same time (its loading text is one).
+    expect(offenders.filter((o) => !/^virtual\//.test(o))).toEqual([]);
   });
 });
