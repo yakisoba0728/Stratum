@@ -61,6 +61,7 @@ export const useMessages = (): Messages => useContext(LocaleContext).messages;
  */
 export function useIntlLocale(own?: string, fromPage = false): string {
   const { locale } = useContext(LocaleContext);
-  const lang = useDocumentLang();
-  return own || locale || (fromPage && lang) || "ko-KR";
+  // Only a component that would fall back to <html lang> subscribes to it (and re-renders when it changes).
+  const lang = useDocumentLang(fromPage && !own && !locale);
+  return own || locale || lang || "ko-KR";
 }

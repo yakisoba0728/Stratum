@@ -165,6 +165,15 @@ describe("LocaleProvider", () => {
     expect(en.textContent).toBe("3 minutes ago");
   });
 
+  it("a component that follows the page updates as soon as <html lang> changes (RelativeTime)", async () => {
+    document.documentElement.lang = "ko";
+    render(<RelativeTime date={Date.now() - 3 * 60_000} />);
+    expect(document.querySelector("time")!.textContent).toBe("3분 전");
+    // Nothing re-renders it: the change alone must reach it.
+    await act(async () => void (document.documentElement.lang = "en"));
+    expect(document.querySelector("time")!.textContent).toBe("3 minutes ago");
+  });
+
   it("`messages` beats the built-in table, section by section", () => {
     render(
       en(<><Pagination count={5} /><CopyButton value="x" /></>, { pagination: { prev: "Back" }, copyButton: { label: "Copy link" } }),
