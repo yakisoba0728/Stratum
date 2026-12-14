@@ -120,16 +120,25 @@ test("streaming: follows the end; scrolled up it stays, counts new lines, and ju
   await scroller(page, "build").hover();
   await page.mouse.wheel(0, -600);
   await expect(viewer.getByRole("button", { name: "맨 아래로" })).toBeVisible();
-  // The wheel's scroll is animated (WebKit keeps going after the button shows): read where it comes to rest.
+  // The wheel's scroll is animated (WebKit keeps going after the button shows), and a size correction for lines
+  // measured on the way is held until it stops (the scroll position moves then, the lines don't): what stays put is
+  // the line at the top of the view, where it is. Read that once the scroll has come to rest.
   const resting = () => scroller(page, "build").evaluate((el) => new Promise<boolean>((r) => {
     const a = el.scrollTop;
-    setTimeout(() => r(el.scrollTop === a), 150);
+    setTimeout(() => r(el.scrollTop === a), 300);
   }));
+  const topLine = () => scroller(page, "build").evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const line = [...el.querySelectorAll<HTMLElement>(".log-line")].find((l) => l.getBoundingClientRect().bottom > box.top + 1)!;
+    return { text: line.textContent, y: line.getBoundingClientRect().top - box.top };
+  });
   await expect.poll(resting).toBe(true);
-  const top = await scroller(page, "build").evaluate((el) => el.scrollTop);
+  const top = await topLine();
   await page.getByTestId("stream-add").click();
   await expect(viewer.getByRole("button", { name: "맨 아래로 · 새 줄 3개" })).toBeVisible();
-  expect(Math.abs((await scroller(page, "build").evaluate((el) => el.scrollTop)) - top)).toBeLessThanOrEqual(1);
+  const now = await topLine();
+  expect(now.text).toBe(top.text);
+  expect(Math.abs(now.y - top.y)).toBeLessThanOrEqual(1);
   await viewer.getByRole("button", { name: /맨 아래로/ }).click();
   await expect.poll(() => atBottom(page, "build")).toBe(true);
   await expect(viewer.getByRole("button", { name: /맨 아래로/ })).toHaveCount(0);
