@@ -36,8 +36,11 @@
 .splitview-pane > form { display: contents; }
 
 /* Resize handle: one line between list and pane, grabbed over 24px (WCAG 2.5.8): 5px over the list (no further, the
-   list's scrollbar is there) and the rest over the pane's padding. */
-.splitview-handle { position: absolute; top: 0; bottom: 0; inset-inline-start: -5px; z-index: var(--z-raised); width: 24px; cursor: col-resize; touch-action: none; outline: 0; }
+   list's scrollbar is there) and the rest over the pane's padding. No wider than the slot it is in (and the 5px), and
+   what is in it (the grip) clipped to it: in a closed slot (0 wide, hidden) the other 19px stuck out past the root's
+   inline end, and a hidden box still counts in the page's scroll width (the page scrolled sideways with the pane
+   closed). Open, the line and the grip are well inside the 24px. */
+.splitview-handle { position: absolute; top: 0; bottom: 0; inset-inline-start: -5px; z-index: var(--z-raised); width: 24px; max-width: calc(100% + 5px); overflow: clip; cursor: col-resize; touch-action: none; outline: 0; }
 .splitview-handle::after {
   content: ""; position: absolute; inset-block: 0; inset-inline: 5px auto; width: 1px; background: var(--color-line);
   transition: background-color var(--dur) var(--ease-out), width var(--dur) var(--ease-out), translate var(--dur) var(--ease-out);

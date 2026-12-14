@@ -3,7 +3,7 @@ import { createRef, useState } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VirtualList, type VirtualListHandle } from "./VirtualList.js";
-import { installLayout, measure, uninstallLayout } from "./test-layout.js";
+import { installLayout, measure, resize, uninstallLayout } from "./test-layout.js";
 
 // jsdom has no layout: the list's box is 200px, and items are measured only when a test says so.
 beforeEach(() => installLayout({ scrollers: ["virtual-list"], lists: ["virtual-list-items"] }));
@@ -241,6 +241,98 @@ describe("VirtualList", () => {
     fireEvent.focusOut(b, { relatedTarget: document.body });
     scrollTo(20040);
     expect(screen.queryByRole("button", { name: "Row 2" })).toBeNull();
+  });
+
+  describe("put away (display: none: a tab panel, a collapsed section) and back", () => {
+    // What the browser reports when the box goes: every item measures 0, then the scroller (its size and its scroll
+    // position read 0). When it comes back, the items measure what they are, then the scroller.
+    const away = (panel: HTMLElement, hidden: boolean, size: (i: number) => number = () => 40) => {
+      act(() => {
+        panel.hidden = hidden;
+      });
+      measure(Object.fromEntries(shown().map((i) => [i, hidden ? 0 : size(i)])));
+      resize();
+    };
+
+    it("keeps its place: the sizes measured, the range, the scroll position", () => {
+      render(
+        <div data-testid="panel">
+          <VirtualList items={rows(1000)} getKey={getKey} estimateSize={40}>{(r) => r.text}</VirtualList>
+        </div>,
+      );
+      scrollTo(4000);
+      measure({ 97: 100, 102: 80 });
+      expect(scroller().scrollTop).toBe(4060);
+      const range = shown(), after = list().style.paddingBlockEnd;
+      const panel = screen.getByTestId("panel");
+      away(panel, true);
+      // Nothing taken from the 0s: the same items, laid out as before.
+      expect(shown()).toEqual(range);
+      expect(list().style.paddingBlockStart).toBe(`${96 * 40}px`);
+      expect(list().style.paddingBlockEnd).toBe(after);
+      away(panel, false, (i) => (i === 97 ? 100 : i === 102 ? 80 : 40));
+      expect(scroller().scrollTop).toBe(4060);
+      expect(shown()).toEqual(range);
+      expect(list().style.paddingBlockEnd).toBe(after);
+      // And it scrolls on from there as before.
+      scrollTo(4100);
+      expect(shown()[0]).toBe(97);
+    });
+
+    it("following the end, items that come meanwhile are followed: back at the new end", () => {
+      function Log() {
+        const [items, setItems] = useState(() => rows(30));
+        return (
+          <>
+            <button onClick={() => setItems((all) => [...all, ...rows(5, all.length)])}>more</button>
+            <div data-testid="panel">
+              <VirtualList items={items} getKey={getKey} estimateSize={40} initialAlign="end" follow="end">{(r) => r.text}</VirtualList>
+            </div>
+          </>
+        );
+      }
+      render(<Log />);
+      expect(scroller().scrollTop).toBe(30 * 40 - 200);
+      const panel = screen.getByTestId("panel");
+      away(panel, true);
+      fireEvent.click(screen.getByText("more"));
+      expect(screen.getByText("Row 34")).toBeInTheDocument();
+      away(panel, false);
+      expect(scroller().scrollTop).toBe(35 * 40 - 200);
+      // Still following.
+      fireEvent.click(screen.getByText("more"));
+      expect(scroller().scrollTop).toBe(40 * 40 - 200);
+    });
+
+    it("mounted put away (a tab not shown yet), it starts at the end once shown", () => {
+      render(
+        <div data-testid="panel" hidden>
+          <VirtualList items={rows(50)} getKey={getKey} estimateSize={40} initialAlign="end">{(r) => r.text}</VirtualList>
+        </div>,
+      );
+      away(screen.getByTestId("panel"), false);
+      expect(scroller().scrollTop).toBe(50 * 40 - 200);
+      expect(shown().at(-1)).toBe(49);
+      expect(shown()[0]).toBeLessThanOrEqual(45);
+    });
+
+    it("the scroller can come back before its items report", () => {
+      render(
+        <div data-testid="panel">
+          <VirtualList items={rows(1000)} getKey={getKey} estimateSize={40}>{(r) => r.text}</VirtualList>
+        </div>,
+      );
+      scrollTo(4000);
+      const range = shown();
+      const panel = screen.getByTestId("panel");
+      away(panel, true);
+      act(() => {
+        panel.hidden = false;
+      });
+      resize();
+      expect(scroller().scrollTop).toBe(4000);
+      expect(shown()).toEqual(range);
+    });
   });
 
   describe("while the user scrolls (a wheel, a touch and its momentum)", () => {

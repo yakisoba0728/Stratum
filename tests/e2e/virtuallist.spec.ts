@@ -102,6 +102,35 @@ test("variable heights: measured items correct the estimate without moving what 
   expect(Math.abs(after.offset - before.offset)).toBeLessThanOrEqual(1);
 });
 
+/** Two frames: the ResizeObserver reports of the layout before them are in. */
+const frames = (page: Page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+test("put away (display: none above the list, a tab panel) and back: the same item at the same place @cross", async ({ page }) => {
+  const comments = page.locator(sel("comments"));
+  await comments.evaluate((el) => (el.scrollTop = 20_000));
+  await expect.poll(async () => (await topItem(page, "comments")).index).toBeGreaterThan(100);
+  await expect.poll(() => resting(page, "comments")).toBe(true);
+  const before = await topItem(page, "comments"), st = await scrollTop(page, "comments");
+  // Every item measures 0 while there is no box, and the scroll position reads 0.
+  await comments.evaluate((el) => (el.parentElement!.style.display = "none"));
+  await frames(page);
+  await comments.evaluate((el) => (el.parentElement!.style.display = ""));
+  await frames(page);
+  expect(await topItem(page, "comments")).toEqual(before);
+  expect(await scrollTop(page, "comments")).toBe(st);
+});
+
+test("a chat put away while a message comes: back at the end, the new message in view @cross", async ({ page }) => {
+  const chat = page.locator(sel("chat"));
+  await chat.evaluate((el) => (el.style.display = "none"));
+  await frames(page);
+  await page.getByTestId("chat-send").click();
+  await expect(page.getByTestId("chat-count")).toHaveText("41개");
+  await chat.evaluate((el) => (el.style.display = ""));
+  await expect.poll(() => chat.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(2);
+  await expect(chat.locator(".virtual-list-item").last()).toHaveAttribute("aria-posinset", "41");
+});
+
 test("a chat: opens at the end, keeps its place when older messages load above, follows new ones @cross", async ({ page }) => {
   const chat = page.locator(sel("chat"));
   // At the end: the last message is in view.

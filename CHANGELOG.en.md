@@ -2,6 +2,12 @@
 
 [한국어](CHANGELOG.md) · **English**
 
+## Unreleased
+
+### Fixed
+- VirtualList (and MessageList, LogViewer, ActivityFeed and DataTable's `virtualize` on top of it): a list put under `display: none` (a closed tab panel, a collapsed section) lost its place. While hidden every item measured 0 and that size was kept, and the scroll position and viewport read 0, which moved the range to the top. When the list came back the browser restored the scroll position, but over items laid out shorter than they are, so something else was in view. Now, while hidden, the list keeps the position and sizes it last read, ignores 0 sizes from items without a box, and doesn't write to the scroller (following the end, anchoring and `scrollToIndex` only move the kept position). When it comes back, that position is written back first. A list mounted while hidden (a tab not opened yet) with `initialAlign="end"` starts at the end once shown.
+- SplitView: with the detail pane closed, the page scrolled sideways by 19px. The resize handle in the closed slot (0 wide, hidden) stuck out 19px past the root's inline end, and hidden boxes still count in the scroll width. The handle is now no wider than its slot (plus its 5px over the list), and the grip inside is clipped to it. When open, the 24px grab area and the look are unchanged.
+
 ## 0.6.1
 
 ### Fixed

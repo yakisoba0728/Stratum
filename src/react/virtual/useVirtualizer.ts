@@ -33,6 +33,14 @@ import { reducedMotion } from "../internal/motion.js";
 // anchoring when the items change (a page prepended: written at once, by as much as the item in view moved; a held
 // correction stays held). Estimates on the high side hold best: a shrink waits until the very start, a growth only
 // until the items left above can't take it.
+//
+// Put away (`display: none` on the scroller or above it: a tab panel, a collapsed section), the scroller has no box: it
+// reads 0 for its size and scroll position, and every item measures 0. Taken as they came, the items measured so far
+// were 0 tall and the range went to the top; when the box came back the browser put its scroll position back over
+// items laid out shorter than they are, and the place was lost. So while there is no box the view is kept as it was last
+// read (offset, viewport, margin), 0 sizes from items without a box aren't taken, and the scroller isn't written to: a
+// scroll asked for meanwhile (following new items, anchoring, `scrollToIndex`) only moves the kept offset. When the box
+// is back, the kept offset is written to it before anything else.
 
 export type VirtualKey = string | number;
 
@@ -190,6 +198,8 @@ interface State {
   touching: boolean;
   /** The wait for the scroll to stop, where there is no scrollend (or the wheel didn't scroll). */
   idle: ReturnType<typeof setTimeout> | undefined;
+  /** The scroller has no box (put away): offset, viewport and margin are kept, and nothing is written to it. */
+  hidden: boolean;
 }
 
 const DEFAULT_SIZE = 40;
@@ -232,7 +242,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     viewport: initialRect ? (horizontal ? initialRect.width : initialRect.height) : 0, rtl: false, keys: [], starts: new Float64Array(1),
     prevKeys: null, prevStarts: null, rendered: { start: 0, end: 0 }, atStart: initialAlign !== "end", atEnd: initialAlign === "end",
     firedStart: -1, firedEnd: -1, pending: null, seek: null, aligned: false, seen: 0, defer: 0, gesture: false, touching: false,
-    idle: undefined,
+    idle: undefined, hidden: false,
   };
   const s = ref.current;
   const [, render] = useReducer((n: number) => n + 1, 0);
@@ -282,20 +292,24 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
   // `write` takes a position in it. They differ from the scroller's by `defer`, while a correction is held.
   const el = () => (inWindow ? null : s.scroller);
   const view = () => s.offset + s.defer;
+  // While the scroller is put away, the reads give what was read last (see the notes at the top).
   const readOffset = () => {
     if (inWindow) return typeof window === "undefined" ? 0 : horizontal ? Math.abs(window.scrollX) : window.scrollY;
     const e = s.scroller;
+    if (s.hidden) return s.offset;
     return e ? (horizontal ? Math.abs(e.scrollLeft) : e.scrollTop) : 0;
   };
   const readViewport = () => {
     if (inWindow) return horizontal ? window.innerWidth : window.innerHeight;
     const e = s.scroller;
+    if (s.hidden) return s.viewport;
     return e ? (horizontal ? e.clientWidth : e.clientHeight) : 0;
   };
   /** Where the list starts in the scroll content (a header above it in the scroller, or the page above it). */
   const readMargin = () => {
     const l = s.list;
     if (!l) return 0;
+    if (s.hidden) return s.margin;
     const lr = l.getBoundingClientRect();
     if (inWindow) return horizontal ? (s.rtl ? window.innerWidth - lr.right + Math.abs(window.scrollX) : lr.left + window.scrollX) : lr.top + window.scrollY;
     const e = s.scroller;
@@ -307,6 +321,10 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
   };
   const write = (px: number, behavior: "auto" | "smooth" = "auto") => {
     const to = Math.max(0, px - s.defer);
+    if (!laidOut()) {
+      s.offset = to;
+      return;
+    }
     const smooth = behavior === "smooth" && !reducedMotion();
     if (inWindow) {
       if (typeof window.scrollTo === "function") window.scrollTo({ [horizontal ? "left" : "top"]: s.rtl ? -to : to, behavior: smooth ? "smooth" : "instant" });
@@ -325,8 +343,29 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     const e = s.scroller;
     return e ? (horizontal ? e.scrollWidth : e.scrollHeight) : 0;
   };
-  const toEnd = (behavior: "auto" | "smooth" = "auto") =>
-    write(Math.max(s.margin + s.starts[s.keys.length] - s.viewport, scrollSize() + s.defer - s.viewport), behavior);
+  /** The position at the end: the items' end, or the scroller's if more comes after the list. */
+  const endAt = () => Math.max(s.margin + s.starts[s.keys.length] - s.viewport, scrollSize() + s.defer - s.viewport);
+  const toEnd = (behavior: "auto" | "smooth" = "auto") => write(endAt(), behavior);
+  /**
+   * Whether the scroller has a box (the page always has one), noted in `hidden`. When it has one again, the kept view
+   * goes back to it first: the browser keeps the scroll position under `display: none` (Chromium, Firefox), but the
+   * offset may have moved meanwhile. At most to the end as laid out now: an end reached while the viewport read 0 (put
+   * away from the start) is that much further on. A box 0 by 0 that is drawn (an empty flex item) is laid out all the same.
+   */
+  const laidOut = (): boolean => {
+    const e = el();
+    if (e && !e.clientWidth && !e.clientHeight && e.checkVisibility?.() === false) {
+      s.hidden = true;
+      return false;
+    }
+    if (s.hidden) {
+      s.hidden = false;
+      s.viewport = readViewport();
+      s.margin = readMargin();
+      write(Math.min(view(), endAt()));
+    }
+    return true;
+  };
 
   // ---- Anchoring ----------------------------------------------------------------------------------------------------
   /** How far the first item in view at `o` (in the old layout) moved in the new one; null if it is gone. */
@@ -394,6 +433,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
   /** Reads the scroller, updates the edges, fires the reach callbacks, and renders if the range moved. */
   const sync = (sync = true) => {
     if (!s.mounted) return;
+    laidOut();
     s.offset = readOffset();
     s.viewport = readViewport();
     if (owed()) release(sync);
@@ -407,7 +447,8 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     }
     const n = s.keys.length;
     const o = opts.current, reach = o.reachThreshold ?? 2;
-    if (s.aligned && n > 0 && s.viewport > 0) {
+    // Nothing is reached out of sight: once the scroller is back, the sync after it fires them.
+    if (s.aligned && n > 0 && s.viewport > 0 && !s.hidden) {
       const v = visibleRange();
       if (v.start <= reach && s.firedStart !== n && o.onStartReached) {
         s.firedStart = n;
@@ -441,7 +482,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
   const atEdgeExactly = (edge: "start" | "end") => {
     const o = readOffset() + s.defer;
     if (edge === "start") return o - s.margin <= 1;
-    return o >= Math.max(s.margin + s.starts[s.keys.length] - s.viewport, scrollSize() + s.defer - s.viewport) - 1;
+    return o >= endAt() - 1;
   };
 
   // ---- Holding a correction while the user scrolls ------------------------------------------------------------------
@@ -521,7 +562,8 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
 
   // ---- Measuring items ----------------------------------------------------------------------------------------------
   const onResize = (entries: ResizeObserverEntry[]) => {
-    if (!s.mounted) return;
+    // Put away, every item measures 0: nothing to take. They report again once the box is back (the kept view goes back first).
+    if (!s.mounted || !laidOut()) return;
     const o = view() - s.margin, f = following();
     // At the scroller's very end (and not also at its start: a list that all fit until it was measured stays at its
     // top), items that turn out taller or shorter keep the end in view: End means the end. Not for the page as the
@@ -537,6 +579,8 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
       if (!(i >= 0 && i < s.keys.length)) continue;
       const box = entry.borderBoxSize?.[0];
       const size = box ? (horizontal ? box.inlineSize : box.blockSize) : horizontal ? node.offsetWidth : node.offsetHeight;
+      // An item without a box (put away with the list while the page scrolls, or on its own) keeps its size.
+      if (!size && node.checkVisibility?.() === false) continue;
       const key = s.keys[i];
       const was = s.sizes.get(key) ?? (typeof opts.current.estimateSize === "function" ? opts.current.estimateSize(i) : opts.current.estimateSize ?? DEFAULT_SIZE);
       if (!s.sizes.has(key) || Math.abs(size - was) >= 0.5) s.sizes.set(key, size);
@@ -574,6 +618,8 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     if (!inWindow && !e) return;
     s.mounted = true;
     s.rtl = horizontal && getComputedStyle(e ?? document.documentElement).direction === "rtl";
+    // Mounted put away (in a tab panel not shown yet): the first alignment goes to the kept offset, written when shown.
+    laidOut();
     s.viewport = readViewport();
     s.margin = readMargin();
     s.offset = readOffset();
@@ -648,6 +694,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
     target.addEventListener("scrollend", onScrollEnd);
     let ro: ResizeObserver | null = null;
     const onSize = () => {
+      if (!laidOut()) return;
       s.viewport = readViewport();
       s.margin = readMargin();
       stick();
@@ -670,7 +717,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
       if (inWindow) window.removeEventListener("resize", onSize);
       // The scroller goes (or changes): nothing to hold a correction for.
       clearTimeout(s.idle);
-      s.gesture = s.touching = false;
+      s.gesture = s.touching = s.hidden = false;
       s.defer = 0;
       s.mounted = false;
     };
@@ -687,6 +734,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): Virtualizer {
       s.prevStarts = starts;
       return;
     }
+    laidOut();
     const prev = s.prevKeys, prevStarts = s.prevStarts, margin = s.margin;
     const anchor = anchoring(prev);
     s.prevKeys = keys;

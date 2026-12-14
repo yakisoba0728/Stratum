@@ -207,6 +207,23 @@ test("the edge is grabbed over 24px around the same 1px line; a pane opened from
   expect(Math.abs(Number(await handle(page).getAttribute("aria-valuenow")) - (start + 40))).toBeLessThanOrEqual(1);
 });
 
+test("closed, nothing sticks out past the inline end: the handle is no wider than its slot (and its 5px over the list) @cross", async ({ page }) => {
+  // Hidden boxes count in the scroll width: the handle's 19px past a closed (0 wide) slot scrolled the page sideways.
+  const overflow = () => page.locator(INBOX).evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(await overflow()).toBe(0);
+  await row(page, 0).click();
+  await expect(page.locator(INBOX)).toHaveAttribute("data-state", "open");
+  await settled(page);
+  expect((await handle(page).boundingBox())!.width).toBeGreaterThanOrEqual(24);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(INBOX)).toHaveAttribute("data-state", "closed");
+  await settled(page);
+  expect(await overflow()).toBe(0);
+  // Right to left, the same at the other end.
+  await page.locator(INBOX).evaluate((el) => el.setAttribute("dir", "rtl"));
+  expect(await overflow()).toBe(0);
+});
+
 test("keyboard: the separator is in the tab order; ←/→ step, Shift ×4, Home / End", async ({ page }) => {
   await row(page, 0).click();
   await expect(pane(page)).toBeFocused();
