@@ -218,16 +218,11 @@ export function Mentions(props: MentionsProps) {
     lb.hide();
   });
 
-  /** The list is on screen. Not `lb.open` alone: that follows the queued toggle event, so a key pressed right after
-   *  the "@" that opened the list (↑, Enter) came before it and went to the textarea. */
-  const showing = () =>
-    lb.open || !!document.getElementById(lb.inputProps["aria-controls"])?.parentElement?.matches(":popover-open");
-
   const keyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     onKeyDown?.(e);
     if (e.defaultPrevented) return;
     // A key that ends a Hangul syllable belongs to the IME (Safari reports keyCode 229 instead of isComposing).
-    if (e.nativeEvent.isComposing || e.keyCode === 229 || composing.current || !showing()) return;
+    if (e.nativeEvent.isComposing || e.keyCode === 229 || composing.current || !lb.isOpen()) return;
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation(); // the list closes, not the dialog the field is in
@@ -288,7 +283,7 @@ export function Mentions(props: MentionsProps) {
         }}
         onScroll={(e) => {
           onScroll?.(e);
-          if (mention && lb.open) setAt(caretBox(e.currentTarget, mention.start));
+          if (mention && lb.isOpen()) setAt(caretBox(e.currentTarget, mention.start));
         }}
         onBlur={(e) => {
           onBlur?.(e);

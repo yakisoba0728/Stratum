@@ -245,6 +245,10 @@ export function useListbox(c: ListboxConfig) {
     open,
     /** Wanted open (the controllable state); `open` is whether the list is on screen. */
     want,
+    /** Whether the list is on screen right now. `open` (for rendering) follows the toggle event the browser queues, so
+     *  it lags a list just shown by typing or just hidden by Escape: event handlers read this instead, so a key pressed
+     *  right after (Enter, ↓) sees the list as it is. */
+    isOpen: () => openRef.current,
     show: () => setWant(true),
     hide: () => setWant(false),
     /** Typing starts over: no option is active (or the first, with autoActivate). */

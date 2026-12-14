@@ -118,6 +118,27 @@ describe("Mentions", () => {
     }
   });
 
+  it("a key pressed right after Escape, before the browser's queued toggle event, is the textarea's: ↓ doesn't reopen", () => {
+    const hold = (e: Event) => {
+      if ((e as Event & { newState: string }).newState !== "closed") return;
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener("toggle", hold, true);
+    try {
+      render(<Mentions aria-label="댓글" options={people} />);
+      const t = box();
+      t.focus();
+      fireEvent.change(t, { target: { value: "@", selectionStart: 1, selectionEnd: 1 } });
+      expect(isOpen()).toBe(true);
+      fireEvent.keyDown(t, { key: "Escape" });
+      expect(isOpen()).toBe(false);
+      expect(fireEvent.keyDown(t, { key: "ArrowDown" })).toBe(true);
+      expect(isOpen()).toBe(false);
+    } finally {
+      window.removeEventListener("toggle", hold, true);
+    }
+  });
+
   it("Tab inserts too; a mention typed in the middle of the text keeps what follows", async () => {
     const user = userEvent.setup();
     render(<Mentions aria-label="댓글" options={people} defaultValue="님 확인" />);

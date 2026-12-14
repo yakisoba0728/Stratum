@@ -218,7 +218,7 @@ function SingleCombobox(props: ComboboxSingleProps) {
           }}
           onClick={(e) => {
             onClick?.(e);
-            if (!e.defaultPrevented && !readOnly && !lb.open) lb.show();
+            if (!e.defaultPrevented && !readOnly && !lb.isOpen()) lb.show();
           }}
           onKeyDown={(e) => {
             onKeyDown?.(e);
@@ -226,7 +226,7 @@ function SingleCombobox(props: ComboboxSingleProps) {
             lb.keyDown(e);
             // A key that ends a Hangul syllable belongs to the IME (Safari reports it as keyCode 229 instead of isComposing).
             if (e.defaultPrevented || e.nativeEvent.isComposing || e.keyCode === 229) return;
-            if (e.key === "Enter" && (allowCustom || lb.open)) {
+            if (e.key === "Enter" && (allowCustom || lb.isOpen())) {
               // Free text (or nothing to pick): take what is typed and keep the form from submitting mid-search.
               e.preventDefault();
               settle();
@@ -252,7 +252,7 @@ function SingleCombobox(props: ComboboxSingleProps) {
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             input.current?.focus();
-            if (lb.open) return lb.hide();
+            if (lb.isOpen()) return lb.hide();
             setTyped(false);
             lb.show();
           }}

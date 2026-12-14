@@ -1,6 +1,6 @@
 // Option groups and `multiple` (Combobox.test.tsx covers single selection).
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { act, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
@@ -203,6 +203,42 @@ describe("Combobox multiple", () => {
     await userEvent.click(screen.getByRole("button", { name: "다음" }));
     expect(input).toHaveValue("");
     expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("keys pressed before the browser's queued toggle event see the list as it is: shown by typing, hidden by Escape", () => {
+    // Browsers fire beforetoggle at once and queue toggle; held back here (all of them, then only the closing ones).
+    const held: Event[] = [];
+    let only: string | null = null;
+    const hold = (e: Event) => {
+      if (only && (e as Event & { newState: string }).newState !== only) return;
+      e.stopImmediatePropagation();
+      held.push(e);
+    };
+    window.addEventListener("toggle", hold, true);
+    try {
+      const { unmount } = render(<Combobox multiple aria-label="도시" options={cities} />);
+      let input = screen.getByRole("combobox");
+      input.focus();
+      // Nothing matches: the Enter right after typing is kept from submitting the form mid-search.
+      fireEvent.change(input, { target: { value: "없는 도시" } });
+      expect(isOpen()).toBe(true);
+      expect(held).toHaveLength(1);
+      expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
+      unmount();
+
+      only = "closed";
+      render(<Combobox multiple aria-label="도시" options={cities} />);
+      input = screen.getByRole("combobox");
+      input.focus();
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      expect(isOpen()).toBe(true);
+      fireEvent.keyDown(input, { key: "Escape" });
+      expect(isOpen()).toBe(false);
+      // The list is gone (its toggle event still queued): the next Enter is the form's.
+      expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(true);
+    } finally {
+      window.removeEventListener("toggle", hold, true);
+    }
   });
 
   it("controlled: shows the parent's values, and chips keep their labels when async options change", async () => {

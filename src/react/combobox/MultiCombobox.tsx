@@ -176,7 +176,7 @@ export function MultiCombobox(props: ComboboxMultipleProps) {
     if (e.defaultPrevented || e.nativeEvent.isComposing || e.keyCode === 229) return;
     const el = e.currentTarget;
     const atStart = el.selectionStart === 0 && el.selectionEnd === 0;
-    if (e.key === "Enter" && lb.open) {
+    if (e.key === "Enter" && lb.isOpen()) {
       e.preventDefault(); // nothing to pick: keep the form from submitting mid-search
     } else if (e.key === "Escape" && text) {
       e.preventDefault();
@@ -272,7 +272,7 @@ export function MultiCombobox(props: ComboboxMultipleProps) {
           }}
           onClick={(e) => {
             onClick?.(e);
-            if (!e.defaultPrevented && !readOnly && !lb.open) lb.show();
+            if (!e.defaultPrevented && !readOnly && !lb.isOpen()) lb.show();
           }}
           onKeyDown={inputKey}
           onBlur={(e) => {
@@ -293,7 +293,7 @@ export function MultiCombobox(props: ComboboxMultipleProps) {
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             input.current?.focus();
-            if (lb.open) return lb.hide();
+            if (lb.isOpen()) return lb.hide();
             lb.show();
           }}
         />
