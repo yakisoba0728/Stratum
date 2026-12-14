@@ -151,6 +151,11 @@ test("◀ ▶ move by the range's length, zoom out doubles it, and the change is
 });
 
 test("a chart's absolute ISO range is shown as dates, and ◀ stops at min", async ({ page }) => {
+  // The alerts card's range is today so far, and ◀ steps by its length: how many steps reach the 30-day bound depends
+  // on the hour (about 130 in the morning). A clock at 22:00 (local, as the browser's) makes it about 33.
+  await page.clock.install({ time: new Date(2026, 11, 14, 22, 0) });
+  await page.reload();
+  await page.evaluate(() => document.fonts.ready);
   await page.getByTestId("chart-zoom").click();
   await expect(trigger(page)).not.toContainText("지난");
   await expect(main(page).locator(".timerange-bar")).not.toHaveAttribute("data-invalid", /.*/);
