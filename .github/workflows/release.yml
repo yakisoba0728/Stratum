@@ -41,11 +41,13 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run check:pack
+      # Verbose: npm tries the OIDC exchange first and falls back to the token without a word; this logs why (0.6.0
+      # went out by the token, with no provenance, so the exchange was refused).
       - name: npm에 배포
         run: |
           case "$(node -p 'require("./package.json").version')" in
-            *-*) npm publish --access public --tag next ;;
-            *) npm publish --access public ;;
+            *-*) npm publish --access public --tag next --loglevel verbose ;;
+            *) npm publish --access public --loglevel verbose ;;
           esac
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
