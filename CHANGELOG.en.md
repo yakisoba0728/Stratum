@@ -51,6 +51,7 @@
 - Components that follow `<html lang>` (RelativeTime and others) picked up a change only on their next render.
 - `LocaleProvider locale=""` gave English text but ko-KR dates and numbers.
 - In an engine without week info (Firefox), Gantt and chart weeks always started on Sunday and disagreed with Calendar in de-DE and the like. They all use Calendar's rule now.
+- Virtual scrolling (VirtualList, LogViewer, ActivityFeed, Chat's message list): measuring items for the first time while scrolling up interrupted wheel and touch scrolling. In Safari a long wheel turn stopped after about 80px, and iOS momentum scrolling could stop too. Corrections are now held while the user scrolls, with the visible content kept still, and applied at once when the scroll stops.
 - IncidentBanner: under a `sticky` banner, a sticky TopNav stuck to the very top too and hid behind it. It now sticks below the banner, by its height (`--incidentbanner-height`).
 
 ### Site

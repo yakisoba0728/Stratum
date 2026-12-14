@@ -51,6 +51,7 @@
 - RelativeTime 등 `<html lang>`을 따르는 컴포넌트가 lang 변경을 다음 렌더 때에야 반영하던 것.
 - `LocaleProvider locale=""`에서 문구는 영어, 날짜·숫자는 ko-KR로 어긋나던 것.
 - 주 정보가 없는 엔진(Firefox)에서 Gantt·차트의 주가 늘 일요일부터라 de-DE 등에서 Calendar와 어긋나던 것. 이제 모두 Calendar의 규칙.
+- 가상 스크롤(VirtualList·LogViewer·ActivityFeed·Chat 메시지 목록): 위로 스크롤하며 처음 재는 항목의 크기 보정이 휠·터치 스크롤을 끊던 것. Safari에서는 긴 휠 한 번이 80px쯤에서 멈췄고 iOS 관성 스크롤도 멈췄음. 이제 스크롤하는 동안 보정을 미뤄 보이는 내용을 고정하고, 스크롤이 멈추면 한 번에 반영.
 - IncidentBanner: `sticky` 배너 아래의 sticky TopNav가 둘 다 화면 맨 위에 붙어 배너 뒤에 가려지던 것. 이제 TopNav가 배너 높이(`--incidentbanner-height`)만큼 아래에 붙음.
 
 ### 사이트

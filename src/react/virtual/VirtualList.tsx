@@ -27,7 +27,7 @@ export interface VirtualListProps<T>
   empty?: ReactNode;
   /** More items are loading: a busy row after the last item (or before the first, with `initialAlign="end"`). */
   loading?: boolean;
-  /** The busy row's text. Default from the locale ("더 불러오는 중"). */
+  /** The busy row's text. Default "더 불러오는 중" / "Loading more", from the locale. */
   loadingLabel?: string;
   /** Before the items, inside the scroller (a heading, a filter). */
   header?: ReactNode;

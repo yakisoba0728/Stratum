@@ -25,7 +25,6 @@ describe("JSDoc defaults", () => {
         offenders.push(`${relative(root, file)}: ${block.slice(at, at + 80).replace(/\s+/g, " ")}`);
       }
     }
-    // The virtual list is being changed elsewhere at the same time (its loading text is one).
-    expect(offenders.filter((o) => !/^virtual\//.test(o))).toEqual([]);
+    expect(offenders).toEqual([]);
   });
 });
