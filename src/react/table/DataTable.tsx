@@ -78,7 +78,7 @@ export interface DataTableProps<T> extends Omit<ComponentProps<"div">, "children
    * changed. A drag itself doesn't render: the width follows the pointer through a CSS variable.
    */
   onColumnSizeChange?: (sizes: ColumnSizes, key: string) => void;
-  /** The resize handle's name. Default: "‹열 이름› 열 너비". */
+  /** The resize handle's name. Default: "‹열 이름› 열 너비" / "‹column name› column width". */
   resizeLabel?: (name: string) => string;
   /** Collation for sorting text. Default: LocaleProvider's, else the page's `<html lang>`, else "ko-KR". */
   locale?: string | string[];

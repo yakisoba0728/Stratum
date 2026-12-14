@@ -48,7 +48,7 @@ export interface TopNavProps extends Omit<ComponentProps<"header">, "children"> 
   /** TopNav.Brand, TopNav.Links and TopNav.Actions, in that order. TopNav.Links must be a direct child: its links are
    * drawn again in the narrow-screen drawer. */
   children?: ReactNode;
-  /** Name of the navigation landmark (the bar's links, and the drawer's). Default "주 메뉴". */
+  /** Name of the navigation landmark (the bar's links, and the drawer's). Default "주 메뉴" / "Main". */
   label?: string;
   /** Sticks to the top of the page as it scrolls (default). `false`: scrolls away with the page. */
   sticky?: boolean;

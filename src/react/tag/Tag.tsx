@@ -38,7 +38,7 @@ export interface TagProps extends Omit<ComponentProps<"span">, "onSelect"> {
   size?: "md" | "sm";
   /** Adds a remove (×) button that calls this. Not with `selected` (a selectable tag is a button): warns in development. */
   onRemove?: () => void;
-  /** Name of the remove button. Default: "<text> 삭제" for a text tag, "삭제" otherwise. */
+  /** Name of the remove button. Default: "<text> 삭제" / "Remove <text>" for a text tag, "삭제" / "Remove" otherwise. */
   removeLabel?: string;
   /**
    * Selectable: the tag is a toggle button (`aria-pressed`) and shows a tick when on. A selectable tag has no remove

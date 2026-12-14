@@ -18,7 +18,8 @@ const isOpen = (t: HTMLElement) => !!panelOf(t)?.matches(":popover-open");
 export interface MenubarProps extends ComponentProps<"div"> {
   /** Arrow keys between the menus wrap from the last to the first (default true). */
   loop?: boolean;
-  /** The bar's name (default "메뉴 막대"); give one that says what it is for ("편집기"). Ignored when aria-labelledby is given. */
+  /** The bar's name (default "메뉴 막대" / "Menu bar"); give one that says what it is for ("편집기"). Ignored when
+   * aria-labelledby is given. */
   "aria-label"?: string;
 }
 

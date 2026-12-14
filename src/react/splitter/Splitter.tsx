@@ -37,7 +37,7 @@ export interface SplitterPanelProps extends ComponentProps<"div"> {
   collapsible?: boolean;
   /** Its size while collapsed, in percent (default 0: gone, and inert). */
   collapsedSize?: number;
-  /** The panel's name, which also names the handle after it (WAI-ARIA window splitter). Default "크기 조절". */
+  /** The panel's name, which also names the handle after it (WAI-ARIA window splitter). Default "크기 조절" / "Resize". */
   label?: string;
   /** When it collapses or comes back (by the user or through `sizes`). */
   onCollapsedChange?: (collapsed: boolean) => void;

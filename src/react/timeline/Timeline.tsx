@@ -72,9 +72,9 @@ export interface TimelineItemProps extends Omit<ComponentProps<"li">, "title"> {
   icon?: ReactNode;
   /** The dot's colour. Default accent; upcoming and pending items stay hollow whatever the tone. */
   tone?: TimelineTone;
-  /** Still to come: a dashed dot and a dashed line toward it, and "대기 중" read after the title. */
+  /** Still to come: a dashed dot and a dashed line toward it, and "대기 중" / "Pending" read after the title. */
   pending?: boolean;
-  /** Read after the title of a pending item, in place of "대기 중". "" reads nothing. */
+  /** Read after the title of a pending item, in place of "대기 중" / "Pending". "" reads nothing. */
   pendingLabel?: string;
   /** The description, under the title. */
   children?: ReactNode;

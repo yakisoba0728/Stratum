@@ -27,7 +27,8 @@ export interface StatusDotProps extends Omit<ComponentProps<"span">, "children">
   children?: ReactNode;
   /**
    * The words read to assistive technology after the children (visually hidden). Default: the status's (or the tone's)
-   * word ("정상", "장애") when there are no children, none when there are (the children are taken to say it). Give it
+   * word ("정상", "장애" / "Operational", "Outage") when there are no children, none when there are (the children are
+   * taken to say it). Give it
    * with a service name as the children: `<StatusDot status="outage" label="장애">결제 API</StatusDot>`. "" reads none.
    */
   label?: string;

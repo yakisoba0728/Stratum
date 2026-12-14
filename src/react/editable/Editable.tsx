@@ -41,7 +41,7 @@ export interface EditableProps extends Omit<ComponentProps<"div">, "defaultValue
   editing?: boolean;
   defaultEditing?: boolean;
   onEditingChange?: (editing: boolean) => void;
-  /** What shows while the text is empty (default "비어 있음"); a string is also the input's placeholder. */
+  /** What shows while the text is empty (default "비어 있음" / "Empty"); a string is also the input's placeholder. */
   placeholder?: ReactNode;
   /** A textarea: Enter starts a new line, ⌘/Ctrl+Enter confirms. */
   multiline?: boolean;

@@ -21,7 +21,7 @@ export interface DataListProps extends ComponentProps<"dl"> {
   /** plain: text only (default). bordered: a table-like box, lines between cells and labels on a tinted ground. */
   variant?: "plain" | "bordered";
   size?: "sm" | "md";
-  /** Shown for an item with no value (undefined, null, false or ""). Default an em dash, read as "없음". */
+  /** Shown for an item with no value (undefined, null, false or ""). Default an em dash, read as "없음" / "None". */
   emptyValue?: ReactNode;
   /** Read for the default empty value (the dash itself is hidden from assistive technology). */
   emptyLabel?: string;

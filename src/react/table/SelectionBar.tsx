@@ -9,9 +9,9 @@ import { canAnimate, focusHere, IN, ms, OUT, play } from "./play.js";
 export interface SelectionBarProps extends ComponentProps<"div"> {
   /** Number of selected items; the bar slides up while it is above zero. */
   count: number;
-  /** Accessible name of the bar's region. */
+  /** Accessible name of the bar's region. Default "선택한 항목" / "Selected items". */
   label?: string;
-  /** Text after the number ("3개 선택됨"). */
+  /** Text after the number. Default "개 선택됨" / " selected" ("3개 선택됨", "3 selected"). */
   unit?: string;
   /** Shows a clear (×) button. */
   onClear?: () => void;

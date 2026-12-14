@@ -20,7 +20,7 @@ export interface TransferProps extends Omit<ComponentProps<"div">, "defaultValue
   value?: string[];
   defaultValue?: string[];
   onValueChange?: (value: string[]) => void;
-  /** The two lists' titles. Default "선택 가능" / "선택됨". */
+  /** The two lists' titles. Default "선택 가능", "선택됨" / "Available", "Selected". */
   titles?: [ReactNode, ReactNode];
   /** A search box over each list (Hangul initials too: "ㅅㅇ" finds 서울). Default true. */
   searchable?: boolean;

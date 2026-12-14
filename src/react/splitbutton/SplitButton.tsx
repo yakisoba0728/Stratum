@@ -22,8 +22,8 @@ export interface SplitButtonProps extends Omit<ComponentProps<"button">, "childr
   /** Disables only the menu button. `disabled` disables both. */
   menuDisabled?: boolean;
   /**
-   * The menu button's whole name. By default it is the main button's text followed by "옵션 더 보기" ("Save More
-   * options"), so two split buttons on a page are told apart.
+   * The menu button's whole name. By default it is the main button's text followed by "옵션 더 보기" / "More options"
+   * ("Save More options"), so two split buttons on a page are told apart.
    */
   menuLabel?: string;
   /** Which side of the menu button the menu opens on (default "bottom"); it flips when that side lacks room. */

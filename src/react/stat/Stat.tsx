@@ -56,7 +56,8 @@ export interface StatDeltaProps extends ComponentProps<"dd"> {
    * is good (costs, errors, response time), `tone="danger"` for a rise that is bad, `tone="warning"` for a move to watch.
    */
   tone?: "success" | "warning" | "danger" | "neutral";
-  /** The word read after the change for assistive technology, in place of "증가", "감소" or "변동 없음". "" reads none. */
+  /** The word read after the change for assistive technology, in place of "증가" / "increase", "감소" / "decrease" or
+   * "변동 없음" / "no change". "" reads none. */
   trendLabel?: string;
 }
 

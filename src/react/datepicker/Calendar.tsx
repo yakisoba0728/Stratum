@@ -29,7 +29,8 @@ interface CalendarBaseProps extends Omit<ComponentProps<"div">, "defaultValue" |
   nextLabel?: string;
   /** Months side by side (a phone shows one). The arrows move between them; the view pages when the focus leaves it. */
   months?: number;
-  /** The group's name. Default "날짜 선택" ("기간 선택" for a range), unless `aria-labelledby` names it. */
+  /** The group's name. Default "날짜 선택" / "Choose a date" ("기간 선택" / "Choose a date range" for a range), unless
+   * `aria-labelledby` names it. */
   "aria-label"?: string;
 }
 export interface CalendarSingleProps extends CalendarBaseProps {

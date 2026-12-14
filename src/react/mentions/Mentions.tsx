@@ -51,10 +51,10 @@ export interface MentionsProps extends Omit<TextareaProps, "value" | "defaultVal
   loading?: boolean;
   /** Called after a suggestion is inserted. */
   onSelect?: (option: MentionOption, trigger: string) => void;
-  /** Shown when nothing matches (default "맞는 항목이 없습니다"); null closes the list instead. */
+  /** Shown when nothing matches (default "맞는 항목이 없습니다" / "No matches"); null closes the list instead. */
   emptyLabel?: ReactNode | null;
   loadingLabel?: ReactNode;
-  /** The suggestion list's name (default "제안"). */
+  /** The suggestion list's name (default "제안" / "Suggestions"). */
   listLabel?: string;
   /** Classes and style for the box around the textarea and the list (the rest go to the textarea). */
   containerClassName?: string;

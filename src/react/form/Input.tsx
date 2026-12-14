@@ -180,7 +180,8 @@ export interface SearchInputProps extends Omit<InputProps, "type" | "prefix" | "
 
 /**
  * A search field: the clear button pops in once there is text; Escape clears (or leaves an empty field). Outside a Field,
- * without aria-label, aria-labelledby or a <label> of its own, it is named "검색" (a placeholder is not a name).
+ * without aria-label, aria-labelledby or a <label> of its own, it is named "검색" / "Search" (a placeholder is
+ * not a name).
  */
 export function SearchInput(props: SearchInputProps) {
   const m = useMessages().searchInput;

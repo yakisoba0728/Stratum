@@ -25,7 +25,8 @@ export interface StatusStripProps extends Omit<ComponentProps<"section">, "child
   mark?: StatusDotProps["mark"];
   /** The uptimes (percent) at which a slot without its own status turns degraded, partial outage and outage (see `uptimeStatus`). */
   thresholds?: readonly [number, number, number];
-  /** Formats a slot's date for its name and tooltip. Default: "12월 14일" by day, "12월 14일 오후 3:00" by hour. */
+  /** Formats a slot's date for its name and tooltip. Default, in the locale: "12월 14일" / "December 14" by day,
+   * "12월 14일 오후 3:00" / "Dec 14, 3:00 PM" by hour. */
   formatDate?: (date: Date, period: "day" | "hour") => string;
   /** Narrow (under 480px of its own width) the services fold under the summary behind a button: whether they are shown. */
   expanded?: boolean;

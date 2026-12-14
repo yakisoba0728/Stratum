@@ -33,7 +33,8 @@ export interface RatingProps extends Omit<ComponentProps<"div">, "defaultValue" 
   /** The empty symbol. Default the same as `icon`. */
   emptyIcon?: ReactNode;
   size?: "sm" | "md" | "lg";
-  /** The group's accessible name, unless aria-label or aria-labelledby is given or a Field labels it. Default "평점". */
+  /** The group's accessible name, unless aria-label or aria-labelledby is given or a Field labels it. Default "평점" /
+   * "Rating". */
   label?: string;
   /** Each choice's accessible name ("3점", "3.5점"). */
   getValueLabel?: (value: number) => string;

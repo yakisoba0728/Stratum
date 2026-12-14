@@ -9,8 +9,8 @@ export interface ColorSwatchProps extends Omit<ComponentProps<"span">, "color" |
   /** sm 16px, md 24px (default), lg 32px; or a CSS length through `--swatch-size`. */
   size?: "sm" | "md" | "lg";
   shape?: "square" | "circle";
-  /** Accessible name. Default: the colour as hex ("#336791"), or "색 없음" for none. Pass `aria-hidden` beside a label
-   * that already says it. */
+  /** Accessible name. Default: the colour as hex ("#336791"), or "색 없음" / "No color" for none. Pass `aria-hidden`
+   * beside a label that already says it. */
   label?: string;
 }
 

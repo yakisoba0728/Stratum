@@ -57,7 +57,7 @@ export interface SortableItemProps extends ComponentProps<"div"> {
 }
 
 export interface SortableHandleProps extends Omit<ComponentProps<"button">, "children"> {
-  /** The grip's name. Default "{item} 옮기기" (the item's label). */
+  /** The grip's name. Default "{item} 옮기기" / "Reorder {item}" (the item's label). */
   label?: string;
   children?: ReactNode;
 }
