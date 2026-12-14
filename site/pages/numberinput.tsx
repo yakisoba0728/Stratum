@@ -117,7 +117,7 @@ export default function NumberInputPage() {
 
         <Example
           title={tr("소수 단계와 범위 메시지", "Decimal steps and a range message")}
-          description={tr("쉼표도 소수점으로 읽습니다(1,5 → 1.5). 범위 밖 값을 넣고 기록을 눌러 보세요.", "A comma reads as a decimal point too (1,5 → 1.5). Enter a value out of range and press Log.")}
+          description={tr("소수 단계에서는 쉼표도 소수점으로 읽습니다(1,5 → 1.5). 범위 밖 값을 넣고 기록을 눌러 보세요.", "With a decimal step, a comma reads as a decimal point too (1,5 → 1.5). Enter a value out of range and press Log.")}
           code={tr(`<form onSubmit={save}>
   <Field label="작업 시간" required description="0.5시간 단위, 하루 최대 12시간">
     <NumberInput
@@ -151,7 +151,7 @@ export default function NumberInputPage() {
       <Props>
         <PropsTable
           title="NumberInput"
-          note={tr("Input의 props와 네이티브 <input> 속성을 받습니다. 역할은 spinbutton입니다.", "Takes Input's props and native <input> attributes. Its role is spinbutton.")}
+          note={tr("Input의 props와 네이티브 <input> 속성을 받습니다. 역할은 spinbutton입니다. 입력은 LocaleProvider의 locale(없으면 ko-KR)대로 자릿수 구분 기호를 받고(ko·en 1,234.5, de 1.234,5) 칸을 떠나면 1234.5로 바뀝니다. 폼에는 늘 이 숫자가 갑니다.", "Takes Input's props and native <input> attributes. Its role is spinbutton. Typing takes digit grouping in the LocaleProvider's locale (ko-KR without one): 1,234.5 in ko and en, 1.234,5 in de. Leaving the field turns it into 1234.5, and the form always gets that number.")}
           rows={[
             { name: "value", type: "number | null", description: tr("제어 값. 빈 칸은 null.", "The controlled value. null when empty.") },
             { name: "defaultValue", type: "number | null", default: "null", description: tr("비제어 첫 값. 폼 reset이 이 값으로 돌립니다.", "The uncontrolled initial value. A form reset restores it.") },

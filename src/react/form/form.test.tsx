@@ -6,6 +6,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { installPopoverShim } from "../popover/test-popover.js";
 import { Field, Fieldset, FormSection, Input, NumberInput, PasswordInput, SaveBar, SearchInput, Select, Textarea, useFormDirty } from ".";
+import { LocaleProvider } from "../locale/index.js";
 
 beforeAll(installPopoverShim);
 beforeEach(() => void (document.documentElement.dataset.motion = "reduce"));
@@ -609,6 +610,9 @@ describe("NumberInput decimal separator", () => {
     const { unmount } = render(<NumberInput aria-label="할인율" step={0.5} onValueChange={onValueChange} />);
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "1,5" } });
     expect(onValueChange).toHaveBeenLastCalledWith(1.5);
+    // The text stays as typed ("1,5" may be on its way to "1,500") and reads as a plain number on leaving the field.
+    expect(screen.getByRole("spinbutton")).toHaveValue("1,5");
+    fireEvent.blur(screen.getByRole("spinbutton"));
     expect(screen.getByRole("spinbutton")).toHaveValue("1.5");
     unmount();
     render(<NumberInput aria-label="좌석 수" onValueChange={onValueChange} />);
@@ -617,6 +621,79 @@ describe("NumberInput decimal separator", () => {
     expect(onValueChange).toHaveBeenLastCalledWith(null);
     expect(seats.validity.valid).toBe(false);
     expect(seats.validationMessage).toBe("숫자를 입력하세요.");
+  });
+});
+
+describe("NumberInput digit grouping", () => {
+  // jsdom doesn't fire `formdata` when a FormData is built, as browsers do; send it the way they would.
+  const submitted = (form: HTMLFormElement) => {
+    const formData = new FormData(form);
+    form.dispatchEvent(Object.assign(new Event("formdata"), { formData }));
+    return [...formData.entries()];
+  };
+
+  it("takes the locale's grouping and decimal sign: 1,234.5 in ko and en, 1.234,5 in de", () => {
+    const onValueChange = vi.fn();
+    const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
+    render(
+      <>
+        <NumberInput aria-label="ko" onValueChange={onValueChange} />
+        <LocaleProvider locale="en-US"><NumberInput aria-label="en" onValueChange={onValueChange} /></LocaleProvider>
+        <LocaleProvider locale="de-DE"><NumberInput aria-label="de" onValueChange={onValueChange} /></LocaleProvider>
+        <LocaleProvider locale="en-IN"><NumberInput aria-label="in" onValueChange={onValueChange} /></LocaleProvider>
+      </>,
+    );
+    const [ko, en, de, india] = screen.getAllByRole("spinbutton") as HTMLInputElement[];
+    for (const [el, text, value] of [
+      [ko, "1,234.5", 1234.5], [ko, "-12,345,678", -12345678], [en, "1,234.5", 1234.5], [en, "1,234", 1234],
+      [de, "1.234,5", 1234.5], [de, "1.234.567", 1234567], [de, "1,5", 1.5], [india, "12,34,567.5", 1234567.5],
+      // What read before still does: a dot is the decimal point everywhere, de's lone "1.234" included.
+      [ko, "1234.5", 1234.5], [de, "1.234", 1.234], [de, "1.5", 1.5],
+    ] as const) {
+      type(el, text);
+      expect(onValueChange).toHaveBeenLastCalledWith(value);
+      expect(el.validity.valid).toBe(true);
+      expect(el).toHaveAttribute("aria-valuenow", String(value));
+    }
+    // Ambiguous text stays invalid rather than guessed: groups of the wrong size, the other locale's signs, a whole
+    // step's lone comma.
+    for (const [el, text] of [[en, "1,23"], [en, "12,34.5"], [en, "1.234,5"], [de, "1,234.5"], [de, "1.23,4"], [ko, "1,5"]] as const) {
+      type(el, text);
+      expect(onValueChange).toHaveBeenLastCalledWith(null);
+      expect(el.validity.valid).toBe(false);
+    }
+  });
+
+  it("reads as a plain number on blur and submits the plain number, before blur too", () => {
+    const onValueChange = vi.fn();
+    render(
+      <form data-testid="f">
+        <LocaleProvider locale="de-DE"><NumberInput aria-label="Betrag" name="amount" step={0.01} onValueChange={onValueChange} /></LocaleProvider>
+        <input name="amount" defaultValue="other" />
+      </form>,
+    );
+    const el = screen.getByRole("spinbutton") as HTMLInputElement;
+    fireEvent.change(el, { target: { value: "1.234,56" } });
+    expect(el).toHaveValue("1.234,56");
+    expect(submitted(screen.getByTestId("f") as HTMLFormElement)).toEqual([["amount", "1234.56"], ["amount", "other"]]);
+    fireEvent.blur(el);
+    expect(el).toHaveValue("1234.56");
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    // Steps go on from the number.
+    fireEvent.keyDown(el, { key: "ArrowUp" });
+    expect(el).toHaveValue("1234.57");
+  });
+
+  it("a fractional step still takes a comma as the decimal point where the grouping doesn't read it", () => {
+    const onValueChange = vi.fn();
+    render(<LocaleProvider locale="en-US"><NumberInput aria-label="Rate" step={0.5} onValueChange={onValueChange} /></LocaleProvider>);
+    const el = screen.getByRole("spinbutton") as HTMLInputElement;
+    fireEvent.change(el, { target: { value: "1,23" } });
+    expect(onValueChange).toHaveBeenLastCalledWith(1.23);
+    fireEvent.change(el, { target: { value: "1,234.5" } });
+    expect(onValueChange).toHaveBeenLastCalledWith(1234.5);
+    fireEvent.blur(el);
+    expect(el).toHaveValue("1234.5");
   });
 });
 

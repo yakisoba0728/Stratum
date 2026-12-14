@@ -207,6 +207,21 @@ test("number: press and hold repeats, speeds up and stops at the limit; focus st
   await expect(input).toHaveValue("95");
 });
 
+test("number: typed digit grouping reads as the number; the form gets the plain number before and after blur", async ({ page }) => {
+  const seats = page.getByTestId("invite-seats");
+  await seats.fill("");
+  await seats.pressSequentially("1,500");
+  // The text stays as typed (each comma on the way is kept) while the value is already the number.
+  await expect(seats).toHaveValue("1,500");
+  await expect(seats).toHaveAttribute("aria-valuenow", "1500");
+  // A real FormData fires `formdata` (jsdom doesn't): the plain number goes, before blur too (Enter, a script).
+  const sent = () => seats.evaluate((el) => new FormData((el as HTMLInputElement).form!).getAll("seats"));
+  expect(await sent()).toEqual(["1500"]);
+  await seats.blur();
+  await expect(seats).toHaveValue("1500");
+  expect(await sent()).toEqual(["1500"]);
+});
+
 test("buttons inside a box keep the focus in its input (reveal, clear)", async ({ page }) => {
   const secret = page.getByTestId("secret");
   await secret.click();
