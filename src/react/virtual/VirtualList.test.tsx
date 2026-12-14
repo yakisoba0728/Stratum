@@ -243,6 +243,229 @@ describe("VirtualList", () => {
     expect(screen.queryByRole("button", { name: "Row 2" })).toBeNull();
   });
 
+  describe("while the user scrolls (a wheel, a touch and its momentum)", () => {
+    // Sizes the test has measured (by index), the estimate for the rest: where an item is on screen, from the scroll
+    // position, the list's leading padding and the rendered items before it.
+    let sizes: Record<number, number> = {};
+    const grow = (s: Record<number, number>) => {
+      sizes = { ...sizes, ...s };
+      measure(s);
+    };
+    const onScreen = (index: number, est = 40) => {
+      let y = -scroller().scrollTop + parseFloat(list().style.paddingBlockStart);
+      for (const el of document.querySelectorAll<HTMLElement>(".virtual-list-item:not([data-kept])")) {
+        const i = Number(el.dataset.index);
+        if (i === index) return y;
+        y += sizes[i] ?? est;
+      }
+      throw new Error(`${index} isn't rendered`);
+    };
+    /** Counts writes to the scroller's scrollTop (the scroll events the browser sends are set by `roll`, not counted). */
+    let writes = 0;
+    const counted = () => {
+      const el = scroller(), desc = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop")!;
+      Object.defineProperty(el, "scrollTop", {
+        configurable: true,
+        get: () => desc.get!.call(el),
+        set: (v: number) => {
+          writes++;
+          desc.set!.call(el, v);
+        },
+      });
+    };
+    /** The browser's animation moves the scroll position (not a write of the list's) and sends a scroll event. */
+    const roll = (top: number) =>
+      act(() => {
+        Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop")!.set!.call(scroller(), top);
+        fireEvent.scroll(scroller());
+      });
+    const scrollEnd = () => act(() => void scroller().dispatchEvent(new Event("scrollend")));
+    beforeEach(() => {
+      sizes = {};
+      writes = 0;
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("holds a correction for items above the view without writing the scroll position, and writes it once when the scroll stops", () => {
+      render(<VirtualList items={rows(1000)} getKey={getKey} estimateSize={40}>{(r) => r.text}</VirtualList>);
+      scrollTo(4000);
+      counted();
+      fireEvent.wheel(scroller(), { deltaY: -2000 });
+      // The animation goes up; rows that come into the range above the view turn out taller.
+      roll(3900);
+      const top = onScreen(97);
+      grow({ 94: 100, 95: 70 });
+      expect(writes).toBe(0);
+      expect(scroller().scrollTop).toBe(3900);
+      // What is in view stays: the leading spacer gave up the 90px.
+      expect(Math.abs(onScreen(97) - top)).toBeLessThanOrEqual(1);
+      expect(list().style.paddingBlockStart).toBe(`${93 * 40 - 90}px`);
+      roll(3800);
+      const at = onScreen(96);
+      grow({ 91: 60 });
+      expect(writes).toBe(0);
+      expect(Math.abs(onScreen(96) - at)).toBeLessThanOrEqual(1);
+      // It stops: all of it at once, and the spacer is whole again. The row in view didn't move.
+      scrollEnd();
+      expect(writes).toBe(1);
+      expect(scroller().scrollTop).toBe(3800 + 110);
+      // Row 95 at the top (3880 in the whole), the range from row 91 (3640: nothing measured before it).
+      expect(shown()[0]).toBe(91);
+      expect(list().style.paddingBlockStart).toBe(`${91 * 40}px`);
+      expect(Math.abs(onScreen(96) - at)).toBeLessThanOrEqual(1);
+      // Not scrolling any more: corrected at once, as before.
+      grow({ 93: 80 });
+      expect(writes).toBe(2);
+      expect(Math.abs(onScreen(96) - at)).toBeLessThanOrEqual(1);
+    });
+
+    it("without a scrollend, lets it go after a moment without scroll events; a finger on the list holds it until lifted", () => {
+      vi.useFakeTimers();
+      render(<VirtualList items={rows(1000)} getKey={getKey} estimateSize={40}>{(r) => r.text}</VirtualList>);
+      scrollTo(4000);
+      counted();
+      fireEvent.wheel(scroller(), { deltaY: -400 });
+      roll(3900);
+      grow({ 94: 100 });
+      act(() => void vi.advanceTimersByTime(100));
+      expect(writes).toBe(0);
+      act(() => void vi.advanceTimersByTime(1000));
+      expect(writes).toBe(1);
+      expect(scroller().scrollTop).toBe(3960);
+      // A touch: held while the finger is down, however long it stays still, and through the momentum after it.
+      fireEvent.touchStart(scroller());
+      roll(3800);
+      const at = onScreen(95);
+      grow({ 92: 90 });
+      act(() => void vi.advanceTimersByTime(5000));
+      expect(writes).toBe(1);
+      fireEvent.touchEnd(scroller());
+      roll(3700);
+      expect(writes).toBe(1);
+      scrollEnd();
+      expect(writes).toBe(2);
+      expect(scroller().scrollTop).toBe(3750);
+      expect(Math.abs(onScreen(95) - (at + 100))).toBeLessThanOrEqual(1);
+    });
+
+    it("lets it go at once where it can't wait: near the start, and at the very end", () => {
+      render(<VirtualList items={rows(1000)} getKey={getKey} estimateSize={40}>{(r) => r.text}</VirtualList>);
+      scrollTo(400);
+      counted();
+      fireEvent.wheel(scroller(), { deltaY: -400 });
+      // 180px grown above the view: the 240px spacer above the range (rows 0–5) can take it.
+      grow({ 6: 100, 7: 100, 8: 100 });
+      expect(writes).toBe(0);
+      expect(list().style.paddingBlockStart).toBe("60px");
+      // Further up, the range starts at row 3 (120px above it): the rows above would have to start above the list.
+      // Written at once (the view moved the 200px scrolled, no more), and the first row can be reached.
+      const at = onScreen(7);
+      roll(200);
+      expect(writes).toBe(1);
+      expect(scroller().scrollTop).toBe(380);
+      expect(list().style.paddingBlockStart).toBe("120px");
+      expect(Math.abs(onScreen(7) - (at + 200))).toBeLessThanOrEqual(1);
+      scrollEnd();
+
+      // Shrunk: the space it leaves above the first row would come into view near the top.
+      fireEvent.wheel(scroller(), { deltaY: -400 });
+      roll(800);
+      // Rows 11–13 (above the view at 800) are 20px shorter each: 60px held, the spacer 60px longer.
+      grow({ 11: 20, 12: 20, 13: 20 });
+      expect(writes).toBe(1);
+      expect(list().style.paddingBlockStart).toBe(`${(11 * 40 + 180) + 60}px`);
+      // 60px of space above the first row now: still out of view at 100, in view (and written) at 70.
+      roll(100);
+      expect(writes).toBe(1);
+      roll(70);
+      expect(writes).toBe(2);
+      expect(scroller().scrollTop).toBe(10);
+      expect(list().style.paddingBlockStart).toBe("0px");
+      scrollEnd();
+
+      // At the very end (the scroll can't go on): at once, and the end stays in view.
+      act(() => {
+        scroller().scrollTop = 30000;
+        fireEvent.scroll(scroller());
+      });
+      writes = 0;
+      fireEvent.wheel(scroller(), { deltaY: 9000 });
+      roll(39000);
+      grow({ 970: 100 });
+      expect(writes).toBe(0);
+      // The end as laid out now: 40000, +180 and -60 measured before, +60 held (and laid out 60px before), less the view.
+      const end = 1000 * 40 + 180 - 60 + 60 - 60 - 200;
+      roll(end);
+      expect(writes).toBe(1);
+      expect(scroller().scrollTop).toBe(end + 60);
+    });
+
+    it("a key, or a scroll asked for, lets it go first", () => {
+      const handle = createRef<VirtualListHandle>();
+      render(<VirtualList items={rows(1000)} getKey={getKey} estimateSize={40} handleRef={handle}>{(r) => r.text}</VirtualList>);
+      scrollTo(4000);
+      fireEvent.wheel(scroller(), { deltaY: -400 });
+      roll(3900);
+      grow({ 94: 100 });
+      expect(scroller().scrollTop).toBe(3900);
+      fireEvent.keyDown(scroller(), { key: "ArrowUp" });
+      expect(scroller().scrollTop).toBe(3960);
+      // Keys are corrected at once.
+      grow({ 93: 100 });
+      expect(scroller().scrollTop).toBe(4020);
+      fireEvent.wheel(scroller(), { deltaY: -400 });
+      roll(3900);
+      grow({ 92: 100 });
+      expect(scroller().scrollTop).toBe(3900);
+      // Measured offsets: row 200 at 200 × 40 + 180.
+      act(() => handle.current!.scrollToIndex(200, { align: "start" }));
+      expect(scroller().scrollTop).toBe(200 * 40 + 180);
+      expect(list().style.paddingBlockStart).toBe(`${196 * 40 + 180}px`);
+    });
+
+    it("older items added before while a correction is held: the row read stays, then the held part goes when the scroll stops", () => {
+      function Chat() {
+        const [items, setItems] = useState(() => rows(50, 100));
+        return (
+          <>
+            <button onClick={() => setItems((all) => [...rows(20, Number(all[0]!.id.slice(1)) - 20), ...all])}>older</button>
+            <VirtualList items={items} getKey={getKey} estimateSize={40} initialAlign="end">{(r) => r.text}</VirtualList>
+          </>
+        );
+      }
+      render(<Chat />);
+      scrollTo(1000);
+      fireEvent.wheel(scroller(), { deltaY: -400 });
+      roll(900);
+      grow({ 19: 100 });
+      expect(scroller().scrollTop).toBe(900);
+      const at = onScreen(23);
+      fireEvent.click(screen.getByText("older"));
+      // Anchored at once (20 × 40 above), the 60px still held.
+      expect(scroller().scrollTop).toBe(900 + 800);
+      sizes = { 39: 100 };
+      expect(Math.abs(onScreen(43) - at)).toBeLessThanOrEqual(1);
+      scrollEnd();
+      expect(scroller().scrollTop).toBe(900 + 800 + 60);
+      expect(Math.abs(onScreen(43) - at)).toBeLessThanOrEqual(1);
+    });
+
+    it("in a row: the inline-start spacer holds it", () => {
+      render(<VirtualList items={rows(100)} getKey={getKey} estimateSize={100} horizontal>{(r) => r.text}</VirtualList>);
+      act(() => {
+        scroller().scrollLeft = 5000;
+        fireEvent.scroll(scroller());
+      });
+      fireEvent.wheel(scroller(), { deltaX: -400 });
+      measure({ 47: 150 });
+      expect(scroller().scrollLeft).toBe(5000);
+      expect(list().style.paddingInlineStart).toBe(`${46 * 100 - 50}px`);
+      scrollEnd();
+      expect(scroller().scrollLeft).toBe(5050);
+      expect(list().style.paddingInlineStart).toBe(`${46 * 100}px`);
+    });
+  });
+
   it("lays items out in a row", () => {
     render(<VirtualList items={rows(100)} estimateSize={100} horizontal>{(r) => r.text}</VirtualList>);
     // 400px wide / 100 = 4 in view + 4.
