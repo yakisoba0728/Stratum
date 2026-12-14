@@ -43,6 +43,8 @@
 - Calendar·DatePicker·DateRangePicker: `YYYY-MM-DD`가 아닌 `value`·`min`·`max`·`defaultMonth`(`"23/11/2026"`)가 오면 렌더 중 RangeError로 트리가 무너지던 것. 달 부분만 맞는 값(API 시각 `"2026-11-23T10:00:00Z"`)은 그려지지만 날짜에 Tab 정거장이 없던 것. 이제 실제 날짜가 아닌 값은 비어 있는 것으로 보고(`defaultMonth`는 `"2026-11"`도 받음), DatePicker는 그 글자를 형식 오류와 함께 보임.
 - SelectionBar: 영어 `unit`(`" selected"`)의 앞 공백이 화면에서 사라져 "3selected"로 보이던 것.
 - Menu·ContextMenu 하위 메뉴: 부모 메뉴가 아직 커지며 들어오는 중에 키보드로 빠르게 열면(↓·End·↑·→) 그 순간의 부모 상자에 맞춰 자리를 잡아 부모 가장자리에 2–4px 겹친 채 남던 것. 이제 부모가 자리를 잡은 뒤 다시 배치.
+- Combobox(여러 개 선택 포함)·Mentions: 목록이 막 열리거나 닫힌 직후에 누른 키가 한 박자 늦은 열림 상태를 보던 것. 맞는 것이 없어 빈 줄만 보이는 목록이 입력으로 막 열렸을 때 바로 누른 Enter가 폼을 제출했고, 고르기·Escape로 목록이 막 닫힌 뒤 바로 누른 Enter는 폼에 가지 못했으며, Mentions에서는 Escape 직후의 ↓가 닫은 목록을 다시 열었음.
+- IncidentBanner: `sticky` 배너 아래의 sticky TopNav가 둘 다 화면 맨 위에 붙어 배너 뒤에 가려지던 것. 이제 TopNav가 배너 높이(`--incidentbanner-height`)만큼 아래에 붙음.
 
 ### 사이트
 - Props 표의 영어 기본값 세 곳을 라이브러리 문구에 맞춤(Textarea `limitMessage`, NumberInput `rangeMessage`, OtpInput `incompleteMessage`).

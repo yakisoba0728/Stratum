@@ -43,6 +43,8 @@
 - Calendar, DatePicker, DateRangePicker: a `value`, `min`, `max` or `defaultMonth` that isn't `YYYY-MM-DD` (`"23/11/2026"`) threw a RangeError during render and took the tree down. A value with only a valid month part (an API timestamp, `"2026-11-23T10:00:00Z"`) rendered, but no day had a Tab stop. Anything that isn't a real day now counts as unset (`defaultMonth` also takes `"2026-11"`), and DatePicker shows the text with its format error.
 - SelectionBar: the leading space of an English `unit` (`" selected"`) disappeared on screen, reading "3selected".
 - Menu·ContextMenu submenus: opened quickly from the keyboard while the parent menu was still growing in (↓, End, ↑, →), a submenu was placed against the parent's mid-animation box and stayed 2–4px over its edge. It is placed again once the parent has landed.
+- Combobox (multiple included) and Mentions: a key pressed right after the list opened or closed saw the open state a step late. With a list just opened by typing and showing only its empty row, an Enter right away submitted the form; right after a pick or Escape closed the list, an Enter didn't reach the form; and in Mentions an ↓ right after Escape reopened the list.
+- IncidentBanner: under a `sticky` banner, a sticky TopNav stuck to the very top too and hid behind it. It now sticks below the banner, by its height (`--incidentbanner-height`).
 
 ### Site
 - Three English defaults in the Props tables now match the library's text (Textarea `limitMessage`, NumberInput `rangeMessage`, OtpInput `incompleteMessage`).
