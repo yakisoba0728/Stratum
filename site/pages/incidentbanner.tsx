@@ -92,7 +92,7 @@ const [dismissed, setDismissed] = useStoredState<string[]>("incidents.dismissed"
 
         <Example
           title={tr("AppShell 위에", "Above an AppShell")}
-          description={tr("보이는 동안 <html>에 --incidentbanner-height를 두고, 화면을 채우는 AppShell은 그만큼 줄어듭니다. sticky는 스크롤하는 페이지에서 위에 붙어 있게 합니다.", "While shown it sets --incidentbanner-height on <html>, and a viewport-filling AppShell shrinks by that much. sticky keeps it at the top of a scrolling page.")}
+          description={tr("보이는 동안 <html>에 --incidentbanner-height를 두고, 화면을 채우는 AppShell은 그만큼 줄어듭니다. sticky는 스크롤하는 페이지에서 위에 붙어 있게 하고, 그때 sticky TopNav는 배너 아래에 붙습니다.", "While shown it sets --incidentbanner-height on <html>, and a viewport-filling AppShell shrinks by that much. sticky keeps it at the top of a scrolling page, and a sticky TopNav then sticks under it.")}
           code={`<IncidentBanner incidents={incidents} />
 <AppShell nav={…}>…</AppShell>
 

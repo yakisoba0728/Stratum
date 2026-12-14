@@ -4,7 +4,8 @@
    (.incidentbanner-pager, .incidentbanner-fold, dismiss)), then .incidentbanner-announcer (the live regions).
    Alert's language across the page's full width: the tone's soft wash and its icon, body-coloured text, a hairline in
    the tone along the bottom instead of a box. Stacked incidents are divided by the same hairline. A new item (paging,
-   or one that arrives) fades in. Above an AppShell the shell is shortened by the banner's measured height. */
+   or one that arrives) fades in. Above an AppShell the shell is shortened by the banner's measured height; under a
+   sticky banner a sticky TopNav sticks that much lower. */
 .incidentbanner {
   --incidentbanner-tone: var(--color-danger);
   display: block; width: 100%; min-width: 0;
@@ -57,6 +58,8 @@
 
 /* Above an AppShell (one that fills the viewport): the shell gives up the banner's height. */
 :root:has(.incidentbanner) .shell:not([data-embedded]) { --shell-height: calc(100dvh - var(--incidentbanner-height, 0px)); }
+/* A sticky banner holds the top of the viewport: a sticky TopNav sticks under it, not behind it. */
+:root:has(.incidentbanner[data-sticky]) .topnav:not(.topnav-static) { top: var(--incidentbanner-height, 0px); }
 
 /* Phones: the time drops under the title; the controls stay in the first line's corner. */
 @media (max-width: 520px) {

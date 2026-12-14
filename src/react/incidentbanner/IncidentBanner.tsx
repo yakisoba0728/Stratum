@@ -91,7 +91,7 @@ const toggle = (list: readonly string[], id: string, on: boolean) => (on ? [...l
  * them. Incidents that arrive later are announced (critical ones assertively). It shares Alert's look but is a
  * separate landmark (a named region): with more than one on a page, give each its own `aria-label` (landmarks of one
  * kind are told apart by name). Above an AppShell, the shell shrinks by the banner's height
- * (`--incidentbanner-height`, set on <html> while it shows).
+ * (`--incidentbanner-height`, set on <html> while it shows); under a `sticky` one, a sticky TopNav sticks that much lower.
  */
 export function IncidentBanner(props: IncidentBannerProps) {
   const m = useMessages().incidentBanner;

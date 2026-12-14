@@ -104,6 +104,32 @@ test("--incidentbanner-height on <html>; a viewport-filling AppShell gives that 
   expect(Math.round(shell)).toBe(Math.round(page.viewportSize()!.height - parseFloat(h)));
 });
 
+test("a sticky TopNav sticks under a sticky banner, not behind it; a static one, or one under a banner that scrolls away, doesn't move", async ({ page }) => {
+  const tops = () =>
+    page.evaluate(() => {
+      const nav = (cls: string) => Object.assign(document.createElement("header"), { className: cls });
+      const sticky = nav("topnav"), plain = nav("topnav topnav-static");
+      document.body.append(sticky, plain);
+      const r = [getComputedStyle(sticky).top, getComputedStyle(plain).top];
+      sticky.remove();
+      plain.remove();
+      return r;
+    });
+  // The banners on the page scroll away with it: the bar keeps the top. (A relative bar's `top: auto` reads "auto" or
+  // "0px", by engine.)
+  let [sticky, plain] = await tops();
+  expect(sticky).toBe("0px");
+  expect(["auto", "0px"]).toContain(plain);
+  const h = await page.evaluate(() => {
+    document.querySelector(".incidentbanner")!.setAttribute("data-sticky", "");
+    return getComputedStyle(document.documentElement).getPropertyValue("--incidentbanner-height").trim();
+  });
+  expect(h).toMatch(/^[1-9]\d*(\.\d+)?px$/);
+  [sticky, plain] = await tops();
+  expect(sticky).toBe(h);
+  expect(["auto", "0px"]).toContain(plain);
+});
+
 test("right to left: the icon and title on the right, the controls on the left", async ({ page }) => {
   await go(page, "?dir=rtl");
   const [icon, controls] = await Promise.all([page.locator(`${P} .incidentbanner-icon`).boundingBox(), page.locator(`${P} .incidentbanner-controls`).boundingBox()]);
