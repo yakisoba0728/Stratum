@@ -490,7 +490,7 @@ toast(\`Removed \${n} from the project\`, { action: { label: "Undo", onClick: re
           rows={[
             { name: "count", type: "number", required: true, description: tr("선택한 수. 0보다 크면 보입니다.", "How many are selected. Shown when above 0.") },
             { name: "unit", type: "string", default: tr('"개 선택됨"', '" selected"'), description: tr("숫자 뒤 글자.", "The text after the number.") },
-            { name: "label", type: "string", default: tr('"선택한 항목"', '"Selection"'), description: tr("영역의 접근 가능한 이름.", "The region's accessible name.") },
+            { name: "label", type: "string", default: tr('"선택한 항목"', '"Selected items"'), description: tr("영역의 접근 가능한 이름.", "The region's accessible name.") },
             { name: "onClear", type: "() => void", description: tr("있으면 선택 해제(×) 버튼을 보입니다.", "When set, shows a clear (×) button.") },
             { name: "clearLabel", type: "string", default: tr('"선택 해제"', '"Clear selection"'), description: tr("× 버튼의 이름.", "The × button's name.") },
           ]}

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { installPopoverShim } from "../popover/test-popover.js";
 import {
   AnimatedNumber, Calendar, Combobox, CommandPalette, ConfirmDialog, CopyButton, DatePicker, DateRangePicker, FileUpload,
-  LocaleProvider, Meter, Pagination, Popover, RelativeTime, SaveBar, Slider, Stepper, Toaster, toast, type PartialMessages,
+  LocaleProvider, Meter, Pagination, Popover, RelativeTime, SaveBar, SelectionBar, Slider, Stepper, Toaster, toast, type PartialMessages,
 } from "../index.js";
 
 beforeAll(() => {
@@ -64,6 +64,19 @@ describe("LocaleProvider", () => {
       await userEvent.type(input, "zz");
       expect(document.querySelector(".combobox-list")).toHaveTextContent("No results");
       expect(screen.getByRole("status")).toHaveTextContent("No results");
+    });
+
+    it("one name for the chosen items: Combobox's chip list and SelectionBar's region are both \"Selected items\"", () => {
+      render(
+        en(
+          <>
+            <Combobox multiple aria-label="Cities" options={cities} defaultValue={["Seoul"]} />
+            <SelectionBar count={2} />
+          </>,
+        ),
+      );
+      expect(screen.getByRole("list", { name: "Selected items" })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Selected items" })).toHaveTextContent("2 selected");
     });
 
     it("CommandPalette: name, placeholder and key hints", () => {
