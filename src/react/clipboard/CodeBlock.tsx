@@ -3,6 +3,7 @@ import { cx } from "../internal/cx.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { CopyButton } from "./CopyButton.js";
 import { highlights, tokenLines } from "./highlight.js";
+import { codeBlockMessages } from "./messages.js";
 
 export interface CodeBlockProps extends Omit<ComponentProps<"div">, "children" | "title"> {
   code: string;
@@ -38,7 +39,7 @@ export interface CodeBlockProps extends Omit<ComponentProps<"div">, "children" |
  * wrapping or sideways scrolling. A block that scrolls is a named, focusable region so a keyboard can scroll it.
  */
 export function CodeBlock(props: CodeBlockProps) {
-  const m = useMessages().codeBlock;
+  const m = useMessages(codeBlockMessages);
   // copiedLabel left undefined falls to CopyButton's own text.
   const {
     code, language, title, showLanguage = true, highlight = true, copy = true, copyLabel = m.copy, copiedLabel,

@@ -11,6 +11,7 @@ import { useRefusal, useTyping, useValidity } from "../internal/typing.js";
 import { Popover } from "../popover/index.js";
 import { Calendar, type DateRange } from "./Calendar.js";
 import { parseISODate } from "./dates.js";
+import { datePickerMessages } from "./messages.js";
 
 const CALENDAR = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -66,7 +67,7 @@ const tidy = (t: string) => (/^\d{8}$/.test(t.trim()) ? t.trim().replace(/^(\d{4
 
 /** Text → day: "" for empty, null when it isn't an allowed day. */
 function useDayText(props: PickerBase) {
-  const m = useMessages().datePicker;
+  const m = useMessages(datePickerMessages);
   const { min, max, isDateDisabled, invalidMessage = m.invalid, unavailableMessage = m.unavailable } = props;
   const off = (d: string) => !!((min && d < min) || (max && d > max) || isDateDisabled?.(d));
   return {
@@ -96,7 +97,7 @@ interface ShellProps extends PickerBase {
 
 /** The field box (inputs + calendar button) and the Popover with the calendar. */
 function Shell(props: ShellProps) {
-  const m = useMessages().datePicker;
+  const m = useMessages(datePickerMessages);
   const { open, setOpen, disabled, size = "md", className, style, inputs, calendar, openLabel = m.open, dialogLabel = m.dialog } = props;
   // Each open after a close starts fresh, on the chosen month, whatever month was browsed to. Remounted as it opens,
   // not after a close (nothing changes while the panel fades out), and before the toggle event focuses a day in it: the
@@ -291,7 +292,7 @@ export interface DateRangePickerProps extends Omit<InputBase, "name" | "placehol
  * reset puts back the range it mounted with.
  */
 export function DateRangePicker(props: DateRangePickerProps) {
-  const m = useMessages().datePicker;
+  const m = useMessages(datePickerMessages);
   const {
     value: valueProp, defaultValue = { start: "", end: "" }, onValueChange, min, max, isDateDisabled, locale, weekStartsOn, months, size, invalidMessage, unavailableMessage, openLabel, dialogLabel,
     prevLabel, nextLabel, startName, endName, startLabel = m.start, endLabel = m.end, orderMessage = m.order, presets, presetsLabel = m.presets, open: openProp, defaultOpen, onOpenChange, className, style, onBlur, onKeyDown, ref, ...rest

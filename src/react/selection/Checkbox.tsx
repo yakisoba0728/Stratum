@@ -5,6 +5,7 @@ import { useFormReset } from "../internal/reset.js";
 import { ChoiceRow, hasContent, pop, useControllable, useGroupText, useShake, type ChoiceProps } from "./Choice.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { checkboxMessages } from "./messages.js";
 
 export interface CheckboxProps extends ChoiceProps {
   /** Shows a bar instead of the tick ("some selected"); the input reports `mixed`. */
@@ -108,7 +109,7 @@ export function CheckboxGroup({
   label, description, error, value: valueProp, defaultValue = [], onValueChange, name, selectAll, showCount = true,
   orientation = "vertical", className, children, ...rest
 }: CheckboxGroupProps) {
-  const m = useMessages().checkbox;
+  const m = useMessages(checkboxMessages);
   const [value, setValue] = useControllable(valueProp, defaultValue, onValueChange);
   const [initial] = useState(() => valueProp ?? defaultValue);
   const [items, setItems] = useState<Item[]>([]);

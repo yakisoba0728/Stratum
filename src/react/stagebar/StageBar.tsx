@@ -7,6 +7,8 @@ import { inlineStep } from "../internal/direction.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
 import { durationTicks, formatDuration, numberFormat } from "../chart/units.js";
+import { chartMessages } from "../chart/messages.js";
+import { stageBarMessages } from "./messages.js";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -93,8 +95,7 @@ export function StageBar(props: StageBarProps) {
     formatDuration: fmtProp, locale: localeProp, onSegmentClick, onActiveSegmentChange, renderTooltip,
     className, ref, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, "aria-describedby": ariaDescribedby, ...rest
   } = props;
-  const m = useMessages();
-  const sm = m.stageBar;
+  const sm = useMessages(stageBarMessages), chart = useMessages(chartMessages);
   const locale = useIntlLocale(localeProp);
   const uid = useId();
   const fmt = fmtProp ?? ((ms: number) => formatDuration(ms, { locale }));
@@ -208,7 +209,7 @@ export function StageBar(props: StageBarProps) {
   return (
     <div ref={merged} className={cx("stagebar", className)} data-variant={variant} {...rest}>
       {legend && stages.length > 0 && (
-        <ul className="stagebar-legend" aria-label={m.chart.legend}>
+        <ul className="stagebar-legend" aria-label={chart.legend}>
           {stages.map((s, i) => (
             <li key={s.key} className="stagebar-key">
               <span className="chart-swatch" style={{ "--series": colorOf(s, i) } as CSSProperties} aria-hidden="true" />
@@ -324,7 +325,7 @@ export function StageBar(props: StageBarProps) {
         <>
           <div className="chart-footer">
             <button type="button" className="chart-table-toggle" aria-expanded={tableOpen} aria-controls={tableOpen ? `${uid}-table` : undefined} onClick={() => setTableOpen((o) => !o)}>
-              {tableOpen ? m.chart.hideTable : m.chart.showTable}
+              {tableOpen ? chart.hideTable : chart.showTable}
             </button>
           </div>
           {tableOpen && (

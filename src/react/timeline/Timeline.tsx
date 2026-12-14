@@ -2,6 +2,7 @@ import { Children, createContext, isValidElement, useContext, useEffect, useRef,
 import { cx } from "../internal/cx.js";
 import { hasContent } from "../internal/content.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { timelineMessages } from "./messages.js";
 
 export type TimelineTone = "accent" | "success" | "warning" | "danger" | "neutral";
 export type TimelineStatus = "done" | "current" | "upcoming" | "pending";
@@ -82,7 +83,7 @@ export interface TimelineItemProps extends Omit<ComponentProps<"li">, "title"> {
 
 /** One event of a Timeline. Native props go to the `<li>`. */
 function TimelineItem(props: TimelineItemProps) {
-  const m = useMessages().timeline;
+  const m = useMessages(timelineMessages);
   const { title, time, icon, tone = "accent", pending, pendingLabel = m.pending, className, style, children, ...rest } = props;
   const ctx = useContext(TimelineItemContext) ?? { index: 0, total: 1, status: pending ? "pending" : "done", filled: false, order: 0, toPending: false };
   const last = ctx.index === ctx.total - 1;

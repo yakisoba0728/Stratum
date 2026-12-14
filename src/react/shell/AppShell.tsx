@@ -10,6 +10,7 @@ import { isRtl } from "../internal/direction.js";
 import { topModal } from "../internal/layers.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { still } from "./motion.js";
+import { appShellMessages } from "./messages.js";
 
 /** Renders a link: given the anchor props (href, className, children, aria-*, onClick, ref), returns your router's link. */
 export type RenderLink = (props: ComponentProps<"a"> & { href: string }) => ReactElement;
@@ -99,7 +100,7 @@ export interface AppShellProps extends Omit<ComponentProps<"div">, "children"> {
  * returns to the menu button), and a top bar appears whose title takes over as the page's large title scrolls away.
  */
 export function AppShell(props: AppShellProps) {
-  const m = useMessages().appShell;
+  const m = useMessages(appShellMessages);
   const {
     sidebar, children, rail: railProp, defaultRail = false, onRailChange, drawerOpen, defaultDrawerOpen = false, onDrawerOpenChange,
     drawerLabel = m.drawer, barActions, renderLink, mainAs: Main = "main", menuLabel = m.menu, shortcut = true, embedded, className, ref, ...rest

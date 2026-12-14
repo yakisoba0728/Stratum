@@ -8,6 +8,7 @@ import { animateOnce, duration, easing } from "../internal/motion.js";
 import { useHydrated } from "../internal/platform.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { addDays, addMonths, clamp, fromISODate, monthGrid, monthOf, parseISODate, today, weekday, weekStart } from "./dates.js";
+import { calendarMessages } from "./messages.js";
 
 /** A range of days as "YYYY-MM-DD" strings; "" is an open end. */
 export interface DateRange { start: string; end: string }
@@ -88,7 +89,7 @@ export function Calendar(props: CalendarProps) {
     prevLabel: prevProp, nextLabel: nextProp, months = 1, className, ref,
     "aria-label": ariaLabel, "aria-labelledby": labelledBy, ...rest
   } = props as CalendarBaseProps & { mode?: "single" | "range"; value?: string | DateRange; defaultValue?: string | DateRange; onValueChange?: (v: string | DateRange) => void };
-  const m = useMessages().calendar;
+  const m = useMessages(calendarMessages);
   const locale = useIntlLocale(localeProp);
   const prevLabel = prevProp ?? m.prev;
   const nextLabel = nextProp ?? m.next;

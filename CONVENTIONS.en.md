@@ -34,7 +34,9 @@ Only the lead edits `src/react/index.ts`, `src/css/components/index.css`, `packa
 ## React
 - Function components, `ref` as a prop (React 19). Reach for native elements and attributes first (`<dialog>`, `popover`, `popovertarget`, `<input type=checkbox>`).
 - Accessibility: roles, names, keyboard (WAI-ARIA APG patterns), moving and restoring focus, `aria-live`.
-- Built-in text lives in the Korean (`ko`) and English (`en`) tables in `src/react/locale/messages.ts`, read with `useMessages()` (Korean without a provider). Expose it as props as well; a prop beats the table. New text goes into both tables.
+- Built-in text lives in a section in the component folder's `messages.ts` (`comboboxMessages` in `combobox/messages.ts`: a name, Korean `ko`, English `en`), read with `useMessages(comboboxMessages)` (Korean without a provider). New text goes into both `ko` and `en`, and the section's shape into the `Messages` type in `src/react/locale/messages.ts`. A new section also goes into `locale/tables.ts` (`koMessages`, `enMessages`).
+- A text file imports no component (only the text helpers in `locale/text.ts` and pure functions from its own folder), so that a bundle holds only the sections of the components it uses. `npm run size` checks this by listing each bundle's sections.
+- Expose built-in text as props as well; a prop beats the table.
 - No new dependencies (report it if you need one).
 
 ## Tests

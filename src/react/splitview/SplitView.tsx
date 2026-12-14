@@ -11,6 +11,7 @@ import { isKey } from "../internal/keys.js";
 import { topModal } from "../internal/layers.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { Button, IconButton } from "../button/index.js";
+import { splitViewMessages } from "./messages.js";
 
 // Same query as splitview.css: at or below it the pane is a full-screen sheet.
 const NARROW = "(max-width: 900px)";
@@ -217,7 +218,7 @@ function SplitViewRoot({
   open: openProp, defaultOpen = false, onOpenChange, size, defaultSize, minSize = 380, maxSize, onSizeChange, onSizeCommit, shortcuts = true,
   dirty = false, onRequestClose, onDiscard, navigation, labels: labelsProp, sheet = "auto", className, style, children, ref, ...rest
 }: SplitViewProps) {
-  const m = useMessages().splitView;
+  const m = useMessages(splitViewMessages);
   const id = useId();
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
   const narrow = useNarrow() && sheet !== "never";

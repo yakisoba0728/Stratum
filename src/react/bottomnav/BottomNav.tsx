@@ -7,6 +7,7 @@ import { cx } from "../internal/cx.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { useShell, type RenderLink } from "../shell/AppShell.js";
+import { bottomNavMessages } from "./messages.js";
 
 interface BottomNavContextValue {
   value: string | undefined;
@@ -51,7 +52,7 @@ const SCROLL_SLACK = 8;
  * optionally hidden while scrolling down. `--bottomnav-space` on :root is its height, to pad the page above it.
  */
 function BottomNavRoot(props: BottomNavProps) {
-  const m = useMessages().bottomNav;
+  const m = useMessages(bottomNavMessages);
   const {
     value: valueProp, defaultValue, onValueChange, hideAbove = 900, hideOnScroll = false, renderLink, className, children,
     "aria-label": ariaLabel, ref, ...rest
@@ -186,7 +187,7 @@ export interface BottomNavItemProps extends Omit<HTMLAttributes<HTMLElement>, "c
 }
 
 function BottomNavItem(props: BottomNavItemProps) {
-  const m = useMessages().bottomNav;
+  const m = useMessages(bottomNavMessages);
   const ctx = useContext(BottomNavContext);
   const { label, icon, href, value, onSelect, current: currentProp, badge, disabled, className, onClick, ...rest } = props;
   const current = currentProp ?? (value !== undefined && ctx?.value === value);

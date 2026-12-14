@@ -3,6 +3,7 @@ import { cx } from "../internal/cx.js";
 import { reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { tableOfContentsMessages } from "./messages.js";
 
 /** One entry of the contents: the heading's element id, its text and its level (2 for an h2). */
 export interface TocItem {
@@ -68,7 +69,7 @@ const SETTLE = 150;
  * keeps that entry current until the reader scrolls again.
  */
 export function TableOfContents(props: TableOfContentsProps) {
-  const m = useMessages().tableOfContents;
+  const m = useMessages(tableOfContentsMessages);
   const {
     items: given, selector = "h2, h3", root, scrollContainer, offset = 0, title, onActiveChange, updateHash = false,
     className, style, "aria-label": ariaLabel, ref, ...rest

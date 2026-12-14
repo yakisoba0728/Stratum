@@ -10,6 +10,7 @@ import { Spinner } from "../progress/Progress.js";
 import { useAnnouncer } from "../virtual/announce.js";
 import { useUnseen } from "../virtual/useUnseen.js";
 import { useVirtualizer, type VirtualKey } from "../virtual/useVirtualizer.js";
+import { chatMessages } from "./messages.js";
 
 export interface MessageListHandle {
   /** To the newest message; following resumes. */
@@ -56,7 +57,7 @@ const arrowDown = (
  * The messages are a log (aria-live off: rows also mount as one scrolls); arrivals are announced through `announce`.
  */
 export function MessageList<T>(props: MessageListProps<T>) {
-  const m = useMessages().chat;
+  const m = useMessages(chatMessages);
   const {
     messages, getKey, children, onLoadOlder, loadingOlder, announce, footer, estimateSize = 64, empty, handleRef,
     className, style, ref, onFocus, onBlur, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, tabIndex, ...rest

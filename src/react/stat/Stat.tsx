@@ -1,8 +1,9 @@
 import { createContext, useContext, type ComponentProps, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { useMessages } from "../locale/LocaleProvider.js";
-import { StatusDot, statusWord } from "../statusdot/StatusDot.js";
-import { statusTone, type StatusName, type StatusTone } from "../statusdot/status.js";
+import { statusTone, statusWord, type StatusName, type StatusTone } from "../statusdot/status.js";
+import { statMessages } from "./messages.js";
+import { statusDotMessages } from "../statusdot/messages.js";
 
 export interface StatProps extends ComponentProps<"dl"> {
   /**
@@ -32,11 +33,17 @@ function StatRoot({ status, tone: toneProp, dot = true, className, children, ...
 /** The figure's name. In a Stat with a status, a StatusDot comes first and the status word is read after the name. */
 function StatLabel({ className, children, ...rest }: ComponentProps<"dt">) {
   const ctx = useContext(StatContext);
-  const m = useMessages().statusDot;
+  const m = useMessages(statusDotMessages);
   if (!ctx?.tone) return <dt className={cx("stat-label", className)} {...rest}>{children}</dt>;
   return (
     <dt className={cx("stat-label", className)} {...rest}>
-      {ctx.dot && <StatusDot status={ctx.status} tone={ctx.tone} size="sm" label="" className="stat-label-dot" />}
+      {/* StatusDot's markup for a small mark with no words (`<StatusDot size="sm" label="">`), written out so that a
+          Stat doesn't bring StatusDot's icons into every bundle that uses it. */}
+      {ctx.dot && (
+        <span className="statusdot stat-label-dot" data-tone={ctx.tone} data-status={ctx.status} data-size="sm" data-mark="dot">
+          <span className="statusdot-mark" aria-hidden="true" />
+        </span>
+      )}
       {children}
       <span className="stat-status-word">, {statusWord(m, ctx.status, ctx.tone)}</span>
     </dt>
@@ -72,7 +79,7 @@ const ARROW: Record<StatDeltaProps["trend"], ReactNode> = {
  * hidden word after the amount says the direction ("12% 증가"), so it never rests on the colour or the arrow alone.
  */
 function StatDelta(props: StatDeltaProps) {
-  const m = useMessages().stat;
+  const m = useMessages(statMessages);
   const { trend, tone, trendLabel = m[trend], className, children, ...rest } = props;
   const t = tone ?? (trend === "up" ? "success" : trend === "down" ? "danger" : "neutral");
   return (

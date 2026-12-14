@@ -3,6 +3,7 @@ import { cx } from "../internal/cx.js";
 import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
 import { formatAbsolute, toTime, type DateInput } from "../relativetime/format.js";
 import type { MessageGroup } from "./group.js";
+import { chatMessages } from "./messages.js";
 
 export type MessageStatus = "sending" | "sent" | "delivered" | "read" | "failed";
 
@@ -65,7 +66,7 @@ export function useMessageTime(time: DateInput | undefined, timeZone?: string) {
  * first (hidden text when not shown), so a run makes sense message by message too.
  */
 export function Message(props: MessageProps) {
-  const m = useMessages().chat;
+  const m = useMessages(chatMessages);
   const { side = "received", author, authorLabel, avatar, time, timeZone, status, onRetry, group = "single", className, children, ...rest } = props;
   const sent = side === "sent";
   const first = group === "single" || group === "first", last = group === "single" || group === "last";

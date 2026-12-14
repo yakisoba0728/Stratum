@@ -10,12 +10,14 @@ import { useHydrated } from "../internal/platform.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
+import type { Messages } from "../locale/messages.js";
 import { SegmentedControl } from "../tabs/index.js";
 import { Popover } from "../popover/index.js";
 import {
   defaultTimeRangePresets, editableEnd, formatTimeRange, hasOffset, isRelative, readRangeEnd, resolveTime, resolveTimeRange, sameRange, shiftTimeRange,
   toAbsolute, zoomTimeRange, type ResolveOptions, type TimeRange, type TimeRangeWords, type TimeZoneMode,
 } from "./ranges.js";
+import { timeRangePickerMessages } from "./messages.js";
 
 const icon = (d: string) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
@@ -121,7 +123,7 @@ interface PanelProps {
   locale: string;
   weekStartsOn: number;
   words: TimeRangeWords;
-  m: ReturnType<typeof useMessages>["timeRangePicker"];
+  m: Messages["timeRangePicker"];
   hydrated: boolean;
   onApply: (range: TimeRange, custom: boolean) => void;
   timeZoneSwitch: boolean;
@@ -315,7 +317,7 @@ function Panel({ value, presets, recent, bounds, tz, locale, weekStartsOn, words
  * both ends; a native form reset puts back the first range. On a phone the panel is a bottom sheet.
  */
 export function TimeRangePicker(props: TimeRangePickerProps) {
-  const m = useMessages().timeRangePicker;
+  const m = useMessages(timeRangePickerMessages);
   const {
     value: valueProp, defaultValue = DEFAULT, onValueChange, presets: presetsProp = defaultTimeRangePresets, min, max, timeZone: tzProp, defaultTimeZone = "local",
     onTimeZoneChange, timeZoneSwitch = false, recentRanges, defaultRecentRanges = [], onRecentRangesChange, recentLimit = 4, name, fromName, toName, form,

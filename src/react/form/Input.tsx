@@ -10,6 +10,7 @@ import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import { setNativeValue, useFieldContext, useFieldControl } from "./Field.js";
 import { plainNumber } from "./number.js";
+import { numberInputMessages, passwordInputMessages, searchInputMessages, textareaMessages } from "./messages.js";
 
 const icon = (d: string[]) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -89,7 +90,7 @@ const tone = (n: number, limit?: number) => (!limit ? undefined : n > limit ? "d
 
 /** A textarea that grows with its text. Inside a Field its counter sits at the end of the label row. */
 export function Textarea(props: TextareaProps) {
-  const m = useMessages().textarea;
+  const m = useMessages(textareaMessages);
   const { limit, limitMessage = m.limit, minRows = 3, maxRows = 10, className, onChange, ref, ...rest } = props;
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
@@ -184,7 +185,7 @@ export interface SearchInputProps extends Omit<InputProps, "type" | "prefix" | "
  * not a name).
  */
 export function SearchInput(props: SearchInputProps) {
-  const m = useMessages().searchInput;
+  const m = useMessages(searchInputMessages);
   const { size = "md", shortcut, clearLabel = m.clear, onClear, placeholder = m.placeholder, className, style, onChange, onKeyDown, ref, ...rest } = props;
   const field = useFieldControl(rest);
   const input = useRef<HTMLInputElement>(null);
@@ -283,7 +284,7 @@ export interface PasswordInputProps extends Omit<InputProps, "type" | "suffix"> 
 
 /** A password field with a reveal toggle (the caret stays where it was) and a Caps Lock warning. */
 export function PasswordInput(props: PasswordInputProps) {
-  const m = useMessages().passwordInput;
+  const m = useMessages(passwordInputMessages);
   const { size = "md", prefix, revealLabel = m.reveal, capsLockMessage = m.capsLock, className, style, onKeyDown, onKeyUp, onBlur, ref, ...rest } = props;
   const field = useFieldControl(rest);
   const input = useRef<HTMLInputElement>(null);
@@ -369,7 +370,7 @@ const decimals = (n: number) => (String(n).split(".")[1] ?? "").length;
  * plain number either way.
  */
 export function NumberInput(props: NumberInputProps) {
-  const m = useMessages().numberInput;
+  const m = useMessages(numberInputMessages);
   const {
     size = "md", prefix, suffix, value: valueProp, defaultValue = null, onValueChange, min, max, step = 1, decrementLabel = m.decrement, incrementLabel = m.increment,
     rangeMessage = m.range, className, style, onChange, onKeyDown, onBlur, ref, ...rest

@@ -7,6 +7,7 @@ import { animateOnce, duration, easing, reducedMotion } from "../internal/motion
 import { Tooltip } from "../tooltip/Tooltip.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { renderTrigger, useAnchored, type OpenProps, type PlacementProps, type Trigger } from "./place.js";
+import { popoverMessages } from "./messages.js";
 
 const PopoverContext = createContext("");
 
@@ -41,7 +42,7 @@ const X = () => (
  * trigger on close; a click outside or Escape closes it. When its content grows or shrinks, the height eases.
  */
 export function Popover(props: PopoverProps) {
-  const m = useMessages().popover;
+  const m = useMessages(popoverMessages);
   const { trigger, content, title, footer, side = "bottom", align = "end", sideOffset, alignOffset, arrow = false, closeLabel = m.close, open, defaultOpen, onOpenChange, id: idProp, ref, className, ...rest } = props;
   const titleId = useId();
   const contentRef = useRef<HTMLDivElement>(null);

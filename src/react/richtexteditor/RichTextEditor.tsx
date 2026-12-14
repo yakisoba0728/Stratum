@@ -24,6 +24,7 @@ import {
 import { History, type ChangeKind } from "./history.js";
 import { icons } from "./icons.js";
 import { build, parse, safeHref, textLength, toValue } from "./schema.js";
+import { richTextEditorMessages } from "./messages.js";
 
 export type RichTextTool =
   | "bold" | "italic" | "underline" | "strike" | "code" | "link"
@@ -117,7 +118,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
     "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, "aria-describedby": ariaDescribedby, "aria-invalid": ariaInvalid,
     ...rest
   } = props;
-  const m = { ...useMessages().richTextEditor, ...labels };
+  const m = { ...useMessages(richTextEditorMessages), ...labels };
   const uid = useId();
   const fieldCtx = useFieldContext();
   const field = useFieldControl({ id: idProp, required: requiredProp, disabled: disabledProp, "aria-describedby": ariaDescribedby, "aria-invalid": ariaInvalid });

@@ -2,6 +2,7 @@ import { useEffect, useMemo, type ComponentProps, type CSSProperties, type React
 import { cx } from "../internal/cx.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { encodeQR, type QRErrorLevel, type QRMatrix } from "./encode.js";
+import { qrCodeMessages } from "./messages.js";
 
 export interface QRCodeProps extends Omit<ComponentProps<"div">, "children"> {
   /** What the code holds: a URL, a payment string, a Wi-Fi config… */
@@ -61,7 +62,7 @@ export function QRCode(props: QRCodeProps) {
     value, level = "M", size = 160, margin = 4, color, background, logo, logoSize = 0.22, status = "active", onRefresh, label,
     className, style, "aria-label": ariaLabel, ...rest
   } = props;
-  const m = useMessages().qrCode;
+  const m = useMessages(qrCodeMessages);
   const { qr, error } = useMemo(() => {
     try {
       return { qr: encodeQR(value, { level }), error: null };

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type
 import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { stepperMessages } from "./messages.js";
 
 export type StepperStatus = "complete" | "current" | "upcoming" | "error";
 
@@ -54,7 +55,7 @@ const ALERT = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeW
  * width: a container query) collapses to a line of text ("단계 2/4 · 결제 정보") over a bar.
  */
 export function Stepper(props: StepperProps) {
-  const m = useMessages().stepper;
+  const m = useMessages(stepperMessages);
   const {
     steps, value: valueProp, defaultValue = 0, onValueChange, orientation = "horizontal", linear = true, label = m.label,
     statusLabels, summaryLabel = m.summary, className, ...rest

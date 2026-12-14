@@ -11,6 +11,7 @@ import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { useMergedRefs } from "../internal/refs.js";
+import { topNavMessages } from "./messages.js";
 
 /** Where a part is drawn: in the bar, or again in the narrow-screen drawer. */
 interface TopNavContextValue {
@@ -96,7 +97,7 @@ export interface TopNavProps extends Omit<ComponentProps<"header">, "children"> 
  * server and the first render agree whatever the width. The background is `--topnav-bg` (default `--color-bg`).
  */
 function TopNavRoot(props: TopNavProps) {
-  const m = useMessages().topNav;
+  const m = useMessages(topNavMessages);
   const {
     children, label = m.label, sticky = true, blur = true, collapse = "md", collapseOn = "viewport", scrollTarget, size = "default",
     menuLabel = m.menu, menuTitle = m.menuTitle, menuFooter, open: openProp, defaultOpen = false, onOpenChange, renderLink, onNavigate,

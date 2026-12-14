@@ -2,6 +2,7 @@ import { createContext, useContext, type ComponentProps, type CSSProperties, typ
 import { cx } from "../internal/cx.js";
 import { hasContent } from "../internal/content.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { dataListMessages } from "./messages.js";
 
 interface DataListContextValue {
   columns: number;
@@ -36,7 +37,7 @@ const clampColumns = (n: number) => Math.min(6, Math.max(1, Math.round(Number.is
  * or bordered; an item may span columns. An item without a value shows a dash.
  */
 function DataListRoot(props: DataListProps) {
-  const m = useMessages().dataList;
+  const m = useMessages(dataListMessages);
   const {
     layout = "horizontal", columns: columnsProp = 1, variant = "plain", size = "md", emptyValue, emptyLabel = m.empty,
     className, children, ...rest

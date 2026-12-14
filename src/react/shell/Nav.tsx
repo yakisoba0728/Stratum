@@ -14,6 +14,7 @@ import { topModal } from "../internal/layers.js";
 import { Tooltip } from "../tooltip/index.js";
 import { useChange, useShell } from "./AppShell.js";
 import { hoverOff, hoverOn, place, sync } from "./motion.js";
+import { navMessages } from "./messages.js";
 
 interface NavContextValue {
   query: string;
@@ -53,7 +54,7 @@ export interface NavProps extends ComponentProps<"nav"> {
  * that order or any other. Works on its own or as an AppShell's `sidebar` (rail, drawer, router links).
  */
 function NavRoot(props: NavProps) {
-  const m = useMessages().nav;
+  const m = useMessages(navMessages);
   const { className, children, ref, "aria-label": label = m.label, ...rest } = props;
   const [query, setQuery] = useState("");
   const list = useRef<HTMLDivElement>(null);
@@ -79,7 +80,7 @@ export interface NavBrandProps extends HTMLAttributes<HTMLElement> {
 
 /** The top row: the brand, and (in an AppShell drawer) the close button. */
 function NavBrand(brandProps: NavBrandProps) {
-  const m = useMessages().nav;
+  const m = useMessages(navMessages);
   const { href, mark, closeLabel = m.close, className, children, onClick, ...rest } = brandProps;
   const shell = useShell();
   const props = {
@@ -115,7 +116,7 @@ export interface NavSearchProps extends Omit<ComponentProps<"input">, "value" | 
 
 /** Filters the items as you type (non-matches dim); Enter opens the first match, ↓ moves into the list. ⌘K focuses it (`shortcut={false}` turns that off). */
 function NavSearch(props: NavSearchProps) {
-  const m = useMessages().nav;
+  const m = useMessages(navMessages);
   const {
     value, defaultValue = "", onValueChange, label = m.search, placeholder = m.searchPlaceholder, shortcut: shortcutProp, tooltip = m.searchTooltip, className, onKeyDown, onFocus, ref, ...rest
   } = props;
@@ -421,7 +422,7 @@ export interface NavRailToggleProps extends Omit<ComponentProps<"button">, "chil
 
 /** Collapses the AppShell's sidebar to the rail and back (⌘\). Hidden in the drawer layout. */
 function NavRailToggle(props: NavRailToggleProps) {
-  const m = useMessages().nav;
+  const m = useMessages(navMessages);
   const { collapseLabel = m.collapse, expandLabel = m.expand, shortcut: shortcutProp, className, onClick, ...rest } = props;
   const shell = useShell();
   const mac = useIsMac();

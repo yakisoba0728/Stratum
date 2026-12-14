@@ -1,19 +1,24 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useDocumentLang } from "../internal/platform.js";
-import { en, ko, type Messages, type PartialMessages } from "./messages.js";
+import type { MessageSection, Messages, PartialMessages } from "./messages.js";
+
+type Lang = "ko" | "en";
 
 interface LocaleValue {
   /** The BCP 47 tag given to the provider, if any. */
   locale?: string;
-  messages: Messages;
+  /** Which built-in text: Korean or English. */
+  lang: Lang;
+  /** The app's own text over the built-in, per section (keys given as undefined left out). */
+  overrides?: PartialMessages;
 }
 
 // No provider: Korean text, and Intl formatting from the page's <html lang> (what every release before 0.5 did).
-const LocaleContext = createContext<LocaleValue>({ messages: ko });
+const LocaleContext = createContext<LocaleValue>({ lang: "ko" });
 
-/** The built-in table for a tag: Korean for "ko…" (a malformed "ko_KR" too: Intl falls back to ko-KR for it, so the text
+/** The built-in text for a tag: Korean for "ko…" (a malformed "ko_KR" too: Intl falls back to ko-KR for it, so the text
  * should match), English for anything else. */
-const tableFor = (locale: string): Messages => (/^ko(?![a-z])/i.test(locale) ? ko : en);
+const langFor = (locale: string): Lang => (/^ko(?![a-z])/i.test(locale) ? "ko" : "en");
 
 export interface LocaleProviderProps {
   /** A BCP 47 tag: "ko", "ko-KR", "en", "en-US", "en-GB"… It picks the built-in text (Korean for ko, English for any
@@ -41,23 +46,39 @@ export function LocaleProvider({ locale: own, messages, children }: LocaleProvid
   // page or ko-KR). Read as a tag it would pick the English table while Intl fell back to ko-KR.
   const given = own?.trim() ? own : undefined;
   const value = useMemo<LocaleValue>(() => {
-    const locale = given ?? outer.locale;
-    const base = given ? tableFor(given) : outer.messages;
-    if (!messages) return given ? { locale, messages: base } : outer;
-    const merged = { ...base } as Record<string, object>;
+    // A locale of its own starts from that language's text alone; without one, the outer provider's (its overrides too).
+    const base: LocaleValue = given ? { locale: given, lang: langFor(given) } : outer;
+    if (!messages) return base;
+    const overrides = { ...base.overrides } as Record<string, object>;
     for (const [section, entries] of Object.entries(messages)) {
       if (!entries) continue;
       // A key given as undefined (`{ empty: flag ? "…" : undefined }`) keeps the table's entry, as a left-out key does.
       const defined = Object.fromEntries(Object.entries(entries).filter(([, v]) => v !== undefined));
-      merged[section] = { ...(base as unknown as Record<string, object>)[section], ...defined };
+      overrides[section] = { ...overrides[section], ...defined };
     }
-    return { locale, messages: merged as unknown as Messages };
+    return { ...base, overrides: overrides as PartialMessages };
   }, [given, outer, messages]);
   return <LocaleContext value={value}>{children}</LocaleContext>;
 }
 
-/** The current text table (internal: components read their section from it). */
-export const useMessages = (): Messages => useContext(LocaleContext).messages;
+// A section with overrides, merged once: an override object (one section of one provider's `overrides`) only ever
+// goes with that provider's language, so it alone keys the merge, and the same object comes back every render (as a
+// table's own section does).
+const merged = new WeakMap<object, object>();
+
+/**
+ * A component's built-in text (internal): its own section (`comboboxMessages` from `combobox/messages.ts`), in the
+ * provider's language, with the app's overrides for that section laid over it. Only the sections a bundle's components
+ * hand in are in the bundle.
+ */
+export function useMessages<K extends keyof Messages>(section: MessageSection<K>): Messages[K] {
+  const { lang, overrides } = useContext(LocaleContext);
+  const own = overrides?.[section.name];
+  if (!own) return section[lang];
+  let m = merged.get(own);
+  if (!m) merged.set(own, (m = { ...section[lang], ...own }));
+  return m as Messages[K];
+}
 
 /**
  * The locale a component formats in (Intl): its own `locale` prop, else the provider's, else, for the components that

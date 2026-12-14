@@ -2,6 +2,7 @@ import type { ComponentProps, CSSProperties } from "react";
 import { cx } from "../internal/cx.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { formatHex, parseColor } from "./color.js";
+import { colorSwatchMessages } from "./messages.js";
 
 export interface ColorSwatchProps extends Omit<ComponentProps<"span">, "color" | "children"> {
   /** Any colour `parseColor` reads (hex, rgb(), hsl()); "" or unreadable text shows the empty swatch. */
@@ -19,7 +20,7 @@ export interface ColorSwatchProps extends Omit<ComponentProps<"span">, "color" |
  * it is can be seen; none at all shows a struck-through square.
  */
 export function ColorSwatch({ color, size = "md", shape = "square", label, className, style, ...rest }: ColorSwatchProps) {
-  const m = useMessages().colorSwatch;
+  const m = useMessages(colorSwatchMessages);
   const c = color ? parseColor(color) : null;
   const hex = c ? formatHex(c) : "";
   return (

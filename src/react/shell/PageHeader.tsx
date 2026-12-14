@@ -5,6 +5,7 @@ import { useMergedRefs } from "../internal/refs.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
 import { useChange, useShell } from "./AppShell.js";
 import { enter, still } from "./motion.js";
+import { breadcrumbMessages } from "./messages.js";
 
 export interface PageHeaderProps extends Omit<ComponentProps<"header">, "title"> {
   title: ReactNode;
@@ -96,7 +97,7 @@ export interface BreadcrumbProps extends ComponentProps<"nav"> {
 
 /** Where the page sits: a trail of links ending in the current page. */
 function BreadcrumbRoot(props: BreadcrumbProps) {
-  const m = useMessages().breadcrumb;
+  const m = useMessages(breadcrumbMessages);
   const { "aria-label": label = m.label, className, children, ...rest } = props;
   return (
     <nav aria-label={label} className={cx("breadcrumb", className)} {...rest}>

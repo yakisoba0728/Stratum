@@ -15,6 +15,7 @@ import { StatusDot } from "../statusdot/StatusDot.js";
 import type { StatusTone } from "../statusdot/status.js";
 import { useAnnouncer } from "../virtual/announce.js";
 import { useVirtualizer } from "../virtual/useVirtualizer.js";
+import { activityFeedMessages } from "./messages.js";
 
 export type ActivityTone = "neutral" | "accent" | "success" | "warning" | "danger";
 
@@ -90,7 +91,7 @@ const arrowUp = (
  * Grouped by day, long feeds are virtualized and load more at the end; arrivals are announced as a count.
  */
 export function ActivityFeed(props: ActivityFeedProps) {
-  const m = useMessages().activityFeed;
+  const m = useMessages(activityFeedMessages);
   const locale = useIntlLocale();
   const hydrated = useHydrated();
   const {

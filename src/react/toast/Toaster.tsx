@@ -7,6 +7,7 @@ import { useHydrated } from "../internal/platform.js";
 import { subscribeModals, topModal } from "../internal/layers.js";
 import { animateOnce, easing, ms, reducedMotion } from "../internal/motion.js";
 import { dismiss, getItems, isPaused, remaining, setPaused, subscribe, type ToastItem, type ToastTone } from "./store.js";
+import { toasterMessages } from "./messages.js";
 
 export interface ToasterProps extends Omit<ComponentProps<"section">, "children"> {
   /** Accessible name of the region. */
@@ -68,7 +69,7 @@ const Icon = ({ children }: { children: ReactNode }) => (
  * screen reader is saying (often the result of the very action that raised it). Something failed: that is `danger`.
  */
 export function Toaster(props: ToasterProps) {
-  const m = useMessages().toaster;
+  const m = useMessages(toasterMessages);
   const { label = m.label, closeLabel = m.close, hotkey = "Alt+T", className, onPointerLeave, onFocus, onBlur, ...rest } = props;
   const items = useSyncExternalStore(subscribe, getItems, getItems);
   const modal = useSyncExternalStore(subscribeModals, topModal, () => null);

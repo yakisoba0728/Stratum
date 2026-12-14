@@ -7,6 +7,7 @@ import { returnFocus } from "../internal/focus.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useControllable } from "../internal/controllable.js";
 import { holdExit, placeBeside, renderTrigger, useAnchored, type OpenProps, type PlacementProps, type Trigger } from "../popover/place.js";
+import { menuMessages } from "./messages.js";
 
 type Select = (item: HTMLElement, onSelect?: () => void) => void;
 /** The whole menu, from its root: a pick closes all of it (submenus too); a toggle that keeps it open only blinks. */
@@ -593,7 +594,7 @@ export interface MenuSubContentProps extends ComponentProps<"div"> {
 
 /** A submenu's rows: a nested `popover="auto"` menu beside its row, with its own highlight, keys and typeahead. */
 function MenuSubContent(props: MenuSubContentProps) {
-  const m = useMessages().menu;
+  const m = useMessages(menuMessages);
   const { backLabel = m.back, className, children, onKeyDown, ref, id, ...rest } = props;
   const sub = useSub("SubContent");
   useGivenId(sub, "content", id);

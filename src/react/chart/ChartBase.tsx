@@ -12,6 +12,7 @@ import {
 } from "./scale.js";
 import { formatUnit, numberFormat, unitTicks, type ChartUnit } from "./units.js";
 import { publishSync, subscribeSync, type SyncValue } from "./sync.js";
+import { chartMessages } from "./messages.js";
 
 // Server render runs no layout effect; this one runs only in the browser and is quiet on the server.
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -275,7 +276,7 @@ const textWidth = (s: string) => {
  * picks it. Each move is announced.
  */
 export function ChartBase<T extends object = ChartDatum>(props: ChartBaseProps<T>) {
-  const m = useMessages().chart;
+  const m = useMessages(chartMessages);
   const {
     data, series: seriesProp, x, y = {}, orientation = "vertical", stacked = false, unit, formatValue, label, description,
     height = 240, width: widthProp, legend, tooltip = true, crosshair = true, syncId, loading = false, emptyLabel,
@@ -916,7 +917,7 @@ function TooltipBody<T>({ ctx, active, navigation, annotations }: { ctx: ChartCo
 const share = (r: number) => `${Math.round(r * 1000) / 10}%`;
 
 function ChartTable<T>({ ctx, id, caption, xLabel, navigation }: { ctx: ChartContextValue<T>; id: string; caption?: string; xLabel: string; navigation: "index" | "series" }) {
-  const m = useMessages().chart;
+  const m = useMessages(chartMessages);
   // One datum (a donut): the series are the rows, with each one's share.
   if (navigation === "series" || ctx.data.length === 1) {
     const total = ctx.series.reduce((s, t) => s + Math.max(0, ctx.value(0, t.key) ?? 0), 0);

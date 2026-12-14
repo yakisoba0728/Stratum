@@ -3,6 +3,7 @@ import { cx } from "../internal/cx.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { Lightbox, type LightboxImage, type LightboxProps } from "./Lightbox.js";
+import { imageMessages } from "./messages.js";
 
 // ImageGroup: its images open one Lightbox together and step through each other in page order.
 interface Entry extends LightboxImage { el: () => HTMLElement | null }
@@ -54,7 +55,7 @@ const ratioOf = (r: ImageProps["ratio"]) => (typeof r === "number" ? (Number.isF
  * props and `ref` go to the image; `className` and `style` to the frame.
  */
 function ImageRoot(props: ImageProps) {
-  const m = useMessages().image;
+  const m = useMessages(imageMessages);
   const {
     src, alt, ratio, fit = "cover", fallback, placeholder = true, preview: previewProp, previewSrc, caption, previewLabel, frameProps,
     className, style, loading = "lazy", decoding = "async", onLoad, onError, ref, width, height, ...rest

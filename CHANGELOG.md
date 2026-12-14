@@ -2,6 +2,16 @@
 
 **한국어** · [English](CHANGELOG.en.md)
 
+## 미배포
+
+### 고친 것
+- 내장 문구를 컴포넌트별로 나눔. 0.6.0까지는 모든 문구가 한 모듈(`locale/messages.js`)에 있어서, 컴포넌트 하나만 써도 모든 컴포넌트의 한국어·영어 문구가 번들에 들어갔음. TimeRangePicker의 범위 계산(`timerangepicker/ranges.js`)과 FileUpload의 크기 표시(`fileupload/files.js`)도 함께 들어갔음(0.6.0에서 gzip 약 11KB). 이제 각 컴포넌트는 자기 폴더의 문구(`combobox/messages.js` 등)만 가져오고, 번들에는 쓰는 컴포넌트의 문구만 들어감. 예: Combobox만 쓰면 gzip 16.1KB → 9.5KB(0.5.0은 11.6KB), Alert만 쓰면 8.1KB → 1.3KB.
+- `koMessages`·`enMessages`, 타입 `Messages`·`PartialMessages`, `LocaleProvider`의 `messages` 덮어쓰기는 그대로. 단 `koMessages`·`enMessages`를 import하면 모든 컴포넌트의 문구가 번들에 들어감.
+- Stat: 상태 점을 StatusDot 컴포넌트 대신 같은 마크업으로 그림. 모양과 읽는 말은 같고, Stat을 쓰는 번들에 StatusDot의 아이콘이 따라 들어가지 않음.
+
+### 개발
+- `npm run size`(CI)가 컴포넌트 몇 개의 번들에 든 문구 섹션을 세어, 쓰지 않는 섹션이나 범위·크기 계산 모듈이 들어가면 실패함.
+
 ## 0.6.0
 
 ### 새 기능

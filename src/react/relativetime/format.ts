@@ -60,18 +60,6 @@ function calendarOf(t: number, timeZone: string | undefined) {
   // A year before 1 reads as era "BC" with a positive year; such dates only need to differ, not be exact.
   return { day: Date.UTC(p.year, p.month - 1, p.day) / DAY, month: p.year * 12 + p.month, year: p.year };
 }
-// The locale's first day of the week, cached (lists re-render every tick). A malformed tag's is Korean, as its text is.
-let firstDays: Map<string, number> | undefined;
-function firstDayOf(locale: string) {
-  firstDays ??= new Map();
-  let day = firstDays.get(locale);
-  if (day === undefined) {
-    day = weekStart(locale);
-    firstDays.set(locale, day);
-  }
-  return day;
-}
-
 /** How many calendar units `t` is from `n`: days, weeks (from the locale's first day of the week, `firstDay`: 0 = Sunday),
  * months or years. */
 function calendarDiff(unit: "day" | "week" | "month" | "year", t: number, n: number, timeZone: string | undefined, firstDay: number) {
@@ -106,7 +94,7 @@ export function formatRelative(date: DateInput, now: DateInput = Date.now(), loc
     const k = sign * Math.max(1, Math.round(v));
     // "auto" turns ±1 (and Korean ±2 days) into a calendar word: say the number unless the calendar is that far away.
     const calendar = unit === "day" || unit === "week" || unit === "month" || unit === "year";
-    if (calendar && rtf.resolvedOptions().numeric === "auto" && calendarDiff(unit, t, n, options.timeZone, firstDayOf(locale)) !== k)
+    if (calendar && rtf.resolvedOptions().numeric === "auto" && calendarDiff(unit, t, n, options.timeZone, weekStart(locale)) !== k)
       return cached<Intl.RelativeTimeFormat>("r", locale, { numeric: "always" }).format(k, unit);
     return rtf.format(k, unit);
   };

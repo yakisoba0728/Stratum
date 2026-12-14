@@ -10,6 +10,7 @@ import { useMessages } from "../locale/LocaleProvider.js";
 import { place } from "../popover/place.js";
 import { caretBox, type CaretBox } from "./caret.js";
 import { findMention, type ActiveMention } from "./text.js";
+import { mentionsMessages } from "./messages.js";
 
 export interface MentionOption {
   /** What goes into the text after the prefix ("김하나" makes "@김하나"). Unique within a list. */
@@ -74,7 +75,7 @@ const defaultFilter = (o: MentionOption, q: string) => matchQuery(textOf(o), q) 
  * Textarea's growth and limit work as usual.
  */
 export function Mentions(props: MentionsProps) {
-  const m = useMessages().mentions;
+  const m = useMessages(mentionsMessages);
   const {
     value: valueProp, defaultValue = "", onValueChange, options, prefix = "@", split = " ", filter, loadOptions, loadDelay = 200, onSearch,
     loading: loadingProp, onSelect, emptyLabel = m.empty, loadingLabel = m.loading, listLabel = m.list, containerClassName, containerStyle,

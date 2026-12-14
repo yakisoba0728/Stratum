@@ -9,6 +9,7 @@ import { useFormReset } from "../internal/reset.js";
 import { matchesTypeahead } from "../internal/typeahead.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { useAnchored } from "../popover/place.js";
+import { cascaderMessages } from "./messages.js";
 
 export interface CascaderOption {
   value: string;
@@ -112,7 +113,7 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((v, 
  * the path, one value per level. On a phone the panel is a bottom sheet showing one level at a time, with a back row.
  */
 export function Cascader(props: CascaderProps) {
-  const m = useMessages().cascader;
+  const m = useMessages(cascaderMessages);
   const {
     options, value: valueProp, defaultValue = [], onValueChange, name, form, required, requiredMessage = m.required, placeholder = m.placeholder,
     size = "md", open: openProp, defaultOpen = false, onOpenChange, changeOnSelect = false, expandTrigger = "click", searchable = false,

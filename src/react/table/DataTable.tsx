@@ -8,6 +8,7 @@ import { aside, CELL, isRtl, pageSize, reveal, stopOf, widgetsOf, WIDGETS } from
 import { drop, merge, type Item } from "./rows.js";
 import { columnName } from "./columns.js";
 import { DataTableColumnsMenu } from "./ColumnsMenu.js";
+import { dataTableMessages } from "./messages.js";
 
 export type RowId = string | number;
 export type SortDirection = "ascending" | "descending";
@@ -176,7 +177,7 @@ const Arrow = () => (
 );
 
 export function DataTable<T>(props: DataTableProps<T>) {
-  const m = useMessages().dataTable;
+  const m = useMessages(dataTableMessages);
   const {
     columns: allColumns, rows, getRowId, sort: sortProp, defaultSort = null, onSortChange, manualSort = false, locale,
     columnVisibility, columnSizes: sizesProp, defaultColumnSizes, onColumnSizeChange, resizeLabel = m.resize,

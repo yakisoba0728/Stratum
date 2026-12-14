@@ -5,6 +5,7 @@ import { inlineStep, isRtl } from "../internal/direction.js";
 import { reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { carouselMessages } from "./messages.js";
 
 interface SlideContextValue { index: number; total: number; label: (index: number, total: number) => string; roleDescription: string }
 const SlideContext = createContext<SlideContextValue | null>(null);
@@ -69,7 +70,7 @@ function perViewFor(spec: CarouselProps["slidesPerView"], width: number | null) 
  * slides are announced only while it isn't running.
  */
 function CarouselRoot(props: CarouselProps) {
-  const m = useMessages().carousel;
+  const m = useMessages(carouselMessages);
   const {
     children, index: indexProp, defaultIndex = 0, onIndexChange, slidesPerView = 1, orientation = "horizontal", loop = false,
     autoplay = false, controls = true, indicators = true, prevLabel = m.prev, nextLabel = m.next, slideLabel = m.slide,

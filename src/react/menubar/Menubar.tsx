@@ -4,6 +4,7 @@ import { inlineStep } from "../internal/direction.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { Menu, type MenuProps } from "../menu/Menu.js";
+import { menubarMessages } from "./messages.js";
 
 /** The bar's buttons, in order (a disabled one is passed over). */
 const triggers = (bar: HTMLElement) =>
@@ -73,7 +74,7 @@ function MenubarRoot({ loop = true, className, children, ref, onKeyDown, onFocus
     return true;
   };
 
-  const m = useMessages().menubar;
+  const m = useMessages(menubarMessages);
   const label = rest["aria-labelledby"] ? rest["aria-label"] : (rest["aria-label"] ?? m.label);
   return (
     <div

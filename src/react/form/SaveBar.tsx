@@ -6,6 +6,7 @@ import { isKey } from "../internal/keys.js";
 import { animateOnce, duration, easing, reducedMotion, replayClass } from "../internal/motion.js";
 import { useIsMac } from "../internal/platform.js";
 import { useMergedRefs } from "../internal/refs.js";
+import { saveBarMessages } from "./messages.js";
 
 export interface SaveBarMessages {
   /** `n` is the rolling count element. */
@@ -97,7 +98,7 @@ export function SaveBar({
   // The page-wide keys and the unload prompt belong to the page's one docked bar; an inline bar opts in.
   const shortcut = shortcutProp ?? docked;
   const warnOnUnload = warnProp ?? docked;
-  const m: SaveBarMessages = { ...useMessages().saveBar, ...messages };
+  const m: SaveBarMessages = { ...useMessages(saveBarMessages), ...messages };
   const mac = useIsMac();
   const bar = useRef<HTMLDivElement>(null);
   const barRef = useMergedRefs(bar, ref);

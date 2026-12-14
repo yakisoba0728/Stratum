@@ -3,6 +3,7 @@ import { Button } from "../button/Button.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { Menu, MenuCheckboxItem, MenuChevron, MenuLabel, type MenuProps } from "../menu/Menu.js";
 import type { Column, ColumnVisibility } from "./DataTable.js";
+import { columnsMenuMessages } from "./messages.js";
 
 export interface DataTableColumnsMenuProps<T> extends Omit<MenuProps, "trigger" | "children"> {
   /** The table's columns (all of them, hidden ones included). */
@@ -23,7 +24,7 @@ export interface DataTableColumnsMenuProps<T> extends Omit<MenuProps, "trigger" 
  * open, so several can be toggled). A column with `hideable: false`, and the last one showing, can't be hidden.
  */
 export function DataTableColumnsMenu<T>(props: DataTableColumnsMenuProps<T>) {
-  const m = useMessages().columnsMenu;
+  const m = useMessages(columnsMenuMessages);
   const { columns, columnVisibility, onColumnVisibilityChange, trigger, label = m.label, heading, align = "end", ...rest } = props;
   const vis = columnVisibility ?? {};
   const shown = (c: Column<T>) => vis[c.key] !== false;

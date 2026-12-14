@@ -7,6 +7,7 @@ import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { ratingMessages } from "./messages.js";
 
 export interface RatingProps extends Omit<ComponentProps<"div">, "defaultValue" | "onChange"> {
   /** Controlled value: 0 means none chosen. */
@@ -58,7 +59,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
  * Inside a Field the label names it. `readOnly` draws any value (fractions too) as an image with a name.
  */
 export function Rating(props: RatingProps) {
-  const m = useMessages().rating;
+  const m = useMessages(ratingMessages);
   const {
     value: valueProp, defaultValue = 0, onValueChange, count: countProp = 5, allowHalf = false, clearable = true, readOnly = false,
     disabled, required, name, form, icon = STAR, emptyIcon, size = "md", label, getValueLabel = m.value, onHoverChange,

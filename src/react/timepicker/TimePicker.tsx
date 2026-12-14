@@ -11,6 +11,7 @@ import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
 import { Popover } from "../popover/index.js";
 import { formatTime, parseTime, secondsOf, timePattern, timeSlots } from "./times.js";
 import { useRefusal, useTyping, useValidity } from "../internal/typing.js";
+import { timePickerMessages } from "./messages.js";
 
 const CLOCK = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -175,7 +176,7 @@ export function TimePicker({
   invalidMessage, unavailableMessage, emptyMessage, openLabel, dialogLabel, open: openProp, defaultOpen, onOpenChange, className, style, placeholder,
   name, form, onBlur, onKeyDown, onChange, ref, ...rest
 }: TimePickerProps) {
-  const m = useMessages().timePicker;
+  const m = useMessages(timePickerMessages);
   const locale = useIntlLocale(localeProp);
   const ctx = useFieldContext();
   const field = useFieldControl(rest);

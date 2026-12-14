@@ -3,6 +3,7 @@ import { cx } from "../internal/cx.js";
 import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
 import { useHydrated } from "../internal/platform.js";
 import { DAY, HOUR, MINUTE, SECOND, formatAbsolute, formatRelative, toTime, type DateInput, type FormatRelativeOptions } from "./format.js";
+import { relativeTimeMessages } from "./messages.js";
 
 /**
  * How soon the text for a time `diff` ms away (ahead if positive) can change: every second while it counts seconds down
@@ -75,7 +76,7 @@ export interface RelativeTimeProps extends Omit<ComponentProps<"time">, "dateTim
  */
 export function RelativeTime({ date, locale, now, live = true, numeric, threshold, format, timeZone, justNow, className, title, ...rest }: RelativeTimeProps) {
   const hydrated = useHydrated();
-  const m = useMessages().relativeTime;
+  const m = useMessages(relativeTimeMessages);
   const loc = useIntlLocale(locale, true);
   const said = justNow ?? m.justNow;
   const t = toTime(date);

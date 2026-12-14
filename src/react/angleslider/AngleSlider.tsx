@@ -8,6 +8,7 @@ import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
 import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
+import { angleSliderMessages } from "./messages.js";
 
 export interface AngleSliderMark { value: number; label?: ReactNode }
 
@@ -46,7 +47,7 @@ const decimals = (n: number) => (String(n).split(".")[1] ?? "").length;
  * the first value; inside a Field it takes the label, description and error.
  */
 export function AngleSlider(props: AngleSliderProps) {
-  const m = useMessages().angleSlider;
+  const m = useMessages(angleSliderMessages);
   const {
     value: valueProp, defaultValue, onValueChange, onValueCommit, step = 1, shiftStep = 15, marks, name, disabled, size = 96,
     format: formatProp, showValue = true, locale: localeProp,

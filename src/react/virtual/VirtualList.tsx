@@ -4,6 +4,7 @@ import { useMergedRefs } from "../internal/refs.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { Spinner } from "../progress/Progress.js";
 import { useVirtualizer, type UseVirtualizerOptions, type Virtualizer, type VirtualItem, type VirtualKey } from "./useVirtualizer.js";
+import { virtualListMessages } from "./messages.js";
 
 /** What `handleRef` gets: the virtualizer's scrolling and reading functions. */
 export type VirtualListHandle = Pick<Virtualizer, "scrollToIndex" | "scrollToOffset" | "scrollToStart" | "scrollToEnd" | "visibleRange" | "indexOf">;
@@ -52,7 +53,7 @@ const ITEM_ROLE: Record<string, string> = { list: "listitem", feed: "article", l
  * focus stays rendered when it scrolls out of the range, so the keyboard never loses its place.
  */
 export function VirtualList<T>(props: VirtualListProps<T>) {
-  const m = useMessages().virtualList;
+  const m = useMessages(virtualListMessages);
   const {
     items, children, getKey, estimateSize, horizontal = false, overscan, window: inWindow = false, enabled, initialRect,
     initialCount, initialAlign, follow, edgeThreshold, onStartReached, onEndReached, reachThreshold,

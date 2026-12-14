@@ -2,8 +2,8 @@ import type { ComponentProps, ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { hasContent } from "../internal/content.js";
 import { useMessages } from "../locale/LocaleProvider.js";
-import type { Messages } from "../locale/messages.js";
-import { statusTone, type StatusName, type StatusTone } from "./status.js";
+import { statusTone, statusWord, type StatusName, type StatusTone } from "./status.js";
+import { statusDotMessages } from "./messages.js";
 
 export interface StatusDotProps extends Omit<ComponentProps<"span">, "children"> {
   /**
@@ -34,15 +34,6 @@ export interface StatusDotProps extends Omit<ComponentProps<"span">, "children">
   label?: string;
 }
 
-const KEY: Record<StatusName, keyof Messages["statusDot"]> = {
-  operational: "operational", degraded: "degraded", "partial-outage": "partialOutage", outage: "outage", maintenance: "maintenance", unknown: "unknown",
-};
-
-/** The default word for a status, or for a tone without one (internal: StatusStrip, IncidentBanner and Stat use it). */
-export function statusWord(m: Messages["statusDot"], status: StatusName | undefined, tone: StatusTone): string {
-  return status && KEY[status] ? m[KEY[status]] : m[tone];
-}
-
 const Svg = ({ children }: { children: ReactNode }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{children}</svg>
 );
@@ -62,7 +53,7 @@ const ICONS: Record<StatusTone, ReactNode> = {
  * `mark="shape"` or `"icon"` also gives every tone its own shape. The same 6px disc as Badge's `dot` at `size="sm"`.
  */
 export function StatusDot(props: StatusDotProps) {
-  const m = useMessages().statusDot;
+  const m = useMessages(statusDotMessages);
   const { status, tone: toneProp, size = "md", mark = "dot", pulse, children, label, className, ...rest } = props;
   const tone = toneProp ?? (status ? statusTone(status) : "neutral");
   const visible = hasContent(children);

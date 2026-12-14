@@ -204,7 +204,7 @@ export function Root() {
 - `messages` overrides texts per component section. Each component has its own section; see the `Messages` type for the available sections and keys.
 - A prop given directly to a component (e.g. `emptyLabel`) still wins over both.
 - When providers are nested, the inner one replaces the outer one.
-- The message tables `koMessages` and `enMessages` and the types `Messages` and `PartialMessages` are exported too.
+- The message tables `koMessages` and `enMessages` and the types `Messages` and `PartialMessages` are exported too. Each component brings in only its own text, so a bundle holds the text of the components it uses; importing `koMessages` or `enMessages` brings in every component's text.
 
 ## Components
 

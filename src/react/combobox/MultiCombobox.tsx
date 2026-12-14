@@ -11,6 +11,7 @@ import type { ComboboxMultipleProps } from "./Combobox.js";
 import { optionText, useListbox, type ComboboxOption } from "./listbox.js";
 import { CHEVRON, X, defaultFilter } from "./parts.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { comboboxMessages } from "./messages.js";
 
 const NONE: string[] = [];
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -24,7 +25,7 @@ const sameList = (a: string[], b: string[]) => a.length === b.length && a.every(
  * the values it mounted with (reported through onValueChange when controlled).
  */
 export function MultiCombobox(props: ComboboxMultipleProps) {
-  const m = useMessages().combobox;
+  const m = useMessages(comboboxMessages);
   const {
     options, value: valueProp, defaultValue, onValueChange, inputValue, defaultInputValue = "", onInputChange,
     filter = defaultFilter, loading, loadingLabel = m.loading, emptyLabel = m.empty, statusLabel = m.status,

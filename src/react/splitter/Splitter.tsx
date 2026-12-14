@@ -6,6 +6,7 @@ import { cx } from "../internal/cx.js";
 import { inlineStep, isRtl } from "../internal/direction.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { splitterMessages } from "./messages.js";
 
 export interface SplitterProps extends Omit<ComponentProps<"div">, "children" | "onChange"> {
   /** horizontal (default): panels side by side, the handles upright. vertical: panels stacked. */
@@ -115,7 +116,7 @@ function SplitterRoot({
   orientation = "horizontal", sizes: sizesProp, defaultSizes, onSizesChange, onSizesCommit, keyboardStep = 2,
   className, children, ref, ...rest
 }: SplitterProps) {
-  const labels = useMessages().splitter;
+  const labels = useMessages(splitterMessages);
   const uid = useId();
   const root = useRef<HTMLDivElement>(null);
   const rootRef = useMergedRefs(root, ref);

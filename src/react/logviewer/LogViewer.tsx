@@ -17,6 +17,7 @@ import { useAnnouncer } from "../virtual/announce.js";
 import { useVirtualizer } from "../virtual/useVirtualizer.js";
 import { ansiCss, parseAnsi, stripAnsi, type AnsiSpan } from "./ansi.js";
 import { compile, firstFrom, inLine, MAX_MATCHES, search, type LogMatch } from "./search.js";
+import { logViewerMessages } from "./messages.js";
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
 /** A line with what is known about it; a plain string is a line of text (its level read from it). */
@@ -160,7 +161,7 @@ function lineName(label: string, n: number) {
 }
 
 export function LogViewer(props: LogViewerProps) {
-  const m = useMessages().logViewer;
+  const m = useMessages(logViewerMessages);
   const locale = useIntlLocale();
   const {
     lines, getLevel = (_l: LogLine, t: string) => detectLevel(t), firstLineNumber = 1, lineNumbers = true,

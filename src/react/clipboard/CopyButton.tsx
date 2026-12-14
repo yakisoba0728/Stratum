@@ -3,6 +3,7 @@ import { cx } from "../internal/cx.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { copyText } from "./copy.js";
+import { copyButtonMessages } from "./messages.js";
 
 type State = "idle" | "copied" | "failed";
 
@@ -45,7 +46,7 @@ const Svg = ({ className, children }: { className: string; children: ReactNode }
  * throughout, so it isn't read out twice.
  */
 export function CopyButton(props: CopyButtonProps) {
-  const m = useMessages().copyButton;
+  const m = useMessages(copyButtonMessages);
   const {
     value, label = m.label, copiedLabel = m.copied, failedLabel = m.failed,
     timeout = 1500, showLabel, variant = "secondary", size, onCopied, onCopyError,

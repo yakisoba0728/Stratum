@@ -8,6 +8,7 @@ import { useFormReset } from "../internal/reset.js";
 import { matchesTypeahead } from "../internal/typeahead.js";
 import { sectionsOf } from "../listbox/sections.js";
 import { useFieldContext, useFieldControl } from "./Field.js";
+import { selectMessages } from "./messages.js";
 
 export interface SelectOption {
   value: string;
@@ -67,7 +68,7 @@ const textOf = (o: SelectOption) => o.textValue ?? (typeof o.label === "string" 
  * keys work), never the list.
  */
 export function Select(props: SelectProps) {
-  const m = useMessages().select;
+  const m = useMessages(selectMessages);
   const {
     options, value: valueProp, defaultValue = "", onValueChange, name, form, required, requiredMessage = m.required, placeholder = m.placeholder,
     size = "md", open: openProp, defaultOpen = false, onOpenChange, matchTriggerWidth = true, fitContent, className, onKeyDown, onKeyUp, onPointerDown, ref, ...rest

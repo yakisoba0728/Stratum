@@ -9,6 +9,7 @@ import { useMergedRefs } from "../internal/refs.js";
 import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
 import { addTime, calendarRange, dateFormat, floorTime, formatTimestamp, timeInterval, timeTicks, type TimeIntervalUnit } from "../chart/scale.js";
 import { toMs, type GanttTime } from "./recurrence.js";
+import { ganttMessages } from "./messages.js";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -182,7 +183,7 @@ export function Gantt(props: GanttProps) {
     minTimelineWidth = 560, maxHeight, utc = false, hour12, locale: localeProp, onItemClick, onActiveItemChange, renderTooltip,
     className, style, ref, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, "aria-describedby": ariaDescribedby, ...rest
   } = props;
-  const m = useMessages().gantt;
+  const m = useMessages(ganttMessages);
   const locale = useIntlLocale(localeProp);
   const uid = useId();
   const rows = useMemo(() => rowsProp.map(rowOf), [rowsProp]);

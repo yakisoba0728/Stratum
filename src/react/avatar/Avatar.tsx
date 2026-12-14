@@ -1,6 +1,7 @@
 import { Children, useState, type ComponentProps, type ReactNode } from "react";
 import { cx } from "../internal/cx.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { avatarGroupMessages } from "./messages.js";
 
 /** "Jane Doe" → "JD", "김민수" → "김", "ada" → "A". */
 export function initials(name: string): string {
@@ -71,7 +72,7 @@ export interface AvatarGroupProps extends ComponentProps<"div"> {
 
 /** Overlapping avatars, each ringed in the surface colour, ending in "+N" when there are more than `max`. */
 export function AvatarGroup(props: AvatarGroupProps) {
-  const m = useMessages().avatarGroup;
+  const m = useMessages(avatarGroupMessages);
   const { max = Infinity, size, moreLabel = m.more, className, children, ...rest } = props;
   const all = Children.toArray(children);
   const hidden = all.length - max;

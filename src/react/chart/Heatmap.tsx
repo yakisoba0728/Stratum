@@ -7,6 +7,7 @@ import { useMergedRefs } from "../internal/refs.js";
 import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
 import { formatTimestamp, timeInterval, timeTicks, type TimeIntervalUnit } from "./scale.js";
 import { formatUnit, unitTicks, type ChartUnit } from "./units.js";
+import { chartMessages } from "./messages.js";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -109,7 +110,7 @@ export function Heatmap({
   minCellWidth = 8, maxHeight, legend = true, utc, hour12, locale: localeProp, onCellClick, onActiveCellChange,
   className, style, ref, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, "aria-describedby": ariaDescribedby, ...rest
 }: HeatmapProps) {
-  const m = useMessages().chart;
+  const m = useMessages(chartMessages);
   const locale = useIntlLocale(localeProp);
   const uid = useId().replace(/:/g, "");
   const rows = useMemo(() => rowsProp.map((r) => (typeof r === "string" ? { key: r, label: r } : r)), [rowsProp]);

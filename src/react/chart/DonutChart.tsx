@@ -2,6 +2,7 @@ import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { ChartBase, useChart, type ChartBaseProps, type ChartSeries } from "./ChartBase.js";
 import { ChartPath, arcPath } from "./paths.js";
+import { chartMessages } from "./messages.js";
 
 export interface DonutSlice {
   key: string;
@@ -74,7 +75,7 @@ function DonutMarks({ variant, total, totalLabel }: { variant: "donut" | "pie"; 
  * lists every part with its share. Keep it to a handful of parts: past eight, fold the smallest into "Other".
  */
 export function DonutChart({ data, variant = "donut", size = 200, total, totalLabel, legend = true, ...rest }: DonutChartProps) {
-  const m = useMessages().chart;
+  const m = useMessages(chartMessages);
   const series: ChartSeries[] = useMemo(() => data.map((d) => ({ key: d.key, label: d.label, color: d.color })), [data]);
   const row = useMemo(() => [Object.fromEntries([["__part", ""], ...data.map((d) => [d.key, d.value])])], [data]);
   return (

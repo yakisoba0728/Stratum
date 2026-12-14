@@ -9,6 +9,7 @@ import { matchesTypeahead } from "../internal/typeahead.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
 import type { SelectOption } from "../form/Select.js";
 import { sectionsOf } from "./sections.js";
+import { listboxMessages } from "./messages.js";
 
 /** An option of a Listbox: the same shape as a Select's (label, textValue, disabled, group, description, icon). */
 export type ListboxOption = SelectOption;
@@ -46,7 +47,7 @@ const textOf = (o: ListboxOption) => o.textValue ?? (typeof o.label === "string"
  * Select; inside a Field the label names it.
  */
 export function Listbox(props: ListboxProps) {
-  const m = useMessages().listbox;
+  const m = useMessages(listboxMessages);
   const {
     options, selectionMode = "single", value, defaultValue = [], onValueChange, label, orientation = "vertical", name, form, disabled,
     emptyLabel = m.empty, className, onKeyDown, onFocus, onClick, onMouseDown, "aria-label": ariaLabel, ref, ...rest

@@ -6,6 +6,7 @@ import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import { shake, useFieldContext, useFieldControl } from "../form/Field.js";
 import { cleanOtp, type OtpInputType } from "./clean.js";
+import { otpInputMessages } from "./messages.js";
 
 export interface OtpInputProps extends Omit<ComponentProps<"input">, "type" | "value" | "defaultValue" | "size" | "maxLength" | "minLength" | "children"> {
   /** Number of characters (boxes). */
@@ -33,7 +34,7 @@ export interface OtpInputProps extends Omit<ComponentProps<"input">, "type" | "v
  * back, ←/→/Home/End move between boxes, a click puts the caret in the box under the pointer.
  */
 export function OtpInput(props: OtpInputProps) {
-  const m = useMessages().otpInput;
+  const m = useMessages(otpInputMessages);
   const {
     length = 6, value: valueProp, defaultValue = "", onValueChange, onComplete, type = "numeric", mask, invalid, size = "md",
     incompleteMessage = m.incomplete,

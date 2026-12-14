@@ -6,6 +6,7 @@ import { useMergedRefs } from "../internal/refs.js";
 import { useControllable } from "../internal/controllable.js";
 import { useFormReset } from "../internal/reset.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
+import { sliderMessages } from "./messages.js";
 
 export type SliderValue = number | [number, number];
 export interface SliderMark { value: number; label?: ReactNode }
@@ -48,7 +49,7 @@ const decimals = (n: number) => (String(n).split(".")[1] ?? "").length;
  * (→ lowers the value), as a native range input does.
  */
 export function Slider<T extends SliderValue = number>(props: SliderProps<T>) {
-  const m = useMessages().slider;
+  const m = useMessages(sliderMessages);
   const {
     value: valueProp, defaultValue, onValueChange, onValueCommit, orientation = "horizontal", min = 0, max = 100, step = 1, pageStep, name, disabled, format, bubble = true, marks,
     thumbLabels = [m.min, m.max], id, "aria-label": ariaLabel, "aria-labelledby": labelledBy, "aria-describedby": describedBy,

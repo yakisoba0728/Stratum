@@ -3,6 +3,7 @@ import { cx } from "../internal/cx.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { hasContent } from "../internal/content.js";
 import { IconButton } from "../button/Button.js";
+import { alertMessages } from "./messages.js";
 
 export type AlertTone = "neutral" | "info" | "success" | "warning" | "danger";
 
@@ -49,7 +50,7 @@ const CLOSE = <Svg><path d="M18 6 6 18" /><path d="m6 6 12 12" /></Svg>;
  * A plain block by default (no live region); `live` makes it announce itself.
  */
 function AlertRoot(props: AlertProps) {
-  const m = useMessages().alert;
+  const m = useMessages(alertMessages);
   const { tone = "neutral", title, level, icon, action, onDismiss, dismissLabel = m.dismiss, live, className, children, ...rest } = props;
   const mark = icon === undefined ? ICONS[tone] : icon;
   return (

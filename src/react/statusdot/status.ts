@@ -1,5 +1,7 @@
 // Status names and their tones. Pure (no React): a server component may call these.
 
+import type { Messages } from "../locale/messages.js";
+
 /** A tone: the colour family a status is drawn in. */
 export type StatusTone = "success" | "warning" | "danger" | "info" | "neutral" | "unknown";
 
@@ -46,3 +48,15 @@ export function worstStatus(statuses: Iterable<StatusName>): StatusName {
 
 /** Whether a string is one of the built-in status names. */
 export const isStatusName = (s: unknown): s is StatusName => typeof s === "string" && Object.hasOwn(statusTones, s);
+
+const KEY: Record<StatusName, keyof Messages["statusDot"]> = {
+  operational: "operational", degraded: "degraded", "partial-outage": "partialOutage", outage: "outage", maintenance: "maintenance", unknown: "unknown",
+};
+
+/**
+ * The default word for a status, or for a tone without one, from StatusDot's text (internal: StatusDot, StatusStrip and
+ * Stat use it).
+ */
+export function statusWord(m: Messages["statusDot"], status: StatusName | undefined, tone: StatusTone): string {
+  return status && KEY[status] ? m[KEY[status]] : m[tone];
+}

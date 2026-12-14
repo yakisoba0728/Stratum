@@ -3,6 +3,7 @@ import { cx } from "../internal/cx.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { useControllable } from "../internal/controllable.js";
 import { pageItems } from "./items.js";
+import { paginationMessages } from "./messages.js";
 
 const Arrow = ({ d }: { d: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
@@ -53,7 +54,7 @@ export interface PaginationProps extends Omit<ComponentProps<"nav">, "onChange">
  * `aria-disabled`) whose clicks go nowhere.
  */
 export function Pagination(props: PaginationProps) {
-  const m = useMessages().pagination;
+  const m = useMessages(paginationMessages);
   const {
     count, page: pageProp, defaultPage = 1, onPageChange, siblings = 1, boundaries = 1,
     previousLabel = m.prev, nextLabel = m.next, pageLabel, getHref, renderItem = (props) => <a {...props} />,

@@ -4,6 +4,7 @@ import { Menu, MenuChevron } from "../menu/index.js";
 import { cx } from "../internal/cx.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import type { OpenProps, PlacementProps } from "../popover/place.js";
+import { splitButtonMessages } from "./messages.js";
 
 export interface SplitButtonProps extends Omit<ComponentProps<"button">, "children">, OpenProps {
   /** The main action's text. */
@@ -44,7 +45,7 @@ export function SplitButton({
   children, menu, variant = "primary", size = "md", icon, loading, disabled, menuDisabled, menuLabel, side = "bottom", align = "end",
   open, defaultOpen, onOpenChange, className, style, id: idProp, ...rest
 }: SplitButtonProps) {
-  const m = useMessages().splitButton;
+  const m = useMessages(splitButtonMessages);
   const uid = useId();
   const mainId = idProp ?? `${uid}m`;
   const menuId = `${uid}c`;

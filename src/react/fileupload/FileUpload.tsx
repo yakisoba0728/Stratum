@@ -10,6 +10,7 @@ import { IconButton } from "../button/Button.js";
 import { Progress } from "../progress/Progress.js";
 import { Reveal, shake, useFieldContext, useFieldControl } from "../form/Field.js";
 import { acceptsFile, formatBytes } from "./files.js";
+import { fileUploadMessages } from "./messages.js";
 
 /** What the app knows about one file's upload; FileUpload never uploads by itself. */
 export interface FileStatus {
@@ -87,7 +88,7 @@ export function FileUpload({
 }: FileUploadProps) {
   const field = useFieldControl(input);
   const fieldLabel = useFieldContext()?.labelId;
-  const { dropzone, ...defaults } = useMessages().fileUpload;
+  const { dropzone, ...defaults } = useMessages(fileUploadMessages);
   const msg: FileUploadMessages = { ...defaults, ...messages };
   const uid = useId();
   const [files, setFiles] = useControllable(filesProp, defaultFiles, onFilesChange);

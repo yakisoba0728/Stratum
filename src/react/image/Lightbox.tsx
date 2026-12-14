@@ -6,6 +6,7 @@ import { cx } from "../internal/cx.js";
 import { inlineStep, isRtl } from "../internal/direction.js";
 import { animateOnce, duration, easing, ms, reducedMotion } from "../internal/motion.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { lightboxMessages } from "./messages.js";
 
 export interface LightboxImage {
   src: string;
@@ -80,7 +81,7 @@ function fit(stage: { w: number; h: number }, ratio: number | undefined) {
  * (`origin`), or with a fade under reduced motion. `Image` with `preview` (or inside an `ImageGroup`) opens one for you.
  */
 export function Lightbox(props: LightboxProps) {
-  const m = useMessages().lightbox;
+  const m = useMessages(lightboxMessages);
   const {
     images, index: indexProp, defaultIndex = 0, onIndexChange, loop = false, maxZoom = 4, origin,
     open: openProp, defaultOpen = false, onOpenChange, className, "aria-label": ariaLabel, onKeyDown, ...rest

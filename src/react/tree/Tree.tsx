@@ -7,6 +7,7 @@ import { useFormReset } from "../internal/reset.js";
 import { matchesTypeahead } from "../internal/typeahead.js";
 import { useFieldContext, useFieldControl } from "../form/Field.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { treeMessages } from "./messages.js";
 
 /** One node of a Tree. Ids are unique across the whole tree. */
 export interface TreeNode {
@@ -126,7 +127,7 @@ function checkStates(items: TreeNode[], index: Map<string, Entry>, set: Set<stri
  * lazily, so it takes `items` like Listbox's `options`.
  */
 export function Tree(props: TreeProps) {
-  const m = useMessages().tree;
+  const m = useMessages(treeMessages);
   const {
     items, selectionMode = "single", checkboxes = false, value, defaultValue = [], onValueChange, expanded: expandedProp, defaultExpanded = [],
     onExpandedChange, loadChildren, label, name, form, disabled, emptyLabel = m.empty, loadingLabel = m.loading,

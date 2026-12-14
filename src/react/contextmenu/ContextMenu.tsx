@@ -4,6 +4,7 @@ import { useMessages } from "../locale/LocaleProvider.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { Menu, type MenuProps } from "../menu/index.js";
 import { place, viewport } from "../popover/place.js";
+import { contextMenuMessages } from "./messages.js";
 
 const LONG_PRESS = 450, SLOP = 10, EDGE = 8;
 /** From a point the menu sits close to the pointer (anchored to an element it keeps place()'s wider gap). */
@@ -52,7 +53,7 @@ export interface ContextMenuProps extends Omit<MenuProps, "trigger" | "align" | 
  * Focus returns to where it was. Checkbox items and submenus are Menu's (`ContextMenu.CheckboxItem`, `ContextMenu.Sub`).
  */
 export function ContextMenu(props: ContextMenuProps) {
-  const m = useMessages().contextMenu;
+  const m = useMessages(contextMenuMessages);
   const { trigger, label = m.label, children, onContextMenu, ref, ...rest } = props;
   const panel = useRef<HTMLDivElement>(null);
   const panelRef = useMergedRefs(panel, ref);

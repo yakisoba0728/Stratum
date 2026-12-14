@@ -9,6 +9,7 @@ import { useFormReset } from "../internal/reset.js";
 import { optionText, useListbox, type ComboboxOption } from "./listbox.js";
 import { MultiCombobox } from "./MultiCombobox.js";
 import { CHEVRON, defaultFilter } from "./parts.js";
+import { comboboxMessages } from "./messages.js";
 
 export type { ComboboxOption } from "./listbox.js";
 
@@ -91,7 +92,7 @@ export function Combobox(props: ComboboxProps) {
 }
 
 function SingleCombobox(props: ComboboxSingleProps) {
-  const m = useMessages().combobox;
+  const m = useMessages(comboboxMessages);
   const {
     options, value: valueProp, defaultValue = null, onValueChange, inputValue, defaultInputValue, onInputChange,
     filter = defaultFilter, loading, loadingLabel = m.loading, emptyLabel = m.empty, statusLabel = m.status,

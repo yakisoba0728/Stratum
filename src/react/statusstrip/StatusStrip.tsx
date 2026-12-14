@@ -4,9 +4,11 @@ import { useControllable } from "../internal/controllable.js";
 import { inlineStep } from "../internal/direction.js";
 import { hasContent } from "../internal/content.js";
 import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
-import { StatusDot, statusWord, type StatusDotProps } from "../statusdot/StatusDot.js";
-import { statusTone } from "../statusdot/status.js";
+import { StatusDot, type StatusDotProps } from "../statusdot/StatusDot.js";
+import { statusTone, statusWord } from "../statusdot/status.js";
 import { entryStatus, formatUptime, summarizeStatus, uptimePercent, uptimeStatus, type StatusService, type UptimeEntry } from "./aggregate.js";
+import { statusDotMessages } from "../statusdot/messages.js";
+import { statusStripMessages } from "./messages.js";
 
 export interface StatusStripProps extends Omit<ComponentProps<"section">, "children"> {
   /** The services, each with its status and, optionally, its uptime history (oldest first). */
@@ -48,7 +50,7 @@ const CHEVRON = (
  * `worstStatus`) are plain functions a server can call.
  */
 export function StatusStrip(props: StatusStripProps) {
-  const m = useMessages();
+  const m = useMessages(statusStripMessages), dot = useMessages(statusDotMessages);
   const {
     services, period = "day", history = true, summary, level, updated, mark, thresholds, formatDate, expanded: expandedProp,
     defaultExpanded = false, onExpandedChange, locale: localeProp, className, "aria-label": ariaLabel, ...rest
@@ -61,7 +63,7 @@ export function StatusStrip(props: StatusStripProps) {
   return (
     <section
       className={cx("statusstrip", className)}
-      aria-label={ariaLabel ?? m.statusStrip.label}
+      aria-label={ariaLabel ?? m.label}
       data-status={sum.status}
       data-expanded={expanded || undefined}
       {...rest}
@@ -69,10 +71,10 @@ export function StatusStrip(props: StatusStripProps) {
       <div className="statusstrip-frame">
         <div className="statusstrip-head">
           <StatusDot status={sum.status} size="lg" mark={mark} label="" />
-          <Summary className="statusstrip-summary">{summary ?? m.statusStrip.summary(sum.status, sum.count, sum.total)}</Summary>
+          <Summary className="statusstrip-summary">{summary ?? m.summary(sum.status, sum.count, sum.total)}</Summary>
           {hasContent(updated) && <span className="statusstrip-updated">{updated}</span>}
           <button type="button" className="statusstrip-toggle" aria-expanded={expanded} aria-controls={`${id}-services`} onClick={() => setExpanded(!expanded)}>
-            {expanded ? m.statusStrip.collapse : m.statusStrip.expand}
+            {expanded ? m.collapse : m.expand}
             {CHEVRON}
           </button>
         </div>
@@ -81,7 +83,7 @@ export function StatusStrip(props: StatusStripProps) {
             <li key={s.id ?? s.name} className="statusstrip-service" data-status={s.status}>
               <div className="statusstrip-row">
                 <StatusDot status={s.status} mark={mark} label="" className="statusstrip-name">{s.name}</StatusDot>
-                <span className="statusstrip-state" data-tone={statusTone(s.status)}>{statusWord(m.statusDot, s.status, statusTone(s.status))}</span>
+                <span className="statusstrip-state" data-tone={statusTone(s.status)}>{statusWord(dot, s.status, statusTone(s.status))}</span>
               </div>
               {history && s.history && s.history.length > 0 && (
                 <History name={s.name} entries={s.history} period={period} locale={locale} thresholds={thresholds} formatDate={formatDate} />
@@ -100,7 +102,7 @@ function History({ name, entries, period, locale, thresholds, formatDate }: {
   name: string; entries: readonly UptimeEntry[]; period: "day" | "hour"; locale: string;
   thresholds?: readonly [number, number, number]; formatDate?: (date: Date, period: "day" | "hour") => string;
 }) {
-  const m = useMessages().statusStrip;
+  const m = useMessages(statusStripMessages);
   const last = entries.length - 1;
   // The cell with the Tab stop (the newest at first), and the one whose tooltip shows (hover or focus).
   const [active, setActive] = useState(last);

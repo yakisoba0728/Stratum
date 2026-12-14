@@ -6,6 +6,7 @@ import { useControllable } from "../internal/controllable.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { Dialog, DialogDescription, DialogTitle, type DialogProps } from "../dialog/index.js";
 import { useCloseRequest } from "../dialog/Dialog.js";
+import { drawerMessages } from "./messages.js";
 
 export interface DrawerProps extends Omit<DialogProps, "size"> {
   /** The edge it slides in from. `start`/`end` follow the writing direction's left/right. */
@@ -95,7 +96,7 @@ export interface DrawerHeaderProps extends ComponentProps<"div"> {
 /** The top row: put Drawer.Title (and Drawer.Description) in it; a close button sits at the end. It asks to close the
  * way Escape does, so a drawer that isn't dismissible refuses it with a nudge. */
 function DrawerHeader(props: DrawerHeaderProps) {
-  const m = useMessages().drawer;
+  const m = useMessages(drawerMessages);
   const { closeLabel = m.close, className, children, ...rest } = props;
   const close = useCloseRequest();
   return (

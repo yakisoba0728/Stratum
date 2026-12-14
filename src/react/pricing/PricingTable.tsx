@@ -5,6 +5,7 @@ import { useControllable } from "../internal/controllable.js";
 import { cx } from "../internal/cx.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { animateOnce, duration, easing } from "../internal/motion.js";
+import { pricingTableMessages } from "./messages.js";
 
 export interface BillingOption {
   value: string;
@@ -48,7 +49,7 @@ export interface PricingTableProps extends Omit<ComponentProps<"div">, "children
  * SegmentedControl above that switches every plan's price. Columns as many as fit (each at least 260px wide).
  */
 function PricingTableRoot(props: PricingTableProps) {
-  const m = useMessages().pricingTable;
+  const m = useMessages(pricingTableMessages);
   const { children, billing: billingProp, defaultBilling, onBillingChange, billingOptions, billingSwitch, billingLabel = m.billing, className, ...rest } = props;
   const defaults = useMemo<BillingOption[]>(
     () => [{ value: "monthly", label: m.monthly, period: m.perMonth }, { value: "yearly", label: m.yearly, period: m.perYear }],
@@ -112,7 +113,7 @@ const Dash = () => (
 
 /** One plan: name (and badge), description, price and period, the call to action, and its features. */
 function Plan(props: PlanProps) {
-  const m = useMessages().pricingTable;
+  const m = useMessages(pricingTableMessages);
   const { name, price, period, description, features, highlighted, badge, cta, level = 3, excludedLabel = m.excluded, className, children, ...rest } = props;
   const ctx = useContext(PricingContext);
   const billing = ctx?.billing ?? (isMap(price) ? Object.keys(price)[0] : undefined) ?? "";

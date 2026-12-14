@@ -6,6 +6,7 @@ import { cx } from "../internal/cx.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { chatMessages } from "./messages.js";
 
 export interface ComposerProps extends Omit<TextareaProps, "value" | "defaultValue" | "onSubmit" | "limit" | "limitMessage"> {
   value?: string;
@@ -45,7 +46,7 @@ const SEND = (
  * and more actions. A `name` sends the text with a form; a form reset empties it.
  */
 export function Composer(props: ComposerProps) {
-  const m = useMessages().chat;
+  const m = useMessages(chatMessages);
   const {
     value: valueProp, defaultValue = "", onValueChange, onSend, sendOn = "enter", canSend, sendLabel = m.send, attachments, leading, actions,
     containerClassName, containerStyle, minRows = 1, maxRows = 6, placeholder = m.placeholder, disabled, readOnly, onKeyDown, ref,

@@ -299,20 +299,12 @@ export function scaleTime(domain: [number | Date, number | Date], range: [number
 
 // ——— Days and weeks (shared with Gantt and StageBar) ———
 
-const weekStarts = new Map<string, number>();
 /**
  * The day a week starts on in `locale`, 0 (Sunday) to 6 (Saturday): Sunday for ko-KR and en-US, Monday for en-GB or
  * de-DE. Calendar's rule (Intl.Locale's week info, else the CLDR regions), so a chart's weeks line up with a Calendar's
  * in every engine.
  */
-export function weekStartOf(locale = "ko-KR"): number {
-  let day = weekStarts.get(locale);
-  if (day === undefined) {
-    day = weekStart(locale);
-    weekStarts.set(locale, day);
-  }
-  return day;
-}
+export const weekStartOf = (locale = "ko-KR"): number => weekStart(locale);
 
 /** Midnight at the start of `t`'s day (local, or UTC with `utc`). */
 export function startOfDay(t: number | Date, utc = false): number {

@@ -14,6 +14,7 @@ import { ColorSlider } from "./ColorSlider.js";
 import { ColorSwatch } from "./ColorSwatch.js";
 import { ColorSwatchPicker, type ColorSwatchOption } from "./ColorSwatchPicker.js";
 import { ColorContext, DEFAULT_COLOR, useColorState } from "./state.js";
+import { colorPickerMessages } from "./messages.js";
 
 export interface ColorPickerProps extends Omit<ComponentProps<"div">, "defaultValue" | "onChange" | "children" | "ref"> {
   /** The colour as hex: "#rrggbb", or "#rrggbbaa" when it isn't opaque (default "#336791"). */
@@ -60,7 +61,7 @@ const CHEVRON = (
  * trigger with the colour. On a phone the panel is a bottom sheet.
  */
 function ColorPickerRoot(props: ColorPickerProps) {
-  const m = useMessages().colorPicker;
+  const m = useMessages(colorPickerMessages);
   const {
     value, defaultValue, onValueChange, onValueCommit, alpha = false, format: formatProp, defaultFormat = "hex", onFormatChange, formats = FORMATS,
     swatches, name, form, disabled, size, open: openProp, defaultOpen, onOpenChange, children, className, style, ref,

@@ -4,6 +4,7 @@ import { useControllable } from "../internal/controllable.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { animateOnce, duration, easing, replayClass } from "../internal/motion.js";
 import { Dialog, type DialogProps } from "./Dialog.js";
+import { confirmDialogMessages } from "./messages.js";
 
 export interface ConfirmDialogProps extends Omit<DialogProps, "children" | "title"> {
   title: ReactNode;
@@ -32,7 +33,7 @@ const isThenable = (v: unknown): v is PromiseLike<unknown> => typeof (v as Promi
 
 /** A Dialog that asks one question: title, description, cancel + confirm, optionally typed-phrase gated and async. */
 export function ConfirmDialog(props: ConfirmDialogProps) {
-  const m = useMessages().confirmDialog;
+  const m = useMessages(confirmDialogMessages);
   const {
     open: openProp, defaultOpen = false, onOpenChange: onOpenChangeProp, title, description, children, confirmLabel = m.confirm, cancelLabel = m.cancel, busyLabel, tone = "default",
     requireText, requireTextLabel, mismatchMessage = m.mismatch, errorMessage = m.error,

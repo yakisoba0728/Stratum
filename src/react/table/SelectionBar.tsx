@@ -5,6 +5,7 @@ import { useMessages } from "../locale/LocaleProvider.js";
 import { reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { canAnimate, focusHere, IN, ms, OUT, play } from "./play.js";
+import { selectionBarMessages } from "./messages.js";
 
 export interface SelectionBarProps extends ComponentProps<"div"> {
   /** Number of selected items; the bar slides up while it is above zero. */
@@ -30,7 +31,7 @@ const X = () => (
  * Move it yourself to override this (an undo button, say): the bar only acts if focus is still inside it.
  */
 export function SelectionBar(props: SelectionBarProps) {
-  const m = useMessages().selectionBar;
+  const m = useMessages(selectionBarMessages);
   const { count, label = m.label, unit = m.unit, onClear, clearLabel = m.clear, className, children, ref, ...rest } = props;
   const open = count > 0;
   // While sliding away, keep showing the last count instead of 0.

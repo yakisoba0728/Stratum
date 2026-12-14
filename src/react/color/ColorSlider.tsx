@@ -6,6 +6,7 @@ import { useMergedRefs } from "../internal/refs.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { formatHex, hsvToRgb, type HSVA } from "./color.js";
 import { usePartColor } from "./state.js";
+import { colorSliderMessages } from "./messages.js";
 
 export type ColorChannel = "hue" | "alpha";
 
@@ -44,7 +45,7 @@ const write = (c: HSVA, channel: ColorChannel, n: number): HSVA => (channel === 
  * left a horizontal slider is mirrored and ←/→ move the way they point.
  */
 export function ColorSlider(props: ColorSliderProps) {
-  const m = useMessages().colorSlider;
+  const m = useMessages(colorSliderMessages);
   const {
     channel, value, defaultValue, onValueChange, onValueCommit, name, disabled, orientation = "horizontal", label, showValue,
     id, "aria-label": ariaLabel, "aria-labelledby": labelledBy, "aria-describedby": describedBy, className, style, ref,

@@ -6,6 +6,7 @@ import { useMergedRefs } from "../internal/refs.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { formatHex, hsvToRgb, type HSVA } from "./color.js";
 import { usePartColor } from "./state.js";
+import { colorAreaMessages } from "./messages.js";
 
 export interface ColorAreaProps extends Omit<ComponentProps<"div">, "defaultValue" | "onChange" | "children"> {
   /** The colour as hex ("#336791"; "#rrggbbaa" keeps its alpha, which the area doesn't change). Inside a ColorPicker,
@@ -35,7 +36,7 @@ const KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp
  * horizontal axis is mirrored (full saturation on the left) and ←/→ still move the way they point, as in React Aria.
  */
 export function ColorArea(props: ColorAreaProps) {
-  const m = useMessages().colorArea;
+  const m = useMessages(colorAreaMessages);
   const {
     value, defaultValue, onValueChange, onValueCommit, name, disabled, xLabel = m.saturation, yLabel = m.brightness,
     id, "aria-label": ariaLabel, "aria-labelledby": labelledBy, "aria-describedby": describedBy, className, style, ref,

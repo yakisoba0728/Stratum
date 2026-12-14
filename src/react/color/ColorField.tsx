@@ -9,6 +9,7 @@ import { useRefusal, useTyping, useValidity } from "../internal/typing.js";
 import { formatColor, formatHex, parseColor, type ColorFormat } from "./color.js";
 import { ColorSwatch } from "./ColorSwatch.js";
 import { ColorContext } from "./state.js";
+import { colorFieldMessages } from "./messages.js";
 
 export interface ColorFieldProps extends Omit<ComponentProps<"input">, "value" | "defaultValue" | "size" | "type"> {
   /** The colour as hex ("#336791", "#33679180" with alpha), "" for none. Inside a ColorPicker, the picker's. */
@@ -53,7 +54,7 @@ export function ColorField({
   value: valueProp, defaultValue = "", onValueChange, format = "hex", alpha = true, swatch = true, size, invalidMessage, className, style,
   placeholder, name, form, onBlur, onKeyDown, onPaste, onChange, ref, ...rest
 }: ColorFieldProps) {
-  const m = useMessages().colorField;
+  const m = useMessages(colorFieldMessages);
   const ctx = useFieldContext();
   const field = useFieldControl(rest);
   const shared = useContext(ColorContext);

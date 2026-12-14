@@ -11,6 +11,7 @@ import { animateOnce, duration, easing } from "../internal/motion.js";
 import { useIsMac } from "../internal/platform.js";
 import { isKey } from "../internal/keys.js";
 import type { Trigger } from "../popover/place.js";
+import { commandPaletteMessages } from "./messages.js";
 
 export interface CommandItem {
   /** Unique; also what the recent list stores. */
@@ -142,7 +143,7 @@ interface Section { key: string; title?: string; items: CommandItem[] }
  * matches, `onSearch` adds async results, and `loading` shows a loading row.
  */
 export function CommandPalette(props: CommandPaletteProps) {
-  const m = useMessages().commandPalette;
+  const m = useMessages(commandPaletteMessages);
   const {
     items, open: openProp, defaultOpen = false, onOpenChange, shortcut = true, trigger, recent: recentProp, defaultRecent = [], onRecentChange,
     recentLimit = 5, recentLabel = m.recent, label = m.label, placeholder = m.placeholder, emptyLabel = m.empty,

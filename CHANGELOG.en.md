@@ -2,6 +2,16 @@
 
 [한국어](CHANGELOG.md) · **English**
 
+## Unreleased
+
+### Fixed
+- Built-in text is split per component. Up to 0.6.0 every text sat in one module (`locale/messages.js`), so using a single component put every component's Korean and English text into the bundle. TimeRangePicker's range maths (`timerangepicker/ranges.js`) and FileUpload's size formatting (`fileupload/files.js`) came along too (about 11 KB gzip in 0.6.0). Each component now imports only its own folder's text (`combobox/messages.js` and so on), and a bundle holds only the text of the components it uses. For example, Combobox alone goes from 16.1 KB to 9.5 KB gzip (11.6 KB in 0.5.0), and Alert alone from 8.1 KB to 1.3 KB.
+- `koMessages`, `enMessages`, the `Messages` and `PartialMessages` types and `LocaleProvider`'s `messages` overrides are unchanged. Importing `koMessages` or `enMessages` still puts every component's text into the bundle.
+- Stat: the status dot is drawn as StatusDot's markup instead of through the StatusDot component. It looks and reads the same, and a bundle that uses Stat no longer carries StatusDot's icons.
+
+### Development
+- `npm run size` (in CI) lists the text sections in the bundles of a few components and fails if a bundle holds a section, or the range or size helpers, it doesn't use.
+
 ## 0.6.0
 
 ### Added

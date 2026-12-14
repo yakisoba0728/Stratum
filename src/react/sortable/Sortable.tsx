@@ -10,9 +10,11 @@ import { returnFocus } from "../internal/focus.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import type { Messages } from "../locale/messages.js";
 import { autoScroll, INTERACTIVE, trackPointer } from "./drag.js";
 import { gridIndex, listIndex, shiftsEntering, shiftsLeaving, shiftsWithin, type Flow, type Point, type Rect } from "./geometry.js";
 import { arrayMove } from "./move.js";
+import { sortableMessages } from "./messages.js";
 
 export type SortableOrientation = "vertical" | "horizontal" | "grid";
 
@@ -90,7 +92,7 @@ interface Controller {
   /** The announcements' words (the latest list's table). */
   m?: SortableMessages;
 }
-type SortableMessages = ReturnType<typeof useMessages>["sortable"];
+type SortableMessages = Messages["sortable"];
 
 const GroupContext = createContext<{ ctl: Controller; active: string | null } | null>(null);
 const ListContext = createContext<{ entry: () => ListEntry | null; describedBy: string; disabled: boolean } | null>(null);
@@ -167,7 +169,7 @@ function SortableRoot(props: SortableProps) {
   const group = useContext(GroupContext);
   const own = useController();
   const { ctl, active } = group ?? own;
-  const m = useMessages().sortable;
+  const m = useMessages(sortableMessages);
   const {
     value, defaultValue, onValueChange, onReorder, orientation = "vertical", listId, disabled = false, label, instructions = m.instructions,
     className, children, ref, onPointerDown, onKeyDown, "aria-label": ariaLabel, ...rest
@@ -617,7 +619,7 @@ const GRIP = (
 
 /** The grip an item is dragged by (and the Tab stop that picks it up from the keyboard). Children replace the dots. */
 function SortableHandle(props: SortableHandleProps) {
-  const m = useMessages().sortable;
+  const m = useMessages(sortableMessages);
   const item = useContext(ItemContext);
   const list = useContext(ListContext);
   const { label, className, children, disabled, ref, ...rest } = props;

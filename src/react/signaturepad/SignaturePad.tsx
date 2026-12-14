@@ -12,6 +12,7 @@ import {
   drawStrokes, penWidth, signatureToPNGDataURL, signatureToSVGDataURL,
   type PenOptions, type SignatureStroke,
 } from "./strokes.js";
+import { signaturePadMessages } from "./messages.js";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -58,7 +59,7 @@ const sameStrokes = (a: SignatureStroke[], b: SignatureStroke[]) => a === b || (
  * for a keyboard alternative.
  */
 export function SignaturePad(props: SignaturePadProps) {
-  const m = useMessages().signaturePad;
+  const m = useMessages(signaturePadMessages);
   const {
     strokes: strokesProp, defaultStrokes, onStrokesChange, onChange, format = "png", name, required, disabled, height = 180,
     minWidth = 1, maxWidth = 3.5, exportColor = "black", placeholder, label, alternative,

@@ -9,6 +9,7 @@ import { cx } from "../internal/cx.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { editableMessages } from "./messages.js";
 
 const icon = (d: string) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -87,7 +88,7 @@ export function Editable({
   size = "md", disabled: disabledProp, readOnly, required: requiredProp, name, id: idProp, inputProps, renderPreview, submitLabel, cancelLabel,
   className, ref, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledby, "aria-describedby": ariaDescribedby, ...rest
 }: EditableProps) {
-  const m = useMessages().editable;
+  const m = useMessages(editableMessages);
   const uid = useId();
   const fieldCtx = useFieldContext();
   const field = useFieldControl({ id: idProp, required: requiredProp, disabled: disabledProp, "aria-describedby": ariaDescribedby });

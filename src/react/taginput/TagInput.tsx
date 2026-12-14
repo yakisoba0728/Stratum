@@ -9,6 +9,7 @@ import { inlineStep } from "../internal/direction.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useFormReset } from "../internal/reset.js";
+import { tagInputMessages } from "./messages.js";
 
 export interface TagInputProps extends Omit<ComponentProps<"input">, "value" | "defaultValue" | "onChange" | "size" | "type" | "children" | "prefix" | "required"> {
   value?: string[];
@@ -53,7 +54,7 @@ const separators = (s: string) => s.split(SPLIT).length - 1;
  * others slide into place. `name` submits one hidden input per tag.
  */
 export function TagInput(props: TagInputProps) {
-  const m = useMessages().tagInput;
+  const m = useMessages(tagInputMessages);
   const {
     value: valueProp, defaultValue = [], onValueChange, suggestions, required, requiredMessage = m.required,
     removeLabel = m.remove, addedMessage = m.added, removedMessage = m.removed,

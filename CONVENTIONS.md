@@ -34,7 +34,9 @@ Stratum은 **어떤 앱에나 쓰는 범용 컴포넌트 라이브러리**입니
 ## React
 - 함수 컴포넌트, `ref`는 prop으로(React 19). 네이티브 요소와 속성을 먼저 쓴다(`<dialog>`, `popover`, `popovertarget`, `<input type=checkbox>`).
 - 접근성: 역할·이름·키보드(WAI-ARIA APG 패턴), 포커스 이동과 복귀, `aria-live`.
-- 내장 문구는 `src/react/locale/messages.ts`의 한국어(`ko`)·영어(`en`) 표에 두고 `useMessages()`로 읽는다(provider가 없으면 한국어). 바꿀 수 있게 prop으로도 열고, prop이 표를 이긴다. 문구를 새로 넣으면 두 표에 함께 넣는다.
+- 내장 문구는 컴포넌트 폴더의 `messages.ts`에 섹션으로 두고(`combobox/messages.ts`의 `comboboxMessages`: 이름, 한국어 `ko`, 영어 `en`), `useMessages(comboboxMessages)`로 읽는다(provider가 없으면 한국어). 문구를 새로 넣으면 `ko`·`en`에 함께 넣고, 섹션의 모양은 `src/react/locale/messages.ts`의 `Messages` 타입에 적는다. 새 섹션은 `locale/tables.ts`(`koMessages`·`enMessages`)에도 넣는다.
+- 문구 파일은 컴포넌트를 import하지 않는다(문구 도우미 `locale/text.ts`와 같은 폴더의 순수 함수만). 그래야 번들에 쓰는 컴포넌트의 섹션만 들어간다. `npm run size`가 섹션 목록으로 이를 검사한다.
+- 바꿀 수 있게 문구를 prop으로도 열고, prop이 표를 이긴다.
 - 의존성 추가 금지(필요하면 보고).
 
 ## 테스트

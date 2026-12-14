@@ -8,6 +8,7 @@ import { duration, reducedMotion, replayClass } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { place, type Align, type Side } from "../popover/place.js";
+import { tourMessages } from "./messages.js";
 
 /** What a step points at: an element, a ref to one, a CSS selector, or a function that finds one (browser only). */
 export type TourTarget = Element | null | string | RefObject<Element | null> | (() => Element | null);
@@ -69,7 +70,7 @@ const inView = (r: DOMRect) => r.top >= 0 && r.left >= 0 && r.bottom <= innerHei
  * and Escape closes; `modal={false}` leaves the page usable. `open` and `step` may be controlled.
  */
 export function Tour(props: TourProps) {
-  const m = useMessages().tour;
+  const m = useMessages(tourMessages);
   const {
     steps, open: openProp, defaultOpen = false, onOpenChange, step: stepProp, defaultStep = 0, onStepChange, onFinish, modal = true,
     padding = 8, hideSkip = false, className, style, "aria-label": ariaLabel, ref, ...rest

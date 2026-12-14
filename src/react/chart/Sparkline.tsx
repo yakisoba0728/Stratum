@@ -5,6 +5,7 @@ import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
 import { scaleLinear } from "./scale.js";
 import { formatUnit, type ChartUnit } from "./units.js";
 import { ChartPath, barPath, linePath } from "./paths.js";
+import { chartMessages } from "./messages.js";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -52,7 +53,7 @@ export function Sparkline({
   data, variant = "line", width: widthProp, height = 32, tone = "current", showLast, showMinMax = false, zero, domain, curve = "linear",
   label, unit, formatValue, locale: localeProp, className, style, ref, ...rest
 }: SparklineProps) {
-  const m = useMessages().chart;
+  const m = useMessages(chartMessages);
   const locale = useIntlLocale(localeProp);
   const el = useRef<SVGSVGElement>(null);
   const merged = useMergedRefs(el, ref);

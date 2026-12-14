@@ -12,6 +12,7 @@ import { ListView } from "./ListView.js";
 import { DayRows } from "./MonthView.js";
 import { TimeGrid } from "./TimeGrid.js";
 import { useFormats, whenText, type SchedulerEventInfo, type ViewProps } from "./shared.js";
+import { schedulerMessages } from "./messages.js";
 
 export interface SchedulerProps<E extends SchedulerEvent = SchedulerEvent> extends Omit<ComponentProps<"div">, "onSelect" | "defaultValue" | "onChange" | "ref"> {
   /** The events to show (`SchedulerEvent`, with any fields of your own: callbacks hand them back as given). */
@@ -92,7 +93,7 @@ function useClock(fixed: Date | null): Date | null {
  * give each its own `aria-label` or `aria-labelledby`.
  */
 export function Scheduler<E extends SchedulerEvent = SchedulerEvent>(props: SchedulerProps<E>) {
-  const m = useMessages().scheduler;
+  const m = useMessages(schedulerMessages);
   const {
     events, view: viewProp, defaultView = "month", onViewChange, views = ALL, date: dateProp, defaultDate, onDateChange, now: nowProp,
     locale: localeProp, weekStartsOn, onEventOpen, onSelect, onEventChange, editable: editableProp, slotMinutes = 30, snapMinutes = 15,

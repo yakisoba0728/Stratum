@@ -6,6 +6,7 @@ import { useMergedRefs } from "../internal/refs.js";
 import { useMessages } from "../locale/LocaleProvider.js";
 import { IconButton } from "../button/Button.js";
 import { RelativeTime } from "../relativetime/RelativeTime.js";
+import { incidentBannerMessages } from "./messages.js";
 
 export type IncidentStatus = "investigating" | "identified" | "monitoring" | "resolved";
 /** How bad it is: minor (amber), major and critical (red; critical is announced assertively), maintenance (the accent). */
@@ -94,7 +95,7 @@ const toggle = (list: readonly string[], id: string, on: boolean) => (on ? [...l
  * (`--incidentbanner-height`, set on <html> while it shows); under a `sticky` one, a sticky TopNav sticks that much lower.
  */
 export function IncidentBanner(props: IncidentBannerProps) {
-  const m = useMessages().incidentBanner;
+  const m = useMessages(incidentBannerMessages);
   const {
     incidents, layout = "pager", sticky, index: indexProp, defaultIndex = 0, onIndexChange, collapsed: collapsedProp, defaultCollapsed = [],
     onCollapsedChange, dismissed: dismissedProp, defaultDismissed = [], onDismissedChange, dismissible = true, announce = true, level,

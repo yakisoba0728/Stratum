@@ -5,6 +5,7 @@ import { useIntlLocale, useMessages } from "../locale/LocaleProvider.js";
 import { Progress } from "../progress/Progress.js";
 import { toTime, type DateInput } from "../relativetime/format.js";
 import { dayLabel } from "./group.js";
+import { chatMessages } from "./messages.js";
 
 // ---- MessageAttachment ---------------------------------------------------------------------------------------------
 
@@ -52,7 +53,7 @@ const FILE = (
  * uploads (with cancel), an error, and a remove button.
  */
 export function MessageAttachment(props: MessageAttachmentProps) {
-  const m = useMessages().chat.attachment;
+  const m = useMessages(chatMessages).attachment;
   const locale = useIntlLocale();
   const { name, size, preview, href, progress, onCancel, error, onRemove, className, ...rest } = props;
   const uploading = progress !== undefined;
@@ -96,7 +97,7 @@ export interface TypingIndicatorProps extends ComponentProps<"div"> {
 
 /** Three dots that pulse while someone types (still under reduced motion), read once as a polite status. */
 export function TypingIndicator({ names = [], label, showLabel, avatar, className, ...rest }: TypingIndicatorProps) {
-  const m = useMessages().chat;
+  const m = useMessages(chatMessages);
   const text = label ?? m.typing(names);
   return (
     <div {...rest} className={cx("typing", className)} role="status">
@@ -124,7 +125,7 @@ export interface MessageDividerProps extends ComponentProps<"div"> {
 
 /** A line across the conversation with a day (or any text, "읽지 않은 메시지") in the middle. */
 export function MessageDivider({ date, now, timeZone, className, children, ...rest }: MessageDividerProps) {
-  const m = useMessages().chat;
+  const m = useMessages(chatMessages);
   const locale = useIntlLocale();
   const hydrated = useHydrated();
   const label = useMemo(() => {

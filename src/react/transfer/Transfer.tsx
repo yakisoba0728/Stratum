@@ -10,6 +10,7 @@ import { useMessages } from "../locale/LocaleProvider.js";
 import { Checkbox } from "../selection/Checkbox.js";
 import { Sortable } from "../sortable/Sortable.js";
 import { arrayMove } from "../sortable/move.js";
+import { transferMessages } from "./messages.js";
 
 /** An option of a Transfer: the same shape as a Listbox's (label, textValue, disabled, description, icon, group). */
 export type TransferOption = ListboxOption;
@@ -53,7 +54,7 @@ const TO_SOURCE = arrow("m15 6-6 6 6 6");
  * value; a form reset brings the first value back.
  */
 export function Transfer(props: TransferProps) {
-  const m = useMessages().transfer;
+  const m = useMessages(transferMessages);
   const {
     options, value: valueProp, defaultValue = [], onValueChange, titles, searchable = true, sortable = false, name, form, disabled, label,
     className, ref, "aria-label": ariaLabel, ...rest

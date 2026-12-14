@@ -204,7 +204,7 @@ export function Root() {
 - `messages`는 문구를 컴포넌트 구역별로 덮어씁니다. 컴포넌트마다 자기 구역이 있고, 어떤 구역과 키가 있는지는 `Messages` 타입에서 봅니다.
 - 컴포넌트에 직접 준 prop(예: `emptyLabel`)은 둘 다 이깁니다.
 - Provider를 겹치면 안쪽 것이 바깥 것을 대신합니다.
-- 문구 표 `koMessages`·`enMessages`와 타입 `Messages`·`PartialMessages`도 export합니다.
+- 문구 표 `koMessages`·`enMessages`와 타입 `Messages`·`PartialMessages`도 export합니다. 컴포넌트는 자기 문구만 가져오므로 번들에는 쓰는 컴포넌트의 문구만 들어가지만, `koMessages`·`enMessages`를 import하면 모든 컴포넌트의 문구가 함께 들어갑니다.
 
 ## 컴포넌트
 

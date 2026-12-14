@@ -4,6 +4,7 @@ import { cx } from "../internal/cx.js";
 import { inlineStep } from "../internal/direction.js";
 import { useMergedRefs } from "../internal/refs.js";
 import { ToolbarContext } from "./context.js";
+import { toolbarMessages } from "./messages.js";
 
 export interface ToolbarProps extends ComponentProps<"div"> {
   /** Arrow keys follow it: ←/→ (mirrored in RTL) when horizontal (default), ↑/↓ when vertical. */
@@ -95,7 +96,7 @@ function ToolbarRoot({ orientation = "horizontal", loop = true, className, child
     return () => mo.disconnect();
   }, []);
 
-  const m = useMessages().toolbar;
+  const m = useMessages(toolbarMessages);
   const label = rest["aria-labelledby"] ? rest["aria-label"] : (rest["aria-label"] ?? m.label);
   return (
     <div

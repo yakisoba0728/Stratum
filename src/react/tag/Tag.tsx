@@ -8,6 +8,7 @@ import { useMessages } from "../locale/LocaleProvider.js";
 import { inlineStep } from "../internal/direction.js";
 import { animateOnce, duration, easing, reducedMotion } from "../internal/motion.js";
 import { useMergedRefs } from "../internal/refs.js";
+import { tagMessages } from "./messages.js";
 
 // Bundlers replace process.env.NODE_ENV in an app's build; without one (a plain browser) there is no process: no warning.
 declare const process: { env: { NODE_ENV?: string } } | undefined;
@@ -58,7 +59,7 @@ export function Tag({
   tone = "neutral", icon, size = "md", onRemove, removeLabel, selected: selectedProp, defaultSelected, onSelectedChange, disabled,
   className, children, ref, ...rest
 }: TagProps) {
-  const m = useMessages().tag;
+  const m = useMessages(tagMessages);
   const selectable = selectedProp !== undefined || defaultSelected !== undefined || onSelectedChange !== undefined;
   if (selectable && onRemove)
     devWarn("Tag: a selectable tag can't also be removable (a button can't hold another button), so onRemove is ignored. For chips that do both, use TagGroup with selectionMode and onRemove.");
@@ -173,7 +174,7 @@ const measure = (row: HTMLElement, rows: HTMLElement[], text: string, focused: b
  * writing direction, ↑/↓ also step, Home/End go to the ends. A removed tag fades out while the rest slide into place.
  */
 function TagGroupRoot(props: TagGroupProps) {
-  const m = useMessages().tag;
+  const m = useMessages(tagMessages);
   const {
     label = m.group, selectionMode = "none", value, defaultValue = [], onValueChange, onRemove, removeLabel = m.remove,
     removedMessage = m.removed, emptyLabel = m.empty, size = "md", disabled = false, className, children, onKeyDown, ref, ...rest

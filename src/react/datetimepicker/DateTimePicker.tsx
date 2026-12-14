@@ -9,6 +9,7 @@ import { useMessages } from "../locale/LocaleProvider.js";
 import { TimePicker, type TimePickerProps } from "../timepicker/TimePicker.js";
 import { parseISOTime } from "../timepicker/times.js";
 import { useRefusal } from "../internal/typing.js";
+import { dateTimePickerMessages } from "./messages.js";
 
 export interface DateTimePickerProps extends Omit<ComponentProps<"div">, "defaultValue" | "onChange" | "children"> {
   /** The moment as "YYYY-MM-DDTHH:mm" ("…THH:mm:ss" with `seconds`), local time; "" for none. */
@@ -62,7 +63,7 @@ const join = (p: Parts) => (p.date && p.time ? `${p.date}T${p.time}` : "");
  * once.
  */
 export function DateTimePicker(props: DateTimePickerProps) {
-  const m = useMessages().dateTimePicker;
+  const m = useMessages(dateTimePickerMessages);
   const {
     value: valueProp, defaultValue = "", onValueChange, min, max, isDateDisabled, isTimeDisabled, step, seconds = false, hourCycle, locale, weekStartsOn, months,
     defaultTime, name, form, required, disabled, readOnly, size, dateLabel = m.date, timeLabel = m.time, missingDateMessage = m.missingDate,

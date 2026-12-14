@@ -3,6 +3,7 @@ import { cx } from "../internal/cx.js";
 import { useControllable } from "../internal/controllable.js";
 import { reducedMotion } from "../internal/motion.js";
 import { useMessages } from "../locale/LocaleProvider.js";
+import { marqueeMessages } from "./messages.js";
 
 export interface MarqueeProps extends ComponentProps<"div"> {
   /** The band's content (a row of logos, a line of news). It repeats as often as the band needs. */
@@ -38,7 +39,7 @@ const PLAY = <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M
  * it stands still and scrolls instead. Keep it for decoration-grade content: nothing that must be read in time.
  */
 export function Marquee(props: MarqueeProps) {
-  const m = useMessages().marquee;
+  const m = useMessages(marqueeMessages);
   const {
     children, speed = 40, orientation = "horizontal", reverse, gap = 32, fade, pauseOnHover = true, paused: pausedProp, defaultPaused = false,
     onPausedChange, controls = true, pauseLabel = m.pause, playLabel = m.play, className, style, ...rest
