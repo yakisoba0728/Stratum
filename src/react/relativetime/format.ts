@@ -60,20 +60,13 @@ function calendarOf(t: number, timeZone: string | undefined) {
   // A year before 1 reads as era "BC" with a positive year; such dates only need to differ, not be exact.
   return { day: Date.UTC(p.year, p.month - 1, p.day) / DAY, month: p.year * 12 + p.month, year: p.year };
 }
-// The locale's first day of the week, cached (lists re-render every tick). A malformed tag formats in Korean (see
-// `cached`), so its weeks are Korean too.
+// The locale's first day of the week, cached (lists re-render every tick). A malformed tag's is Korean, as its text is.
 let firstDays: Map<string, number> | undefined;
 function firstDayOf(locale: string) {
   firstDays ??= new Map();
   let day = firstDays.get(locale);
   if (day === undefined) {
-    let tag = "ko-KR";
-    try {
-      tag = Intl.getCanonicalLocales(locale)[0] ?? tag;
-    } catch {
-      // malformed: Korean
-    }
-    day = weekStart(tag);
+    day = weekStart(locale);
     firstDays.set(locale, day);
   }
   return day;

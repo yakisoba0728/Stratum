@@ -1,6 +1,8 @@
 // Scales and ticks for the charts: linear, time and band. Plain functions with no DOM or React, so a server component,
 // a Gantt chart or a timeline can use the same axes. Times are epoch milliseconds (a Date is accepted where noted).
 
+import { weekStart } from "../datepicker/dates.js";
+
 export interface LinearScale {
   /** Domain value → range position. */
   (value: number): number;
@@ -299,20 +301,14 @@ export function scaleTime(domain: [number | Date, number | Date], range: [number
 
 const weekStarts = new Map<string, number>();
 /**
- * The day a week starts on in `locale`, 0 (Sunday) to 6 (Saturday), from Intl.Locale's week info: Sunday for ko-KR and
- * en-US, Monday for en-GB or de-DE. Where the runtime has no week info, Sunday.
+ * The day a week starts on in `locale`, 0 (Sunday) to 6 (Saturday): Sunday for ko-KR and en-US, Monday for en-GB or
+ * de-DE. Calendar's rule (Intl.Locale's week info, else the CLDR regions), so a chart's weeks line up with a Calendar's
+ * in every engine.
  */
 export function weekStartOf(locale = "ko-KR"): number {
   let day = weekStarts.get(locale);
   if (day === undefined) {
-    day = 0;
-    try {
-      const l = new Intl.Locale(locale) as Intl.Locale & { getWeekInfo?: () => { firstDay: number }; weekInfo?: { firstDay: number } };
-      const first = l.getWeekInfo?.().firstDay ?? l.weekInfo?.firstDay;
-      if (first) day = first % 7;
-    } catch {
-      /* a malformed locale keeps Sunday */
-    }
+    day = weekStart(locale);
     weekStarts.set(locale, day);
   }
   return day;

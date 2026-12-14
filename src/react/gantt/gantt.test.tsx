@@ -23,7 +23,20 @@ const body = () => screen.getByRole("group", { name: "주간 점검 일정" });
 const item = (name: RegExp | string) => screen.getByRole("button", { name });
 
 describe("time scale: weeks", () => {
-  it("the week starts on the locale's day, Sunday where there is no week info", () => {
+  it("without the runtime's week info (Firefox) it still follows the region, as Calendar does: de-AT on Monday", () => {
+    const proto = Intl.Locale.prototype;
+    const keys = ["getWeekInfo", "weekInfo"] as const;
+    const was = keys.map((k) => [k, Object.getOwnPropertyDescriptor(proto, k)] as const);
+    for (const k of keys) Reflect.deleteProperty(proto, k);
+    try {
+      expect(weekStartOf("de-AT")).toBe(1);
+      expect(weekStartOf("en-CA")).toBe(0);
+    } finally {
+      for (const [k, d] of was) if (d) Object.defineProperty(proto, k, d);
+    }
+  });
+
+  it("the week starts on the locale's day (a malformed tag's is Korean)", () => {
     expect(weekStartOf("ko-KR")).toBe(0);
     expect(weekStartOf("en-GB")).toBe(1);
     expect(weekStartOf("not a locale!")).toBe(0);

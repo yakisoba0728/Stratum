@@ -70,7 +70,7 @@ export function weekStart(locale: string): number {
     const region = l.maximize().region ?? "";
     return SUN.includes(region) ? 0 : SAT.includes(region) ? 6 : 1;
   } catch {
-    return 1;
+    return 0; // a malformed tag formats in Korean (ko-KR) everywhere: its weeks are Korean too
   }
 }
 

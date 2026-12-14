@@ -97,6 +97,7 @@ describe("week start", () => {
     expect(weekStart("en-GB")).toBe(1);
     expect(weekStart("de")).toBe(1);
     expect(weekStart("ar-EG")).toBe(6);
+    expect(weekStart("ko_KR")).toBe(0); // malformed: Korean, as its dates are
   });
 
   it("lays the first week out from it", () => {
