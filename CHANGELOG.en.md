@@ -2,7 +2,7 @@
 
 [한국어](CHANGELOG.md) · **English**
 
-## Unreleased
+## 0.6.1
 
 ### Fixed
 - Built-in text is split per component. Up to 0.6.0 every text sat in one module (`locale/messages.js`), so using a single component put every component's Korean and English text into the bundle. TimeRangePicker's range maths (`timerangepicker/ranges.js`) and FileUpload's size formatting (`fileupload/files.js`) came along too (about 11 KB gzip in 0.6.0). Each component now imports only its own folder's text (`combobox/messages.js` and so on), and a bundle holds only the text of the components it uses. For example, Combobox alone goes from 16.1 KB to 9.5 KB gzip (11.6 KB in 0.5.0), and Alert alone from 8.1 KB to 1.3 KB.

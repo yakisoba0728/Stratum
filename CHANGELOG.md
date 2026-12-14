@@ -2,7 +2,7 @@
 
 **한국어** · [English](CHANGELOG.en.md)
 
-## 미배포
+## 0.6.1
 
 ### 고친 것
 - 내장 문구를 컴포넌트별로 나눔. 0.6.0까지는 모든 문구가 한 모듈(`locale/messages.js`)에 있어서, 컴포넌트 하나만 써도 모든 컴포넌트의 한국어·영어 문구가 번들에 들어갔음. TimeRangePicker의 범위 계산(`timerangepicker/ranges.js`)과 FileUpload의 크기 표시(`fileupload/files.js`)도 함께 들어갔음(0.6.0에서 gzip 약 11KB). 이제 각 컴포넌트는 자기 폴더의 문구(`combobox/messages.js` 등)만 가져오고, 번들에는 쓰는 컴포넌트의 문구만 들어감. 예: Combobox만 쓰면 gzip 16.1KB → 9.5KB(0.5.0은 11.6KB), Alert만 쓰면 8.1KB → 1.3KB.

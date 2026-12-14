@@ -10,7 +10,7 @@ A general-purpose UI component library for any app. It refines the design rules 
 
 **Docs and explorer site: https://yaki.kr/Stratum/** (try every component live and copy its code; the site has a Korean/English switch)
 
-> Status: 0.6.0. Published on the public npm registry as `@yakihyuk0728/stratum-ui` (Apache-2.0; npm rejected `stratum-ui` as too similar to the existing `stratumui`).
+> Status: 0.6.1. Published on the public npm registry as `@yakihyuk0728/stratum-ui` (Apache-2.0; npm rejected `stratum-ui` as too similar to the existing `stratumui`).
 
 ## Installation and usage
 
@@ -18,7 +18,7 @@ A general-purpose UI component library for any app. It refines the design rules 
 npm install @yakihyuk0728/stratum-ui react react-dom
 ```
 
-To release a new version, bump `version` in `package.json`, commit, and push a tag with the same name (`v0.6.1`). `.github/workflows/release.yml` runs the checks and publishes to npm (requires the repository secret `NPM_TOKEN`).
+To release a new version, bump `version` in `package.json`, commit, and push a tag with the same name (`v0.6.2`). `.github/workflows/release.yml` runs the checks and publishes to npm (requires the repository secret `NPM_TOKEN`).
 
 ### Importing the CSS
 
