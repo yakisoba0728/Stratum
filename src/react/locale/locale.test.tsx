@@ -214,6 +214,34 @@ describe("LocaleProvider", () => {
     expect(screen.getByRole("status")).toHaveTextContent("No results");
   });
 
+  it('locale="" is no locale: the outer provider\'s text and formatting, else none (Korean, Intl from the page)', () => {
+    document.documentElement.lang = "en";
+    const { unmount } = render(
+      <LocaleProvider locale="">
+        <Pagination count={5} />
+        <Calendar defaultValue="2026-11-23" />
+        <RelativeTime date={Date.now() - 3 * 60_000} />
+      </LocaleProvider>,
+    );
+    // As without a provider: Korean text and ko-KR dates, the page's <html lang> where components follow it.
+    expect(screen.getByRole("button", { name: "이전 페이지" })).toBeInTheDocument();
+    expect(document.querySelector(".calendar-title")!.textContent).toBe("2026년 11월");
+    expect(document.querySelector("time")!.textContent).toBe("3 minutes ago");
+    unmount();
+    render(
+      en(
+        <LocaleProvider locale="" messages={{ pagination: { next: "Onward" } }}>
+          <Pagination count={5} />
+          <Calendar defaultValue="2026-11-23" />
+        </LocaleProvider>,
+      ),
+    );
+    // Inside an en-US provider: its English text and formatting, with this provider's messages on top.
+    expect(screen.getByRole("button", { name: "Previous page" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Onward" })).toBeInTheDocument();
+    expect(document.querySelector(".calendar-title")!.textContent).toBe("November 2026");
+  });
+
   it("a malformed Korean tag (ko_KR) keeps the Korean text, as its Intl formatting falls back to ko-KR", () => {
     render(
       <LocaleProvider locale="ko_KR">

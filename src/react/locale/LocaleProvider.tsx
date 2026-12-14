@@ -17,7 +17,8 @@ const tableFor = (locale: string): Messages => (/^ko(?![a-z])/i.test(locale) ? k
 
 export interface LocaleProviderProps {
   /** A BCP 47 tag: "ko", "ko-KR", "en", "en-US", "en-GB"… It picks the built-in text (Korean for ko, English for any
-   * other language) and is the default `locale` of everything that formats with Intl (dates, numbers, sorting). */
+   * other language) and is the default `locale` of everything that formats with Intl (dates, numbers, sorting). An
+   * empty tag ("") is no locale: the text and formatting stay the outer provider's, else the page's as without one. */
   locale: string;
   /** Your own text over the built-in table, per component: `{ combobox: { empty: "Nothing found" } }`. */
   messages?: PartialMessages;
@@ -34,10 +35,15 @@ export interface LocaleProviderProps {
  * the date pickers, AnimatedNumber, Meter, RelativeTime, DataTable's sorting, Tabs' counts. Hangul matching stays on in
  * any language: a lone initial consonant still matches in Combobox, Select, Menu and CommandPalette.
  */
-export function LocaleProvider({ locale, messages, children }: LocaleProviderProps) {
+export function LocaleProvider({ locale: own, messages, children }: LocaleProviderProps) {
+  const outer = useContext(LocaleContext);
+  // "" (an unset setting, `lang ?? ""`) is no locale at all: the outer provider's, else none (Korean text, Intl from the
+  // page or ko-KR). Read as a tag it would pick the English table while Intl fell back to ko-KR.
+  const given = own?.trim() ? own : undefined;
   const value = useMemo<LocaleValue>(() => {
-    const base = tableFor(locale);
-    if (!messages) return { locale, messages: base };
+    const locale = given ?? outer.locale;
+    const base = given ? tableFor(given) : outer.messages;
+    if (!messages) return given ? { locale, messages: base } : outer;
     const merged = { ...base } as Record<string, object>;
     for (const [section, entries] of Object.entries(messages)) {
       if (!entries) continue;
@@ -46,7 +52,7 @@ export function LocaleProvider({ locale, messages, children }: LocaleProviderPro
       merged[section] = { ...(base as unknown as Record<string, object>)[section], ...defined };
     }
     return { locale, messages: merged as unknown as Messages };
-  }, [locale, messages]);
+  }, [given, outer, messages]);
   return <LocaleContext value={value}>{children}</LocaleContext>;
 }
 
