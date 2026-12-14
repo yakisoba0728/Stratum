@@ -36,6 +36,10 @@
 
 ### Changed
 - `Stat.Chart` has a fixed height (`--stat-chart-height`, 32px by default) and the chart inside it (svg, div, span or canvas) fills it. An existing 32px sparkline looks the same.
+- RelativeTime: with `numeric="auto"`, "last week" and "next week" follow the locale's first day of the week, as Calendar does: Monday in de-DE and en-GB. ko and en-US are unchanged.
+- NumberInput: typing takes the input locale's digit grouping (`1,234.5` in ko and en, `1.234,5` in de). The text stays as typed and becomes a plain number (`1234.5`) when the field loses focus. The form always gets that number. In a ko or en field with a fractional step, `1,234` now reads as 1234.
+- `LocaleProvider locale=""` is the same as no locale: the outer provider's, else the defaults.
+- SelectionBar's English name is now "Selected items" (was "Selection"), matching Combobox.
 
 ### Fixed
 - LocaleProvider: a key given as `undefined` in `messages` (`{ empty: flag ? "…" : undefined }`, which `Partial` allows) wiped the table's text, leaving a blank label, and a function entry such as `status` crashed when called. It now keeps the table's text, as a left-out key does.
@@ -44,6 +48,9 @@
 - SelectionBar: the leading space of an English `unit` (`" selected"`) disappeared on screen, reading "3selected".
 - Menu·ContextMenu submenus: opened quickly from the keyboard while the parent menu was still growing in (↓, End, ↑, →), a submenu was placed against the parent's mid-animation box and stayed 2–4px over its edge. It is placed again once the parent has landed.
 - Combobox (multiple included) and Mentions: a key pressed right after the list opened or closed saw the open state a step late. With a list just opened by typing and showing only its empty row, an Enter right away submitted the form; right after a pick or Escape closed the list, an Enter didn't reach the form; and in Mentions an ↓ right after Escape reopened the list.
+- Components that follow `<html lang>` (RelativeTime and others) picked up a change only on their next render.
+- `LocaleProvider locale=""` gave English text but ko-KR dates and numbers.
+- In an engine without week info (Firefox), Gantt and chart weeks always started on Sunday and disagreed with Calendar in de-DE and the like. They all use Calendar's rule now.
 - IncidentBanner: under a `sticky` banner, a sticky TopNav stuck to the very top too and hid behind it. It now sticks below the banner, by its height (`--incidentbanner-height`).
 
 ### Site

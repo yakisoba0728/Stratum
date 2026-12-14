@@ -36,6 +36,10 @@
 
 ### 동작 변경
 - `Stat.Chart`는 높이가 고정(`--stat-chart-height`, 기본 32px)이고 안의 차트(svg·div·span·canvas)가 그 칸을 채움. 기존 32px 스파크라인은 모양 그대로.
+- RelativeTime: `numeric="auto"`의 지난주·다음 주가 locale의 주 시작을 따름(Calendar와 같은 규칙). de-DE·en-GB 등은 월요일부터 셈. ko·en-US는 그대로.
+- NumberInput: 입력 locale의 자릿수 구분 기호를 받음(ko·en `1,234.5`, de `1.234,5`). 입력 중 글자는 그대로 두고 칸을 떠나면 숫자(`1234.5`)로 바뀜, 폼에는 늘 그 숫자. ko·en 소수 step 칸의 `1,234`는 이제 1234.
+- `LocaleProvider locale=""`는 locale을 주지 않은 것과 같음(바깥 provider, 없으면 기본).
+- SelectionBar 영어 이름 "Selection" → "Selected items"(Combobox와 같게).
 
 ### 고친 것
 - LocaleProvider: `messages` 덮어쓰기에 `undefined`로 준 키(`{ empty: flag ? "…" : undefined }`, `Partial`이라 타입을 통과)가 표의 문구를 지워 이름표가 비고, `status` 같은 함수 항목은 부르다 깨지던 것. 이제 빠진 키처럼 표의 문구를 씀.
@@ -44,6 +48,9 @@
 - SelectionBar: 영어 `unit`(`" selected"`)의 앞 공백이 화면에서 사라져 "3selected"로 보이던 것.
 - Menu·ContextMenu 하위 메뉴: 부모 메뉴가 아직 커지며 들어오는 중에 키보드로 빠르게 열면(↓·End·↑·→) 그 순간의 부모 상자에 맞춰 자리를 잡아 부모 가장자리에 2–4px 겹친 채 남던 것. 이제 부모가 자리를 잡은 뒤 다시 배치.
 - Combobox(여러 개 선택 포함)·Mentions: 목록이 막 열리거나 닫힌 직후에 누른 키가 한 박자 늦은 열림 상태를 보던 것. 맞는 것이 없어 빈 줄만 보이는 목록이 입력으로 막 열렸을 때 바로 누른 Enter가 폼을 제출했고, 고르기·Escape로 목록이 막 닫힌 뒤 바로 누른 Enter는 폼에 가지 못했으며, Mentions에서는 Escape 직후의 ↓가 닫은 목록을 다시 열었음.
+- RelativeTime 등 `<html lang>`을 따르는 컴포넌트가 lang 변경을 다음 렌더 때에야 반영하던 것.
+- `LocaleProvider locale=""`에서 문구는 영어, 날짜·숫자는 ko-KR로 어긋나던 것.
+- 주 정보가 없는 엔진(Firefox)에서 Gantt·차트의 주가 늘 일요일부터라 de-DE 등에서 Calendar와 어긋나던 것. 이제 모두 Calendar의 규칙.
 - IncidentBanner: `sticky` 배너 아래의 sticky TopNav가 둘 다 화면 맨 위에 붙어 배너 뒤에 가려지던 것. 이제 TopNav가 배너 높이(`--incidentbanner-height`)만큼 아래에 붙음.
 
 ### 사이트

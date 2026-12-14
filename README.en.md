@@ -200,7 +200,7 @@ export function Root() {
 }
 ```
 
-- `locale` is a BCP 47 tag. A tag starting with `ko` picks the Korean message table; any other language gets the English one.
+- `locale` is a BCP 47 tag. A tag starting with `ko` picks the Korean message table; any other language gets the English one. An empty string is the same as no `locale` (the outer provider's, else the defaults).
 - `messages` overrides texts per component section. Each component has its own section; see the `Messages` type for the available sections and keys.
 - A prop given directly to a component (e.g. `emptyLabel`) still wins over both.
 - When providers are nested, the inner one replaces the outer one.
