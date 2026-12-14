@@ -56,6 +56,13 @@ test("scrolled up: arrivals don't move the view; the button counts them and goes
   await log(page).hover();
   await page.mouse.wheel(0, -500);
   await expect(page.getByRole("button", { name: "맨 아래로" })).toBeVisible();
+  // Read where the wheel comes to rest: its scroll is animated (WebKit keeps going after the button shows), and the
+  // list holds corrections for messages measured above the view until it stops (then writes them, view unmoved).
+  const resting = () => log(page).evaluate((el) => new Promise<boolean>((r) => {
+    const a = el.scrollTop;
+    setTimeout(() => r(el.scrollTop === a), 300);
+  }));
+  await expect.poll(resting).toBe(true);
   const top = await log(page).evaluate((el) => el.scrollTop);
   await page.getByTestId("incoming").evaluate((b: HTMLElement) => b.click());
   await page.getByTestId("incoming").evaluate((b: HTMLElement) => b.click());

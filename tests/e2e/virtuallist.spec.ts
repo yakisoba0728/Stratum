@@ -17,6 +17,13 @@ const items = (page: Page, id: string) => page.locator(`${sel(id)} .virtual-list
 const indices = (page: Page, id: string) =>
   items(page, id).evaluateAll((els) => els.map((el) => Number((el as HTMLElement).dataset.index)));
 const scrollTop = (page: Page, id: string) => page.locator(sel(id)).evaluate((el) => el.scrollTop);
+/** The scroll position held still for a while: a wheel's animation is over (WebKit keeps going after the wheel), and
+ *  with it the correction the list held until the scroll stopped (written at scrollend, or a moment after it). */
+const resting = (page: Page, id: string) =>
+  page.locator(sel(id)).evaluate((el) => new Promise<boolean>((r) => {
+    const a = el.scrollTop;
+    setTimeout(() => r(el.scrollTop === a), 300);
+  }));
 /** The item whose box is at the top edge of the scroller, and how far its top is from that edge. Index -1 while none
  *  is drawn there: a scroll set from script is rendered once its scroll event comes (WebKit: at the next frame). */
 const topItem = (page: Page, id: string) =>
@@ -100,16 +107,26 @@ test("a chat: opens at the end, keeps its place when older messages load above, 
   // At the end: the last message is in view.
   const [st, max] = await chat.evaluate((el) => [el.scrollTop, el.scrollHeight - el.clientHeight]);
   expect(Math.abs(st - max)).toBeLessThanOrEqual(2);
-  // Scroll up near the top: the older page loads (a busy row, then 30 more above), the message read stays put. A
-  // notch at a time, as a reader does: WebKit animates a wheel, and the list's own correction for a message measured
-  // above the view (a scrollTop write) ends that animation, so one long wheel stopped about 80px up there.
+  // Scroll up to the top in long wheel turns: the older page loads (a busy row, then 30 more above), the message read
+  // stays put. Messages come into the range above the view unmeasured (56px estimated, 48–110px really), and the
+  // list holds those corrections until the scroll stops: WebKit animates a wheel turn, and a scrollTop write ends the
+  // animation (written at once, one long turn stopped about 80px up).
   await chat.hover();
-  // Until the older page is asked for (the list goes busy), so the wheel can't go on to ask for the one after it.
-  for (let i = 0; i < 40 && !(await chat.getAttribute("aria-busy")) && (await page.getByTestId("chat-count").textContent()) === "40개"; i++) {
-    await page.mouse.wheel(0, -200);
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const from = await scrollTop(page, "chat");
+  await page.mouse.wheel(0, -1500);
+  await expect.poll(() => resting(page, "chat")).toBe(true);
+  // The turn went its way (1,500px, less the corrections written when it stopped: the messages above were taller).
+  expect(from - (await scrollTop(page, "chat"))).toBeGreaterThan(900);
+  // On to the top. Near it the corrections are written at once (the list can't start above its top), which may stop a
+  // turn there: another one. Until the older page is asked for (the list goes busy), so the wheel can't go on to ask
+  // for the one after it.
+  for (let i = 0; i < 4 && !(await chat.getAttribute("aria-busy")) && (await page.getByTestId("chat-count").textContent()) === "40개"; i++) {
+    await page.mouse.wheel(0, -1500);
+    await expect.poll(() => resting(page, "chat")).toBe(true);
   }
   await expect(page.getByTestId("chat-count")).toHaveText("70개", { timeout: 4000 });
+  // Read once the scroll is over (the page came in during a turn: anchored at once, what it held written when it stopped).
+  await expect.poll(() => resting(page, "chat")).toBe(true);
   const read = await topItem(page, "chat");
   await page.waitForTimeout(100);
   expect((await topItem(page, "chat")).text).toBe(read.text);
